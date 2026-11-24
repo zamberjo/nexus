@@ -4,18 +4,20 @@
 	"private": true,
 	"type": "module",
 	"imports": {
-		"#lib/*": "./src/lib/*"
+		"#lib/*": "./src/lib/*",
+		"#core/*": "./src/core/*.ts"
 	},
 	"scripts": {
 		"dev": "vite dev",
 		"build": "vite build",
 		"preview": "vite preview",
 		"prepare": "svelte-kit sync || echo ''",
-		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json && tsc -p tsconfig.core.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
 		"test:unit": "vitest",
 		"test": "vitest --run",
-		"tauri": "tauri"
+		"tauri": "tauri",
+		"typecheck:core": "tsc -p tsconfig.core.json"
 	},
 	"devDependencies": {
 		"@sveltejs/adapter-static": "^4.0.1",
