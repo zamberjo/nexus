@@ -23,6 +23,9 @@ importers:
       '@tauri-apps/cli':
         specifier: ^2.12.6
         version: 2.12.6
+      '@types/node':
+        specifier: ^24.19.2
+        version: 24.19.2
       svelte:
         specifier: ^5.57.3
         version: 5.59.1
@@ -1074,7 +1077,6 @@ snapshots:
   '@types/node@24.19.2':
     dependencies:
       undici-types: 7.24.6
-    optional: true
 
   '@vitest/mocker@5.1.1(vite@8.3.8(@types/node@24.19.2)(jiti@2.7.0))':
     dependencies:
@@ -1315,8 +1317,7 @@ snapshots:
 
   typescript@6.0.3: {}
 
-  undici-types@7.24.6:
-    optional: true
+  undici-types@7.24.6: {}
 
   vite@8.3.8(@types/node@24.19.2)(jiti@2.7.0):
     dependencies:
