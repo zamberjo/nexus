@@ -1,0 +1,111 @@
+# Arquitectura de Nexus
+
+> Documento vivo. Describe las decisiones del Hito 1 (núcleo de dominio y esquema de persistencia).
+
+## 1. Capas y regla de dependencia
+
+```mermaid
+flowchart LR
+    subgraph UI["ui/ · Svelte 5 + Tailwind"]
+        stores[stores] --> components[components]
+        shortcuts[shortcuts]
+    end
+    subgraph APP["core/application"]
+        commands[commands] --> ports[(ports)]
+        queries[queries] --> ports
+    end
+    subgraph DOMAIN["core/domain · TS puro"]
+        task[task] ; tt[timetracking] ; plan[planning] ; gh[github]
+    end
+    subgraph INFRA["infrastructure"]
+        sqlite[(SQLite)] ; graphql[GitHub GraphQL] ; keychain[OS Keychain] ; di[Composition Root]
+    end
+    UI --> APP --> DOMAIN
+    INFRA -. implementa .-> ports
+    INFRA -. implementa .-> DOMAIN
+    di --> APP
+```
+
+- `src/core` **no importa nada que no sea relativo**: ni Svelte, ni Tauri, ni Node, ni paquetes npm. Lo vigilan dos guardas automáticas:
+  - `tests/unit/architecture.test.ts` falla si el core importa algo que no sea relativo, o si el dominio importa de `application/`.
+  - `tsconfig.core.json` compila el core con `lib: ["ES2023"]` y `types: []`: usar `window`, `document`, `crypto` o `process` no compila.
+- Los **puertos de repositorio** viven junto a su agregado (`domain/task/task-repository.ts`…) y solo hablan en entidades de dominio. Los **puertos de servicios externos** (`GitHubProjectPort`, `SecureCredentialPort`, `EventBusPort`) irán a `application/ports` en los hitos 2 y 3.
+- `ClockPort` e `IdGeneratorPort` (en `shared/`) sustituyen a `Date.now()` y `crypto.randomUUID()`: el dominio es determinista y testeable.
+
+## 2. Patrones del núcleo
+
+| Patrón | Dónde | Notas |
+|---|---|---|
+| `Result<T, E>` (railway) | `shared/result.ts` | `Ok`/`Err` con `map`, `andThen`, `mapErr`, `match`, y `combine` para validar varios VOs. Ningún fallo esperado se lanza como excepción. |
+| Errores tipados | `shared/errors.ts` + `domain/*/errors.ts` | Cada motivo de fallo es una clase con un `kind` literal, así que `switch (e.kind)` es exhaustivo. |
+| Value Objects | `TaskId`, `TaskTitle`, `RepositoryRef`, `GitHubIssueId`, `IssueNumber`, `GitHubPrNumber`, `PullRequestRef`, `GitHubLink`, `KanbanColumn`, `TaskPriority`, `DurationMinutes`, `TimeRange`, `DailyCapacity`, `SearchQuery`, `Instant`, `LocalDate` | Constructor privado y `static of/parse` que devuelve un `Result`. Igualdad estructural; donde el negocio lo pide, igualdad a medida (p. ej. `KanbanColumn` compara por `optionId`, `RepositoryRef` sin distinguir mayúsculas). |
+| Entities inmutables | `Task`, `LinkedPullRequest`, `TimeEntry`, `DailyPlan` | Igualdad por `id`. Cada transición devuelve una instancia nueva que arrastra sus `domainEvents`, y `clearEvents()` da la copia limpia después de publicarlos. |
+| `T \| null` | Todas las entidades | Solo para ausencias que el negocio admite (`estimate: DurationMinutes \| null` significa "sin estimar", que no es lo mismo que 0 min). Los nulos correlacionados se agrupan en un VO (`GitHubLink`). |
+| Factory | `TaskFactory` | `create` resuelve el id y el reloj; `reconstitute(snapshot)` valida todos los VOs y las invariantes al leer de SQLite. `TaskSnapshot` es el contrato plano (solo primitivos) entre el dominio y los adaptadores. |
+| Specification | `ByIssueNumberSpec`, `ByPullRequestSpec`, `ByKanbanStatusSpec`, `UnscheduledTasksSpec`, `FitsInRemainingTimeSpec`, `OverdueOrCarriedOverSpec`… | Los compuestos `and/or/not` exponen su árbol (`left`, `right`, `inner`) para que `SqliteTaskRepository` los traduzca a `WHERE`. |
+| Policy | `DailyAutoSchedulePolicy`, `TimeSyncPolicy` | Puras y deterministas. Devuelven una *propuesta* o *decisión* y nunca mutan nada. |
+
+### Decisiones relevantes
+
+- **El tiempo imputado no se guarda en `Task`.** Se calcula a partir de sus `TimeEntry`. Así no hay un contador desnormalizado que pueda desincronizarse, y el historial sigue siendo auditable: pausar cierra la entrada en curso y reanudar abre una nueva.
+- **`TimeSyncPolicy` sube el total absoluto, nunca un incremento.** Si el Outbox reintenta un envío, el resultado en GitHub no cambia (idempotencia). Primero suma en milisegundos y redondea una sola vez al final, para que muchas sesiones cortas no pierdan minutos.
+- **`DailyPlan` se identifica por `LocalDate`, no por un instante UTC.** El "hoy" es el del usuario, y lo resuelve `ClockPort.today()` en el adaptador.
+- **Un único cronómetro activo.** Es una invariante que afecta a varios agregados: la aplicará el caso de uso `StartTimer` (Hito 2) y, como segunda defensa, un índice único parcial en SQLite.
+
+## 3. Esquema SQLite (migración `0001_initial.sql`)
+
+```mermaid
+erDiagram
+    github_project_configs ||--o{ project_status_options : "columnas (Status)"
+    github_project_configs ||--o{ tracked_repositories : "repos"
+    github_project_configs ||--o{ tasks : "items"
+    tasks ||--o{ linked_pull_requests : "PRs"
+    tasks ||--o{ time_entries : "sesiones"
+    tasks ||--o| task_time_sync_state : "último valor subido"
+    daily_plans ||--o{ daily_plan_items : "orden"
+    tasks ||--o{ daily_plan_items : ""
+    tasks ||--|| tasks_fts : "FTS5"
+    sync_outbox }o--|| tasks : "aggregate_id"
+    domain_events }o--|| tasks : "aggregate_id"
+```
+
+| Tabla | Agregado / propósito | Claves e invariantes en BD |
+|---|---|---|
+| `github_project_configs` | `GitHubProjectConfig` + `ProjectFieldMapping` + config de `TimeSyncPolicy` | Ids de los Custom Fields (Status, Estimate, Time Spent) y unidad del campo de tiempo. |
+| `project_status_options` | Columnas del Kanban (`KanbanColumn`) | PK `(config_id, option_id)` y `position` para el orden. |
+| `tasks` | `Task` | CHECK: los campos de la issue van todos juntos o ninguno; una columna Kanban exige `gh_project_item_id`; índice único `owner/repo/number` con `NOCASE`; `version` para concurrencia optimista; `deleted_at` como tombstone. |
+| `linked_pull_requests` | `LinkedPullRequest` | PK `(task_id, node_id)` y `state` acotado a draft/open/in_review/merged/closed. |
+| `tasks_fts` | Búsqueda instantánea | FTS5 contentless con `remove_diacritics` e índices de prefijo, mantenida por triggers. |
+| `time_entries` | `TimeEntry` | `ended_at IS NULL` significa que el cronómetro corre. Un índice único parcial impide dos cronómetros a la vez, y una entrada `manual` siempre está cerrada. |
+| `task_time_sync_state` | `lastSyncedFieldValue` de `TimeSyncPolicy` | Último valor escrito con éxito en GitHub. |
+| `daily_plans` / `daily_plan_items` | `DailyPlan` | PK por fecha civil, capacidad entre 0 y 1440 min, items ordenados por `position`. |
+| `sync_outbox` | Cola de sincronización | `idempotency_key` única. `coalesce_key` con un índice único parcial sobre `pending/failed`, de modo que las operaciones "último valor gana" se fusionan con `UPSERT`. Backoff con `next_attempt_at` y error tipado en `last_error_kind`. |
+| `domain_events` | Log append-only | `seq` monotónico y `pushed_at` para el delta-sync con el servidor self-hosted (Fase 3). |
+| `app_settings` | Preferencias | JSON validado. **Las credenciales nunca se guardan aquí**: van al keychain del sistema. |
+
+**Convenciones**: los instantes se guardan como `INTEGER` (epoch ms UTC), las fechas civiles como `TEXT 'YYYY-MM-DD'` y las duraciones como `INTEGER` minutos. `NULL` equivale a `| null` en el dominio.
+
+`tests/integration/sqlite-schema.test.ts` ejecuta la migración contra un SQLite real (`node:sqlite`) y comprueba cada una de estas restricciones.
+
+### Flujo Outbox (Hito 3)
+
+```mermaid
+sequenceDiagram
+    participant UI
+    participant UC as Caso de uso
+    participant DB as SQLite (1 transacción)
+    participant W as OutboxWorker
+    participant GH as GitHub GraphQL
+    UI->>UC: StopTimer(task)
+    UC->>DB: UPDATE time_entries + UPSERT sync_outbox (coalesce_key = task:time_spent)
+    UC-->>UI: OK inmediato (zero-friction)
+    loop cada N s / al recuperar red
+        W->>DB: SELECT pending WHERE next_attempt_at <= now
+        W->>GH: updateProjectV2ItemFieldValue(total redondeado)
+        alt éxito
+            W->>DB: status = done, task_time_sync_state = valor
+        else NetworkError / GitHubRateLimitError
+            W->>DB: attempts++, next_attempt_at = backoff | resetAt
+        end
+    end
+```
