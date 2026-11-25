@@ -68,3 +68,21 @@ export class NotFoundError extends AppError {
 		super(`${entity} ${id} not found`);
 	}
 }
+
+/** GitHub rechaza el token (caducado, revocado o sin permisos suficientes). */
+export class GitHubAuthError extends AppError {
+	readonly kind = 'GitHubAuthError' as const;
+}
+
+/** No hay token de GitHub guardado: el usuario aún no ha conectado su cuenta. */
+export class GitHubNotConnectedError extends AppError {
+	readonly kind = 'GitHubNotConnectedError' as const;
+	constructor() {
+		super('GitHub is not connected');
+	}
+}
+
+/** GitHub respondió algo inesperado: errores GraphQL, estado HTTP o forma de datos desconocidos. */
+export class GitHubApiError extends AppError {
+	readonly kind = 'GitHubApiError' as const;
+}

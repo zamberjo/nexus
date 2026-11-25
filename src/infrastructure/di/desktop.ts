@@ -1,11 +1,19 @@
 import type { AsyncResult } from '#core/shared/result';
 import type { StorageError } from '#core/shared/errors';
+import { TauriGraphQLTransport } from '../github/tauri-graphql-transport';
 import { TauriSqlDatabase } from '../persistence/sqlite/tauri-sql-database';
+import { TauriSecureCredentials } from '../secrets/tauri-secure-credentials';
 import { CryptoIds } from '../system/crypto-ids';
 import { SystemClock } from '../system/system-clock';
 import { createNexus, type Nexus } from './container';
 
-/** Nexus de escritorio: SQLite del shell de Tauri, reloj del sistema y UUIDs. */
+/** Nexus de escritorio: SQLite, llavero y GitHub a través del shell de Tauri; reloj del sistema y UUIDs. */
 export function createDesktopNexus(): AsyncResult<Nexus, StorageError> {
-	return createNexus({ db: new TauriSqlDatabase(), clock: new SystemClock(), ids: new CryptoIds() });
+	return createNexus({
+		db: new TauriSqlDatabase(),
+		clock: new SystemClock(),
+		ids: new CryptoIds(),
+		credentials: new TauriSecureCredentials(),
+		graphql: new TauriGraphQLTransport()
+	});
 }

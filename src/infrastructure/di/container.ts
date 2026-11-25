@@ -12,17 +12,26 @@ import { StopTimer } from '#core/application/timetracking/stop-timer';
 import { LogManualTime } from '#core/application/timetracking/log-manual-time';
 import { ChangeDailyCapacity, ReorderPlannedTask, ScheduleTasks, UnscheduleTask } from '#core/application/planning/plan-day';
 import { GetDayView, ProposeAutoSchedule } from '#core/application/planning/day-view';
+import { ConnectGitHub, DisconnectGitHub, GetGitHubConnection } from '#core/application/github/github-connection';
+import type { SecureCredentialPort } from '#core/application/ports/secure-credentials';
+import { GraphQLGitHubAdapter } from '../github/graphql-github-adapter';
+import type { GraphQLTransport } from '../github/graphql-transport';
 import { DomainEventLog } from '../persistence/sqlite/domain-event-log';
 import { SqliteDailyPlanRepository } from '../persistence/sqlite/repositories/sqlite-daily-plan-repository';
 import { SqliteTaskRepository } from '../persistence/sqlite/repositories/sqlite-task-repository';
 import { SqliteTimeEntryRepository } from '../persistence/sqlite/repositories/sqlite-time-entry-repository';
 import type { SqlDatabase } from '../persistence/sqlite/sql-database';
 import { SqlitePlanningSettings } from '../settings/sqlite-planning-settings';
+import { SqliteGitHubConnectionStore } from '../settings/sqlite-github-connection-store';
 
 export interface NexusDeps {
 	readonly db: SqlDatabase;
 	readonly clock: ClockPort;
 	readonly ids: IdGeneratorPort;
+	/** Llavero del sistema (token de GitHub). */
+	readonly credentials: SecureCredentialPort;
+	/** Transporte hacia la API GraphQL de GitHub, que añade el token del llavero. */
+	readonly graphql: GraphQLTransport;
 }
 
 /** Lo único que ven la UI y las rutas: casos de uso, nunca repositorios ni SQL. */
@@ -40,13 +49,15 @@ export async function createNexus(deps: NexusDeps): AsyncResult<Nexus, StorageEr
 	return deviceId.map((id) => wire(deps, id));
 }
 
-function wire({ db, clock, ids }: NexusDeps, deviceId: string) {
+function wire({ db, clock, ids, credentials, graphql }: NexusDeps, deviceId: string) {
 	const events = new DomainEventLog(ids, deviceId);
 	const factory = new TaskFactory(ids, clock);
 	const tasks = new SqliteTaskRepository(db, factory, events);
 	const timeEntries = new SqliteTimeEntryRepository(db, events);
 	const plans = new SqliteDailyPlanRepository(db, events);
 	const settings = new SqlitePlanningSettings(db);
+	const github = new GraphQLGitHubAdapter(graphql);
+	const githubAccount = new SqliteGitHubConnectionStore(db, clock);
 
 	return {
 		deviceId,
@@ -69,6 +80,11 @@ function wire({ db, clock, ids }: NexusDeps, deviceId: string) {
 			unschedule: new UnscheduleTask(plans, settings, clock),
 			reorder: new ReorderPlannedTask(plans, settings, clock),
 			changeCapacity: new ChangeDailyCapacity(plans, settings, clock)
+		},
+		github: {
+			connection: new GetGitHubConnection(credentials, githubAccount),
+			connect: new ConnectGitHub(credentials, github, githubAccount, clock),
+			disconnect: new DisconnectGitHub(credentials, githubAccount)
 		}
 	} as const;
 }

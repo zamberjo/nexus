@@ -1,0 +1,93 @@
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import type { AddressInfo } from 'node:net';
+
+/**
+ * GitHub falso para Vitest y los e2e: un servidor HTTP local que habla como la
+ * API GraphQL v4 en lo que Nexus usa. No ejecuta GraphQL de verdad: reconoce la
+ * operación por su nombre (`query Viewer { … }`) y responde con el estado que
+ * el test haya preparado. Importa solo de `node:*` para poder usarse desde
+ * cualquiera de los dos runners.
+ */
+export interface FakeViewer {
+	readonly login: string;
+	readonly name: string | null;
+}
+
+export interface RecordedRequest {
+	readonly token: string | null;
+	readonly operation: string | null;
+	readonly variables: unknown;
+}
+
+export class FakeGitHub {
+	readonly requests: RecordedRequest[] = [];
+	private readonly tokens = new Map<string, FakeViewer>();
+	/** Si no es null, toda petición responde 403 de rate limit hasta esa fecha (epoch s). */
+	rateLimitResetEpochSeconds: number | null = null;
+
+	private constructor(private readonly server: Server) {}
+
+	static async start(): Promise<FakeGitHub> {
+		let fake: FakeGitHub | null = null;
+		const server = createServer((req, res) => void fake!.handle(req, res));
+		fake = new FakeGitHub(server);
+		await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+		return fake;
+	}
+
+	get url(): string {
+		return `http://127.0.0.1:${(this.server.address() as AddressInfo).port}/graphql`;
+	}
+
+	/** Da por válido `token`, cuyo dueño es `viewer`. */
+	acceptToken(token: string, viewer: FakeViewer): void {
+		this.tokens.set(token, viewer);
+	}
+
+	revokeToken(token: string): void {
+		this.tokens.delete(token);
+	}
+
+	stop(): Promise<void> {
+		return new Promise((resolve) => this.server.close(() => resolve()));
+	}
+
+	private async handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
+		const chunks: Buffer[] = [];
+		for await (const chunk of req) chunks.push(chunk as Buffer);
+		const body = safeJson(Buffer.concat(chunks).toString('utf8')) as { query?: unknown; variables?: unknown } | null;
+		const token = /^bearer\s+(.+)$/i.exec(req.headers.authorization ?? '')?.[1] ?? null;
+		const operation = typeof body?.query === 'string' ? (/^\s*(?:query|mutation)\s+(\w+)/.exec(body.query)?.[1] ?? null) : null;
+		this.requests.push({ token, operation, variables: body?.variables ?? null });
+
+		if (req.method !== 'POST' || body === null) return send(res, 400, { message: 'Problems parsing JSON' });
+		if (this.rateLimitResetEpochSeconds !== null) {
+			return send(res, 403, { message: 'API rate limit exceeded' }, {
+				'x-ratelimit-remaining': '0',
+				'x-ratelimit-reset': String(this.rateLimitResetEpochSeconds)
+			});
+		}
+		const viewer = token === null ? undefined : this.tokens.get(token);
+		if (viewer === undefined) return send(res, 401, { message: 'Bad credentials' });
+
+		switch (operation) {
+			case 'Viewer':
+				return send(res, 200, { data: { viewer } });
+			default:
+				return send(res, 200, { errors: [{ message: `FakeGitHub does not support operation ${operation}` }] });
+		}
+	}
+}
+
+function send(res: ServerResponse, status: number, body: unknown, headers: Record<string, string> = {}): void {
+	res.writeHead(status, { 'content-type': 'application/json', ...headers });
+	res.end(JSON.stringify(body));
+}
+
+function safeJson(text: string): unknown {
+	try {
+		return JSON.parse(text);
+	} catch {
+		return null;
+	}
+}
