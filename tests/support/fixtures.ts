@@ -72,3 +72,21 @@ const factory = new TaskFactory(new SequentialIds(), new FixedClock(at('2026-11-
 export function aTask(overrides: Partial<TaskSnapshot> = {}): Task {
 	return unwrap(factory.reconstitute({ ...BASE_SNAPSHOT, ...overrides }));
 }
+
+/** Reloj que los tests mueven a mano (cronómetros, varios días seguidos). */
+export class TestClock implements ClockPort {
+	constructor(
+		private instant: Instant,
+		private date: LocalDate
+	) {}
+	now(): Instant {
+		return this.instant;
+	}
+	today(): LocalDate {
+		return this.date;
+	}
+	set(iso: string): void {
+		this.instant = at(iso);
+		this.date = day(iso.slice(0, 10));
+	}
+}
