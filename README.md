@@ -12,7 +12,7 @@ Planificador diario y time-tracker **local-first**, minimalista y pensado para u
 [![Svelte 5](https://img.shields.io/badge/Svelte-5_runes-FF3E00?logo=svelte&logoColor=white)](https://svelte.dev)
 [![TypeScript strict](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![SQLite](https://img.shields.io/badge/SQLite-local--first-003B57?logo=sqlite&logoColor=white)](https://sqlite.org)
-[![Estado](https://img.shields.io/badge/estado-Hito_1-7c5cff)](#-roadmap)
+[![Estado](https://img.shields.io/badge/estado-Hito_2-7c5cff)](#-roadmap)
 
 </div>
 
@@ -34,7 +34,7 @@ Las herramientas de productividad te obligan a elegir: o un planificador cómodo
 |---|---|:-:|
 | 🧠 | Núcleo de dominio: tareas, time-tracking, planificación, specs y policies | ✅ |
 | 🗄️ | Esquema SQLite con Outbox, FTS5 y log de eventos | ✅ |
-| 💾 | Repositorios SQLite y Composition Root | ⏳ Hito 2 |
+| 💾 | Repositorios SQLite, casos de uso y Composition Root | ✅ |
 | 🐙 | Sync con GitHub Projects v2 (Issues, PRs, Status, Custom Fields) | ⏳ Hito 3 |
 | 📋 | Vista Kanban sincronizada | ⏳ Hito 4 |
 | ☀️ | Vista «Hoy» con barra de capacidad y auto-planificación | ⏳ Hito 4 |
@@ -77,16 +77,20 @@ src/
 │   │   ├── task/            # Task, LinkedPullRequest, GitHub refs, KanbanColumn, SearchQuery, TaskFactory, specs
 │   │   ├── timetracking/    # TimeEntry, DurationMinutes, TimeRange, TimeSyncPolicy
 │   │   └── planning/        # DailyPlan, DailyCapacity, DailyAutoSchedulePolicy, specs
-│   └── application/         # ports · commands · queries (Hito 2+)
+│   └── application/         # Casos de uso (tasks, timetracking, planning) y puertos
 ├── infrastructure/
-│   └── persistence/sqlite/migrations/0001_initial.sql
+│   ├── persistence/sqlite/  # Migraciones, SqlDatabase, repositorios y traducción de specs a SQL
+│   ├── settings/            # Preferencias de planificación en app_settings
+│   ├── system/              # Reloj del sistema y UUIDs
+│   └── di/                  # Composition Root
+src-tauri/src/db.rs          # SQLite (rusqlite) y comandos db_select / db_transaction
 ├── ui/                      # stores · components · shortcuts (Hito 4)
 └── routes/                  # SvelteKit (SPA)
 src-tauri/                   # Shell nativo Rust
 tests/
 ├── unit/core/               # Dominio: entidades, VOs, policies, specs
 ├── unit/architecture.test.ts# Guarda: el core no importa frameworks
-└── integration/             # Esquema SQLite contra SQLite real
+└── integration/             # Esquema, repositorios y casos de uso contra SQLite real
 ```
 
 ## 🚀 Desarrollo
@@ -98,6 +102,7 @@ pnpm install
 
 pnpm test            # tests unitarios + integración (Vitest)
 pnpm check           # svelte-check + typecheck estricto del core (sin DOM ni Node)
+cd src-tauri && cargo test   # puente SQLite del shell de Rust
 
 pnpm dev             # solo la UI en el navegador
 pnpm tauri dev       # app de escritorio (requiere Rust)
@@ -107,7 +112,7 @@ pnpm tauri build     # binarios para tu plataforma
 ## 🗺️ Roadmap
 
 - [x] **Hito 1 · Fundación y núcleo.** Scaffolding Tauri v2 + SvelteKit + Tailwind + TS estricto; `Result`, `Specification`, VOs, entidades inmutables, policies y tests del dominio; esquema SQLite.
-- [ ] **Hito 2 · Persistencia local.** Repositorios SQLite, traducción de specs a SQL, casos de uso y Composition Root.
+- [x] **Hito 2 · Persistencia local.** Repositorios SQLite, traducción de specs a SQL, casos de uso y Composition Root.
 - [ ] **Hito 3 · GitHub.** Adaptador GraphQL (Projects v2, Issues, PRs vinculados), mapeo de Custom Fields y worker del Outbox.
 - [ ] **Hito 4 · UI.** Command Palette, vista Hoy, Kanban, cronómetro y atajos globales.
 

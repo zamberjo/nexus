@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Nexus es un planificador diario y time-tracker de escritorio, local-first y pensado para el teclado, que se integra con GitHub (Issues, Pull Requests y Projects v2). Usa Tauri v2 (Rust), SvelteKit con Svelte 5 en modo runes, TypeScript estricto, Tailwind 4 y SQLite. No tiene backend. Más adelante habrá un servidor de sincronización self-hosted, una Web App y apps móviles que reutilizarán el mismo `src/core` (Fase 3). Por eso el núcleo no puede depender de nada específico de la plataforma.
 
-Estado: Hito 1 cerrado (núcleo de dominio y esquema SQLite). Siguen el Hito 2 (repositorios SQLite, casos de uso y Composition Root), el Hito 3 (adaptador GraphQL de GitHub y worker del Outbox) y el Hito 4 (UI: Command Palette, vista Hoy, Kanban y cronómetro). El roadmap y las fases posteriores al MVP están en `README.md`. Las decisiones de diseño y el porqué de cada tabla, en `docs/architecture.md`.
+Estado: Hitos 1 (núcleo de dominio y esquema SQLite) y 2 (repositorios SQLite, casos de uso y Composition Root) cerrados. Siguen el Hito 3 (adaptador GraphQL de GitHub y worker del Outbox) y el Hito 4 (UI: Command Palette, vista Hoy, Kanban y cronómetro). El roadmap y las fases posteriores al MVP están en `README.md`. Las decisiones de diseño y el porqué de cada tabla, en `docs/architecture.md`.
 
 ## Comandos
 
@@ -19,20 +19,22 @@ pnpm check                                  # svelte-check + tsc -p tsconfig.cor
 pnpm typecheck:core                         # solo el core, sin DOM ni Node
 pnpm dev                                    # UI en el navegador (localhost:5173)
 pnpm tauri dev                              # app de escritorio
-cd src-tauri && cargo check                 # compilar solo el shell Rust
+cd src-tauri && cargo test                  # puente SQLite de Rust (migraciones, transacciones)
+cd src-tauri && cargo clippy --all-targets  # sin warnings
 ```
 
-Antes de dar algo por terminado, ejecuta `pnpm check && pnpm test`. Los tests de integración usan `node:sqlite`, así que hace falta Node 22.13 o superior.
+Antes de dar algo por terminado, ejecuta `pnpm check && pnpm test`, y además `cargo test` si tocas `src-tauri` o una migración. Los tests de integración usan `node:sqlite`, así que hace falta Node 22.13 o superior.
 
 ## Arquitectura
 
 Es hexagonal con DDD táctico, y la regla de dependencia se comprueba automáticamente:
 
 - `src/core/` es TypeScript puro y solo puede tener imports relativos. `tests/unit/architecture.test.ts` falla si el core importa un paquete, Svelte, Tauri o `node:*`, o si `domain/` importa de `application/`. Además, `tsconfig.core.json` compila con `lib: ES2023` y `types: []`, de modo que `window`, `crypto` o `process` no compilan. El reloj y los ids entran por `ClockPort` e `IdGeneratorPort` (`src/core/shared/`).
-- Los puertos de repositorio están junto a su agregado (`domain/task/task-repository.ts`, `domain/timetracking/…`, `domain/planning/…`). Los puertos de servicios externos (`GitHubProjectPort`, `SecureCredentialPort`, `EventBusPort`) irán en `core/application/ports/`.
-- Las implementaciones concretas van en `src/infrastructure/`, y el cableado en `src/infrastructure/di/`, con inyección por constructor y sin service locator. `src/ui/` y `src/routes/` solo hablan con commands y queries de `core/application`.
+- Los puertos de repositorio están junto a su agregado (`domain/task/task-repository.ts`, `domain/timetracking/…`, `domain/planning/…`). Los puertos que no pertenecen a un agregado van en `core/application/ports/`: hoy `PlanningSettingsPort`, y en el Hito 3 `GitHubProjectPort`, `SecureCredentialPort` y `EventBusPort`.
+- Los casos de uso están en `core/application/{tasks,timetracking,planning}`: una clase por caso, dependencias por constructor y `execute` que devuelve `AsyncResult` con la unión exacta de errores. Los helpers comunes (`loadTask`, `loadOrOpenPlan`, `resolveDate`) están en `application/loaders.ts`. Las fechas llegan de la UI como `string | null`, donde `null` es hoy.
+- Las implementaciones concretas van en `src/infrastructure/`. El cableado lo hace `createNexus` en `src/infrastructure/di/container.ts`, con inyección por constructor y sin service locator, y `createDesktopNexus` lo monta para Tauri. `src/ui/` y `src/routes/` solo usan el objeto `Nexus` que devuelve, que contiene casos de uso y nunca repositorios.
 - SvelteKit funciona como SPA para Tauri: `ssr = false` en `src/routes/+layout.ts` y `adapter-static` con `fallback: 'index.html'`. La configuración de SvelteKit está en `vite.config.ts`, porque no existe `svelte.config.js`.
-- Alias: `#core/*` apunta a `src/core/*.ts` y `#lib/*` a `src/lib/*` (subpath imports en `package.json`). Úsalos en tests y UI, nunca dentro de `src/core`.
+- Alias: `#core/*` apunta a `src/core/*.ts`, `#infrastructure/*` a `src/infrastructure/*.ts` y `#lib/*` a `src/lib/*` (subpath imports en `package.json`). Úsalos en infraestructura, tests y UI, nunca dentro de `src/core`.
 
 ### Convenciones del núcleo
 
@@ -48,11 +50,13 @@ Es hexagonal con DDD táctico, y la regla de dependencia se comprueba automátic
 
 ### Persistencia
 
-El esquema está en `src/infrastructure/persistence/sqlite/migrations/0001_initial.sql` y `tests/integration/sqlite-schema.test.ts` lo prueba contra SQLite real. El esquema replica invariantes del dominio con CHECKs e índices únicos parciales (por ejemplo, un solo cronómetro activo o columna de Kanban solo si la issue está en un Project). Si cambias una invariante, cámbiala en los dos sitios y añade un test en cada lado.
+Los repositorios (`src/infrastructure/persistence/sqlite/repositories/`) hablan con el puerto `SqlDatabase`: `select` más `transaction(statements)`. En escritorio lo implementa `TauriSqlDatabase`, que llama a los comandos `db_select` y `db_transaction` de `src-tauri/src/db.rs` (rusqlite con SQLite empaquetado). En los tests lo implementa `NodeSqliteDatabase` (`tests/support/node-sqlite.ts`). Toda escritura va en un único lote: la fila del agregado, sus filas hijas y un `INSERT` en `domain_events` por evento (`DomainEventLog`). Un `update` lleva `expectChanges: 1` y, si no afecta a ninguna fila, se convierte en `NotFoundError`. Las filas se leen con `readRow`/`RowReader`, y una fila corrupta se reporta como `StorageError`, sin lanzar excepciones. Una spec nueva de `Task` que tenga equivalente fiel en SQL se añade a `task-spec-sql.ts`; si no lo tiene, se filtra en memoria sin hacer nada más.
+
+El esquema está en `src/infrastructure/persistence/sqlite/migrations/0001_initial.sql` y `tests/integration/persistence/sqlite-schema.test.ts` lo prueba contra SQLite real. El esquema replica invariantes del dominio con CHECKs e índices únicos parciales (por ejemplo, un solo cronómetro activo o columna de Kanban solo si la issue está en un Project). Si cambias una invariante, cámbiala en los dos sitios y añade un test en cada lado.
 
 Otras reglas del esquema:
 
-- Las migraciones existentes no se editan. Cada cambio va en una migración nueva numerada.
+- Las migraciones existentes no se editan. Cada cambio va en una migración nueva numerada, que hay que registrar en `MIGRATIONS` (`src-tauri/src/db.rs`). Si no se registra, un test de Rust falla. Los tests de TypeScript las cargan todas de la carpeta.
 - La tabla `tasks_fts` es FTS5 contentless con `contentless_delete`, lo que exige SQLite 3.43 o superior.
 - `sync_outbox` fusiona las operaciones de "último valor gana" mediante `coalesce_key` y `UPSERT`.
 - `PRAGMA foreign_keys = ON` lo activa el adaptador en cada conexión.
@@ -60,7 +64,7 @@ Otras reglas del esquema:
 
 ### Tests
 
-Los tests están en `tests/unit/core/<módulo>/` y `tests/integration/`. Se agrupan con `describe` por regla de negocio, y los nombres de `describe` e `it` están en español y describen el flujo. Los helpers están en `tests/support/fixtures.ts`: `unwrap`/`unwrapErr`, `at()`, `day()`, `FixedClock`, `SequentialIds` y `aTask(overrides)`, que reconstituye una tarea válida a partir de un snapshot. No se testea que la inmutabilidad "funcione": se testea la transición, es decir, qué estado produce y cuándo falla.
+Los tests están en `tests/unit/` y `tests/integration/{persistence,application}/`. Los repositorios y los casos de uso se prueban contra SQLite real en memoria con `testApp()` (`tests/support/app.ts`), que monta repositorios reales, `TestClock` (un reloj que se mueve con `set(iso)`) e ids secuenciales. No se usan dobles de repositorios. Se agrupan con `describe` por regla de negocio, y los nombres de `describe` e `it` están en español y describen el flujo. Los helpers están en `tests/support/fixtures.ts`: `unwrap`/`unwrapErr`, `at()`, `day()`, `FixedClock`, `SequentialIds` y `aTask(overrides)`, que reconstituye una tarea válida a partir de un snapshot. No se testea que la inmutabilidad "funcione": se testea la transición, es decir, qué estado produce y cuándo falla.
 
 ## Commits y versionado
 
@@ -72,4 +76,3 @@ Los tests están en `tests/unit/core/<módulo>/` y `tests/integration/`. Se agru
 ## Decisiones pendientes
 
 - La licencia del proyecto está sin decidir. `Cargo.toml` tiene `license = ""` y `package.json` no tiene el campo. No añadas un `LICENSE` ni rellenes esos campos hasta que el mantenedor lo decida.
-- `tauri-plugin-sql` aún no está registrado en `src-tauri/src/lib.rs`. Se cablea en el Hito 2 junto con la migración inicial.

@@ -1,6 +1,6 @@
 # Arquitectura de Nexus
 
-> Documento vivo. Describe las decisiones del Hito 1 (núcleo de dominio y esquema de persistencia).
+> Documento vivo. Describe las decisiones de los Hitos 1 (núcleo de dominio y esquema) y 2 (persistencia local y casos de uso).
 
 ## 1. Capas y regla de dependencia
 
@@ -29,7 +29,7 @@ flowchart LR
 - `src/core` **no importa nada que no sea relativo**: ni Svelte, ni Tauri, ni Node, ni paquetes npm. Lo vigilan dos guardas automáticas:
   - `tests/unit/architecture.test.ts` falla si el core importa algo que no sea relativo, o si el dominio importa de `application/`.
   - `tsconfig.core.json` compila el core con `lib: ["ES2023"]` y `types: []`: usar `window`, `document`, `crypto` o `process` no compila.
-- Los **puertos de repositorio** viven junto a su agregado (`domain/task/task-repository.ts`…) y solo hablan en entidades de dominio. Los **puertos de servicios externos** (`GitHubProjectPort`, `SecureCredentialPort`, `EventBusPort`) irán a `application/ports` en los hitos 2 y 3.
+- Los **puertos de repositorio** viven junto a su agregado (`domain/task/task-repository.ts`…) y solo hablan en entidades de dominio. Los **puertos que no son de un agregado** viven en `application/ports`: hoy `PlanningSettingsPort`; en el Hito 3 llegarán `GitHubProjectPort`, `SecureCredentialPort` y `EventBusPort`.
 - `ClockPort` e `IdGeneratorPort` (en `shared/`) sustituyen a `Date.now()` y `crypto.randomUUID()`: el dominio es determinista y testeable.
 
 ## 2. Patrones del núcleo
@@ -85,7 +85,37 @@ erDiagram
 
 **Convenciones**: los instantes se guardan como `INTEGER` (epoch ms UTC), las fechas civiles como `TEXT 'YYYY-MM-DD'` y las duraciones como `INTEGER` minutos. `NULL` equivale a `| null` en el dominio.
 
-`tests/integration/sqlite-schema.test.ts` ejecuta la migración contra un SQLite real (`node:sqlite`) y comprueba cada una de estas restricciones.
+`tests/integration/persistence/sqlite-schema.test.ts` ejecuta la migración contra un SQLite real (`node:sqlite`) y comprueba cada una de estas restricciones.
+
+## 4. Persistencia y casos de uso (Hito 2)
+
+```mermaid
+flowchart LR
+    UI["+page.svelte"] --> DI["createDesktopNexus()"]
+    DI --> UC["Casos de uso<br/>core/application"]
+    UC --> REPO["Sqlite*Repository"]
+    REPO --> PORT[("SqlDatabase")]
+    PORT -. webview .-> TAURI["TauriSqlDatabase"] -- "invoke db_select / db_transaction" --> RUST["src-tauri/src/db.rs<br/>rusqlite (bundled)"]
+    PORT -. tests .-> NODE["NodeSqliteDatabase<br/>node:sqlite"]
+```
+
+**`SqlDatabase` es un puerto de infraestructura** con dos operaciones: `select` y `transaction(statements)`. Las escrituras siempre van en lote porque el driver real está al otro lado del IPC. Rust ejecuta el lote entero en una transacción, así que un fallo nunca deja escrita la mitad. Cada sentencia puede declarar `expectChanges`, y si las filas afectadas no coinciden se deshace todo. Los repositorios lo usan para que un `update` sobre algo inexistente sea `NotFoundError` sin leer antes.
+
+**Los eventos de dominio viajan en el mismo lote que el agregado.** Cada repositorio añade al lote un `INSERT` en `domain_events` por evento, firmado con el `device.id` de la instalación, que se genera en el primer arranque. El Outbox hacia GitHub entrará igual en el Hito 3.
+
+**Se usa rusqlite en lugar de `tauri-plugin-sql`.** El plugin usa un pool de sqlx y no garantiza que un `BEGIN` y su `COMMIT`, enviados como llamadas separadas, caigan en la misma conexión. La feature `bundled` además asegura en todas las plataformas un SQLite con FTS5 y `contentless_delete`. Las migraciones se compilan dentro del binario (`include_str!`), `PRAGMA user_version` cuenta las aplicadas y un test de Rust falla si en la carpeta hay un `.sql` sin registrar en `MIGRATIONS`.
+
+**Traducción de specs a SQL** (`task-spec-sql.ts`). Cada spec se traduce a una condición sobre `tasks` marcada como exacta o como superconjunto. Las de issue, PR, repositorio, estado, columna por id y lista de ids son exactas. `TitleContainsSpec` y `ByKanbanColumnNameSpec` ignoran tildes, cosa que no hacen ni `LIKE` ni `NOCASE`, así que se traducen a `1 = 1` y el repositorio termina de filtrar en memoria. `AND` y `OR` admiten superconjuntos, pero `NOT` solo se traduce si su operando es exacto.
+
+**Casos de uso.** Cada caso de uso es una clase con sus dependencias en el constructor y un `execute` que devuelve `AsyncResult` con la unión exacta de sus errores. La UI solo recibe el objeto que devuelve `createNexus`, que contiene casos de uso y ningún repositorio.
+
+| Módulo | Casos de uso | Reglas que aplican |
+|---|---|---|
+| `tasks/` | `CreateTask`, `EditTask`, `CompleteTask`, `ReopenTask`, `SearchTasks` | Una edición sin cambios no escribe. Completar para el cronómetro de esa tarea. |
+| `timetracking/` | `StartTimer`, `StopTimer`, `LogManualTime` | Un único cronómetro: arrancar otro para el anterior en el mismo instante. No se cronometran tareas completadas. |
+| `planning/` | `ScheduleTasks`, `UnscheduleTask`, `ReorderPlannedTask`, `ChangeDailyCapacity`, `GetDayView`, `ProposeAutoSchedule` | `date: null` es hoy. Un día sin plan se abre con la capacidad por defecto y solo se guarda cuando cambia. La auto-planificación propone y `ScheduleTasks` acepta. |
+
+`StartTimer` escribe en dos agregados sin una transacción común. Si fallara la segunda escritura, el estado resultante (cronómetro anterior parado y ninguno en marcha) es coherente, y el índice único de SQLite impide el caso contrario.
 
 ### Flujo Outbox (Hito 3)
 
