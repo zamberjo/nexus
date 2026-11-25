@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Nexus es un planificador diario y time-tracker de escritorio, local-first y pensado para el teclado, que se integra con GitHub (Issues, Pull Requests y Projects v2). Usa Tauri v2 (Rust), SvelteKit con Svelte 5 en modo runes, TypeScript estricto, Tailwind 4 y SQLite. No tiene backend. Más adelante habrá un servidor de sincronización self-hosted, una Web App y apps móviles que reutilizarán el mismo `src/core` (Fase 3). Por eso el núcleo no puede depender de nada específico de la plataforma.
 
-Estado: Hitos 1 (núcleo de dominio y esquema SQLite) y 2 (repositorios SQLite, casos de uso y Composition Root) cerrados. Siguen el Hito 3 (infraestructura e2e, UI básica de configuración de GitHub, adaptador GraphQL y worker del Outbox) y el Hito 4 (UI: Command Palette, vista Hoy, Kanban y cronómetro). El roadmap y las fases posteriores al MVP están en `README.md`. Las decisiones de diseño y el porqué de cada tabla, en `docs/architecture.md`.
+Estado: Hitos 1 (núcleo de dominio y esquema SQLite) y 2 (repositorios SQLite, casos de uso y Composition Root) cerrados. El Hito 3 está en curso: ya existe la infraestructura e2e y faltan la UI básica de configuración de GitHub, el adaptador GraphQL y el worker del Outbox. Después viene el Hito 4 (UI: Command Palette, vista Hoy, Kanban y cronómetro). El roadmap y las fases posteriores al MVP están en `README.md`. Las decisiones de diseño y el porqué de cada tabla, en `docs/architecture.md`.
 
 ## Entorno
 
@@ -30,11 +30,12 @@ pnpm check                                  # svelte-check + tsc -p tsconfig.cor
 pnpm typecheck:core                         # solo el core, sin DOM ni Node
 pnpm dev                                    # UI en el navegador (localhost:5173)
 pnpm tauri dev                              # app de escritorio
+pnpm test:e2e                               # e2e: compila el binario de debug y lo prueba con WebdriverIO bajo Xvfb
 cd src-tauri && cargo test                  # puente SQLite de Rust (migraciones, transacciones)
 cd src-tauri && cargo clippy --all-targets  # sin warnings
 ```
 
-Antes de dar algo por terminado, ejecuta `pnpm check && pnpm test`, y además `cargo test` si tocas `src-tauri` o una migración. Los tests de integración usan `node:sqlite`, así que hace falta Node 22.13 o superior.
+Antes de dar algo por terminado, ejecuta `pnpm check && pnpm test && pnpm test:e2e`, y además `cargo test` si tocas `src-tauri` o una migración. Los tests de integración usan `node:sqlite`, así que hace falta Node 22.13 o superior.
 
 ## Arquitectura
 
@@ -79,15 +80,17 @@ Regla del mantenedor: todo debe estar testeado y los tests deben ser e2e.
 
 - Ningún cambio se da por terminado sin tests que lo cubran. Esto incluye funcionalidad, correcciones de bugs y cambios en `src-tauri` o en migraciones.
 - Toda funcionalidad que el usuario pueda usar necesita un test e2e que la recorra en la app de escritorio real: UI de Svelte → casos de uso → IPC de Tauri → SQLite en disco, sin mocks ni dobles en ese camino. Un test unitario o de integración no sustituye al e2e; solo lo complementa para cubrir casos límite del dominio.
-- Todavía no hay infraestructura e2e. Es lo primero del Hito 3 y se monta antes de la primera pantalla funcional (la configuración de GitHub), con WebdriverIO + `tauri-driver` (la vía oficial de Tauri v2; en Linux necesita `webkit2gtk-driver`), un script `pnpm test:e2e` y una base de datos aislada por test. Hasta que exista, no se añade UI funcional.
+- Los e2e están en `tests/e2e/specs/*.e2e.ts` (Mocha + `expect` de WebdriverIO) y se lanzan con `pnpm test:e2e` dentro del devcontainer. El script compila el binario de debug (`pnpm tauri build --debug --no-bundle`) y ejecuta `wdio` bajo `xvfb-run`. La configuración (`tests/e2e/wdio.conf.ts`) arranca un `tauri-driver` por fichero de spec con un `NEXUS_DATA_DIR` temporal nuevo, que Rust usa en lugar del directorio de datos de la app. Así cada fichero de spec empieza con una base de datos vacía y puede leer su ruta en `process.env.NEXUS_DATA_DIR`. Los tests de un mismo fichero comparten app y base de datos.
+- En los e2e, los elementos se localizan por `data-testid`, no por clases de Tailwind ni por textos que puedan cambiar. Antes de dar por bueno un e2e nuevo, comprueba que falla si rompes lo que prueba.
+- Los e2e tienen su propio `tests/e2e/tsconfig.json`, porque los globals de Mocha y WebdriverIO chocan con los tipos de Vitest. `pnpm check` también lo compila.
 
-Los tests están en `tests/unit/` y `tests/integration/{persistence,application}/`. Los repositorios y los casos de uso se prueban contra SQLite real en memoria con `testApp()` (`tests/support/app.ts`), que monta repositorios reales, `TestClock` (un reloj que se mueve con `set(iso)`) e ids secuenciales. No se usan dobles de repositorios. Se agrupan con `describe` por regla de negocio, y los nombres de `describe` e `it` están en español y describen el flujo. Los helpers están en `tests/support/fixtures.ts`: `unwrap`/`unwrapErr`, `at()`, `day()`, `FixedClock`, `SequentialIds` y `aTask(overrides)`, que reconstituye una tarea válida a partir de un snapshot. No se testea que la inmutabilidad "funcione": se testea la transición, es decir, qué estado produce y cuándo falla.
+Los tests de Vitest están en `tests/unit/` y `tests/integration/{persistence,application}/`. Los repositorios y los casos de uso se prueban contra SQLite real en memoria con `testApp()` (`tests/support/app.ts`), que monta repositorios reales, `TestClock` (un reloj que se mueve con `set(iso)`) e ids secuenciales. No se usan dobles de repositorios. Se agrupan con `describe` por regla de negocio, y los nombres de `describe` e `it` están en español y describen el flujo. Los helpers están en `tests/support/fixtures.ts`: `unwrap`/`unwrapErr`, `at()`, `day()`, `FixedClock`, `SequentialIds` y `aTask(overrides)`, que reconstituye una tarea válida a partir de un snapshot. No se testea que la inmutabilidad "funcione": se testea la transición, es decir, qué estado produce y cuándo falla.
 
 ## Commits y versionado
 
 - El título del commit sigue Conventional Commits (commitizen, `cz_conventional_commits`) y va en inglés: `feat(core): …`, `fix(planning): …`, `build(tauri): …`, `docs: …`, `test: …`, `chore: …`. Valídalo con `cz check --message "<título>"` o `cz check --rev-range <rango>`.
 - El cuerpo del commit va en español y con el estilo de la skill `/humano`: prosa directa, qué cambia y por qué, con datos concretos, sin relleno, sin listas decorativas y sin resumen final.
-- Los commits van directamente a `main`, en pasos pequeños que cuenten la historia del desarrollo. Cada commit debe pasar `pnpm check && pnpm test`.
+- Los commits van directamente a `main`, en pasos pequeños que cuenten la historia del desarrollo. Cada commit debe pasar `pnpm check && pnpm test`, y `pnpm test:e2e` si toca UI o `src-tauri`.
 - La configuración de commitizen está en `.cz.toml`. La versión sale de `package.json` y `cz bump` la propaga a `src-tauri/tauri.conf.json` y `src-tauri/Cargo.toml`, con tags `vX.Y.Z` y CHANGELOG incremental. Las versiones las publica el mantenedor a mano: no ejecutes `cz bump`, no crees tags y no toques la versión si no te lo pide.
 
 ## Decisiones pendientes

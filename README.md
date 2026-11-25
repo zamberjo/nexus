@@ -35,7 +35,7 @@ Las herramientas de productividad te obligan a elegir: o un planificador cómodo
 | 🧠 | Núcleo de dominio: tareas, time-tracking, planificación, specs y policies | ✅ |
 | 🗄️ | Esquema SQLite con Outbox, FTS5 y log de eventos | ✅ |
 | 💾 | Repositorios SQLite, casos de uso y Composition Root | ✅ |
-| 🧪 | Tests e2e sobre la app de escritorio real | ⏳ Hito 3 |
+| 🧪 | Tests e2e sobre la app de escritorio real | ✅ |
 | ⚙️ | Configuración de GitHub (token, Project, Custom Fields) | ⏳ Hito 3 |
 | 🐙 | Sync con GitHub Projects v2 (Issues, PRs, Status, Custom Fields) | ⏳ Hito 3 |
 | 📋 | Vista Kanban sincronizada | ⏳ Hito 4 |
@@ -92,7 +92,8 @@ src-tauri/                   # Shell nativo Rust
 tests/
 ├── unit/core/               # Dominio: entidades, VOs, policies, specs
 ├── unit/architecture.test.ts# Guarda: el core no importa frameworks
-└── integration/             # Esquema, repositorios y casos de uso contra SQLite real
+├── integration/             # Esquema, repositorios y casos de uso contra SQLite real
+└── e2e/                     # WebdriverIO + tauri-driver sobre la app compilada
 ```
 
 ## 🚀 Desarrollo
@@ -109,6 +110,7 @@ Dentro del contenedor:
 
 ```bash
 pnpm test            # tests unitarios + integración (Vitest)
+pnpm test:e2e        # e2e sobre la app real (WebdriverIO + tauri-driver, bajo Xvfb)
 pnpm check           # svelte-check + typecheck estricto del core (sin DOM ni Node)
 cd src-tauri && cargo test   # puente SQLite del shell de Rust
 
@@ -127,9 +129,9 @@ Para ver la ventana de `pnpm tauri dev` en tu escritorio, el contenedor usa el s
 - [x] **Hito 1 · Fundación y núcleo.** Scaffolding Tauri v2 + SvelteKit + Tailwind + TS estricto; `Result`, `Specification`, VOs, entidades inmutables, policies y tests del dominio; esquema SQLite.
 - [x] **Hito 2 · Persistencia local.** Repositorios SQLite, traducción de specs a SQL, casos de uso y Composition Root.
 - [ ] **Hito 3 · GitHub.**
-  - Infraestructura e2e antes de la primera pantalla: WebdriverIO + `tauri-driver`, `pnpm test:e2e` y una base de datos aislada por test.
-  - UI básica de configuración: token en el keychain del sistema, elección del Project v2, mapeo de Custom Fields (Status, Estimate, Time Spent) y estado de la sincronización.
-  - Adaptador GraphQL (Projects v2, Issues, PRs vinculados) y worker del Outbox con reintentos y rate limit.
+  - [x] Infraestructura e2e antes de la primera pantalla: WebdriverIO + `tauri-driver`, `pnpm test:e2e` y una base de datos aislada por fichero de spec.
+  - [ ] UI básica de configuración: token en el keychain del sistema, elección del Project v2, mapeo de Custom Fields (Status, Estimate, Time Spent) y estado de la sincronización.
+  - [ ] Adaptador GraphQL (Projects v2, Issues, PRs vinculados) y worker del Outbox con reintentos y rate limit.
 - [ ] **Hito 4 · UI.** Command Palette, vista Hoy, Kanban, cronómetro y atajos globales, cada pantalla con sus tests e2e.
 
 **Después del MVP**
