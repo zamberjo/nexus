@@ -1,0 +1,98 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { CreateTask } from '#core/application/tasks/create-task';
+import { CompleteTask } from '#core/application/tasks/complete-task';
+import { StartTimer } from '#core/application/timetracking/start-timer';
+import { ChangeDailyCapacity, ReorderPlannedTask, ScheduleTasks, UnscheduleTask } from '#core/application/planning/plan-day';
+import { GetDayView, ProposeAutoSchedule } from '#core/application/planning/day-view';
+import type { Task } from '#core/domain/task/task';
+import { testApp } from '../../support/app';
+import { day, unwrap, unwrapErr } from '../../support/fixtures';
+
+let app: ReturnType<typeof testApp>;
+let schedule: ScheduleTasks;
+let dayView: GetDayView;
+
+const newTask = (title: string, estimateMinutes: number | null, extra: Partial<{ priority: string; dueDate: string }> = {}): Promise<Task> =>
+	new CreateTask(app.factory, app.tasks)
+		.execute({ title, priority: null, estimateMinutes, dueDate: null, ...extra })
+		.then(unwrap);
+const titles = (tasks: readonly Task[]) => tasks.map((t) => t.title.value);
+
+beforeEach(() => {
+	app = testApp();
+	schedule = new ScheduleTasks(app.tasks, app.plans, app.settings, app.clock);
+	dayView = new GetDayView(app.tasks, app.plans, app.timeEntries, app.settings, app.clock);
+});
+
+describe('Vista Hoy', () => {
+	it('un día sin plan se muestra vacío con la capacidad por defecto y sin guardarse', async () => {
+		const view = unwrap(await dayView.execute(null));
+		expect(view.date.iso).toBe('2026-11-03');
+		expect(view.persisted).toBe(false);
+		expect(view.usage.capacity.minutes).toBe(360);
+		expect(unwrap(await app.plans.findByDate(day('2026-11-03')))).toBeNull();
+	});
+
+	it('planificar crea el plan del día y la barra suma las estimaciones', async () => {
+		const a = await newTask('A', 120);
+		const b = await newTask('B', null);
+		unwrap(await schedule.execute({ date: null, taskIds: [a.id.value, b.id.value] }));
+		const running = unwrap(await new StartTimer(app.tasks, app.timeEntries, app.ids, app.clock).execute({ taskId: b.id.value, note: null }));
+
+		const view = unwrap(await dayView.execute(null));
+		expect(view.persisted).toBe(true);
+		expect(titles(view.tasks)).toEqual(['A', 'B']);
+		expect(view.usage.planned.minutes).toBe(120);
+		expect(view.usage.remaining.minutes).toBe(240);
+		expect(view.usage.unestimatedCount).toBe(1);
+		expect(view.runningEntry?.id.equals(running.started.id)).toBe(true);
+	});
+
+	it('planificar una tarea que no existe es NotFoundError y no abre el plan', async () => {
+		expect(unwrapErr(await schedule.execute({ date: null, taskIds: ['ghost'] })).kind).toBe('NotFoundError');
+		expect(unwrap(await app.plans.findByDate(day('2026-11-03')))).toBeNull();
+	});
+
+	it('reordenar, quitar y cambiar capacidad se guardan', async () => {
+		const [a, b, c] = [await newTask('A', 60), await newTask('B', 60), await newTask('C', 60)];
+		unwrap(await schedule.execute({ date: '2026-11-04', taskIds: [a!.id.value, b!.id.value, c!.id.value] }));
+		unwrap(await new ReorderPlannedTask(app.plans, app.settings, app.clock).execute({ date: '2026-11-04', taskId: c!.id.value, toIndex: 0 }));
+		unwrap(await new UnscheduleTask(app.plans, app.settings, app.clock).execute({ date: '2026-11-04', taskId: a!.id.value }));
+		unwrap(await new ChangeDailyCapacity(app.plans, app.settings, app.clock).execute({ date: '2026-11-04', minutes: 90 }));
+
+		const view = unwrap(await dayView.execute('2026-11-04'));
+		expect(titles(view.tasks)).toEqual(['C', 'B']);
+		expect(view.usage.isOverloaded).toBe(true);
+		expect(view.usage.overload.minutes).toBe(30);
+	});
+
+	it('quitar una tarea que no está en el plan devuelve el error del dominio', async () => {
+		const a = await newTask('A', 60);
+		const error = unwrapErr(await new UnscheduleTask(app.plans, app.settings, app.clock).execute({ date: null, taskId: a.id.value }));
+		expect(error.kind).toBe('TaskNotPlannedError');
+	});
+});
+
+describe('Auto-planificación', () => {
+	it('propone lo que cabe, con lo arrastrado de ayer primero, y la propuesta se acepta tal cual', async () => {
+		const carried = await newTask('Arrastrada', 60);
+		const doneYesterday = await newTask('Hecha ayer', 60);
+		const big = await newTask('Enorme', 600);
+		const urgent = await newTask('Urgente', 120, { priority: 'urgent' });
+		const unestimated = await newTask('Sin estimar', null);
+		unwrap(await schedule.execute({ date: '2026-11-02', taskIds: [carried.id.value, doneYesterday.id.value] }));
+		unwrap(await new CompleteTask(app.tasks, app.timeEntries, app.clock).execute(doneYesterday.id.value));
+
+		const proposal = unwrap(await new ProposeAutoSchedule(app.tasks, app.plans, app.settings, app.clock).execute(null));
+		const ids = proposal.toSchedule.map((id) => id.value);
+		expect(ids).toEqual([carried.id.value, urgent.id.value]);
+		expect(proposal.skipped.map((s) => [s.taskId.value, s.reason])).toEqual([
+			[big.id.value, 'does_not_fit'],
+			[unestimated.id.value, 'no_estimate']
+		]);
+		expect(proposal.remainingAfter.minutes).toBe(180);
+
+		unwrap(await schedule.execute({ date: null, taskIds: ids }));
+		expect(titles(unwrap(await dayView.execute(null)).tasks)).toEqual(['Arrastrada', 'Urgente']);
+	});
+});

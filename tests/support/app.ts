@@ -3,6 +3,7 @@ import { DomainEventLog } from '#infrastructure/persistence/sqlite/domain-event-
 import { SqliteDailyPlanRepository } from '#infrastructure/persistence/sqlite/repositories/sqlite-daily-plan-repository';
 import { SqliteTaskRepository } from '#infrastructure/persistence/sqlite/repositories/sqlite-task-repository';
 import { SqliteTimeEntryRepository } from '#infrastructure/persistence/sqlite/repositories/sqlite-time-entry-repository';
+import { SqlitePlanningSettings } from '#infrastructure/settings/sqlite-planning-settings';
 import { NodeSqliteDatabase } from './node-sqlite';
 import { at, day, SequentialIds, TestClock } from './fixtures';
 
@@ -20,6 +21,7 @@ export function testApp(startIso = '2026-11-03T09:00:00Z') {
 		factory,
 		tasks: new SqliteTaskRepository(db, factory, events),
 		timeEntries: new SqliteTimeEntryRepository(db, events),
-		plans: new SqliteDailyPlanRepository(db, events)
+		plans: new SqliteDailyPlanRepository(db, events),
+		settings: new SqlitePlanningSettings(db)
 	};
 }
