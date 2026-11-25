@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
  * línea de defensa frente a escrituras corruptas.
  */
 const MIGRATION = readFileSync(
-	join(import.meta.dirname, '../../src/infrastructure/persistence/sqlite/migrations/0001_initial.sql'),
+	join(import.meta.dirname, '../../../src/infrastructure/persistence/sqlite/migrations/0001_initial.sql'),
 	'utf8'
 );
 

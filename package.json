@@ -5,7 +5,8 @@
 	"type": "module",
 	"imports": {
 		"#lib/*": "./src/lib/*",
-		"#core/*": "./src/core/*.ts"
+		"#core/*": "./src/core/*.ts",
+		"#infrastructure/*": "./src/infrastructure/*.ts"
 	},
 	"scripts": {
 		"dev": "vite dev",
