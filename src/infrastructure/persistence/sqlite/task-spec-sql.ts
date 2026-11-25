@@ -7,7 +7,13 @@ import {
 } from '#core/shared/specification';
 import type { RepositoryRef } from '#core/domain/task/github-refs';
 import type { Task } from '#core/domain/task/task';
-import { ByIssueNumberSpec, ByKanbanStatusSpec, ByPullRequestSpec, OpenTaskSpec } from '#core/domain/task/task-specifications';
+import {
+	ByIssueNumberSpec,
+	ByKanbanStatusSpec,
+	ByPullRequestSpec,
+	ByTaskIdsSpec,
+	OpenTaskSpec
+} from '#core/domain/task/task-specifications';
 import { ByRepositorySpec } from '#core/domain/task/search-query';
 import type { SqlValue } from './sql-database';
 
@@ -37,6 +43,10 @@ export function translateTaskSpec(spec: Specification<Task>): SqlFilter {
 		return inner.exact ? { sql: `NOT (${inner.sql})`, params: inner.params, exact: true } : EVERYTHING;
 	}
 	if (spec instanceof OpenTaskSpec) return { sql: 'tasks.completed_at IS NULL', params: [], exact: true };
+	if (spec instanceof ByTaskIdsSpec) {
+		// json_each evita construir un IN (?, ?, …) con un parámetro por id.
+		return { sql: 'tasks.id IN (SELECT value FROM json_each(?))', params: [JSON.stringify(spec.values)], exact: true };
+	}
 	if (spec instanceof ByKanbanStatusSpec) return { sql: 'tasks.kanban_option_id = ?', params: [spec.optionId], exact: true };
 	if (spec instanceof ByRepositorySpec) return { ...repositoryIs('tasks.gh_repo_owner', 'tasks.gh_repo_name', spec.repository), exact: true };
 	if (spec instanceof ByIssueNumberSpec) {

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { SearchQuery, TitleContainsSpec } from '#core/domain/task/search-query';
 import { TaskFactory } from '#core/domain/task/task-factory';
-import { OpenTaskSpec } from '#core/domain/task/task-specifications';
+import { ByTaskIdsSpec, OpenTaskSpec } from '#core/domain/task/task-specifications';
 import { GitHubIssueId } from '#core/domain/task/github-refs';
 import { DomainEventLog } from '#infrastructure/persistence/sqlite/domain-event-log';
 import { SqliteTaskRepository } from '#infrastructure/persistence/sqlite/repositories/sqlite-task-repository';
@@ -159,6 +159,13 @@ describe('Repositorio de tareas: búsqueda', () => {
 	it('niega bien una spec que SQL no sabe traducir (se resuelve en memoria)', async () => {
 		const spec = new TitleContainsSpec(['configuracion']).not().and(new OpenTaskSpec());
 		expect(unwrap(await repo.findMatching(spec)).map((t) => t.id.value)).toEqual(['local']);
+	});
+
+	it('busca por lista de ids en SQL, sin parámetros por id', async () => {
+		const spec = new ByTaskIdsSpec([taskId('local'), taskId('api'), taskId('ghost')]);
+		expect(translateTaskSpec(spec).exact).toBe(true);
+		expect(unwrap(await repo.findMatching(spec)).map((t) => t.id.value)).toEqual(['api', 'local']);
+		expect(unwrap(await repo.findMatching(new ByTaskIdsSpec([])))).toEqual([]);
 	});
 
 	it('una fila corrupta se reporta como StorageError en lugar de romper la lectura', async () => {

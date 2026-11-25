@@ -1,6 +1,7 @@
 import { Specification } from '../../shared/specification';
 import type { RepositoryRef } from './github-refs';
 import type { Task } from './task';
+import type { TaskId } from './task-id';
 
 /**
  * Tareas vinculadas a la issue `#number`. Si `repository` es `null` (el
@@ -54,5 +55,23 @@ export class ByKanbanStatusSpec extends Specification<Task> {
 export class OpenTaskSpec extends Specification<Task> {
 	isSatisfiedBy(task: Task): boolean {
 		return !task.isCompleted;
+	}
+}
+
+/** Tareas cuyo id está en la lista (p. ej. las de un plan diario). */
+export class ByTaskIdsSpec extends Specification<Task> {
+	private readonly ids: ReadonlySet<string>;
+
+	constructor(ids: readonly TaskId[]) {
+		super();
+		this.ids = new Set(ids.map((id) => id.value));
+	}
+
+	get values(): readonly string[] {
+		return [...this.ids];
+	}
+
+	isSatisfiedBy(task: Task): boolean {
+		return this.ids.has(task.id.value);
 	}
 }
