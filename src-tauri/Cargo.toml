@@ -24,3 +24,11 @@ log = "0.4"
 tauri = { version = "2.12.7", features = [] }
 tauri-plugin-log = "2"
 rusqlite = { version = "0.43.0", features = ["bundled"] }
+
+# Sin información de depuración en las dependencias y solo números de línea en el
+# crate propio: target/ ocupa una fracción y los backtraces siguen siendo útiles.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
