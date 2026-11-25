@@ -1,0 +1,90 @@
+import { err, ok, type AsyncResult } from '#core/shared/result';
+import { StorageError } from '#core/shared/errors';
+import type { ClockPort } from '#core/shared/clock';
+import type { IdGeneratorPort } from '#core/shared/id-generator';
+import { TaskFactory } from '#core/domain/task/task-factory';
+import { CreateTask } from '#core/application/tasks/create-task';
+import { EditTask } from '#core/application/tasks/edit-task';
+import { CompleteTask, ReopenTask } from '#core/application/tasks/complete-task';
+import { SearchTasks } from '#core/application/tasks/search-tasks';
+import { StartTimer } from '#core/application/timetracking/start-timer';
+import { StopTimer } from '#core/application/timetracking/stop-timer';
+import { LogManualTime } from '#core/application/timetracking/log-manual-time';
+import { ChangeDailyCapacity, ReorderPlannedTask, ScheduleTasks, UnscheduleTask } from '#core/application/planning/plan-day';
+import { GetDayView, ProposeAutoSchedule } from '#core/application/planning/day-view';
+import { DomainEventLog } from '../persistence/sqlite/domain-event-log';
+import { SqliteDailyPlanRepository } from '../persistence/sqlite/repositories/sqlite-daily-plan-repository';
+import { SqliteTaskRepository } from '../persistence/sqlite/repositories/sqlite-task-repository';
+import { SqliteTimeEntryRepository } from '../persistence/sqlite/repositories/sqlite-time-entry-repository';
+import type { SqlDatabase } from '../persistence/sqlite/sql-database';
+import { SqlitePlanningSettings } from '../settings/sqlite-planning-settings';
+
+export interface NexusDeps {
+	readonly db: SqlDatabase;
+	readonly clock: ClockPort;
+	readonly ids: IdGeneratorPort;
+}
+
+/** Lo único que ven la UI y las rutas: casos de uso, nunca repositorios ni SQL. */
+export type Nexus = ReturnType<typeof wire>;
+
+const DEVICE_ID_KEY = 'device.id';
+
+/**
+ * Composition Root. Cablea adaptadores y casos de uso con inyección por
+ * constructor. Es asíncrono porque antes necesita el id de este dispositivo,
+ * que firma cada evento del log.
+ */
+export async function createNexus(deps: NexusDeps): AsyncResult<Nexus, StorageError> {
+	const deviceId = await ensureDeviceId(deps);
+	return deviceId.map((id) => wire(deps, id));
+}
+
+function wire({ db, clock, ids }: NexusDeps, deviceId: string) {
+	const events = new DomainEventLog(ids, deviceId);
+	const factory = new TaskFactory(ids, clock);
+	const tasks = new SqliteTaskRepository(db, factory, events);
+	const timeEntries = new SqliteTimeEntryRepository(db, events);
+	const plans = new SqliteDailyPlanRepository(db, events);
+	const settings = new SqlitePlanningSettings(db);
+
+	return {
+		deviceId,
+		tasks: {
+			create: new CreateTask(factory, tasks),
+			edit: new EditTask(tasks, clock),
+			complete: new CompleteTask(tasks, timeEntries, clock),
+			reopen: new ReopenTask(tasks, clock),
+			search: new SearchTasks(tasks)
+		},
+		timer: {
+			start: new StartTimer(tasks, timeEntries, ids, clock),
+			stop: new StopTimer(timeEntries, clock),
+			logManual: new LogManualTime(tasks, timeEntries, ids, clock)
+		},
+		planning: {
+			dayView: new GetDayView(tasks, plans, timeEntries, settings, clock),
+			proposeAutoSchedule: new ProposeAutoSchedule(tasks, plans, settings, clock),
+			schedule: new ScheduleTasks(tasks, plans, settings, clock),
+			unschedule: new UnscheduleTask(plans, settings, clock),
+			reorder: new ReorderPlannedTask(plans, settings, clock),
+			changeCapacity: new ChangeDailyCapacity(plans, settings, clock)
+		}
+	} as const;
+}
+
+/** Id estable de esta instalación; se genera la primera vez que arranca la app. */
+async function ensureDeviceId({ db, clock, ids }: NexusDeps): AsyncResult<string, StorageError> {
+	const created = await db.transaction([
+		{
+			sql: 'INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO NOTHING',
+			params: [DEVICE_ID_KEY, JSON.stringify(ids.next()), clock.now().epochMs]
+		}
+	]);
+	if (created.isErr()) return err(new StorageError(created.error.message));
+	const rows = await db.select('SELECT value FROM app_settings WHERE key = ?', [DEVICE_ID_KEY]);
+	if (rows.isErr()) return err(rows.error);
+	const raw = rows.value[0]?.['value'];
+	const id: unknown = typeof raw === 'string' ? JSON.parse(raw) : null;
+	return typeof id === 'string' ? ok(id) : err(new StorageError(`invalid setting ${DEVICE_ID_KEY}`));
+}

@@ -34,5 +34,8 @@
 		"vite": "^8.3.8",
 		"vitest": "^5.1.0"
 	},
-	"description": "Nexus — local-first planner & time-tracker for GitHub Issues, PRs and Projects v2"
+	"description": "Nexus — local-first planner & time-tracker for GitHub Issues, PRs and Projects v2",
+	"dependencies": {
+		"@tauri-apps/api": "^2.12.5"
+	}
 }
