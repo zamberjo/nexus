@@ -1,0 +1,198 @@
+import { combineAll, err, ok, type AsyncResult, type Result } from '#core/shared/result';
+import { NotFoundError, StorageError } from '#core/shared/errors';
+import type { Specification } from '#core/shared/specification';
+import type { GitHubIssueId } from '#core/domain/task/github-refs';
+import type { Task } from '#core/domain/task/task';
+import type { TaskFactory } from '#core/domain/task/task-factory';
+import type { TaskId } from '#core/domain/task/task-id';
+import type { TaskRepository } from '#core/domain/task/task-repository';
+import { toTaskSnapshot, type LinkedPullRequestSnapshot, type TaskSnapshot } from '#core/domain/task/task-snapshot';
+import type { DomainEventLog } from '../domain-event-log';
+import { readRow } from '../row-reader';
+import type { SqlDatabase, SqlRow, SqlStatement, SqlValue } from '../sql-database';
+import { translateTaskSpec } from '../task-spec-sql';
+
+const TASK_COLUMNS = `tasks.id, tasks.title, tasks.priority, tasks.estimate_minutes, tasks.due_date, tasks.completed_at,
+	tasks.gh_repo_owner, tasks.gh_repo_name, tasks.gh_issue_number, tasks.gh_issue_node_id, tasks.gh_project_item_id,
+	tasks.kanban_option_id, tasks.kanban_column_name, tasks.created_at, tasks.updated_at`;
+
+/** Límite holgado por debajo de los 32 766 parámetros que admite SQLite. */
+const IN_CHUNK = 500;
+
+/**
+ * `TaskRepository` sobre SQLite. Una tarea ocupa una fila de `tasks` más sus
+ * filas en `linked_pull_requests`; ambas se escriben en el mismo lote que los
+ * eventos de dominio. Las tareas con `deleted_at` (tombstones) no existen
+ * para el dominio.
+ */
+export class SqliteTaskRepository implements TaskRepository {
+	constructor(
+		private readonly db: SqlDatabase,
+		private readonly factory: TaskFactory,
+		private readonly events: DomainEventLog
+	) {}
+
+	async create(task: Task): AsyncResult<void, StorageError> {
+		const s = toTaskSnapshot(task);
+		const result = await this.db.transaction([
+			{
+				sql: `INSERT INTO tasks (id, title, priority, estimate_minutes, due_date, completed_at,
+				        gh_repo_owner, gh_repo_name, gh_issue_number, gh_issue_node_id, gh_project_item_id,
+				        kanban_option_id, kanban_column_name, created_at, updated_at)
+				      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+				params: [s.id, ...mutableColumns(s), s.createdAt, s.updatedAt]
+			},
+			...pullRequestInserts(s),
+			...this.events.statements(task.domainEvents)
+		]);
+		return result.mapErr((e) => (e.kind === 'StorageError' ? e : new StorageError(e.message)));
+	}
+
+	async update(task: Task): AsyncResult<void, StorageError | NotFoundError> {
+		const s = toTaskSnapshot(task);
+		const result = await this.db.transaction([
+			{
+				sql: `UPDATE tasks SET title = ?, priority = ?, estimate_minutes = ?, due_date = ?, completed_at = ?,
+				        gh_repo_owner = ?, gh_repo_name = ?, gh_issue_number = ?, gh_issue_node_id = ?, gh_project_item_id = ?,
+				        kanban_option_id = ?, kanban_column_name = ?, updated_at = ?, version = version + 1
+				      WHERE id = ? AND deleted_at IS NULL`,
+				params: [...mutableColumns(s), s.updatedAt, s.id],
+				expectChanges: 1
+			},
+			{ sql: 'DELETE FROM linked_pull_requests WHERE task_id = ?', params: [s.id] },
+			...pullRequestInserts(s),
+			...this.events.statements(task.domainEvents)
+		]);
+		return result.mapErr((e) => (e.kind === 'StorageError' ? e : new NotFoundError('Task', s.id)));
+	}
+
+	async findById(id: TaskId): AsyncResult<Task | null, StorageError> {
+		const tasks = await this.query('tasks.id = ?', [id.value]);
+		return tasks.map((found) => found[0] ?? null);
+	}
+
+	async findByIssue(issue: GitHubIssueId): AsyncResult<Task | null, StorageError> {
+		const tasks = await this.query(
+			'tasks.gh_repo_owner = ? COLLATE NOCASE AND tasks.gh_repo_name = ? COLLATE NOCASE AND tasks.gh_issue_number = ?',
+			[issue.repository.owner, issue.repository.name, issue.number.value]
+		);
+		return tasks.map((found) => found[0] ?? null);
+	}
+
+	async findMatching(spec: Specification<Task>): AsyncResult<readonly Task[], StorageError> {
+		const filter = translateTaskSpec(spec);
+		const tasks = await this.query(filter.sql, filter.params);
+		return filter.exact ? tasks : tasks.map((found) => spec.filter(found));
+	}
+
+	/** Lee las tareas que cumplen `where`, ordenadas por antigüedad, con sus PRs. */
+	private async query(where: string, params: readonly SqlValue[]): AsyncResult<readonly Task[], StorageError> {
+		const rows = await this.db.select(
+			`SELECT ${TASK_COLUMNS} FROM tasks WHERE tasks.deleted_at IS NULL AND (${where}) ORDER BY tasks.created_at, tasks.id`,
+			params
+		);
+		if (rows.isErr()) return err(rows.error);
+		const prs = await this.pullRequestsOf(rows.value.map((r) => String(r['id'])));
+		if (prs.isErr()) return err(prs.error);
+		return combineAll(rows.value.map((row) => this.toTask(row, prs.value.get(String(row['id'])) ?? [])));
+	}
+
+	private async pullRequestsOf(taskIds: readonly string[]): AsyncResult<Map<string, LinkedPullRequestSnapshot[]>, StorageError> {
+		const byTask = new Map<string, LinkedPullRequestSnapshot[]>();
+		for (let i = 0; i < taskIds.length; i += IN_CHUNK) {
+			const chunk = taskIds.slice(i, i + IN_CHUNK);
+			const rows = await this.db.select(
+				`SELECT task_id, repo_owner, repo_name, pr_number, node_id, title, url, state, remote_updated_at
+				 FROM linked_pull_requests WHERE task_id IN (${chunk.map(() => '?').join(', ')})
+				 ORDER BY repo_owner, repo_name, pr_number`,
+				chunk
+			);
+			if (rows.isErr()) return err(rows.error);
+			for (const row of rows.value) {
+				const pr = readRow('linked_pull_requests', row, (r) => ({
+					taskId: r.text('task_id'),
+					snapshot: {
+						repository: `${r.text('repo_owner')}/${r.text('repo_name')}`,
+						number: r.int('pr_number'),
+						nodeId: r.text('node_id'),
+						title: r.text('title'),
+						url: r.text('url'),
+						state: r.text('state'),
+						remoteUpdatedAt: r.int('remote_updated_at')
+					}
+				}));
+				if (pr.isErr()) return err(pr.error);
+				byTask.set(pr.value.taskId, [...(byTask.get(pr.value.taskId) ?? []), pr.value.snapshot]);
+			}
+		}
+		return ok(byTask);
+	}
+
+	private toTask(row: SqlRow, linkedPullRequests: readonly LinkedPullRequestSnapshot[]): Result<Task, StorageError> {
+		return readRow('tasks', row, (r): TaskSnapshot => {
+			const owner = r.textOrNull('gh_repo_owner');
+			const optionId = r.textOrNull('kanban_option_id');
+			return {
+				id: r.text('id'),
+				title: r.text('title'),
+				github:
+					owner === null
+						? null
+						: {
+								repository: `${owner}/${r.text('gh_repo_name')}`,
+								issueNumber: r.int('gh_issue_number'),
+								issueNodeId: r.text('gh_issue_node_id'),
+								projectItemId: r.textOrNull('gh_project_item_id')
+							},
+				kanbanColumn: optionId === null ? null : { optionId, name: r.text('kanban_column_name') },
+				priority: r.text('priority'),
+				estimateMinutes: r.intOrNull('estimate_minutes'),
+				dueDate: r.textOrNull('due_date'),
+				linkedPullRequests,
+				completedAt: r.intOrNull('completed_at'),
+				createdAt: r.int('created_at'),
+				updatedAt: r.int('updated_at')
+			};
+		}).andThen((snapshot) =>
+			this.factory
+				.reconstitute(snapshot)
+				.mapErr((e) => new StorageError(`corrupt task ${snapshot.id}: ${e.message}`))
+		);
+	}
+}
+
+/** Columnas que cambian con las transiciones, en el orden de los INSERT/UPDATE. */
+function mutableColumns(s: TaskSnapshot): SqlValue[] {
+	const [owner, name] = s.github === null ? [null, null] : splitSlug(s.github.repository);
+	return [
+		s.title,
+		s.priority,
+		s.estimateMinutes,
+		s.dueDate,
+		s.completedAt,
+		owner,
+		name,
+		s.github?.issueNumber ?? null,
+		s.github?.issueNodeId ?? null,
+		s.github?.projectItemId ?? null,
+		s.kanbanColumn?.optionId ?? null,
+		s.kanbanColumn?.name ?? null
+	];
+}
+
+function pullRequestInserts(s: TaskSnapshot): SqlStatement[] {
+	return s.linkedPullRequests.map((pr) => {
+		const [owner, name] = splitSlug(pr.repository);
+		return {
+			sql: `INSERT INTO linked_pull_requests (task_id, repo_owner, repo_name, pr_number, node_id, title, url, state, remote_updated_at)
+			      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			params: [s.id, owner, name, pr.number, pr.nodeId, pr.title, pr.url, pr.state, pr.remoteUpdatedAt]
+		};
+	});
+}
+
+/** El snapshot ya viene validado por `RepositoryRef`: siempre es `owner/name`. */
+function splitSlug(slug: string): [string, string] {
+	const slash = slug.indexOf('/');
+	return [slug.slice(0, slash), slug.slice(slash + 1)];
+}
