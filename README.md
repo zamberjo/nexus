@@ -35,6 +35,8 @@ Las herramientas de productividad te obligan a elegir: o un planificador cómodo
 | 🧠 | Núcleo de dominio: tareas, time-tracking, planificación, specs y policies | ✅ |
 | 🗄️ | Esquema SQLite con Outbox, FTS5 y log de eventos | ✅ |
 | 💾 | Repositorios SQLite, casos de uso y Composition Root | ✅ |
+| 🧪 | Tests e2e sobre la app de escritorio real | ⏳ Hito 3 |
+| ⚙️ | Configuración de GitHub (token, Project, Custom Fields) | ⏳ Hito 3 |
 | 🐙 | Sync con GitHub Projects v2 (Issues, PRs, Status, Custom Fields) | ⏳ Hito 3 |
 | 📋 | Vista Kanban sincronizada | ⏳ Hito 4 |
 | ☀️ | Vista «Hoy» con barra de capacidad y auto-planificación | ⏳ Hito 4 |
@@ -113,8 +115,11 @@ pnpm tauri build     # binarios para tu plataforma
 
 - [x] **Hito 1 · Fundación y núcleo.** Scaffolding Tauri v2 + SvelteKit + Tailwind + TS estricto; `Result`, `Specification`, VOs, entidades inmutables, policies y tests del dominio; esquema SQLite.
 - [x] **Hito 2 · Persistencia local.** Repositorios SQLite, traducción de specs a SQL, casos de uso y Composition Root.
-- [ ] **Hito 3 · GitHub.** Adaptador GraphQL (Projects v2, Issues, PRs vinculados), mapeo de Custom Fields y worker del Outbox.
-- [ ] **Hito 4 · UI.** Command Palette, vista Hoy, Kanban, cronómetro y atajos globales.
+- [ ] **Hito 3 · GitHub.**
+  - Infraestructura e2e antes de la primera pantalla: WebdriverIO + `tauri-driver`, `pnpm test:e2e` y una base de datos aislada por test.
+  - UI básica de configuración: token en el keychain del sistema, elección del Project v2, mapeo de Custom Fields (Status, Estimate, Time Spent) y estado de la sincronización.
+  - Adaptador GraphQL (Projects v2, Issues, PRs vinculados) y worker del Outbox con reintentos y rate limit.
+- [ ] **Hito 4 · UI.** Command Palette, vista Hoy, Kanban, cronómetro y atajos globales, cada pantalla con sus tests e2e.
 
 **Después del MVP**
 

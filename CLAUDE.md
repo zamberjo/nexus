@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Nexus es un planificador diario y time-tracker de escritorio, local-first y pensado para el teclado, que se integra con GitHub (Issues, Pull Requests y Projects v2). Usa Tauri v2 (Rust), SvelteKit con Svelte 5 en modo runes, TypeScript estricto, Tailwind 4 y SQLite. No tiene backend. Más adelante habrá un servidor de sincronización self-hosted, una Web App y apps móviles que reutilizarán el mismo `src/core` (Fase 3). Por eso el núcleo no puede depender de nada específico de la plataforma.
 
-Estado: Hitos 1 (núcleo de dominio y esquema SQLite) y 2 (repositorios SQLite, casos de uso y Composition Root) cerrados. Siguen el Hito 3 (adaptador GraphQL de GitHub y worker del Outbox) y el Hito 4 (UI: Command Palette, vista Hoy, Kanban y cronómetro). El roadmap y las fases posteriores al MVP están en `README.md`. Las decisiones de diseño y el porqué de cada tabla, en `docs/architecture.md`.
+Estado: Hitos 1 (núcleo de dominio y esquema SQLite) y 2 (repositorios SQLite, casos de uso y Composition Root) cerrados. Siguen el Hito 3 (infraestructura e2e, UI básica de configuración de GitHub, adaptador GraphQL y worker del Outbox) y el Hito 4 (UI: Command Palette, vista Hoy, Kanban y cronómetro). El roadmap y las fases posteriores al MVP están en `README.md`. Las decisiones de diseño y el porqué de cada tabla, en `docs/architecture.md`.
 
 ## Comandos
 
@@ -68,7 +68,7 @@ Regla del mantenedor: todo debe estar testeado y los tests deben ser e2e.
 
 - Ningún cambio se da por terminado sin tests que lo cubran. Esto incluye funcionalidad, correcciones de bugs y cambios en `src-tauri` o en migraciones.
 - Toda funcionalidad que el usuario pueda usar necesita un test e2e que la recorra en la app de escritorio real: UI de Svelte → casos de uso → IPC de Tauri → SQLite en disco, sin mocks ni dobles en ese camino. Un test unitario o de integración no sustituye al e2e; solo lo complementa para cubrir casos límite del dominio.
-- Todavía no hay infraestructura e2e. Se monta antes de la primera pantalla funcional, con WebdriverIO + `tauri-driver` (la vía oficial de Tauri v2; en Linux necesita `webkit2gtk-driver`), un script `pnpm test:e2e` y una base de datos aislada por test. Hasta que exista, no se añade UI funcional.
+- Todavía no hay infraestructura e2e. Es lo primero del Hito 3 y se monta antes de la primera pantalla funcional (la configuración de GitHub), con WebdriverIO + `tauri-driver` (la vía oficial de Tauri v2; en Linux necesita `webkit2gtk-driver`), un script `pnpm test:e2e` y una base de datos aislada por test. Hasta que exista, no se añade UI funcional.
 
 Los tests están en `tests/unit/` y `tests/integration/{persistence,application}/`. Los repositorios y los casos de uso se prueban contra SQLite real en memoria con `testApp()` (`tests/support/app.ts`), que monta repositorios reales, `TestClock` (un reloj que se mueve con `set(iso)`) e ids secuenciales. No se usan dobles de repositorios. Se agrupan con `describe` por regla de negocio, y los nombres de `describe` e `it` están en español y describen el flujo. Los helpers están en `tests/support/fixtures.ts`: `unwrap`/`unwrapErr`, `at()`, `day()`, `FixedClock`, `SequentialIds` y `aTask(overrides)`, que reconstituye una tarea válida a partir de un snapshot. No se testea que la inmutabilidad "funcione": se testea la transición, es decir, qué estado produce y cuándo falla.
 
