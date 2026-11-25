@@ -13,7 +13,11 @@ pub fn run() {
                         .build(),
                 )?;
             }
-            let data_dir = app.path().app_data_dir()?;
+            // NEXUS_DATA_DIR permite a los tests e2e usar una base de datos aislada por spec.
+            let data_dir = match std::env::var_os("NEXUS_DATA_DIR") {
+                Some(dir) => std::path::PathBuf::from(dir),
+                None => app.path().app_data_dir()?,
+            };
             std::fs::create_dir_all(&data_dir)?;
             let path = data_dir.join("nexus.db");
             let database = db::Db::open(&path)

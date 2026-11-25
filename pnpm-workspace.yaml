@@ -1,3 +1,5 @@
 engineStrict: true
 allowBuilds:
+  edgedriver: false  # drivers de navegador que WebdriverIO trae; los e2e usan tauri-driver
   esbuild: true
+  geckodriver: false

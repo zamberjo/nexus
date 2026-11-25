@@ -1,0 +1,16 @@
+{
+	// Los e2e corren en Node con los globals de Mocha y WebdriverIO, que chocan con los
+	// tipos de Vitest y de SvelteKit: se comprueban con su propio tsconfig (`pnpm check`).
+	"compilerOptions": {
+		"target": "ES2022",
+		"module": "ESNext",
+		"moduleResolution": "bundler",
+		"strict": true,
+		"noUncheckedIndexedAccess": true,
+		"verbatimModuleSyntax": true,
+		"skipLibCheck": true,
+		"noEmit": true,
+		"types": ["node", "mocha", "@wdio/globals/types", "@wdio/mocha-framework"]
+	},
+	"include": ["./**/*.ts"]
+}
