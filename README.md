@@ -97,19 +97,30 @@ tests/
 
 ## 🚀 Desarrollo
 
-**Requisitos:** Node ≥ 22.13 (por `node:sqlite` en los tests), pnpm ≥ 10, y Rust estable junto con las [dependencias de Tauri v2](https://v2.tauri.app/start/prerequisites/) si vas a ejecutar la app de escritorio.
+La forma recomendada es el **devcontainer** de `.devcontainer/`. Trae Node 24, pnpm, Rust, las cabeceras de WebKitGTK/GTK que pide Tauri en Linux, `tauri-driver` con `WebKitWebDriver` para los tests e2e, Xvfb y commitizen. En tu máquina solo necesitas Docker. `node_modules`, `target` y las cachés viven en volúmenes de Docker, así que no se mezclan con nada local.
 
 ```bash
-pnpm install
+# VS Code: "Dev Containers: Reopen in Container". Desde la terminal:
+npx -y @devcontainers/cli@0.91.0 up --workspace-folder .
+npx -y @devcontainers/cli@0.91.0 exec --workspace-folder . bash   # shell dentro del contenedor
+```
 
+Dentro del contenedor:
+
+```bash
 pnpm test            # tests unitarios + integración (Vitest)
 pnpm check           # svelte-check + typecheck estricto del core (sin DOM ni Node)
 cd src-tauri && cargo test   # puente SQLite del shell de Rust
 
 pnpm dev             # solo la UI en el navegador
-pnpm tauri dev       # app de escritorio (requiere Rust)
-pnpm tauri build     # binarios para tu plataforma
+pnpm tauri dev       # app de escritorio (ver abajo para la ventana)
+pnpm tauri build     # binarios para Linux
+xvfb-run -a src-tauri/target/debug/nexus   # arrancar la app sin pantalla
 ```
+
+Para ver la ventana de `pnpm tauri dev` en tu escritorio, el contenedor usa el socket X11 del host (en Wayland también vale, vía XWayland). Hay que permitirlo una vez por sesión ejecutando en el host `xhost +SI:localuser:$USER`.
+
+**Sin contenedor:** Node ≥ 22.13 (los tests usan `node:sqlite`), pnpm ≥ 10, Rust estable y las [dependencias de Tauri v2](https://v2.tauri.app/start/prerequisites/) instaladas en el sistema.
 
 ## 🗺️ Roadmap
 

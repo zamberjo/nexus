@@ -8,6 +8,17 @@ Nexus es un planificador diario y time-tracker de escritorio, local-first y pens
 
 Estado: Hitos 1 (núcleo de dominio y esquema SQLite) y 2 (repositorios SQLite, casos de uso y Composition Root) cerrados. Siguen el Hito 3 (infraestructura e2e, UI básica de configuración de GitHub, adaptador GraphQL y worker del Outbox) y el Hito 4 (UI: Command Palette, vista Hoy, Kanban y cronómetro). El roadmap y las fases posteriores al MVP están en `README.md`. Las decisiones de diseño y el porqué de cada tabla, en `docs/architecture.md`.
 
+## Entorno
+
+Las dependencias del sistema (WebKitGTK/GTK, `webkit2gtk-driver`, Xvfb, Rust, `tauri-driver`, commitizen) están en el devcontainer de `.devcontainer/`. El mantenedor no quiere instalarlas en su máquina: no le pidas `apt install`. Si hace falta una dependencia nueva, añádela al `Dockerfile`, reconstruye y verifica dentro. Los comandos que necesitan esas dependencias (`cargo`, `pnpm tauri`, los e2e) se ejecutan en el contenedor:
+
+```bash
+npx -y @devcontainers/cli@0.91.0 up --workspace-folder .                     # crear/arrancar (añade --remove-existing-container tras tocar el Dockerfile)
+npx -y @devcontainers/cli@0.91.0 exec --workspace-folder . bash -lc '<cmd>'  # ejecutar dentro
+```
+
+`node_modules`, `src-tauri/target` y las cachés de cargo y pnpm son volúmenes de Docker, separados de los del host. Al usuario `node` solo se le permite ejecutar con `sudo` el script `/usr/local/bin/own-volumes`, que da propiedad de esos volúmenes; no amplíes ese permiso. Para ver ventanas en el escritorio del host hace falta `xhost +SI:localuser:$USER` en el host. Para todo lo demás (tests, e2e, comprobar que la app arranca) se usa `xvfb-run -a`.
+
 ## Comandos
 
 ```bash
