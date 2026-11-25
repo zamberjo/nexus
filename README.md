@@ -97,7 +97,7 @@ tests/
 
 ## 🚀 Desarrollo
 
-La forma recomendada es el **devcontainer** de `.devcontainer/`. Trae Node 24, pnpm, Rust, las cabeceras de WebKitGTK/GTK que pide Tauri en Linux, `tauri-driver` con `WebKitWebDriver` para los tests e2e, Xvfb y commitizen. En tu máquina solo necesitas Docker. `node_modules`, `target` y las cachés viven en volúmenes de Docker, así que no se mezclan con nada local.
+La forma recomendada es el **devcontainer** de `.devcontainer/`. Trae Node 24, pnpm, Rust, las cabeceras de WebKitGTK/GTK que pide Tauri en Linux, `tauri-driver` con `WebKitWebDriver` para los tests e2e, Xvfb, commitizen, Claude Code y CodeGraph. El login y las sesiones de Claude Code se guardan en el volumen `nexus-claude-config`. En tu máquina solo necesitas Docker. `node_modules`, `target` y las cachés viven en volúmenes de Docker, así que no se mezclan con nada local.
 
 ```bash
 # VS Code: "Dev Containers: Reopen in Container". Desde la terminal:

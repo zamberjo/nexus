@@ -6,4 +6,5 @@ chown node:node \
     /workspaces/nexus/node_modules \
     /workspaces/nexus/src-tauri/target \
     /home/node/.cargo/registry \
-    /home/node/.local/share/pnpm
+    /home/node/.local/share/pnpm \
+    /home/node/.claude

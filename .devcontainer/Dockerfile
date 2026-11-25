@@ -4,6 +4,8 @@ FROM node:24-bookworm
 
 ARG DEBIAN_FRONTEND=noninteractive
 ARG PNPM_VERSION=11.5.1
+ARG CLAUDE_CODE_VERSION=2.1.332
+ARG CODEGRAPH_VERSION=1.6.4
 
 # Cabeceras de WebKitGTK/GTK para compilar el shell de Tauri, WebKitWebDriver
 # para los tests e2e (tauri-driver) y Xvfb para ejecutarlos sin pantalla.
@@ -14,7 +16,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         webkit2gtk-driver xvfb xauth \
         pipx sudo \
     && rm -rf /var/lib/apt/lists/* \
-    && npm install -g pnpm@${PNPM_VERSION}
+    && npm install -g pnpm@${PNPM_VERSION} @colbymchenry/codegraph@${CODEGRAPH_VERSION}
 
 # Los volúmenes de caché se crean como root. El usuario `node` solo puede
 # ejecutar como root este script, que únicamente les cambia el propietario.
@@ -26,6 +28,7 @@ RUN chmod 755 /usr/local/bin/own-volumes \
 USER node
 ENV CARGO_HOME=/home/node/.cargo \
     RUSTUP_HOME=/home/node/.rustup \
+    CLAUDE_CONFIG_DIR=/home/node/.claude \
     PATH=/home/node/.cargo/bin:/home/node/.local/bin:$PATH
 
 RUN curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable \
@@ -33,6 +36,9 @@ RUN curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-too
     && cargo install tauri-driver --locked \
     && rm -rf /home/node/.cargo/registry \
     && pipx install commitizen \
+    # Claude Code (instalador nativo en ~/.local/bin). Su configuración, login y sesiones
+    # viven en CLAUDE_CONFIG_DIR, que es un volumen: sobreviven a reconstruir la imagen.
+    && curl -fsSL https://claude.ai/install.sh | bash -s ${CLAUDE_CODE_VERSION} \
     # Si no existen, Docker crea como root los padres de los puntos de montaje y la
     # app no podría escribir su base de datos en ~/.local/share/dev.nexus.app.
-    && mkdir -p /home/node/.local/share/pnpm /home/node/.cargo/registry
+    && mkdir -p /home/node/.local/share/pnpm /home/node/.cargo/registry /home/node/.claude
