@@ -1,0 +1,31 @@
+{
+	"name": "Nexus",
+	"build": { "dockerfile": "Dockerfile" },
+	"remoteUser": "node",
+	"updateRemoteUserUID": true,
+	"workspaceFolder": "/workspaces/nexus",
+	"workspaceMount": "source=${localWorkspaceFolder},target=/workspaces/nexus,type=bind",
+	// node_modules, target y cachés en volúmenes: no se mezclan con los de la máquina local
+	// (pnpm falla si cambia el store) y sobreviven a reconstruir el contenedor.
+	"mounts": [
+		"source=nexus-node-modules,target=/workspaces/nexus/node_modules,type=volume",
+		"source=nexus-cargo-target,target=/workspaces/nexus/src-tauri/target,type=volume",
+		"source=nexus-cargo-registry,target=/home/node/.cargo/registry,type=volume",
+		"source=nexus-pnpm-store,target=/home/node/.local/share/pnpm,type=volume",
+		// Solo para ver la ventana de `pnpm tauri dev` en el escritorio local (X11/XWayland).
+		"source=/tmp/.X11-unix,target=/tmp/.X11-unix,type=bind"
+	],
+	"containerEnv": {
+		"DISPLAY": "${localEnv:DISPLAY}",
+		// WebKitGTK sin la GPU del host: evita la ventana en blanco del renderer DMA-BUF.
+		"WEBKIT_DISABLE_DMABUF_RENDERER": "1",
+		// Sin esto pnpm 11 crea .pnpm-store dentro del proyecto, porque node_modules está en otro volumen.
+		"pnpm_config_store_dir": "/home/node/.local/share/pnpm/store"
+	},
+	"postCreateCommand": "sudo /usr/local/bin/own-volumes && pnpm install --frozen-lockfile",
+	"customizations": {
+		"vscode": {
+			"extensions": ["svelte.svelte-vscode", "rust-lang.rust-analyzer", "tauri-apps.tauri-vscode"]
+		}
+	}
+}

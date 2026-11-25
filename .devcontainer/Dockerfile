@@ -1,0 +1,38 @@
+# Entorno de desarrollo y tests de Nexus: todo lo que Tauri v2 necesita en Linux,
+# sin instalar nada en la máquina del desarrollador.
+FROM node:24-bookworm
+
+ARG DEBIAN_FRONTEND=noninteractive
+ARG PNPM_VERSION=11.5.1
+
+# Cabeceras de WebKitGTK/GTK para compilar el shell de Tauri, WebKitWebDriver
+# para los tests e2e (tauri-driver) y Xvfb para ejecutarlos sin pantalla.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        build-essential file pkg-config \
+        libwebkit2gtk-4.1-dev libgtk-3-dev libsoup-3.0-dev libdbus-1-dev \
+        librsvg2-dev libayatana-appindicator3-dev libxdo-dev libssl-dev \
+        webkit2gtk-driver xvfb xauth \
+        pipx sudo \
+    && rm -rf /var/lib/apt/lists/* \
+    && npm install -g pnpm@${PNPM_VERSION}
+
+# Los volúmenes de caché se crean como root. El usuario `node` solo puede
+# ejecutar como root este script, que únicamente les cambia el propietario.
+COPY own-volumes.sh /usr/local/bin/own-volumes
+RUN chmod 755 /usr/local/bin/own-volumes \
+    && echo 'node ALL=(root) NOPASSWD: /usr/local/bin/own-volumes' > /etc/sudoers.d/own-volumes \
+    && chmod 440 /etc/sudoers.d/own-volumes
+
+USER node
+ENV CARGO_HOME=/home/node/.cargo \
+    RUSTUP_HOME=/home/node/.rustup \
+    PATH=/home/node/.cargo/bin:/home/node/.local/bin:$PATH
+
+RUN curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable \
+        --component clippy,rustfmt \
+    && cargo install tauri-driver --locked \
+    && rm -rf /home/node/.cargo/registry \
+    && pipx install commitizen \
+    # Si no existen, Docker crea como root los padres de los puntos de montaje y la
+    # app no podría escribir su base de datos en ~/.local/share/dev.nexus.app.
+    && mkdir -p /home/node/.local/share/pnpm /home/node/.cargo/registry
