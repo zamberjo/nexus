@@ -8,12 +8,14 @@ ARG CLAUDE_CODE_VERSION=2.1.332
 ARG CODEGRAPH_VERSION=1.6.4
 
 # Cabeceras de WebKitGTK/GTK para compilar el shell de Tauri, WebKitWebDriver
-# para los tests e2e (tauri-driver) y Xvfb para ejecutarlos sin pantalla.
+# para los tests e2e (tauri-driver), Xvfb para ejecutarlos sin pantalla y
+# gnome-keyring + D-Bus para que usen un llavero (Secret Service) real.
 RUN apt-get update && apt-get install -y --no-install-recommends \
         build-essential file pkg-config \
         libwebkit2gtk-4.1-dev libgtk-3-dev libsoup-3.0-dev libdbus-1-dev \
         librsvg2-dev libayatana-appindicator3-dev libxdo-dev libssl-dev \
         webkit2gtk-driver xvfb xauth \
+        dbus gnome-keyring libsecret-tools \
         pipx sudo \
     && rm -rf /var/lib/apt/lists/* \
     && npm install -g pnpm@${PNPM_VERSION} @colbymchenry/codegraph@${CODEGRAPH_VERSION}
