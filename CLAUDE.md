@@ -64,6 +64,12 @@ Otras reglas del esquema:
 
 ### Tests
 
+Regla del mantenedor: todo debe estar testeado y los tests deben ser e2e.
+
+- Ningún cambio se da por terminado sin tests que lo cubran. Esto incluye funcionalidad, correcciones de bugs y cambios en `src-tauri` o en migraciones.
+- Toda funcionalidad que el usuario pueda usar necesita un test e2e que la recorra en la app de escritorio real: UI de Svelte → casos de uso → IPC de Tauri → SQLite en disco, sin mocks ni dobles en ese camino. Un test unitario o de integración no sustituye al e2e; solo lo complementa para cubrir casos límite del dominio.
+- Todavía no hay infraestructura e2e. Se monta antes de la primera pantalla funcional, con WebdriverIO + `tauri-driver` (la vía oficial de Tauri v2; en Linux necesita `webkit2gtk-driver`), un script `pnpm test:e2e` y una base de datos aislada por test. Hasta que exista, no se añade UI funcional.
+
 Los tests están en `tests/unit/` y `tests/integration/{persistence,application}/`. Los repositorios y los casos de uso se prueban contra SQLite real en memoria con `testApp()` (`tests/support/app.ts`), que monta repositorios reales, `TestClock` (un reloj que se mueve con `set(iso)`) e ids secuenciales. No se usan dobles de repositorios. Se agrupan con `describe` por regla de negocio, y los nombres de `describe` e `it` están en español y describen el flujo. Los helpers están en `tests/support/fixtures.ts`: `unwrap`/`unwrapErr`, `at()`, `day()`, `FixedClock`, `SequentialIds` y `aTask(overrides)`, que reconstituye una tarea válida a partir de un snapshot. No se testea que la inmutabilidad "funcione": se testea la transición, es decir, qué estado produce y cuándo falla.
 
 ## Commits y versionado
