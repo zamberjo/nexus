@@ -1,4 +1,6 @@
 mod db;
+mod github;
+mod secrets;
 
 use tauri::Manager;
 
@@ -26,7 +28,14 @@ pub fn run() {
             app.manage(database);
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![db::db_select, db::db_transaction])
+        .invoke_handler(tauri::generate_handler![
+            db::db_select,
+            db::db_transaction,
+            secrets::secrets_set_github_token,
+            secrets::secrets_clear_github_token,
+            secrets::secrets_has_github_token,
+            github::github_graphql
+        ])
         .run(tauri::generate_context!())
         .expect("error while building tauri application");
 }
