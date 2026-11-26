@@ -179,17 +179,37 @@ export class PullRequestRef extends ValueObject<{ repository: RepositoryRef; num
 /**
  * Vínculo de una tarea con GitHub: la issue y, si la issue está añadida a un
  * GitHub Project v2, el id del item del proyecto (necesario para mover de
- * columna o escribir Custom Fields). Agruparlos evita nulos correlacionados
- * sueltos en la entidad.
+ * columna o escribir Custom Fields) y la configuración de Nexus de ese
+ * Project (`projectConfigId`), que vale `null` si el Project ya no se sigue.
+ * Agruparlos evita nulos correlacionados sueltos en la entidad.
  */
-export class GitHubLink extends ValueObject<{ issue: GitHubIssueId; projectItemId: string | null }> {
-	private constructor(issue: GitHubIssueId, projectItemId: string | null) {
-		super({ issue, projectItemId });
+export class GitHubLink extends ValueObject<{
+	issue: GitHubIssueId;
+	projectItemId: string | null;
+	projectConfigId: string | null;
+}> {
+	private constructor(issue: GitHubIssueId, projectItemId: string | null, projectConfigId: string | null) {
+		super({ issue, projectItemId, projectConfigId });
 	}
 
-	static of(issue: GitHubIssueId, projectItemId: string | null): Result<GitHubLink, ValidationError> {
-		if (projectItemId === null) return ok(new GitHubLink(issue, null));
-		return nodeId('projectItemId', projectItemId).map((id) => new GitHubLink(issue, id));
+	static of(
+		issue: GitHubIssueId,
+		projectItemId: string | null,
+		projectConfigId: string | null = null
+	): Result<GitHubLink, ValidationError> {
+		if (projectItemId === null) {
+			return projectConfigId === null
+				? ok(new GitHubLink(issue, null, null))
+				: err(new ValidationError('projectConfigId', 'requires a project item'));
+		}
+		return combine([
+			nodeId('projectItemId', projectItemId),
+			projectConfigId === null ? ok<null, ValidationError>(null) : nodeId('projectConfigId', projectConfigId)
+		]).map(([itemId, configId]) => new GitHubLink(issue, itemId, configId));
+	}
+
+	get projectConfigId(): string | null {
+		return this.props.projectConfigId;
 	}
 
 	get issue(): GitHubIssueId {

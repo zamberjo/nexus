@@ -22,6 +22,15 @@ export interface NewTaskInput {
 	readonly dueDate: string | null;
 }
 
+/** Una issue de GitHub ya validada, tal como llega al descargar un Project. */
+export interface NewIssueTaskInput {
+	readonly link: GitHubLink;
+	readonly title: string;
+	readonly column: KanbanColumn | null;
+	readonly estimate: DurationMinutes | null;
+	readonly closed: boolean;
+}
+
 /**
  * Construye tareas nuevas (resolviendo id y reloj) y reconstituye tareas
  * desde su snapshot persistido, validando todos los Value Objects y las
@@ -52,6 +61,26 @@ export class TaskFactory {
 				dueDate,
 				linkedPullRequests: [],
 				completedAt: null,
+				createdAt: now,
+				updatedAt: now
+			})
+		);
+	}
+
+	/** Tarea espejo de una issue de GitHub (al descargar un Project). Una issue cerrada nace completada. */
+	createFromIssue(input: NewIssueTaskInput): Result<Task, ValidationError> {
+		const now = this.clock.now();
+		return combine([TaskId.of(this.ids.next()), TaskTitle.of(input.title)]).andThen(([id, title]) =>
+			Task.create({
+				id,
+				title,
+				github: input.link,
+				kanbanColumn: input.column,
+				priority: TaskPriority.NONE,
+				estimate: input.estimate,
+				dueDate: null,
+				linkedPullRequests: [],
+				completedAt: input.closed ? now : null,
 				createdAt: now,
 				updatedAt: now
 			})
@@ -95,7 +124,7 @@ function parseGitHubLink(github: NonNullable<TaskSnapshot['github']>): Result<Gi
 		repository: github.repository,
 		number: github.issueNumber,
 		nodeId: github.issueNodeId
-	}).andThen((issue) => GitHubLink.of(issue, github.projectItemId));
+	}).andThen((issue) => GitHubLink.of(issue, github.projectItemId, github.projectConfigId));
 }
 
 function parseLinkedPullRequest(pr: LinkedPullRequestSnapshot): Result<LinkedPullRequest, ValidationError> {

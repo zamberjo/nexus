@@ -177,6 +177,24 @@ export class Task extends Entity<TaskId> {
 	}
 
 	/**
+	 * Actualiza el vínculo de una tarea que ya apunta a esta issue: p. ej. la
+	 * issue se ha añadido a un Project y ahora tiene item. No cambia de issue.
+	 */
+	relink(link: GitHubLink, at: Instant): Result<Task, TaskNotLinkedToIssueError | TaskAlreadyLinkedToIssueError> {
+		if (this.github === null) return err(new TaskNotLinkedToIssueError(this.id.value));
+		if (!link.issue.equals(this.github.issue)) {
+			return err(new TaskAlreadyLinkedToIssueError(this.id.value, this.github.issue.toString()));
+		}
+		if (link.equals(this.github)) return ok(this);
+		return ok(
+			this.next({ github: link }, at, 'TaskLinkedToIssue', {
+				issue: link.issue.toString(),
+				projectItemId: link.projectItemId
+			})
+		);
+	}
+
+	/**
 	 * Vincula un PR o actualiza su estado si ya estaba vinculado. Un payload
 	 * más antiguo que el que ya tenemos se ignora (idempotencia del sync).
 	 */

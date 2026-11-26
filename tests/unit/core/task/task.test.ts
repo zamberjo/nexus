@@ -148,6 +148,43 @@ describe('Task: columna del Kanban', () => {
 	});
 });
 
+describe('Task: espejo de una issue de un Project', () => {
+	const issue = unwrap(GitHubIssueId.of({ repository: 'acme/web', number: 42, nodeId: 'I_kwDOA42' }));
+	const factory = new TaskFactory(new SequentialIds('t'), new FixedClock(T1, day('2026-11-02')));
+
+	it('nace con su vínculo, columna y estimación; cerrada, nace completada', () => {
+		const link = unwrap(GitHubLink.of(issue, 'PVTI_42', 'cfg-1'));
+		const task = unwrap(
+			factory.createFromIssue({ link, title: 'Arreglar login', column: todo, estimate: unwrap(DurationMinutes.of(90)), closed: true })
+		);
+		expect(task.github?.projectConfigId).toBe('cfg-1');
+		expect(task.kanbanColumn?.name).toBe('Todo');
+		expect(task.estimate?.minutes).toBe(90);
+		expect(task.completedAt?.epochMs).toBe(T1.epochMs);
+		expect(task.domainEvents.map((e) => e.type)).toEqual(['TaskCreated']);
+	});
+
+	it('el Project de Nexus exige item de Project', () => {
+		expect(unwrapErr(GitHubLink.of(issue, null, 'cfg-1'))).toMatchObject({ kind: 'ValidationError', field: 'projectConfigId' });
+	});
+
+	it('relink pasa una tarea vinculada a la issue a su item de Project', () => {
+		const task = aTask({ github: { ...GITHUB_IN_PROJECT, projectItemId: null } });
+		const inProject = unwrap(task.relink(unwrap(GitHubLink.of(issue, 'PVTI_42', 'cfg-1')), T1));
+		expect(inProject.github?.projectItemId).toBe('PVTI_42');
+		expect(inProject.domainEvents.map((e) => e.type)).toEqual(['TaskLinkedToIssue']);
+		expect(unwrap(inProject.relink(unwrap(GitHubLink.of(issue, 'PVTI_42', 'cfg-1')), T1))).toBe(inProject);
+	});
+
+	it('relink no cambia de issue ni vincula una tarea local', () => {
+		const other = unwrap(GitHubIssueId.of({ repository: 'acme/web', number: 7, nodeId: 'I_7' }));
+		expect(unwrapErr(aTask({ github: GITHUB_IN_PROJECT }).relink(unwrap(GitHubLink.of(other, null)), T1)).kind).toBe(
+			'TaskAlreadyLinkedToIssueError'
+		);
+		expect(unwrapErr(aTask().relink(unwrap(GitHubLink.of(issue, null)), T1)).kind).toBe('TaskNotLinkedToIssueError');
+	});
+});
+
 describe('Task: vínculo con issue y PRs', () => {
 	it('una tarea local puede vincularse una sola vez a una issue', () => {
 		const issue = unwrap(GitHubIssueId.of({ repository: 'acme/web', number: 9, nodeId: 'I_9' }));

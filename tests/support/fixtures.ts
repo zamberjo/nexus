@@ -63,7 +63,8 @@ export const GITHUB_IN_PROJECT: NonNullable<TaskSnapshot['github']> = {
 	repository: 'acme/web',
 	issueNumber: 42,
 	issueNodeId: 'I_kwDOA42',
-	projectItemId: 'PVTI_42'
+	projectItemId: 'PVTI_42',
+	projectConfigId: null
 };
 
 const factory = new TaskFactory(new SequentialIds(), new FixedClock(at('2026-11-01T09:00:00Z'), day('2026-11-01')));

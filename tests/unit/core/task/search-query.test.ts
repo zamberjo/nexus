@@ -14,7 +14,7 @@ const login = aTask({
 const api = aTask({
 	id: 'api',
 	title: 'API rate limit',
-	github: { repository: 'acme/api', issueNumber: 42, issueNodeId: 'I_api42', projectItemId: null }
+	github: { repository: 'acme/api', issueNumber: 42, issueNodeId: 'I_api42', projectItemId: null, projectConfigId: null }
 });
 const local = aTask({ id: 'local', title: 'Login page copy', completedAt: Date.parse('2026-11-02T00:00:00Z') });
 const all = [login, api, local];

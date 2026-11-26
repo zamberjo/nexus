@@ -13,6 +13,7 @@ export interface TaskSnapshot {
 		readonly issueNumber: number;
 		readonly issueNodeId: string;
 		readonly projectItemId: string | null;
+		readonly projectConfigId: string | null;
 	} | null;
 	readonly kanbanColumn: { readonly optionId: string; readonly name: string } | null;
 	readonly priority: string;
@@ -45,7 +46,8 @@ export function toTaskSnapshot(task: Task): TaskSnapshot {
 						repository: task.github.issue.repository.slug,
 						issueNumber: task.github.issue.number.value,
 						issueNodeId: task.github.issue.nodeId,
-						projectItemId: task.github.projectItemId
+						projectItemId: task.github.projectItemId,
+						projectConfigId: task.github.projectConfigId
 					},
 		kanbanColumn:
 			task.kanbanColumn === null ? null : { optionId: task.kanbanColumn.optionId, name: task.kanbanColumn.name },

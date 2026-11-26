@@ -13,7 +13,7 @@ import type { SqlDatabase, SqlRow, SqlStatement, SqlValue } from '../sql-databas
 import { translateTaskSpec } from '../task-spec-sql';
 
 const TASK_COLUMNS = `tasks.id, tasks.title, tasks.priority, tasks.estimate_minutes, tasks.due_date, tasks.completed_at,
-	tasks.gh_repo_owner, tasks.gh_repo_name, tasks.gh_issue_number, tasks.gh_issue_node_id, tasks.gh_project_item_id,
+	tasks.gh_repo_owner, tasks.gh_repo_name, tasks.gh_issue_number, tasks.gh_issue_node_id, tasks.gh_project_item_id, tasks.gh_project_config_id,
 	tasks.kanban_option_id, tasks.kanban_column_name, tasks.created_at, tasks.updated_at`;
 
 /** Límite holgado por debajo de los 32 766 parámetros que admite SQLite. */
@@ -38,8 +38,8 @@ export class SqliteTaskRepository implements TaskRepository {
 			{
 				sql: `INSERT INTO tasks (id, title, priority, estimate_minutes, due_date, completed_at,
 				        gh_repo_owner, gh_repo_name, gh_issue_number, gh_issue_node_id, gh_project_item_id,
-				        kanban_option_id, kanban_column_name, created_at, updated_at)
-				      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+				        gh_project_config_id, kanban_option_id, kanban_column_name, created_at, updated_at)
+				      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 				params: [s.id, ...mutableColumns(s), s.createdAt, s.updatedAt]
 			},
 			...pullRequestInserts(s),
@@ -54,7 +54,7 @@ export class SqliteTaskRepository implements TaskRepository {
 			{
 				sql: `UPDATE tasks SET title = ?, priority = ?, estimate_minutes = ?, due_date = ?, completed_at = ?,
 				        gh_repo_owner = ?, gh_repo_name = ?, gh_issue_number = ?, gh_issue_node_id = ?, gh_project_item_id = ?,
-				        kanban_option_id = ?, kanban_column_name = ?, updated_at = ?, version = version + 1
+				        gh_project_config_id = ?, kanban_option_id = ?, kanban_column_name = ?, updated_at = ?, version = version + 1
 				      WHERE id = ? AND deleted_at IS NULL`,
 				params: [...mutableColumns(s), s.updatedAt, s.id],
 				expectChanges: 1
@@ -142,7 +142,8 @@ export class SqliteTaskRepository implements TaskRepository {
 								repository: `${owner}/${r.text('gh_repo_name')}`,
 								issueNumber: r.int('gh_issue_number'),
 								issueNodeId: r.text('gh_issue_node_id'),
-								projectItemId: r.textOrNull('gh_project_item_id')
+								projectItemId: r.textOrNull('gh_project_item_id'),
+								projectConfigId: r.textOrNull('gh_project_config_id')
 							},
 				kanbanColumn: optionId === null ? null : { optionId, name: r.text('kanban_column_name') },
 				priority: r.text('priority'),
@@ -175,6 +176,7 @@ function mutableColumns(s: TaskSnapshot): SqlValue[] {
 		s.github?.issueNumber ?? null,
 		s.github?.issueNodeId ?? null,
 		s.github?.projectItemId ?? null,
+		s.github?.projectConfigId ?? null,
 		s.kanbanColumn?.optionId ?? null,
 		s.kanbanColumn?.name ?? null
 	];

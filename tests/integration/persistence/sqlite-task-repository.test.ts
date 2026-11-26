@@ -61,6 +61,19 @@ describe('Repositorio de tareas: guardar y leer', () => {
 		expect(loaded!.domainEvents).toEqual([]);
 	});
 
+	it('el Project de Nexus de la tarea se guarda y, si se deja de seguir, queda en null', async () => {
+		db.raw.exec(`INSERT INTO github_project_configs (id, owner_login, owner_type, project_number, project_node_id, title,
+			status_field_id, created_at, updated_at) VALUES ('cfg-1', 'acme', 'organization', 7, 'PVT_7', 'Board', 'F', 0, 0)`);
+		const task = aTask({ github: { ...GITHUB_IN_PROJECT, projectConfigId: 'cfg-1' } });
+		unwrap(await repo.create(task));
+		expect(unwrap(await repo.findById(task.id))?.github?.projectConfigId).toBe('cfg-1');
+
+		db.raw.exec(`DELETE FROM github_project_configs WHERE id = 'cfg-1'`);
+		const orphan = unwrap(await repo.findById(task.id))!;
+		expect(orphan.github?.projectConfigId).toBeNull();
+		expect(orphan.github?.projectItemId).toBe('PVTI_42');
+	});
+
 	it('una tarea que no existe se lee como null', async () => {
 		expect(unwrap(await repo.findById(taskId('nope')))).toBeNull();
 	});
@@ -128,7 +141,7 @@ describe('Repositorio de tareas: búsqueda', () => {
 				aTask({
 					id: 'api',
 					title: 'Rate limit',
-					github: { repository: 'acme/api', issueNumber: 42, issueNodeId: 'I_api42', projectItemId: null },
+					github: { repository: 'acme/api', issueNumber: 42, issueNodeId: 'I_api42', projectItemId: null, projectConfigId: null },
 					completedAt: Date.parse('2026-11-02T00:00:00Z'),
 					updatedAt: Date.parse('2026-11-02T00:00:00Z')
 				})
