@@ -83,6 +83,18 @@ const SET_ITEM_NUMBER_MUTATION = `mutation SetItemNumber($project: ID!, $item: I
   }
 }`;
 
+const SET_ITEM_SINGLE_SELECT_MUTATION = `mutation SetItemSingleSelect($project: ID!, $item: ID!, $field: ID!, $option: String!) {
+  updateProjectV2ItemFieldValue(input: { projectId: $project, itemId: $item, fieldId: $field, value: { singleSelectOptionId: $option } }) {
+    projectV2Item { id }
+  }
+}`;
+
+const CLEAR_ITEM_FIELD_MUTATION = `mutation ClearItemField($project: ID!, $item: ID!, $field: ID!) {
+  clearProjectV2ItemFieldValue(input: { projectId: $project, itemId: $item, fieldId: $field }) {
+    projectV2Item { id }
+  }
+}`;
+
 const PROJECT_FIELDS_QUERY = `query ProjectFields($id: ID!) {
   node(id: $id) {
     ... on ProjectV2 {
@@ -187,12 +199,30 @@ export class GraphQLGitHubAdapter implements GitHubPort {
 		return ok(items);
 	}
 
-	async setItemNumberField(projectNodeId: string, itemId: string, fieldId: string, value: number): AsyncResult<void, GitHubError> {
-		const body = await this.transport.request(SET_ITEM_NUMBER_MUTATION, { project: projectNodeId, item: itemId, field: fieldId, value });
+	setItemNumberField(projectNodeId: string, itemId: string, fieldId: string, value: number): AsyncResult<void, GitHubError> {
+		return this.mutateItem(SET_ITEM_NUMBER_MUTATION, 'updateProjectV2ItemFieldValue', { project: projectNodeId, item: itemId, field: fieldId, value });
+	}
+
+	setItemSingleSelectField(projectNodeId: string, itemId: string, fieldId: string, optionId: string): AsyncResult<void, GitHubError> {
+		return this.mutateItem(SET_ITEM_SINGLE_SELECT_MUTATION, 'updateProjectV2ItemFieldValue', {
+			project: projectNodeId,
+			item: itemId,
+			field: fieldId,
+			option: optionId
+		});
+	}
+
+	clearItemField(projectNodeId: string, itemId: string, fieldId: string): AsyncResult<void, GitHubError> {
+		return this.mutateItem(CLEAR_ITEM_FIELD_MUTATION, 'clearProjectV2ItemFieldValue', { project: projectNodeId, item: itemId, field: fieldId });
+	}
+
+	/** Mutación sobre un item de Project que responde con `{ <payload>: { projectV2Item { id } } }`. */
+	private async mutateItem(mutation: string, payload: string, variables: Record<string, unknown>): AsyncResult<void, GitHubError> {
+		const body = await this.transport.request(mutation, variables);
 		return body.andThen(dataOf).andThen((data) =>
-			typeof field(field(field(data, 'updateProjectV2ItemFieldValue'), 'projectV2Item'), 'id') === 'string'
+			typeof field(field(field(data, payload), 'projectV2Item'), 'id') === 'string'
 				? ok(undefined)
-				: err(new GitHubApiError('unexpected updateProjectV2ItemFieldValue shape'))
+				: err(new GitHubApiError(`unexpected ${payload} shape`))
 		);
 	}
 

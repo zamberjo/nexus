@@ -1,19 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AddGitHubProject } from '#core/application/github/github-projects';
-import { PullGitHubProject } from '#core/application/github/pull-github-project';
-import { PushTimeSpent } from '#core/application/github/push-time-spent';
 import { SyncGitHubProject } from '#core/application/github/sync-github-project';
 import { LogManualTime } from '#core/application/timetracking/log-manual-time';
 import { StartTimer } from '#core/application/timetracking/start-timer';
 import { GitHubIssueId } from '#core/domain/task/github-refs';
 import type { Task } from '#core/domain/task/task';
 import { GraphQLGitHubAdapter } from '#infrastructure/github/graphql-github-adapter';
-import { SqliteTimeSyncState } from '#infrastructure/persistence/sqlite/sqlite-time-sync-state';
 import { SqliteGitHubConnectionStore } from '#infrastructure/settings/sqlite-github-connection-store';
 import { FakeGitHub, type FakeProjectItem } from '../../support/fake-github';
 import { sprintBoard } from '../../support/fake-projects';
 import { FetchGraphQLTransport, InMemoryKeychain } from '../../support/in-memory-keychain';
 import { testApp } from '../../support/app';
+import { githubSync } from '../../support/github-sync';
 import { unwrap, unwrapErr } from '../../support/fixtures';
 
 let github: FakeGitHub;
@@ -57,7 +55,6 @@ beforeEach(async () => {
 	const adapter = new GraphQLGitHubAdapter(new FetchGraphQLTransport(github.url, keychain));
 	const account = new SqliteGitHubConnectionStore(app.db, app.clock);
 	unwrap(await account.save({ login: 'octo-nexus', name: null, connectedAt: app.clock.now() }));
-	const timeSync = new SqliteTimeSyncState(app.db);
 	configId = unwrap(
 		await new AddGitHubProject(adapter, app.projectConfigs, app.ids, app.clock).execute({
 			projectNodeId: 'PVT_sprint',
@@ -68,10 +65,7 @@ beforeEach(async () => {
 			importFilter: { onlyAssignedToMe: true, excludedColumnOptionIds: ['opt_done'] }
 		})
 	).id.value;
-	sync = new SyncGitHubProject(
-		new PullGitHubProject(adapter, app.projectConfigs, app.tasks, app.timeEntries, app.factory, timeSync, account, app.clock),
-		new PushTimeSpent(adapter, app.projectConfigs, app.tasks, app.timeEntries, timeSync, app.clock)
-	);
+	sync = githubSync(app, adapter, account).sync;
 	logTime = new LogManualTime(app.tasks, app.timeEntries, app.ids, app.clock);
 });
 

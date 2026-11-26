@@ -103,6 +103,10 @@ export interface GitHubPort {
 	projectItems(projectNodeId: string): AsyncResult<readonly GitHubProjectItem[] | null, GitHubError>;
 	/** Escribe un Custom Field numérico de un item (p. ej. el tiempo imputado). */
 	setItemNumberField(projectNodeId: string, itemId: string, fieldId: string, value: number): AsyncResult<void, GitHubError>;
+	/** Elige una opción de un Custom Field single-select de un item (p. ej. mover de columna). */
+	setItemSingleSelectField(projectNodeId: string, itemId: string, fieldId: string, optionId: string): AsyncResult<void, GitHubError>;
+	/** Vacía un Custom Field de un item (p. ej. quitar la estimación). */
+	clearItemField(projectNodeId: string, itemId: string, fieldId: string): AsyncResult<void, GitHubError>;
 	/** `null` si el Project no existe o el token no puede verlo. */
 	projectFields(projectNodeId: string): AsyncResult<GitHubProjectFields | null, GitHubError>;
 }

@@ -15,6 +15,7 @@ import { TaskTitle } from '../../domain/task/task-title';
 import { DurationMinutes } from '../../domain/timetracking/duration-minutes';
 import type { GitHubConnectionStore } from '../ports/github-connection-store';
 import type { TimeSyncStateStore } from '../ports/time-sync-state';
+import type { RemoteFields, RemoteFieldsStore } from '../ports/remote-fields';
 import type { TaskId } from '../../domain/task/task-id';
 import { TimeSyncPolicy } from '../../domain/timetracking/time-sync-policy';
 import type { GitHubError, GitHubPort, GitHubProjectItem } from '../ports/github';
@@ -57,6 +58,7 @@ export class PullGitHubProject {
 		private readonly timeEntries: TimeEntryRepository,
 		private readonly factory: TaskFactory,
 		private readonly timeSync: TimeSyncStateStore,
+		private readonly remoteFields: RemoteFieldsStore,
 		private readonly account: GitHubConnectionStore,
 		private readonly clock: ClockPort
 	) {}
@@ -131,10 +133,11 @@ export class PullGitHubProject {
 			if (removed.isErr()) return err(removed.error);
 			if (removed.value !== null) {
 				const now = this.clock.now();
-				const restored = applyRemote(removed.value.restore(now), remote.value, config, false, now);
+				// Una tarea que vuelve toma lo que diga GitHub: lo local es de antes de quitarla.
+				const restored = applyRemote(removed.value.restore(now), remote.value, config, false, null, now);
 				const saved = await this.tasks.restore(restored);
 				if (saved.isErr()) return err(saved.error);
-				return this.withBaseline(config, item, restored.id, 'created');
+				return this.afterSave(config, item, remote.value, restored.id, 'created');
 			}
 			const created = this.factory.createFromIssue({
 				link,
@@ -148,15 +151,44 @@ export class PullGitHubProject {
 			const task = remote.value.pullRequests.reduce((t, pr) => t.linkPullRequest(pr, now).unwrapOr(t), created.value);
 			const saved = await this.tasks.create(task);
 			if (saved.isErr()) return err(saved.error);
-			return this.withBaseline(config, item, task.id, 'created');
+			return this.afterSave(config, item, remote.value, task.id, 'created');
 		}
 
-		const next = applyRemote(existing.value, remote.value, config, item.issue.closed, this.clock.now());
+		const reference = await this.remoteFields.load([existing.value.id]);
+		if (reference.isErr()) return err(reference.error);
+		const next = applyRemote(
+			existing.value,
+			remote.value,
+			config,
+			item.issue.closed,
+			reference.value.get(existing.value.id.value) ?? null,
+			this.clock.now()
+		);
 		if (next !== existing.value) {
 			const saved = await this.tasks.update(next);
 			if (saved.isErr()) return err(saved.error);
 		}
-		return this.withBaseline(config, item, next.id, next === existing.value ? 'unchanged' : 'updated');
+		return this.afterSave(config, item, remote.value, next.id, next === existing.value ? 'unchanged' : 'updated');
+	}
+
+	/**
+	 * Tras guardar la tarea: la columna y estimación de GitHub pasan a ser la
+	 * referencia de la reconciliación, y se anota la base de tiempo si falta.
+	 */
+	private async afterSave(
+		config: GitHubProjectConfig,
+		item: GitHubProjectItem,
+		remote: RemoteIssue,
+		taskId: TaskId,
+		outcome: Outcome
+	): AsyncResult<Outcome, StorageError> {
+		const reference = await this.remoteFields.save(
+			taskId,
+			{ statusOptionId: remote.statusOptionId, estimateMinutes: remote.estimate?.minutes ?? null },
+			this.clock.now()
+		);
+		if (reference.isErr()) return err(reference.error);
+		return this.withBaseline(config, item, taskId, outcome);
 	}
 
 	/**
@@ -240,13 +272,30 @@ function toMinutes(value: number | undefined, unit: 'hours' | 'minutes'): Durati
 	return minutes.isOk() ? minutes.value : null;
 }
 
-/** Aplica a la tarea lo que dice GitHub. Devuelve la misma instancia si no cambia nada. */
-function applyRemote(task: Task, remote: RemoteIssue, config: GitHubProjectConfig, closed: boolean, at: Instant): Task {
+/**
+ * Aplica a la tarea lo que dice GitHub. Devuelve la misma instancia si no cambia nada.
+ *
+ * Columna y estimación se reconcilian en tres vías con `reference`, lo último
+ * en lo que GitHub y Nexus coincidían. Si GitHub ha cambiado respecto a la
+ * referencia (o no hay referencia), gana GitHub. Si no ha cambiado, se
+ * conserva el valor local: puede ser un cambio hecho en Nexus pendiente de subir.
+ */
+function applyRemote(
+	task: Task,
+	remote: RemoteIssue,
+	config: GitHubProjectConfig,
+	closed: boolean,
+	reference: RemoteFields | null,
+	at: Instant
+): Task {
 	let next = task.relink(remote.link, at).unwrapOr(task);
 	next = next.rename(remote.title, at);
+	const remoteEstimateMinutes = remote.estimate?.minutes ?? null;
+	const columnChangedInGitHub = reference === null || reference.statusOptionId !== remote.statusOptionId;
+	const estimateChangedInGitHub = reference === null || reference.estimateMinutes !== remoteEstimateMinutes;
 	const column = config.columnFor(remote.statusOptionId);
-	if (column !== null) next = next.moveToColumn(column, at).unwrapOr(next);
-	if (remote.estimateMapped) next = next.estimateAs(remote.estimate, at);
+	if (column !== null && columnChangedInGitHub) next = next.moveToColumn(column, at).unwrapOr(next);
+	if (remote.estimateMapped && estimateChangedInGitHub) next = next.estimateAs(remote.estimate, at);
 	for (const pr of remote.pullRequests) next = next.linkPullRequest(pr, at).unwrapOr(next);
 	for (const pr of next.linkedPullRequests) {
 		if (!remote.pullRequests.some((r) => r.equals(pr))) next = next.unlinkPullRequest(pr.ref, at);

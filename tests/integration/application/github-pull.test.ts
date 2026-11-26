@@ -5,11 +5,11 @@ import { GitHubIssueId, GitHubLink } from '#core/domain/task/github-refs';
 import type { Task } from '#core/domain/task/task';
 import { GraphQLGitHubAdapter } from '#infrastructure/github/graphql-github-adapter';
 import { SqliteGitHubConnectionStore } from '#infrastructure/settings/sqlite-github-connection-store';
-import { SqliteTimeSyncState } from '#infrastructure/persistence/sqlite/sqlite-time-sync-state';
 import { FakeGitHub, type FakeProjectItem, type FakePullRequest } from '../../support/fake-github';
 import { sprintBoard } from '../../support/fake-projects';
 import { FetchGraphQLTransport, InMemoryKeychain } from '../../support/in-memory-keychain';
 import { testApp } from '../../support/app';
+import { githubSync } from '../../support/github-sync';
 import { at, unwrap, unwrapErr } from '../../support/fixtures';
 import { OpenTaskSpec } from '#core/domain/task/task-specifications';
 import { StartTimer } from '#core/application/timetracking/start-timer';
@@ -67,7 +67,7 @@ beforeEach(async () => {
 		})
 	);
 	configId = config.id.value;
-	pull = new PullGitHubProject(adapter, app.projectConfigs, app.tasks, app.timeEntries, app.factory, new SqliteTimeSyncState(app.db), account, app.clock);
+	pull = githubSync(app, adapter, account).pull;
 });
 
 afterEach(() => github.stop());

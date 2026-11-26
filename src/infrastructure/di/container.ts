@@ -15,6 +15,8 @@ import { GetDayView, ProposeAutoSchedule } from '#core/application/planning/day-
 import { ConnectGitHub, DisconnectGitHub, GetGitHubConnection } from '#core/application/github/github-connection';
 import { PullGitHubProject } from '#core/application/github/pull-github-project';
 import { PushTimeSpent } from '#core/application/github/push-time-spent';
+import { PushTaskFields } from '#core/application/github/push-task-fields';
+import { MoveTaskToColumn } from '#core/application/tasks/move-task-to-column';
 import { SyncGitHubProject } from '#core/application/github/sync-github-project';
 import { SyncAllGitHubProjects } from '#core/application/github/sync-all-github-projects';
 import {
@@ -37,6 +39,7 @@ import { SqliteTimeEntryRepository } from '../persistence/sqlite/repositories/sq
 import type { SqlDatabase } from '../persistence/sqlite/sql-database';
 import { SqlitePlanningSettings } from '../settings/sqlite-planning-settings';
 import { SqliteTimeSyncState } from '../persistence/sqlite/sqlite-time-sync-state';
+import { SqliteRemoteFields } from '../persistence/sqlite/sqlite-remote-fields';
 import { SqliteGitHubConnectionStore } from '../settings/sqlite-github-connection-store';
 
 export interface NexusDeps {
@@ -75,8 +78,10 @@ function wire({ db, clock, ids, credentials, graphql }: NexusDeps, deviceId: str
 	const githubAccount = new SqliteGitHubConnectionStore(db, clock);
 	const projectConfigs = new SqliteGitHubProjectConfigRepository(db, events);
 	const timeSync = new SqliteTimeSyncState(db);
+	const remoteFields = new SqliteRemoteFields(db);
 	const syncProject = new SyncGitHubProject(
-		new PullGitHubProject(github, projectConfigs, tasks, timeEntries, factory, timeSync, githubAccount, clock),
+		new PullGitHubProject(github, projectConfigs, tasks, timeEntries, factory, timeSync, remoteFields, githubAccount, clock),
+		new PushTaskFields(github, projectConfigs, tasks, remoteFields, clock),
 		new PushTimeSpent(github, projectConfigs, tasks, timeEntries, timeSync, clock)
 	);
 
@@ -85,6 +90,7 @@ function wire({ db, clock, ids, credentials, graphql }: NexusDeps, deviceId: str
 		tasks: {
 			create: new CreateTask(factory, tasks),
 			edit: new EditTask(tasks, clock),
+			moveToColumn: new MoveTaskToColumn(tasks, projectConfigs, clock),
 			complete: new CompleteTask(tasks, timeEntries, clock),
 			reopen: new ReopenTask(tasks, clock),
 			search: new SearchTasks(tasks)

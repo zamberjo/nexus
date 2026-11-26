@@ -12,7 +12,7 @@ export function fakeGitHub(): FakeGitHub {
 export const byTestId = (id: string) => $(`[data-testid="${id}"]`);
 
 /** Operaciones que lanza una sincronización (automática o manual). */
-const SYNC_OPERATIONS = new Set(['ProjectItems', 'SetItemNumber']);
+const SYNC_OPERATIONS = new Set(['ProjectItems', 'SetItemNumber', 'SetItemSingleSelect', 'ClearItemField']);
 
 /** Peticiones a GitHub desde `from` que no son de sincronización (p. ej. volver a pedir el viewer). */
 export function nonSyncRequestsSince(from: number) {

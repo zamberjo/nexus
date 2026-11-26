@@ -1,18 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { GetGitHubConnection } from '#core/application/github/github-connection';
 import { AddGitHubProject, ListConfiguredProjects } from '#core/application/github/github-projects';
-import { PullGitHubProject } from '#core/application/github/pull-github-project';
-import { PushTimeSpent } from '#core/application/github/push-time-spent';
 import { SyncAllGitHubProjects } from '#core/application/github/sync-all-github-projects';
-import { SyncGitHubProject } from '#core/application/github/sync-github-project';
 import { OpenTaskSpec } from '#core/domain/task/task-specifications';
 import { GraphQLGitHubAdapter } from '#infrastructure/github/graphql-github-adapter';
-import { SqliteTimeSyncState } from '#infrastructure/persistence/sqlite/sqlite-time-sync-state';
 import { SqliteGitHubConnectionStore } from '#infrastructure/settings/sqlite-github-connection-store';
 import { FakeGitHub } from '../../support/fake-github';
 import { personalBoard, sprintBoard } from '../../support/fake-projects';
 import { FetchGraphQLTransport, InMemoryKeychain } from '../../support/in-memory-keychain';
 import { testApp } from '../../support/app';
+import { githubSync } from '../../support/github-sync';
 import { unwrap } from '../../support/fixtures';
 
 let github: FakeGitHub;
@@ -32,15 +29,11 @@ beforeEach(async () => {
 	const adapter = new GraphQLGitHubAdapter(new FetchGraphQLTransport(github.url, keychain));
 	const account = new SqliteGitHubConnectionStore(app.db, app.clock);
 	unwrap(await account.save({ login: 'octo-nexus', name: null, connectedAt: app.clock.now() }));
-	const timeSync = new SqliteTimeSyncState(app.db);
 	add = new AddGitHubProject(adapter, app.projectConfigs, app.ids, app.clock);
 	syncAll = new SyncAllGitHubProjects(
 		new GetGitHubConnection(keychain, account),
 		new ListConfiguredProjects(app.projectConfigs),
-		new SyncGitHubProject(
-			new PullGitHubProject(adapter, app.projectConfigs, app.tasks, app.timeEntries, app.factory, timeSync, account, app.clock),
-			new PushTimeSpent(adapter, app.projectConfigs, app.tasks, app.timeEntries, timeSync, app.clock)
-		)
+		githubSync(app, adapter, account).sync
 	);
 });
 
