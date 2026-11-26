@@ -57,7 +57,7 @@ describe('TimeSyncPolicy: acumulación y redondeo', () => {
 
 describe('TimeSyncPolicy: cuándo subir a GitHub', () => {
 	it('sube el TOTAL redondeado la primera vez que hay tiempo', () => {
-		expect(policy().decide({ entries: [closed(100)], now: NOW, lastSyncedFieldValue: null })).toEqual({
+		expect(policy().decide({ entries: [closed(100)], now: NOW, baselineMinutes: 0, lastSyncedFieldValue: null })).toEqual({
 			kind: 'push',
 			roundedMinutes: 105,
 			fieldValue: 1.75
@@ -66,21 +66,36 @@ describe('TimeSyncPolicy: cuándo subir a GitHub', () => {
 
 	it('no sube mientras el cronómetro corre, salvo pushWhileRunning', () => {
 		const runningEntry = TimeEntry.start({ id: unwrap(TimeEntryId.of('run')), taskId: taskId('t'), at: at('2026-11-23T17:00:00Z'), note: null });
-		const input = { entries: [closed(30), runningEntry], now: NOW, lastSyncedFieldValue: null };
+		const input = { entries: [closed(30), runningEntry], now: NOW, baselineMinutes: 0, lastSyncedFieldValue: null };
 		expect(policy().decide(input)).toMatchObject({ kind: 'skip', reason: 'timer_running' });
 		expect(policy({ pushWhileRunning: true }).decide(input)).toMatchObject({ kind: 'push', roundedMinutes: 90 });
 	});
 
 	it('omite cambios nulos o menores que el delta mínimo', () => {
-		expect(policy().decide({ entries: [], now: NOW, lastSyncedFieldValue: null })).toMatchObject({ reason: 'nothing_tracked' });
-		expect(policy().decide({ entries: [closed(60)], now: NOW, lastSyncedFieldValue: 1 })).toMatchObject({ reason: 'unchanged' });
+		expect(policy().decide({ entries: [], now: NOW, baselineMinutes: 0, lastSyncedFieldValue: null })).toMatchObject({ reason: 'nothing_tracked' });
+		expect(policy().decide({ entries: [closed(60)], now: NOW, baselineMinutes: 0, lastSyncedFieldValue: 1 })).toMatchObject({ reason: 'unchanged' });
 		expect(
-			policy({ roundingIncrementMinutes: 1, minimumDeltaMinutes: 10 }).decide({ entries: [closed(65)], now: NOW, lastSyncedFieldValue: 1 })
+			policy({ roundingIncrementMinutes: 1, minimumDeltaMinutes: 10 }).decide({ entries: [closed(65)], now: NOW, baselineMinutes: 0, lastSyncedFieldValue: 1 })
 		).toMatchObject({ reason: 'below_minimum_delta' });
 	});
 
+	it('suma la base que ya tenía GitHub y no sube si Nexus no ha añadido nada', () => {
+		expect(policy().decide({ entries: [closed(30)], now: NOW, baselineMinutes: 120, lastSyncedFieldValue: null })).toEqual({
+			kind: 'push',
+			roundedMinutes: 150,
+			fieldValue: 2.5
+		});
+		expect(policy().decide({ entries: [], now: NOW, baselineMinutes: 120, lastSyncedFieldValue: null })).toMatchObject({
+			kind: 'skip',
+			reason: 'nothing_tracked'
+		});
+		expect(policy().decide({ entries: [closed(30)], now: NOW, baselineMinutes: 120, lastSyncedFieldValue: 2.5 })).toMatchObject({
+			reason: 'unchanged'
+		});
+	});
+
 	it('también sube correcciones a la baja (se borró una entrada)', () => {
-		expect(policy().decide({ entries: [closed(30)], now: NOW, lastSyncedFieldValue: 2 })).toEqual({
+		expect(policy().decide({ entries: [closed(30)], now: NOW, baselineMinutes: 0, lastSyncedFieldValue: 2 })).toEqual({
 			kind: 'push',
 			roundedMinutes: 30,
 			fieldValue: 0.5

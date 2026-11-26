@@ -101,6 +101,15 @@ export class FakeGitHub {
 		this.items.set(projectId, [...(this.items.get(projectId) ?? []), item]);
 	}
 
+	/** Valor actual de un campo de un item (lo que GitHub mostraría). */
+	itemValue(itemId: string, fieldId: string): string | number | undefined {
+		for (const list of this.items.values()) {
+			const item = list.find((i) => i.id === itemId);
+			if (item !== undefined) return item.values?.[fieldId];
+		}
+		return undefined;
+	}
+
 	/** Sustituye un item ya añadido, p. ej. para moverlo de columna o cerrar su issue. */
 	updateItem(itemId: string, change: (item: FakeProjectItem) => FakeProjectItem): void {
 		for (const [projectId, list] of this.items) {
@@ -220,6 +229,15 @@ export class FakeGitHub {
 						}
 					}
 				});
+			}
+			case 'SetItemNumber': {
+				const { project, item, field, value } = (body.variables ?? {}) as { project?: string; item?: string; field?: string; value?: number };
+				const target = (this.items.get(project ?? '') ?? []).find((i) => i.id === item);
+				if (target === undefined || typeof field !== 'string' || typeof value !== 'number') {
+					return send(res, 200, { data: { updateProjectV2ItemFieldValue: null }, errors: [{ type: 'NOT_FOUND', message: `Could not resolve to a node with the global id of '${item}'` }] });
+				}
+				this.updateItem(target.id, (i) => ({ ...i, values: { ...i.values, [field]: value } }));
+				return send(res, 200, { data: { updateProjectV2ItemFieldValue: { projectV2Item: { id: target.id } } } });
 			}
 			case 'ProjectFields': {
 				const id = (body.variables as { id?: unknown } | null)?.id;

@@ -14,6 +14,8 @@ import { ChangeDailyCapacity, ReorderPlannedTask, ScheduleTasks, UnscheduleTask 
 import { GetDayView, ProposeAutoSchedule } from '#core/application/planning/day-view';
 import { ConnectGitHub, DisconnectGitHub, GetGitHubConnection } from '#core/application/github/github-connection';
 import { PullGitHubProject } from '#core/application/github/pull-github-project';
+import { PushTimeSpent } from '#core/application/github/push-time-spent';
+import { SyncGitHubProject } from '#core/application/github/sync-github-project';
 import {
 	AddGitHubProject,
 	ChangeProjectImportFilter,
@@ -33,6 +35,7 @@ import { SqliteTaskRepository } from '../persistence/sqlite/repositories/sqlite-
 import { SqliteTimeEntryRepository } from '../persistence/sqlite/repositories/sqlite-time-entry-repository';
 import type { SqlDatabase } from '../persistence/sqlite/sql-database';
 import { SqlitePlanningSettings } from '../settings/sqlite-planning-settings';
+import { SqliteTimeSyncState } from '../persistence/sqlite/sqlite-time-sync-state';
 import { SqliteGitHubConnectionStore } from '../settings/sqlite-github-connection-store';
 
 export interface NexusDeps {
@@ -70,6 +73,7 @@ function wire({ db, clock, ids, credentials, graphql }: NexusDeps, deviceId: str
 	const github = new GraphQLGitHubAdapter(graphql);
 	const githubAccount = new SqliteGitHubConnectionStore(db, clock);
 	const projectConfigs = new SqliteGitHubProjectConfigRepository(db, events);
+	const timeSync = new SqliteTimeSyncState(db);
 
 	return {
 		deviceId,
@@ -105,7 +109,10 @@ function wire({ db, clock, ids, credentials, graphql }: NexusDeps, deviceId: str
 				configured: new ListConfiguredProjects(projectConfigs),
 				changeImportFilter: new ChangeProjectImportFilter(projectConfigs, clock),
 				remove: new RemoveGitHubProject(projectConfigs, clock),
-				pull: new PullGitHubProject(github, projectConfigs, tasks, timeEntries, factory, githubAccount, clock)
+				sync: new SyncGitHubProject(
+					new PullGitHubProject(github, projectConfigs, tasks, timeEntries, factory, timeSync, githubAccount, clock),
+					new PushTimeSpent(github, projectConfigs, tasks, timeEntries, timeSync, clock)
+				)
 			}
 		}
 	} as const;

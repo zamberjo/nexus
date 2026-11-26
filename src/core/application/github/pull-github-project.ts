@@ -13,6 +13,9 @@ import type { TimeEntryRepository } from '../../domain/timetracking/time-entry-r
 import { TaskTitle } from '../../domain/task/task-title';
 import { DurationMinutes } from '../../domain/timetracking/duration-minutes';
 import type { GitHubConnectionStore } from '../ports/github-connection-store';
+import type { TimeSyncStateStore } from '../ports/time-sync-state';
+import type { TaskId } from '../../domain/task/task-id';
+import { TimeSyncPolicy } from '../../domain/timetracking/time-sync-policy';
 import type { GitHubError, GitHubPort, GitHubProjectItem } from '../ports/github';
 import { loadConfig } from './github-projects';
 
@@ -52,6 +55,7 @@ export class PullGitHubProject {
 		private readonly tasks: TaskRepository,
 		private readonly timeEntries: TimeEntryRepository,
 		private readonly factory: TaskFactory,
+		private readonly timeSync: TimeSyncStateStore,
 		private readonly account: GitHubConnectionStore,
 		private readonly clock: ClockPort
 	) {}
@@ -128,7 +132,8 @@ export class PullGitHubProject {
 				const now = this.clock.now();
 				const restored = applyRemote(removed.value.restore(now), remote.value, config, false, now);
 				const saved = await this.tasks.restore(restored);
-				return saved.isErr() ? err(saved.error) : ok('created');
+				if (saved.isErr()) return err(saved.error);
+				return this.withBaseline(config, item, restored.id, 'created');
 			}
 			const task = this.factory.createFromIssue({
 				link,
@@ -139,13 +144,40 @@ export class PullGitHubProject {
 			});
 			if (task.isErr()) return ok('skipped');
 			const saved = await this.tasks.create(task.value);
-			return saved.isErr() ? err(saved.error) : ok('created');
+			if (saved.isErr()) return err(saved.error);
+			return this.withBaseline(config, item, task.value.id, 'created');
 		}
 
 		const next = applyRemote(existing.value, remote.value, config, item.issue.closed, this.clock.now());
-		if (next === existing.value) return ok('unchanged');
-		const saved = await this.tasks.update(next);
-		return saved.isErr() ? err(saved.error) : ok('updated');
+		if (next !== existing.value) {
+			const saved = await this.tasks.update(next);
+			if (saved.isErr()) return err(saved.error);
+		}
+		return this.withBaseline(config, item, next.id, next === existing.value ? 'unchanged' : 'updated');
+	}
+
+	/**
+	 * La primera vez que Nexus ve la tarea en un Project con campo de tiempo,
+	 * anota lo que ese campo ya tenía en GitHub como base. Las siguientes
+	 * veces no hace nada: después, el campo lo escribe Nexus.
+	 */
+	private async withBaseline(
+		config: GitHubProjectConfig,
+		item: GitHubProjectItem,
+		taskId: TaskId,
+		outcome: Outcome
+	): AsyncResult<Outcome, StorageError> {
+		const fieldId = config.fieldMapping.timeSpentFieldId;
+		if (fieldId === null) return ok(outcome);
+		const remote = item.numberValues[fieldId];
+		const minutes =
+			remote === undefined
+				? 0
+				: TimeSyncPolicy.create(config.timeSync)
+						.map((policy) => policy.fromFieldValue(remote))
+						.unwrapOr(0);
+		const saved = await this.timeSync.recordBaseline(taskId, minutes);
+		return saved.isErr() ? err(saved.error) : ok(outcome);
 	}
 }
 

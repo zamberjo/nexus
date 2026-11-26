@@ -72,6 +72,12 @@ const PROJECT_ITEMS_QUERY = `query ProjectItems($id: ID!, $after: String) {
 /** Tope de páginas de 100 items: un Project de más de 10 000 items se corta aquí. */
 const MAX_ITEM_PAGES = 100;
 
+const SET_ITEM_NUMBER_MUTATION = `mutation SetItemNumber($project: ID!, $item: ID!, $field: ID!, $value: Float!) {
+  updateProjectV2ItemFieldValue(input: { projectId: $project, itemId: $item, fieldId: $field, value: { number: $value } }) {
+    projectV2Item { id }
+  }
+}`;
+
 const PROJECT_FIELDS_QUERY = `query ProjectFields($id: ID!) {
   node(id: $id) {
     ... on ProjectV2 {
@@ -174,6 +180,15 @@ export class GraphQLGitHubAdapter implements GitHubPort {
 			after = endCursor;
 		}
 		return ok(items);
+	}
+
+	async setItemNumberField(projectNodeId: string, itemId: string, fieldId: string, value: number): AsyncResult<void, GitHubError> {
+		const body = await this.transport.request(SET_ITEM_NUMBER_MUTATION, { project: projectNodeId, item: itemId, field: fieldId, value });
+		return body.andThen(dataOf).andThen((data) =>
+			typeof field(field(field(data, 'updateProjectV2ItemFieldValue'), 'projectV2Item'), 'id') === 'string'
+				? ok(undefined)
+				: err(new GitHubApiError('unexpected updateProjectV2ItemFieldValue shape'))
+		);
 	}
 
 	async projectFields(projectNodeId: string): AsyncResult<GitHubProjectFields | null, GitHubError> {

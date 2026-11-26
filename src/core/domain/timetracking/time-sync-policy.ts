@@ -30,6 +30,12 @@ export interface TimeSyncInput {
 	readonly now: Instant;
 	/** Último valor escrito con éxito en el Custom Field; `null` si nunca se ha sincronizado. */
 	readonly lastSyncedFieldValue: number | null;
+	/**
+	 * Minutos que ya tenía el Custom Field cuando Nexus empezó a seguir la
+	 * issue (tiempo apuntado a mano o desde otra herramienta). Se suman al
+	 * tiempo de Nexus para no borrarlos al subir el total.
+	 */
+	readonly baselineMinutes: number;
 }
 
 const MS_PER_MINUTE = 60_000;
@@ -102,15 +108,18 @@ export class TimeSyncPolicy {
 	}
 
 	decide(input: TimeSyncInput): TimeSyncDecision {
-		const roundedMinutes = this.round(this.trackedMinutes(input.entries, input.now));
+		const trackedRounded = this.round(this.trackedMinutes(input.entries, input.now));
+		const roundedMinutes = input.baselineMinutes + trackedRounded;
 
 		if (!this.config.pushWhileRunning && input.entries.some((e) => e.isRunning)) {
 			return { kind: 'skip', reason: 'timer_running', roundedMinutes };
 		}
-		if (input.lastSyncedFieldValue === null && roundedMinutes === 0) {
+		if (input.lastSyncedFieldValue === null && trackedRounded === 0) {
 			return { kind: 'skip', reason: 'nothing_tracked', roundedMinutes };
 		}
-		const lastMinutes = input.lastSyncedFieldValue === null ? 0 : this.fromFieldValue(input.lastSyncedFieldValue);
+		// Sin subida previa, el campo de GitHub tiene la base.
+		const lastMinutes =
+			input.lastSyncedFieldValue === null ? input.baselineMinutes : this.fromFieldValue(input.lastSyncedFieldValue);
 		const delta = Math.abs(roundedMinutes - lastMinutes);
 		if (input.lastSyncedFieldValue !== null && delta === 0) {
 			return { kind: 'skip', reason: 'unchanged', roundedMinutes };

@@ -87,6 +87,8 @@ export interface GitHubPort {
 	findProject(ownerType: 'organization' | 'user', ownerLogin: string, number: number): AsyncResult<GitHubProjectSummary | null, GitHubError>;
 	/** Todos los items-issue del Project (pagina por dentro). `null` si el Project no existe. */
 	projectItems(projectNodeId: string): AsyncResult<readonly GitHubProjectItem[] | null, GitHubError>;
+	/** Escribe un Custom Field numérico de un item (p. ej. el tiempo imputado). */
+	setItemNumberField(projectNodeId: string, itemId: string, fieldId: string, value: number): AsyncResult<void, GitHubError>;
 	/** `null` si el Project no existe o el token no puede verlo. */
 	projectFields(projectNodeId: string): AsyncResult<GitHubProjectFields | null, GitHubError>;
 }
