@@ -1,0 +1,81 @@
+import { $$, expect } from '@wdio/globals';
+import type { FakeProjectItem } from '../../support/fake-github';
+import { sprintBoard } from '../../support/fake-projects';
+import { byTestId, fakeGitHub, reloadApp } from '../support';
+
+function issue(number: number, title: string, status: string, assignees: string[] = ['octo-nexus'], state: 'OPEN' | 'CLOSED' = 'OPEN'): FakeProjectItem {
+	return {
+		id: `PVTI_${number}`,
+		content: { type: 'Issue', id: `I_${number}`, number, title, repository: 'acme/api', state, assignees },
+		values: { PVTSSF_status: status, PVTF_estimate: 1.5 }
+	};
+}
+
+/**
+ * Texto de cada elemento con ese testid. Usa `textContent` porque `getText` de
+ * WebKitWebDriver devuelve "" en texto con `truncate` (overflow + nowrap),
+ * aunque se vea. Que se ve lo comprueba `toBeDisplayed` en cada test.
+ */
+const texts = (testId: string) => $$(`[data-testid="${testId}"]`).map(async (e) => String(await e.getProperty('textContent')).trim());
+
+/**
+ * Sincronizar un Project de punta a punta: botón en Ajustes → core → Rust →
+ * GitHub falso → tareas en SQLite → lista de la pantalla principal.
+ */
+describe('Sincronizar las issues de un Project', () => {
+	before(async () => {
+		const github = fakeGitHub();
+		github.acceptToken('ghp_e2e_pull', { login: 'octo-nexus', name: null });
+		github.addProject(sprintBoard);
+		github.addItem('PVT_sprint', issue(1, 'Arreglar login', 'opt_todo'));
+		github.addItem('PVT_sprint', issue(2, 'De otra persona', 'opt_todo', ['someone-else']));
+		github.addItem('PVT_sprint', issue(3, 'Ya terminada', 'opt_done'));
+		github.addItem('PVT_sprint', issue(4, 'Revisar API', 'opt_doing'));
+
+		await byTestId('nav-settings').click();
+		await byTestId('github-token-input').setValue('ghp_e2e_pull');
+		await byTestId('github-connect').click();
+		await byTestId('project-add').click();
+		await expect($$('[data-testid="project-select"] option')).toBeElementsArrayOfSize(2);
+		await byTestId('project-select').selectByAttribute('value', 'PVT_sprint');
+		await expect(byTestId('field-status')).toHaveValue('PVTSSF_status');
+		await byTestId('project-save').click();
+		await expect(byTestId('project-last-pulled')).toHaveText('Nunca sincronizado');
+	});
+
+	it('importa las issues abiertas asignadas a mí que no están en Done', async () => {
+		await byTestId('project-sync').click();
+		await expect(byTestId('project-sync-result')).toHaveText('2 nuevas · 0 actualizadas · 2 fuera del filtro');
+		await expect(byTestId('project-last-pulled')).toHaveText(expect.stringContaining('Última sincronización:'));
+		expect(fakeGitHub().requests.at(-1)).toMatchObject({ token: 'ghp_e2e_pull', operation: 'ProjectItems' });
+	});
+
+	it('la pantalla principal muestra las tareas con su issue y su columna', async () => {
+		await byTestId('nav-home').click();
+		await expect($$('[data-testid="task-row"]')).toBeElementsArrayOfSize(2);
+		await expect(byTestId('open-tasks')).toBeDisplayed();
+		expect(await texts('task-issue')).toEqual(['acme/api#1', 'acme/api#4']);
+		expect(await texts('task-title')).toEqual(['Arreglar login', 'Revisar API']);
+		expect(await texts('task-column')).toEqual(['Todo', 'In Progress']);
+	});
+
+	it('los cambios en GitHub se reflejan al volver a sincronizar', async () => {
+		fakeGitHub().updateItem('PVTI_1', () => issue(1, 'Arreglar login', 'opt_done', ['octo-nexus'], 'CLOSED'));
+		fakeGitHub().updateItem('PVTI_4', () => issue(4, 'Revisar API v2', 'opt_doing'));
+		await byTestId('nav-settings').click();
+		await byTestId('project-sync').click();
+		await expect(byTestId('project-sync-result')).toHaveText('0 nuevas · 2 actualizadas · 2 fuera del filtro');
+
+		await byTestId('nav-home').click();
+		await expect($$('[data-testid="task-row"]')).toBeElementsArrayOfSize(1);
+		expect(await texts('task-title')).toEqual(['Revisar API v2']);
+	});
+
+	it('las tareas siguen ahí tras recargar, sin llamar a GitHub', async () => {
+		const before = fakeGitHub().requests.length;
+		await reloadApp();
+		await expect($$('[data-testid="task-row"]')).toBeElementsArrayOfSize(1);
+		expect(await texts('task-issue')).toEqual(['acme/api#4']);
+		expect(fakeGitHub().requests.length).toBe(before);
+	});
+});

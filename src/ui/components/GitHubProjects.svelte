@@ -25,6 +25,9 @@
 	/** Project cuyo filtro se está editando, con los valores en edición. */
 	let editing = $state<{ configId: string; onlyAssignedToMe: boolean; excludedColumnOptionIds: string[] } | null>(null);
 
+	/** Resultado de la última sincronización de cada Project en esta sesión. */
+	let syncResults = $state<Record<string, string>>({});
+
 	const DONE_LIKE = /^(done|closed|cancel+ed|hecho|terminad[ao]|cerrad[ao]|cancelad[ao])$/i;
 
 	/** Opciones del campo Status elegido; por defecto se excluyen las que parecen "terminado". */
@@ -141,6 +144,18 @@
 			(await app.github.projects.configured.execute()).match({ ok: (list) => (configured = list), err: fail });
 		});
 
+	const sync = (configId: string) =>
+		withApp(async (app) => {
+			const pulled = await app.github.projects.pull.execute(configId);
+			if (pulled.isErr()) return fail(pulled.error);
+			const { created, updated, skipped } = pulled.value;
+			syncResults = { ...syncResults, [configId]: `${created} nuevas · ${updated} actualizadas · ${skipped} fuera del filtro` };
+			(await app.github.projects.configured.execute()).match({ ok: (list) => (configured = list), err: fail });
+		});
+
+	const formatInstant = (epochMs: number) =>
+		new Date(epochMs).toLocaleString('es-ES', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+
 	function filterSummary(config: GitHubProjectConfig): string {
 		const who = config.importFilter.onlyAssignedToMe ? 'asignadas a mí' : 'de cualquiera';
 		const excluded = config.columns.filter((c) => config.importFilter.excludedColumnOptionIds.includes(c.optionId)).map((c) => c.name);
@@ -167,6 +182,14 @@
 						<span class="text-sm text-neutral-100" data-testid="project-name"
 							>{config.project.ownerLogin}#{config.project.number} · {config.project.title}</span
 						>
+						<span class="flex gap-3">
+						<button
+							type="button"
+							class="text-neutral-300 hover:text-neutral-100 disabled:opacity-50"
+							disabled={busy}
+							onclick={() => sync(config.id.value)}
+							data-testid="project-sync">Sincronizar</button
+						>
 						<button
 							type="button"
 							class="text-neutral-500 hover:text-red-400 disabled:opacity-50"
@@ -174,6 +197,7 @@
 							onclick={() => remove(config.id.value)}
 							data-testid="project-remove">Quitar</button
 						>
+						</span>
 					</div>
 					<p class="mt-2 text-neutral-500">
 						Columnas: <span class="text-neutral-300" data-testid="project-columns">{config.columns.map((c) => c.name).join(' · ')}</span>
@@ -182,6 +206,14 @@
 						Tiempo imputado: {config.fieldMapping.timeSpentFieldId === null
 							? 'no se sincroniza'
 							: `se sincroniza en ${config.timeSync.fieldUnit === 'hours' ? 'horas' : 'minutos'}`}
+					</p>
+					<p class="mt-1 text-neutral-500">
+						<span data-testid="project-last-pulled"
+							>{config.lastPulledAt === null ? 'Nunca sincronizado' : `Última sincronización: ${formatInstant(config.lastPulledAt.epochMs)}`}</span
+						>
+						{#if syncResults[config.id.value] !== undefined}
+							· <span class="text-neutral-300" data-testid="project-sync-result">{syncResults[config.id.value]}</span>
+						{/if}
 					</p>
 					{#if editing?.configId === config.id.value}
 						<div class="mt-3 space-y-2 rounded border border-neutral-800 p-3">
@@ -308,7 +340,7 @@
 						</select>
 					</label>
 					<label class="block">
-						<span class="text-neutral-500">Unidad</span>
+						<span class="text-neutral-500">Unidad (estimación y tiempo)</span>
 						<select class="mt-1 block rounded border border-neutral-700 bg-neutral-900 px-2 py-1.5 text-neutral-100" bind:value={timeFieldUnit} data-testid="field-time-unit">
 							<option value="hours">horas</option>
 							<option value="minutes">minutos</option>
