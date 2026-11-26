@@ -1,0 +1,116 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import type { AppError } from '#core/shared/errors';
+	import type { GitHubConnection } from '#core/application/github/github-connection';
+	import { nexus } from '../../ui/nexus';
+	import { errorMessage } from '../../ui/error-message';
+
+	let connection = $state<GitHubConnection | null>(null);
+	let token = $state('');
+	let busy = $state(false);
+	let error = $state<string | null>(null);
+
+	const fail = (e: AppError) => {
+		error = errorMessage(e);
+	};
+
+	async function load() {
+		const app = await nexus();
+		if (app.isErr()) return fail(app.error);
+		const state = await app.value.github.connection.execute();
+		state.match({
+			ok: (s) => {
+				connection = s;
+			},
+			err: fail
+		});
+	}
+
+	async function connect(event: SubmitEvent) {
+		event.preventDefault();
+		busy = true;
+		error = null;
+		const app = await nexus();
+		if (app.isErr()) {
+			busy = false;
+			return fail(app.error);
+		}
+		const result = await app.value.github.connect.execute(token);
+		busy = false;
+		result.match({
+			ok: (account) => {
+				token = '';
+				connection = { status: 'connected', account };
+			},
+			err: fail
+		});
+	}
+
+	async function disconnect() {
+		busy = true;
+		error = null;
+		const app = await nexus();
+		const result = app.isErr() ? app : await app.value.github.disconnect.execute();
+		busy = false;
+		result.match({
+			ok: () => {
+				connection = { status: 'disconnected' };
+			},
+			err: fail
+		});
+	}
+
+	onMount(load);
+</script>
+
+<main class="min-h-screen bg-neutral-950 px-8 py-10 font-mono text-neutral-300">
+	<nav class="mb-8 text-xs">
+		<a href="/" class="text-neutral-500 hover:text-neutral-200" data-testid="nav-home">← nexus</a>
+	</nav>
+	<h1 class="text-xl font-semibold text-neutral-100">Ajustes</h1>
+
+	<section class="mt-8 max-w-xl rounded border border-neutral-800 p-6" data-testid="github-settings">
+		<h2 class="text-sm font-semibold text-neutral-100">GitHub</h2>
+
+		{#if connection === null}
+			<p class="mt-4 text-xs text-neutral-500">comprobando la conexión…</p>
+		{:else if connection.status === 'connected'}
+			<p class="mt-4 text-sm" data-testid="github-account">
+				Conectado como <span class="text-neutral-100">@{connection.account.login}</span>
+				{#if connection.account.name !== null}<span class="text-neutral-500">({connection.account.name})</span>{/if}
+			</p>
+			<button
+				type="button"
+				class="mt-4 rounded border border-neutral-700 px-3 py-1.5 text-xs hover:border-neutral-500 disabled:opacity-50"
+				onclick={disconnect}
+				disabled={busy}
+				data-testid="github-disconnect">Desconectar</button
+			>
+		{:else}
+			<p class="mt-4 text-xs text-neutral-500">
+				Pega un token personal de GitHub. Se guarda en el llavero del sistema, nunca en la base de datos de Nexus.
+			</p>
+			<form class="mt-4 flex gap-2" onsubmit={connect}>
+				<input
+					type="password"
+					autocomplete="off"
+					spellcheck="false"
+					placeholder="ghp_…"
+					class="flex-1 rounded border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-sm text-neutral-100 outline-none focus:border-neutral-400"
+					bind:value={token}
+					data-testid="github-token-input"
+				/>
+				<button
+					type="submit"
+					class="rounded bg-neutral-100 px-3 py-1.5 text-xs font-semibold text-neutral-900 disabled:opacity-50"
+					disabled={busy}
+					data-testid="github-connect">{busy ? 'Conectando…' : 'Conectar'}</button
+				>
+			</form>
+		{/if}
+
+		{#if error !== null}
+			<p class="mt-4 text-xs text-red-400" role="alert" data-testid="github-error">{error}</p>
+		{/if}
+	</section>
+</main>
