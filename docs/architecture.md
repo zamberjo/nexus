@@ -29,7 +29,7 @@ flowchart LR
 - `src/core` **no importa nada que no sea relativo**: ni Svelte, ni Tauri, ni Node, ni paquetes npm. Lo vigilan dos guardas automáticas:
   - `tests/unit/architecture.test.ts` falla si el core importa algo que no sea relativo, o si el dominio importa de `application/`.
   - `tsconfig.core.json` compila el core con `lib: ["ES2023"]` y `types: []`: usar `window`, `document`, `crypto` o `process` no compila.
-- Los **puertos de repositorio** viven junto a su agregado (`domain/task/task-repository.ts`…) y solo hablan en entidades de dominio. Los **puertos que no son de un agregado** viven en `application/ports`: hoy `PlanningSettingsPort`; en el Hito 3 llegarán `GitHubProjectPort`, `SecureCredentialPort` y `EventBusPort`.
+- Los **puertos de repositorio** viven junto a su agregado (`domain/task/task-repository.ts`…) y solo hablan en entidades de dominio. Los **puertos que no son de un agregado** viven en `application/ports`: `PlanningSettingsPort`, `GitHubPort`, `SecureCredentialPort` y `GitHubConnectionStore`; más adelante `EventBusPort`. Los Projects v2 que sigue Nexus son el agregado `GitHubProjectConfig` (`domain/project/`), con su propio repositorio.
 - `ClockPort` e `IdGeneratorPort` (en `shared/`) sustituyen a `Date.now()` y `crypto.randomUUID()`: el dominio es determinista y testeable.
 
 ## 2. Patrones del núcleo
