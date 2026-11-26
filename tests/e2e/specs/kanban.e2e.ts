@@ -1,0 +1,91 @@
+import { browser, expect } from '@wdio/globals';
+import type { FakeProjectItem } from '../../support/fake-github';
+import { sprintBoard } from '../../support/fake-projects';
+import { KEY, allByTestId, byTestId, connectGitHub, fakeGitHub, textsOf } from '../support';
+
+function issue(number: number, status: string): FakeProjectItem {
+	return {
+		id: `PVTI_${number}`,
+		content: { type: 'Issue', id: `I_${number}`, number, title: `Issue ${number}`, repository: 'acme/api', assignees: ['octo-nexus'] },
+		values: { PVTSSF_status: status }
+	};
+}
+
+const text = async (el: WebdriverIO.Element) => String(await el.getProperty('textContent')).trim();
+
+/** Títulos de las tarjetas de cada columna, por nombre de columna. */
+async function board(): Promise<Record<string, string[]>> {
+	const result: Record<string, string[]> = {};
+	for (const column of await allByTestId('kanban-column')) {
+		const name = await text(await column.$('[data-testid="kanban-column-name"]'));
+		const titles: string[] = [];
+		for (const title of await column.$$('[data-testid="kanban-card-title"]')) titles.push(await text(title));
+		result[name] = titles;
+	}
+	return result;
+}
+
+async function cardOf(number: number) {
+	for (const el of await allByTestId('kanban-card')) {
+		if ((await text(await el.$('[data-testid="kanban-card-title"]'))) === `Issue ${number}`) return el;
+	}
+	throw new Error(`no card for Issue ${number}`);
+}
+
+async function expectInGitHub(itemId: string, optionId: string): Promise<void> {
+	await browser.waitUntil(async () => fakeGitHub().itemValue(itemId, 'PVTSSF_status') === optionId, {
+		timeoutMsg: `GitHub never moved ${itemId} to ${optionId}`
+	});
+}
+
+/** Kanban de un Project: columnas de GitHub, mover tarjetas con ratón y teclado, y que llegue a GitHub. */
+describe('Kanban', () => {
+	it('sin Projects invita a añadir uno en Ajustes', async () => {
+		await expect(byTestId('db-status')).toHaveText(expect.stringContaining('hoy '));
+		await byTestId('nav-kanban').click();
+		await expect(byTestId('kanban-empty')).toBeDisplayed();
+		await byTestId('nav-home').click();
+	});
+
+	it('muestra las columnas del Project con sus tareas', async () => {
+		const github = fakeGitHub();
+		github.acceptToken('ghp_e2e_kanban', { login: 'octo-nexus', name: null });
+		github.addProject(sprintBoard);
+		github.addItem('PVT_sprint', issue(1, 'opt_todo'));
+		github.addItem('PVT_sprint', issue(2, 'opt_doing'));
+		github.addItem('PVT_sprint', issue(3, 'opt_todo'));
+		await connectGitHub('ghp_e2e_kanban');
+		await byTestId('project-add').click();
+		await expect(browser.$$('[data-testid="project-select"] option')).toBeElementsArrayOfSize(2);
+		await byTestId('project-select').selectByAttribute('value', 'PVT_sprint');
+		await expect(byTestId('field-status')).toHaveValue('PVTSSF_status');
+		await byTestId('project-save').click();
+		await byTestId('project-sync').click();
+		await expect(byTestId('project-sync-result')).toHaveText(expect.stringContaining('3 nuevas'));
+
+		await byTestId('nav-kanban').click();
+		await expect(allByTestId('kanban-column')).toBeElementsArrayOfSize(3);
+		expect(await board()).toEqual({ Todo: ['Issue 1', 'Issue 3'], 'In Progress': ['Issue 2'], Done: [] });
+		expect(await textsOf('kanban-column-count')).toEqual(['2', '1', '0']);
+	});
+
+	it('mover una tarjeta con › la cambia de columna y la mueve en GitHub', async () => {
+		await (await cardOf(1)).$('[data-testid="card-right"]').click();
+		await browser.waitUntil(async () => (await board())['In Progress']?.includes('Issue 1') === true);
+		await expectInGitHub('PVTI_1', 'opt_doing');
+	});
+
+	it('con el teclado: ← y → sobre la tarjeta con foco', async () => {
+		// Foco por script: un clic sobre la tarjeta podría caer en su enlace y abrir el detalle.
+		await browser.execute(() => {
+			const cards = [...document.querySelectorAll<HTMLElement>('[data-testid="kanban-card"]')];
+			cards.find((c) => c.textContent?.includes('Issue 3'))?.focus();
+		});
+		await browser.keys(KEY.arrowRight);
+		await browser.waitUntil(async () => (await board())['In Progress']?.includes('Issue 3') === true);
+		await expectInGitHub('PVTI_3', 'opt_doing');
+		await browser.keys(KEY.arrowLeft);
+		await browser.waitUntil(async () => (await board()).Todo?.includes('Issue 3') === true);
+		await expectInGitHub('PVTI_3', 'opt_todo');
+	});
+});
