@@ -1,5 +1,6 @@
 import { TaskFactory } from '#core/domain/task/task-factory';
 import { DomainEventLog } from '#infrastructure/persistence/sqlite/domain-event-log';
+import { SqliteGitHubProjectConfigRepository } from '#infrastructure/persistence/sqlite/repositories/sqlite-github-project-config-repository';
 import { SqliteDailyPlanRepository } from '#infrastructure/persistence/sqlite/repositories/sqlite-daily-plan-repository';
 import { SqliteTaskRepository } from '#infrastructure/persistence/sqlite/repositories/sqlite-task-repository';
 import { SqliteTimeEntryRepository } from '#infrastructure/persistence/sqlite/repositories/sqlite-time-entry-repository';
@@ -22,6 +23,7 @@ export function testApp(startIso = '2026-11-03T09:00:00Z') {
 		tasks: new SqliteTaskRepository(db, factory, events),
 		timeEntries: new SqliteTimeEntryRepository(db, events),
 		plans: new SqliteDailyPlanRepository(db, events),
-		settings: new SqlitePlanningSettings(db)
+		settings: new SqlitePlanningSettings(db),
+		projectConfigs: new SqliteGitHubProjectConfigRepository(db, events)
 	};
 }
