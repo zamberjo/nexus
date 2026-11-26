@@ -180,6 +180,27 @@ export class TimeEntry extends Entity<TimeEntryId> {
 		);
 	}
 
+	/**
+	 * Borra el bloque (imputado por error). La persistencia lo guarda como
+	 * tombstone y deja de contar en el tiempo de la tarea. Un cronómetro en
+	 * marcha no se borra: primero hay que pararlo.
+	 */
+	remove(at: Instant): Result<TimeEntry, TimeEntryStillRunningError> {
+		if (this.isRunning || this.endedAt === null) return err(new TimeEntryStillRunningError(this.id.value));
+		return ok(
+			new TimeEntry({ ...this.props, updatedAt: at }, [
+				...this.domainEvents,
+				{
+					type: 'TimeEntryRemoved',
+					aggregateType: TIME_ENTRY_AGGREGATE,
+					aggregateId: this.id.value,
+					occurredAt: at,
+					payload: { taskId: this.taskId.value, startedAt: this.startedAt.epochMs, endedAt: this.endedAt.epochMs }
+				}
+			])
+		);
+	}
+
 	withNote(note: string | null, at: Instant): TimeEntry {
 		return new TimeEntry({ ...this.props, note: normalizeNote(note), updatedAt: at }, this.domainEvents);
 	}

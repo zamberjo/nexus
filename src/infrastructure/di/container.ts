@@ -17,6 +17,10 @@ import { PullGitHubProject } from '#core/application/github/pull-github-project'
 import { PushTimeSpent } from '#core/application/github/push-time-spent';
 import { PushTaskFields } from '#core/application/github/push-task-fields';
 import { MoveTaskToColumn } from '#core/application/tasks/move-task-to-column';
+import { GetTask } from '#core/application/tasks/get-task';
+import { GetKanbanBoard } from '#core/application/tasks/kanban-board';
+import { AdjustTimeEntry, DeleteTimeEntry, ListTimeEntries } from '#core/application/timetracking/time-blocks';
+import { ResumeTimer } from '#core/application/timetracking/resume-timer';
 import { SyncGitHubProject } from '#core/application/github/sync-github-project';
 import { SyncAllGitHubProjects } from '#core/application/github/sync-all-github-projects';
 import {
@@ -78,6 +82,7 @@ function wire({ db, clock, ids, credentials, graphql }: NexusDeps, deviceId: str
 	const githubAccount = new SqliteGitHubConnectionStore(db, clock);
 	const projectConfigs = new SqliteGitHubProjectConfigRepository(db, events);
 	const timeSync = new SqliteTimeSyncState(db);
+	const startTimer = new StartTimer(tasks, timeEntries, ids, clock);
 	const remoteFields = new SqliteRemoteFields(db);
 	const syncProject = new SyncGitHubProject(
 		new PullGitHubProject(github, projectConfigs, tasks, timeEntries, factory, timeSync, remoteFields, githubAccount, clock),
@@ -91,12 +96,18 @@ function wire({ db, clock, ids, credentials, graphql }: NexusDeps, deviceId: str
 			create: new CreateTask(factory, tasks),
 			edit: new EditTask(tasks, clock),
 			moveToColumn: new MoveTaskToColumn(tasks, projectConfigs, clock),
+			get: new GetTask(tasks),
+			kanban: new GetKanbanBoard(projectConfigs, tasks),
 			complete: new CompleteTask(tasks, timeEntries, clock),
 			reopen: new ReopenTask(tasks, clock),
 			search: new SearchTasks(tasks)
 		},
 		timer: {
-			start: new StartTimer(tasks, timeEntries, ids, clock),
+			start: startTimer,
+			resume: new ResumeTimer(timeEntries, startTimer),
+			entries: new ListTimeEntries(tasks, timeEntries, clock),
+			adjust: new AdjustTimeEntry(timeEntries, clock),
+			remove: new DeleteTimeEntry(timeEntries, clock),
 			stop: new StopTimer(timeEntries, clock),
 			logManual: new LogManualTime(tasks, timeEntries, ids, clock)
 		},

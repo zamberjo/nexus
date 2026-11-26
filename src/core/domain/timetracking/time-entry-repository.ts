@@ -11,4 +11,8 @@ export interface TimeEntryRepository {
 	/** La entrada con el cronómetro en marcha, si la hay (como mucho una en toda la app). */
 	findRunning(): AsyncResult<TimeEntry | null, StorageError>;
 	findByTask(taskId: TaskId): AsyncResult<readonly TimeEntry[], StorageError>;
+	/** La última entrada terminada (la de `ended_at` más reciente), para reanudar tras una pausa. */
+	findLatestStopped(): AsyncResult<TimeEntry | null, StorageError>;
+	/** Guarda la entrada borrada (la instancia de `remove()`) como tombstone. */
+	remove(entry: TimeEntry): AsyncResult<void, StorageError | NotFoundError>;
 }

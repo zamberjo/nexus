@@ -1,4 +1,4 @@
-import { combine, combineAll, err, type AsyncResult, type Result } from '#core/shared/result';
+import { combine, combineAll, err, ok, type AsyncResult, type Result } from '#core/shared/result';
 import { NotFoundError, StorageError } from '#core/shared/errors';
 import { Instant } from '#core/shared/time';
 import { parseNullable } from '#core/shared/nullable';
@@ -67,6 +67,27 @@ export class SqliteTimeEntryRepository implements TimeEntryRepository {
 
 	async findByTask(taskId: TaskId): AsyncResult<readonly TimeEntry[], StorageError> {
 		return this.query('task_id = ?', [taskId.value]);
+	}
+
+	async findLatestStopped(): AsyncResult<TimeEntry | null, StorageError> {
+		const rows = await this.db.select(
+			`SELECT ${COLUMNS} FROM time_entries WHERE deleted_at IS NULL AND ended_at IS NOT NULL ORDER BY ended_at DESC, id DESC LIMIT 1`
+		);
+		if (rows.isErr()) return err(rows.error);
+		const row = rows.value[0];
+		return row === undefined ? ok(null) : toTimeEntry(row);
+	}
+
+	async remove(entry: TimeEntry): AsyncResult<void, StorageError | NotFoundError> {
+		const result = await this.db.transaction([
+			{
+				sql: 'UPDATE time_entries SET deleted_at = ?, updated_at = ?, version = version + 1 WHERE id = ? AND deleted_at IS NULL',
+				params: [entry.updatedAt.epochMs, entry.updatedAt.epochMs, entry.id.value],
+				expectChanges: 1
+			},
+			...this.events.statements(entry.domainEvents)
+		]);
+		return result.mapErr((e) => (e.kind === 'StorageError' ? e : new NotFoundError('TimeEntry', entry.id.value)));
 	}
 
 	private async query(where: string, params: readonly SqlValue[]): AsyncResult<readonly TimeEntry[], StorageError> {

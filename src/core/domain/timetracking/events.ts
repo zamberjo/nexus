@@ -7,4 +7,6 @@ export type TimeEntryStopped = DomainEvent<'TimeEntryStopped', { taskId: string;
 export type TimeEntryLogged = DomainEvent<'TimeEntryLogged', { taskId: string; startedAt: number; endedAt: number }>;
 export type TimeEntryAdjusted = DomainEvent<'TimeEntryAdjusted', { taskId: string; startedAt: number; endedAt: number }>;
 
-export type TimeEntryEvent = TimeEntryStarted | TimeEntryStopped | TimeEntryLogged | TimeEntryAdjusted;
+export type TimeEntryRemoved = DomainEvent<'TimeEntryRemoved', { taskId: string; startedAt: number; endedAt: number }>;
+
+export type TimeEntryEvent = TimeEntryStarted | TimeEntryStopped | TimeEntryLogged | TimeEntryAdjusted | TimeEntryRemoved;

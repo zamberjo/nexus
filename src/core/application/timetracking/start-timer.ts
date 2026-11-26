@@ -22,6 +22,14 @@ export interface StartTimerOutput {
 	readonly stopped: TimeEntry | null;
 }
 
+export type StartTimerError =
+	| ValidationError
+	| StorageError
+	| NotFoundError
+	| TaskAlreadyCompletedError
+	| TimerAlreadyRunningError
+	| TimeEntryAlreadyStoppedError;
+
 /**
  * Arranca el cronómetro de una tarea. Solo puede haber uno en marcha en toda
  * la app: si corría el de otra tarea, se para en el mismo instante.
@@ -38,17 +46,7 @@ export class StartTimer {
 		private readonly clock: ClockPort
 	) {}
 
-	async execute(
-		input: StartTimerInput
-	): AsyncResult<
-		StartTimerOutput,
-		| ValidationError
-		| StorageError
-		| NotFoundError
-		| TaskAlreadyCompletedError
-		| TimerAlreadyRunningError
-		| TimeEntryAlreadyStoppedError
-	> {
+	async execute(input: StartTimerInput): AsyncResult<StartTimerOutput, StartTimerError> {
 		const task = await loadTask(this.tasks, input.taskId);
 		if (task.isErr()) return err(task.error);
 		if (task.value.isCompleted) return err(new TaskAlreadyCompletedError(task.value.id.value));
