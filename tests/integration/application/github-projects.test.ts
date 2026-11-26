@@ -1,0 +1,127 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import {
+	AddGitHubProject,
+	GetGitHubProjectFields,
+	ListConfiguredProjects,
+	ListGitHubProjects,
+	RemoveGitHubProject,
+	type AddGitHubProjectInput
+} from '#core/application/github/github-projects';
+import { GraphQLGitHubAdapter } from '#infrastructure/github/graphql-github-adapter';
+import { FakeGitHub } from '../../support/fake-github';
+import { archivedBoard, personalBoard, sprintBoard } from '../../support/fake-projects';
+import { FetchGraphQLTransport, InMemoryKeychain } from '../../support/in-memory-keychain';
+import { testApp } from '../../support/app';
+import { unwrap, unwrapErr } from '../../support/fixtures';
+
+let github: FakeGitHub;
+let keychain: InMemoryKeychain;
+let app: ReturnType<typeof testApp>;
+let available: ListGitHubProjects;
+let fields: GetGitHubProjectFields;
+let add: AddGitHubProject;
+let configured: ListConfiguredProjects;
+let remove: RemoveGitHubProject;
+
+const sprintMapping: AddGitHubProjectInput = {
+	projectNodeId: 'PVT_sprint',
+	statusFieldId: 'PVTSSF_status',
+	estimateFieldId: 'PVTF_estimate',
+	timeSpentFieldId: 'PVTF_spent',
+	timeFieldUnit: 'hours'
+};
+
+beforeEach(async () => {
+	github = await FakeGitHub.start();
+	github.acceptToken('ghp_valid', { login: 'octo-nexus', name: null });
+	github.addProject(sprintBoard);
+	github.addProject(personalBoard);
+	github.addProject(archivedBoard);
+	keychain = new InMemoryKeychain();
+	keychain.token = 'ghp_valid';
+	app = testApp();
+	const adapter = new GraphQLGitHubAdapter(new FetchGraphQLTransport(github.url, keychain));
+	available = new ListGitHubProjects(adapter);
+	fields = new GetGitHubProjectFields(adapter);
+	add = new AddGitHubProject(adapter, app.projectConfigs, app.ids, app.clock);
+	configured = new ListConfiguredProjects(app.projectConfigs);
+	remove = new RemoveGitHubProject(app.projectConfigs, app.clock);
+});
+
+afterEach(() => github.stop());
+
+describe('Elegir un Project v2', () => {
+	it('lista los Projects abiertos del usuario y de sus organizaciones, por dueño y número', async () => {
+		const projects = unwrap(await available.execute());
+		expect(projects.map((p) => `${p.ownerLogin}#${p.number} ${p.title} (${p.ownerType})`)).toEqual([
+			'acme#7 Sprint board (organization)',
+			'octo-nexus#1 Personal (user)'
+		]);
+	});
+
+	it('sin cuenta conectada no llama a GitHub', async () => {
+		keychain.token = null;
+		expect(unwrapErr(await available.execute()).kind).toBe('GitHubNotConnectedError');
+		expect(github.requests).toEqual([]);
+	});
+
+	it('ofrece solo los campos que Nexus sabe usar y propone el mapeo por nombre', async () => {
+		const view = unwrap(await fields.execute('PVT_sprint'));
+		expect(view.fields.singleSelectFields.map((f) => f.name)).toEqual(['Status', 'Priority']);
+		expect(view.fields.numberFields.map((f) => f.name)).toEqual(['Estimate', 'Time Spent']);
+		expect(view.suggested).toEqual({ statusFieldId: 'PVTSSF_status', estimateFieldId: 'PVTF_estimate', timeSpentFieldId: 'PVTF_spent' });
+		expect(github.requests.at(-1)).toMatchObject({ operation: 'ProjectFields', variables: { id: 'PVT_sprint' } });
+	});
+
+	it('sin campos numéricos propone solo el Status', async () => {
+		const view = unwrap(await fields.execute('PVT_personal'));
+		expect(view.suggested).toEqual({ statusFieldId: 'PVTSSF_personal_status', estimateFieldId: null, timeSpentFieldId: null });
+	});
+
+	it('un Project que no existe es NotFoundError', async () => {
+		expect(unwrapErr(await fields.execute('PVT_missing')).kind).toBe('NotFoundError');
+	});
+});
+
+describe('Añadir un Project con su mapeo', () => {
+	it('copia las opciones de Status como columnas y lo guarda', async () => {
+		const config = unwrap(await add.execute(sprintMapping));
+		expect(config.project).toEqual({ nodeId: 'PVT_sprint', ownerLogin: 'acme', ownerType: 'organization', number: 7, title: 'Sprint board' });
+		expect(config.columns.map((c) => c.name)).toEqual(['Todo', 'In Progress', 'Done']);
+		expect(config.domainEvents).toEqual([]);
+
+		const stored = unwrap(await configured.execute());
+		expect(stored.map((c) => c.id.value)).toEqual([config.id.value]);
+		expect(stored[0]!.fieldMapping).toEqual({ statusFieldId: 'PVTSSF_status', estimateFieldId: 'PVTF_estimate', timeSpentFieldId: 'PVTF_spent' });
+	});
+
+	it('el mismo Project no se añade dos veces', async () => {
+		unwrap(await add.execute(sprintMapping));
+		expect(unwrapErr(await add.execute(sprintMapping)).kind).toBe('ProjectAlreadyConfiguredError');
+	});
+
+	it.each([
+		['Status que no es single-select', { statusFieldId: 'PVTF_estimate' }, 'fieldMapping.statusFieldId'],
+		['tiempo en un campo que no es numérico', { timeSpentFieldId: 'PVTF_title' }, 'fieldMapping.timeSpentFieldId'],
+		['estimación en un campo que no existe', { estimateFieldId: 'PVTF_gone' }, 'fieldMapping.estimateFieldId'],
+		['estimación y tiempo en el mismo campo', { timeSpentFieldId: 'PVTF_estimate' }, 'fieldMapping.timeSpentFieldId']
+	] as const)('rechaza un mapeo con %s y no guarda nada', async (_, overrides, field) => {
+		expect(unwrapErr(await add.execute({ ...sprintMapping, ...overrides }))).toMatchObject({ kind: 'ValidationError', field });
+		expect(unwrap(await configured.execute())).toEqual([]);
+	});
+
+	it('si GitHub no responde, no guarda nada', async () => {
+		await github.stop();
+		expect(unwrapErr(await add.execute(sprintMapping)).kind).toBe('NetworkError');
+		expect(unwrap(await configured.execute())).toEqual([]);
+	});
+});
+
+describe('Quitar un Project', () => {
+	it('deja de seguirlo; quitarlo otra vez es NotFoundError', async () => {
+		const config = unwrap(await add.execute(sprintMapping));
+		unwrap(await remove.execute(config.id.value));
+		expect(unwrap(await configured.execute())).toEqual([]);
+		expect(unwrapErr(await remove.execute(config.id.value)).kind).toBe('NotFoundError');
+	});
+});

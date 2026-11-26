@@ -13,10 +13,18 @@ import { LogManualTime } from '#core/application/timetracking/log-manual-time';
 import { ChangeDailyCapacity, ReorderPlannedTask, ScheduleTasks, UnscheduleTask } from '#core/application/planning/plan-day';
 import { GetDayView, ProposeAutoSchedule } from '#core/application/planning/day-view';
 import { ConnectGitHub, DisconnectGitHub, GetGitHubConnection } from '#core/application/github/github-connection';
+import {
+	AddGitHubProject,
+	GetGitHubProjectFields,
+	ListConfiguredProjects,
+	ListGitHubProjects,
+	RemoveGitHubProject
+} from '#core/application/github/github-projects';
 import type { SecureCredentialPort } from '#core/application/ports/secure-credentials';
 import { GraphQLGitHubAdapter } from '../github/graphql-github-adapter';
 import type { GraphQLTransport } from '../github/graphql-transport';
 import { DomainEventLog } from '../persistence/sqlite/domain-event-log';
+import { SqliteGitHubProjectConfigRepository } from '../persistence/sqlite/repositories/sqlite-github-project-config-repository';
 import { SqliteDailyPlanRepository } from '../persistence/sqlite/repositories/sqlite-daily-plan-repository';
 import { SqliteTaskRepository } from '../persistence/sqlite/repositories/sqlite-task-repository';
 import { SqliteTimeEntryRepository } from '../persistence/sqlite/repositories/sqlite-time-entry-repository';
@@ -58,6 +66,7 @@ function wire({ db, clock, ids, credentials, graphql }: NexusDeps, deviceId: str
 	const settings = new SqlitePlanningSettings(db);
 	const github = new GraphQLGitHubAdapter(graphql);
 	const githubAccount = new SqliteGitHubConnectionStore(db, clock);
+	const projectConfigs = new SqliteGitHubProjectConfigRepository(db, events);
 
 	return {
 		deviceId,
@@ -84,7 +93,14 @@ function wire({ db, clock, ids, credentials, graphql }: NexusDeps, deviceId: str
 		github: {
 			connection: new GetGitHubConnection(credentials, githubAccount),
 			connect: new ConnectGitHub(credentials, github, githubAccount, clock),
-			disconnect: new DisconnectGitHub(credentials, githubAccount)
+			disconnect: new DisconnectGitHub(credentials, githubAccount),
+			projects: {
+				available: new ListGitHubProjects(github),
+				fields: new GetGitHubProjectFields(github),
+				add: new AddGitHubProject(github, projectConfigs, ids, clock),
+				configured: new ListConfiguredProjects(projectConfigs),
+				remove: new RemoveGitHubProject(projectConfigs, clock)
+			}
 		}
 	} as const;
 }

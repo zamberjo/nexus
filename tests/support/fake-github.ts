@@ -13,6 +13,20 @@ export interface FakeViewer {
 	readonly name: string | null;
 }
 
+export type FakeProjectField =
+	| { readonly id: string; readonly name: string; readonly dataType: 'SINGLE_SELECT'; readonly options: readonly { id: string; name: string }[] }
+	| { readonly id: string; readonly name: string; readonly dataType: 'NUMBER' | 'TEXT' | 'DATE' | 'ITERATION' };
+
+/** Project v2. Los de dueño `User` aparecen como propios del viewer; los de `Organization`, bajo su organización. */
+export interface FakeProject {
+	readonly id: string;
+	readonly number: number;
+	readonly title: string;
+	readonly owner: { readonly login: string; readonly type: 'User' | 'Organization' };
+	readonly closed?: boolean;
+	readonly fields: readonly FakeProjectField[];
+}
+
 export interface RecordedRequest {
 	readonly token: string | null;
 	readonly operation: string | null;
@@ -22,6 +36,7 @@ export interface RecordedRequest {
 export class FakeGitHub {
 	readonly requests: RecordedRequest[] = [];
 	private readonly tokens = new Map<string, FakeViewer>();
+	private readonly projects: FakeProject[] = [];
 	/** Si no es null, toda petición responde 403 de rate limit hasta esa fecha (epoch s). */
 	rateLimitResetEpochSeconds: number | null = null;
 
@@ -44,8 +59,25 @@ export class FakeGitHub {
 		this.tokens.set(token, viewer);
 	}
 
+	addProject(project: FakeProject): void {
+		this.projects.push(project);
+	}
+
 	revokeToken(token: string): void {
 		this.tokens.delete(token);
+	}
+
+	private viewerProjects(): unknown {
+		const own = this.projects.filter((p) => p.owner.type === 'User');
+		const orgs = [...new Set(this.projects.filter((p) => p.owner.type === 'Organization').map((p) => p.owner.login))];
+		return {
+			projectsV2: { nodes: own.map((p) => projectNode(p, false)) },
+			organizations: {
+				nodes: orgs.map((login) => ({
+					projectsV2: { nodes: this.projects.filter((p) => p.owner.login === login).map((p) => projectNode(p, false)) }
+				}))
+			}
+		};
 	}
 
 	stop(): Promise<void> {
@@ -73,10 +105,28 @@ export class FakeGitHub {
 		switch (operation) {
 			case 'Viewer':
 				return send(res, 200, { data: { viewer } });
+			case 'ViewerProjects':
+				return send(res, 200, { data: { viewer: this.viewerProjects() } });
+			case 'ProjectFields': {
+				const id = (body.variables as { id?: unknown } | null)?.id;
+				const project = this.projects.find((p) => p.id === id);
+				return send(res, 200, { data: { node: project === undefined ? null : projectNode(project, true) } });
+			}
 			default:
 				return send(res, 200, { errors: [{ message: `FakeGitHub does not support operation ${operation}` }] });
 		}
 	}
+}
+
+function projectNode(project: FakeProject, withFields: boolean): unknown {
+	return {
+		id: project.id,
+		number: project.number,
+		title: project.title,
+		closed: project.closed ?? false,
+		owner: { __typename: project.owner.type, login: project.owner.login },
+		...(withFields ? { fields: { nodes: project.fields } } : {})
+	};
 }
 
 function send(res: ServerResponse, status: number, body: unknown, headers: Record<string, string> = {}): void {

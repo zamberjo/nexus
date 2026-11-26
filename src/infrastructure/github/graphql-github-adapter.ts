@@ -1,11 +1,47 @@
-import { err, ok, type AsyncResult, type Result } from '#core/shared/result';
+import { combineAll, err, ok, type AsyncResult, type Result } from '#core/shared/result';
 import { GitHubApiError } from '#core/shared/errors';
-import type { GitHubError, GitHubPort, GitHubViewer } from '#core/application/ports/github';
+import type {
+	GitHubError,
+	GitHubPort,
+	GitHubProjectFields,
+	GitHubProjectSummary,
+	GitHubSelectOption,
+	GitHubViewer
+} from '#core/application/ports/github';
 import type { GraphQLTransport } from './graphql-transport';
 
 const VIEWER_QUERY = `query Viewer {
   viewer { login name }
 }`;
+
+const PROJECT_SUMMARY = `fragment ProjectSummary on ProjectV2 {
+  id number title closed
+  owner { __typename ... on Organization { login } ... on User { login } }
+}`;
+
+/** Hasta 100 Projects propios y 100 por organización: sin paginar todavía. */
+const VIEWER_PROJECTS_QUERY = `query ViewerProjects {
+  viewer {
+    projectsV2(first: 100) { nodes { ...ProjectSummary } }
+    organizations(first: 100) { nodes { projectsV2(first: 100) { nodes { ...ProjectSummary } } } }
+  }
+}
+${PROJECT_SUMMARY}`;
+
+const PROJECT_FIELDS_QUERY = `query ProjectFields($id: ID!) {
+  node(id: $id) {
+    ... on ProjectV2 {
+      ...ProjectSummary
+      fields(first: 100) {
+        nodes {
+          ... on ProjectV2FieldCommon { id name dataType }
+          ... on ProjectV2SingleSelectField { options { id name } }
+        }
+      }
+    }
+  }
+}
+${PROJECT_SUMMARY}`;
 
 /** `GitHubPort` sobre la API GraphQL v4. Valida la forma de cada respuesta. */
 export class GraphQLGitHubAdapter implements GitHubPort {
@@ -23,6 +59,75 @@ export class GraphQLGitHubAdapter implements GitHubPort {
 			return ok({ login, name });
 		});
 	}
+
+	async listProjects(): AsyncResult<readonly GitHubProjectSummary[], GitHubError> {
+		const body = await this.transport.request(VIEWER_PROJECTS_QUERY, {});
+		return body.andThen(dataOf).andThen((data) => {
+			const viewer = field(data, 'viewer');
+			const own = nodes(field(viewer, 'projectsV2'));
+			const orgs = nodes(field(viewer, 'organizations')).flatMap((org) => nodes(field(org, 'projectsV2')));
+			return combineAll([...own, ...orgs].map(toSummary));
+		});
+	}
+
+	async projectFields(projectNodeId: string): AsyncResult<GitHubProjectFields | null, GitHubError> {
+		const body = await this.transport.request(PROJECT_FIELDS_QUERY, { id: projectNodeId });
+		return body.andThen(dataOf).andThen((data) => {
+			const node = field(data, 'node');
+			// Un id que no es de un ProjectV2 devuelve `{}`: los fragmentos no aplican.
+			if (node === null || node === undefined || field(node, 'id') === undefined) return ok(null);
+			return toSummary(node).andThen((project) => {
+				const singleSelectFields: { id: string; name: string; options: GitHubSelectOption[] }[] = [];
+				const numberFields: { id: string; name: string }[] = [];
+				for (const f of nodes(field(node, 'fields'))) {
+					const id = field(f, 'id');
+					const name = field(f, 'name');
+					const dataType = field(f, 'dataType');
+					if (typeof id !== 'string' || typeof name !== 'string') continue;
+					if (dataType === 'NUMBER') numberFields.push({ id, name });
+					if (dataType === 'SINGLE_SELECT') {
+						const options = toOptions(field(f, 'options'));
+						if (options.isErr()) return err(options.error);
+						singleSelectFields.push({ id, name, options: options.value });
+					}
+				}
+				return ok({ project, singleSelectFields, numberFields });
+			});
+		});
+	}
+}
+
+function toSummary(node: unknown): Result<GitHubProjectSummary, GitHubError> {
+	const id = field(node, 'id');
+	const number = field(node, 'number');
+	const title = field(node, 'title');
+	const closed = field(node, 'closed');
+	const owner = field(node, 'owner');
+	const ownerLogin = field(owner, 'login');
+	const typename = field(owner, '__typename');
+	if (
+		typeof id !== 'string' ||
+		typeof number !== 'number' ||
+		typeof title !== 'string' ||
+		typeof closed !== 'boolean' ||
+		typeof ownerLogin !== 'string' ||
+		(typename !== 'Organization' && typename !== 'User')
+	) {
+		return err(new GitHubApiError('unexpected project shape'));
+	}
+	return ok({ nodeId: id, number, title, closed, ownerLogin, ownerType: typename === 'Organization' ? 'organization' : 'user' });
+}
+
+function toOptions(value: unknown): Result<GitHubSelectOption[], GitHubError> {
+	if (!Array.isArray(value)) return err(new GitHubApiError('single-select field without options'));
+	const options: GitHubSelectOption[] = [];
+	for (const o of value) {
+		const id = field(o, 'id');
+		const name = field(o, 'name');
+		if (typeof id !== 'string' || typeof name !== 'string') return err(new GitHubApiError('unexpected option shape'));
+		options.push({ id, name });
+	}
+	return ok(options);
 }
 
 /** Extrae `data` de una respuesta GraphQL o convierte su lista `errors` en `GitHubApiError`. */
@@ -34,6 +139,12 @@ function dataOf(body: unknown): Result<unknown, GitHubError> {
 	}
 	const data = field(body, 'data');
 	return data === undefined || data === null ? err(new GitHubApiError('response without data')) : ok(data);
+}
+
+/** `nodes` de una conexión GraphQL, o `[]` si no tiene esa forma. */
+function nodes(connection: unknown): unknown[] {
+	const list = field(connection, 'nodes');
+	return Array.isArray(list) ? list.filter((n) => n !== null) : [];
 }
 
 function field(value: unknown, key: string): unknown {

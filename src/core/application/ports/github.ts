@@ -23,7 +23,32 @@ export interface GitHubViewer {
 	readonly name: string | null;
 }
 
-/** Puerto hacia GitHub. Crecerá con Projects v2, issues y PRs. */
+/** Un Project v2 visible con el token: los del usuario y los de sus organizaciones. */
+export interface GitHubProjectSummary {
+	readonly nodeId: string;
+	readonly number: number;
+	readonly title: string;
+	readonly ownerLogin: string;
+	readonly ownerType: 'organization' | 'user';
+	readonly closed: boolean;
+}
+
+export interface GitHubSelectOption {
+	readonly id: string;
+	readonly name: string;
+}
+
+/** Custom Fields del Project que Nexus sabe usar. Los de otros tipos (texto, fecha, iteración) no aparecen. */
+export interface GitHubProjectFields {
+	readonly project: GitHubProjectSummary;
+	readonly singleSelectFields: readonly { readonly id: string; readonly name: string; readonly options: readonly GitHubSelectOption[] }[];
+	readonly numberFields: readonly { readonly id: string; readonly name: string }[];
+}
+
+/** Puerto hacia GitHub. Crecerá con issues, PRs y escritura de campos. */
 export interface GitHubPort {
 	viewer(): AsyncResult<GitHubViewer, GitHubError>;
+	listProjects(): AsyncResult<readonly GitHubProjectSummary[], GitHubError>;
+	/** `null` si el Project no existe o el token no puede verlo. */
+	projectFields(projectNodeId: string): AsyncResult<GitHubProjectFields | null, GitHubError>;
 }
