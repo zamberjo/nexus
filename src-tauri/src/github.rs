@@ -107,13 +107,16 @@ fn now_ms() -> u64 {
 
 #[tauri::command]
 pub async fn github_graphql(query: String, variables: Value) -> Result<Value, GitHubError> {
-    let token = secrets::github_token()
-        .map_err(|e| GitHubError::Storage {
-            message: format!("{e:?}"),
-        })?
-        .ok_or(GitHubError::NotConnected)?;
-    tauri::async_runtime::spawn_blocking(move || graphql(&endpoint(), &token, &query, &variables))
-        .await
+    // El token se lee en el hilo de bloqueo, igual que la petición: el llavero es bloqueante.
+    tauri::async_runtime::spawn_blocking(move || {
+        let token = secrets::github_token()
+            .map_err(|e| GitHubError::Storage {
+                message: format!("{e:?}"),
+            })?
+            .ok_or(GitHubError::NotConnected)?;
+        graphql(&endpoint(), &token, &query, &variables)
+    })
+    .await
         .map_err(|e| GitHubError::Network {
             message: e.to_string(),
         })?
