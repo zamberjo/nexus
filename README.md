@@ -38,10 +38,10 @@ Las herramientas de productividad te obligan a elegir: o un planificador cómodo
 | 🧪 | Tests e2e sobre la app de escritorio real | ✅ |
 | ⚙️ | Configuración de GitHub (token, Project, Custom Fields, filtro de importación) | ✅ |
 | 🐙 | Sync con GitHub Projects v2 (Issues, PRs, Status, estimación y tiempo imputado) | ✅ |
-| 📋 | Vista Kanban sincronizada | ⏳ Hito 4 |
-| ☀️ | Vista «Hoy» con barra de capacidad y auto-planificación | ⏳ Hito 4 |
-| ⏱️ | Cronómetro activo, pausas y edición manual de bloques | ⏳ Hito 4 |
-| ⌨️ | Command Palette y navegación completa por teclado | ⏳ Hito 4 |
+| 📋 | Vista Kanban sincronizada | ✅ |
+| ☀️ | Vista «Hoy» con barra de capacidad y auto-planificación | ✅ |
+| ⏱️ | Cronómetro activo, pausas y edición manual de bloques | ✅ |
+| ⌨️ | Command Palette y navegación completa por teclado | ✅ |
 
 ### Búsqueda instantánea
 
@@ -86,7 +86,7 @@ src/
 │   ├── system/              # Reloj del sistema y UUIDs
 │   └── di/                  # Composition Root
 src-tauri/src/db.rs          # SQLite (rusqlite) y comandos db_select / db_transaction
-├── ui/                      # stores · components · shortcuts (Hito 4)
+├── ui/                      # componentes, estado compartido ($state), atajos y acciones sobre tareas
 └── routes/                  # SvelteKit (SPA)
 src-tauri/                   # Shell nativo Rust
 tests/
@@ -137,7 +137,11 @@ Para ver la ventana de `pnpm tauri dev` en tu escritorio, el contenedor usa el s
   - [x] Subir el tiempo imputado al Custom Field de tiempo (base de GitHub + tiempo de Nexus) al sincronizar.
   - [x] Subir columna y estimación cambiadas en Nexus, con reconciliación en tres vías (si cambió en GitHub, gana GitHub).
   - [x] Sincronización automática al arrancar y cada 10 minutos.
-- [ ] **Hito 4 · UI.** Command Palette, vista Hoy, Kanban, cronómetro y atajos globales, cada pantalla con sus tests e2e.
+- [x] **Hito 4 · UI.** Cada pantalla con sus tests e2e.
+  - [x] Vista Hoy: plan del día con barra de capacidad editable, propuesta automática, reordenar, pendientes y alta rápida de tareas.
+  - [x] Kanban por Project, con tarjetas que se mueven con ratón o con ←/→ y se suben a GitHub.
+  - [x] Cronómetro siempre visible con pausa y reanudación; detalle de tarea con bloques de tiempo que se añaden, corrigen y borran.
+  - [x] Command Palette (Ctrl+K) y atajos: Alt+1/2/3 para cambiar de pantalla, Ctrl+. para pausar o reanudar, j/k, Enter, x y p en Hoy.
 
 **Después del MVP**
 
