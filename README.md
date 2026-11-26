@@ -130,7 +130,8 @@ Para ver la ventana de `pnpm tauri dev` en tu escritorio, el contenedor usa el s
 - [x] **Hito 2 · Persistencia local.** Repositorios SQLite, traducción de specs a SQL, casos de uso y Composition Root.
 - [ ] **Hito 3 · GitHub.**
   - [x] Infraestructura e2e antes de la primera pantalla: WebdriverIO + `tauri-driver`, `pnpm test:e2e` y una base de datos aislada por fichero de spec.
-  - [ ] UI básica de configuración: token en el keychain del sistema, elección del Project v2, mapeo de Custom Fields (Status, Estimate, Time Spent) y estado de la sincronización.
+  - [x] Conectar la cuenta: token en el keychain del sistema, validado contra GitHub desde la pantalla de Ajustes.
+  - [ ] UI básica de configuración: elección del Project v2, mapeo de Custom Fields (Status, Estimate, Time Spent) y estado de la sincronización.
   - [ ] Adaptador GraphQL (Projects v2, Issues, PRs vinculados) y worker del Outbox con reintentos y rate limit.
 - [ ] **Hito 4 · UI.** Command Palette, vista Hoy, Kanban, cronómetro y atajos globales, cada pantalla con sus tests e2e.
 
