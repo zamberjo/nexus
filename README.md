@@ -143,6 +143,14 @@ Para ver la ventana de `pnpm tauri dev` en tu escritorio, el contenedor usa el s
   - [x] Cronómetro siempre visible con pausa y reanudación; detalle de tarea con bloques de tiempo que se añaden, corrigen y borran.
   - [x] Command Palette (Ctrl+K) y atajos: Alt+1/2/3 para cambiar de pantalla, Ctrl+. para pausar o reanudar, j/k, Enter, x y p en Hoy.
 
+**Rediseño** (canvas de Claude Design «Nexus · sistema de diseño y pantallas»), por capas:
+
+- [x] **1 · Sistema visual.** Tokens claro y oscuro, tema elegible en Ajustes, barra lateral colapsable, Inter y JetBrains Mono, y las pantallas actuales con el aspecto nuevo. Hoy muestra el tiempo imputado ese día y en total.
+- [ ] **2 · Más contexto de GitHub.** Labels, assignees, rama, checks/CI y comentarios en filas y tarjetas.
+- [ ] **3 · Drawer de detalle,** toasts con deshacer y reintentar, y estados de carga en cada pantalla.
+- [ ] **4 · Bandeja con vistas** Lista, Tabla y Roadmap, filtros combinables con chips, agrupación y vistas guardadas.
+- [ ] **5 · Palette con submenús** (mover, asignar, estimar), selección múltiple y drag & drop optimista.
+
 **Después del MVP**
 
 - **Fase 2 · Productividad avanzada.** Bloques fijos de calendario, reglas de arrastre de tareas, modo *Deep Work* con webhooks y scripts locales, y desglose de tareas en subtareas con un LLM (local o vía API).

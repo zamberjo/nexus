@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Nexus es un planificador diario y time-tracker de escritorio, local-first y pensado para el teclado, que se integra con GitHub (Issues, Pull Requests y Projects v2). Usa Tauri v2 (Rust), SvelteKit con Svelte 5 en modo runes, TypeScript estricto, Tailwind 4 y SQLite. No tiene backend. Más adelante habrá un servidor de sincronización self-hosted, una Web App y apps móviles que reutilizarán el mismo `src/core` (Fase 3). Por eso el núcleo no puede depender de nada específico de la plataforma.
 
-Estado: Hitos 1 a 4 cerrados: núcleo de dominio y esquema SQLite, persistencia y casos de uso, GitHub (cuenta, Projects v2 con su mapeo y filtro, sincronización automática en las dos direcciones) y UI (vista Hoy, Kanban, detalle de tarea con bloques de tiempo, cronómetro, Command Palette y atajos). El MVP está completo; lo siguiente son las fases posteriores del `README.md`. El roadmap y las fases posteriores al MVP están en `README.md`. Las decisiones de diseño y el porqué de cada tabla, en `docs/architecture.md`.
+Estado: Hitos 1 a 4 cerrados: núcleo de dominio y esquema SQLite, persistencia y casos de uso, GitHub (cuenta, Projects v2 con su mapeo y filtro, sincronización automática en las dos direcciones) y UI (vista Hoy, Kanban, detalle de tarea con bloques de tiempo, cronómetro, Command Palette y atajos). El MVP está completo. Ahora se aplica el rediseño del canvas de Claude Design «Nexus · sistema de diseño y pantallas» por fases (ver el roadmap del `README.md`): hecha la 1 (tokens, temas y estructura con barra lateral). El roadmap y las fases posteriores al MVP están en `README.md`. Las decisiones de diseño y el porqué de cada tabla, en `docs/architecture.md`.
 
 ## Entorno
 
@@ -42,12 +42,21 @@ Antes de dar algo por terminado, ejecuta `pnpm check && pnpm test && pnpm test:e
 Es hexagonal con DDD táctico, y la regla de dependencia se comprueba automáticamente:
 
 - `src/core/` es TypeScript puro y solo puede tener imports relativos. `tests/unit/architecture.test.ts` falla si el core importa un paquete, Svelte, Tauri o `node:*`, o si `domain/` importa de `application/`. Además, `tsconfig.core.json` compila con `lib: ES2023` y `types: []`, de modo que `window`, `crypto` o `process` no compilan. El reloj y los ids entran por `ClockPort` e `IdGeneratorPort` (`src/core/shared/`).
+- El reloj (`ClockPort`) también da `dayBounds(date)`, el inicio y el fin del día civil en la zona horaria del usuario, para contar el tiempo imputado "hoy" sin que el core conozca zonas horarias.
 - Los puertos de repositorio están junto a su agregado (`domain/task/task-repository.ts`, `domain/timetracking/…`, `domain/planning/…`, `domain/project/…`). Los puertos que no pertenecen a un agregado van en `core/application/ports/`: `PlanningSettingsPort`, `GitHubPort`, `SecureCredentialPort` y `GitHubConnectionStore`; más adelante `EventBusPort`.
 - Los casos de uso están en `core/application/{tasks,timetracking,planning,github}`: una clase por caso, dependencias por constructor y `execute` que devuelve `AsyncResult` con la unión exacta de errores. Los helpers comunes (`loadTask`, `loadOrOpenPlan`, `resolveDate`) están en `application/loaders.ts`. Las fechas llegan de la UI como `string | null`, donde `null` es hoy.
 - Las implementaciones concretas van en `src/infrastructure/`. El cableado lo hace `createNexus` en `src/infrastructure/di/container.ts`, con inyección por constructor y sin service locator, y `createDesktopNexus` lo monta para Tauri. `src/ui/` y `src/routes/` solo usan el objeto `Nexus` que devuelve, que contiene casos de uso y nunca repositorios.
 - SvelteKit funciona como SPA para Tauri: `ssr = false` en `src/routes/+layout.ts` y `adapter-static` con `fallback: 'index.html'`. La configuración de SvelteKit está en `vite.config.ts`, porque no existe `svelte.config.js`.
 - La UI (`src/ui/`, `src/routes/`) se organiza así:
-  - `+layout.svelte` es la estructura común: navegación, cronómetro (`TimerBar`), estado de la sincronización, `CommandPalette` y atajos globales (Ctrl+K, Alt+1/2/3, Ctrl+.).
+  - `+layout.svelte` es la estructura común:
+    - barra lateral (Hoy, Projects, Ajustes, cuenta; Ctrl+B la colapsa);
+    - barra superior con la ruta, el cronómetro (`TimerBar`) y el estado de la sincronización;
+    - `CommandPalette`;
+    - atajos globales: Ctrl+K, Alt+1 Hoy, Alt+2 Kanban, Ctrl+, Ajustes y Ctrl+. pausar o reanudar.
+  - El aspecto sale de los tokens `--nx-*` de `src/routes/layout.css`, expuestos a Tailwind 4 con `@theme` (`bg-surface`, `text-text-2`, `border-border`, `text-pr-merged`…). No uses colores fijos de Tailwind (`neutral-*`, `red-*`).
+  - El tema oscuro es `data-theme="dark"` en `<html>`. La preferencia (sistema, claro u oscuro) se guarda en `app_settings` (`ui.theme`). Hay una copia en localStorage para que `app.html` pinte el tema antes de cargar.
+  - Fuentes Inter y JetBrains Mono empaquetadas con `@fontsource-variable` (la app funciona sin red) e iconos de `@lucide/svelte`. Cifras e IDs llevan la clase `num` (monoespaciada con números tabulares).
+  - El color de columna y de estado de PR sale de `src/ui/tones.ts`.
   - Las pantallas son `/` (Hoy), `/kanban`, `/tasks/[id]` y `/settings`.
   - Las acciones sobre tareas que comparten las pantallas están en `src/ui/task-actions.ts`. Cada una llama al caso de uso, avisa con `notifyDataChanged()` y, si hay que subirlo, lanza `syncAllProjects()`.
   - Las pantallas releen sus datos en un `$effect` que lee `dataVersion.value` (`src/ui/data-version.svelte.ts`).
@@ -97,6 +106,7 @@ Regla del mantenedor: todo debe estar testeado y los tests deben ser e2e.
   - `setValue` vacía el campo antes de escribir y dispara un `change` intermedio con el campo vacío. Para los campos que se guardan al salir (estimación, capacidad), usa `commitInput`.
   - El formato al teclear en un `datetime-local` depende de la configuración regional. Usa `fillInput` con `todayAt('hh:mm')`.
   - Un clic nada más arrancar la app se pierde mientras SvelteKit monta su enrutador. `openSettings` y `connectGitHub` esperan a que cargue Hoy.
+  - La línea de estado de Hoy (`db-status`) es solo para lectores de pantalla. `appReady()` espera a que diga "hoy …" leyendo su `textContent`.
   - Los atajos se envían con `browser.keys` y las teclas de `KEY`. `blur()` quita antes el foco para que las teclas sueltas lleguen como atajos.
 - Los e2e tienen su propio `tests/e2e/tsconfig.json`, porque los globals de Mocha y WebdriverIO chocan con los tipos de Vitest. `pnpm check` también lo compila.
 
