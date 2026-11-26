@@ -62,6 +62,7 @@ erDiagram
     tasks ||--o{ linked_pull_requests : "PRs"
     tasks ||--o{ time_entries : "sesiones"
     tasks ||--o| task_time_sync : "base y último valor subido"
+    tasks ||--o| task_remote_fields : "referencia de columna y estimación"
     daily_plans ||--o{ daily_plan_items : "orden"
     tasks ||--o{ daily_plan_items : ""
     tasks ||--|| tasks_fts : "FTS5"
@@ -77,6 +78,7 @@ erDiagram
 | `linked_pull_requests` | `LinkedPullRequest` | PK `(task_id, node_id)` y `state` acotado a draft/open/in_review/merged/closed. |
 | `tasks_fts` | Búsqueda instantánea | FTS5 contentless con `remove_diacritics` e índices de prefijo, mantenida por triggers. |
 | `time_entries` | `TimeEntry` | `ended_at IS NULL` significa que el cronómetro corre. Un índice único parcial impide dos cronómetros a la vez, y una entrada `manual` siempre está cerrada. |
+| `task_remote_fields` | Referencia de la reconciliación en tres vías | Columna (opción de Status) y estimación en las que GitHub y Nexus coincidían por última vez. Migración 0004. |
 | `task_time_sync` | `baselineMinutes` y `lastSyncedFieldValue` de `TimeSyncPolicy` | La base (lo que tenía Time Spent en GitHub cuando Nexus empezó a seguir la issue) y el último valor escrito con éxito. Sustituye a `task_time_sync_state` desde la migración 0003. |
 | `daily_plans` / `daily_plan_items` | `DailyPlan` | PK por fecha civil, capacidad entre 0 y 1440 min, items ordenados por `position`. |
 | `sync_outbox` | Cola de sincronización | `idempotency_key` única. `coalesce_key` con un índice único parcial sobre `pending/failed`, de modo que las operaciones "último valor gana" se fusionan con `UPSERT`. Backoff con `next_attempt_at` y error tipado en `last_error_kind`. |
@@ -119,7 +121,12 @@ flowchart LR
 
 ### Sincronizar un Project (Hito 3)
 
-`SyncGitHubProject` descarga y después sube el tiempo imputado. El tiempo no pasa por `sync_outbox`: como `TimeSyncPolicy` escribe siempre el total absoluto, basta con recalcularlo en cada sincronización y compararlo con el último valor subido. No hay cola que se pueda quedar a medias. Si GitHub falla, el valor no se marca como subido y la siguiente sincronización lo reintenta. `sync_outbox` queda para las operaciones que no se pueden recalcular desde el estado local, como mover de columna o cerrar una issue.
+`SyncGitHubProject` descarga, sube la columna y la estimación cambiadas en Nexus y, por último, el tiempo imputado. `SyncAllGitHubProjects` lo repite para cada Project al arrancar la app, cada 10 minutos y tras cada cambio local. Nunca hay dos sincronizaciones a la vez.
+
+Nada de esto pasa por `sync_outbox`. Todo lo que se sube se puede recalcular desde el estado local, así que no hay cola que se pueda quedar a medias. Si GitHub falla, lo pendiente sigue pendiente y la siguiente sincronización lo reintenta.
+
+- **Tiempo imputado:** `TimeSyncPolicy` escribe siempre el total absoluto (base de GitHub + tiempo de Nexus), y basta compararlo con el último valor subido.
+- **Columna y estimación:** se reconcilian en tres vías contra `task_remote_fields`, lo último en lo que coincidían GitHub y Nexus. Al descargar, si GitHub ha cambiado respecto a esa referencia, gana GitHub. Si no, se conserva el valor local, y la subida escribe en GitHub lo que difiere de la referencia y después la mueve. Cada campo se resuelve por separado.
 
 ```mermaid
 sequenceDiagram
@@ -130,7 +137,10 @@ sequenceDiagram
     UI->>S: Sincronizar(Project)
     S->>GH: ProjectItems (paginado)
     S->>DB: crear / actualizar / quitar (tombstone) / restaurar tareas según el filtro
+    S->>DB: columna y estimación en tres vías contra task_remote_fields
     S->>DB: base de tiempo de cada tarea nueva = Time Spent actual en GitHub
+    S->>GH: columna / estimación cambiadas en Nexus
+    S->>DB: task_remote_fields = lo subido
     loop cada tarea del Project con base
         S->>DB: time_entries + task_time_sync
         alt TimeSyncPolicy decide push

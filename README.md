@@ -36,8 +36,8 @@ Las herramientas de productividad te obligan a elegir: o un planificador cómodo
 | 🗄️ | Esquema SQLite con Outbox, FTS5 y log de eventos | ✅ |
 | 💾 | Repositorios SQLite, casos de uso y Composition Root | ✅ |
 | 🧪 | Tests e2e sobre la app de escritorio real | ✅ |
-| ⚙️ | Configuración de GitHub (token, Project, Custom Fields) | ⏳ Hito 3 |
-| 🐙 | Sync con GitHub Projects v2 (Issues, PRs, Status, Custom Fields) | ⏳ Hito 3 |
+| ⚙️ | Configuración de GitHub (token, Project, Custom Fields, filtro de importación) | ✅ |
+| 🐙 | Sync con GitHub Projects v2 (Issues, PRs, Status, estimación y tiempo imputado) | ✅ |
 | 📋 | Vista Kanban sincronizada | ⏳ Hito 4 |
 | ☀️ | Vista «Hoy» con barra de capacidad y auto-planificación | ⏳ Hito 4 |
 | ⏱️ | Cronómetro activo, pausas y edición manual de bloques | ⏳ Hito 4 |
@@ -128,15 +128,15 @@ Para ver la ventana de `pnpm tauri dev` en tu escritorio, el contenedor usa el s
 
 - [x] **Hito 1 · Fundación y núcleo.** Scaffolding Tauri v2 + SvelteKit + Tailwind + TS estricto; `Result`, `Specification`, VOs, entidades inmutables, policies y tests del dominio; esquema SQLite.
 - [x] **Hito 2 · Persistencia local.** Repositorios SQLite, traducción de specs a SQL, casos de uso y Composition Root.
-- [ ] **Hito 3 · GitHub.**
+- [x] **Hito 3 · GitHub.**
   - [x] Infraestructura e2e antes de la primera pantalla: WebdriverIO + `tauri-driver`, `pnpm test:e2e` y una base de datos aislada por fichero de spec.
   - [x] Conectar la cuenta: token en el keychain del sistema, validado contra GitHub desde la pantalla de Ajustes.
   - [x] Elegir los Projects v2 que sigue Nexus (de la lista o pegando su URL) y mapear sus Custom Fields (Status, Estimate, Time Spent) desde Ajustes.
   - [x] Filtro de importación por Project (solo asignadas a mí, columnas excluidas) y descarga de sus issues como tareas desde Ajustes, con la hora de la última sincronización.
-  - [ ] PRs vinculados a cada issue.
+  - [x] PRs vinculadas a cada issue (`closedByPullRequestsReferences`) con su estado.
   - [x] Subir el tiempo imputado al Custom Field de tiempo (base de GitHub + tiempo de Nexus) al sincronizar.
-  - [ ] Subir columna y estimación (Outbox con reintentos y rate limit).
-  - [ ] Sincronización automática (al arrancar y periódica).
+  - [x] Subir columna y estimación cambiadas en Nexus, con reconciliación en tres vías (si cambió en GitHub, gana GitHub).
+  - [x] Sincronización automática al arrancar y cada 10 minutos.
 - [ ] **Hito 4 · UI.** Command Palette, vista Hoy, Kanban, cronómetro y atajos globales, cada pantalla con sus tests e2e.
 
 **Después del MVP**
