@@ -42,6 +42,8 @@ import { SqliteTaskRepository } from '../persistence/sqlite/repositories/sqlite-
 import { SqliteTimeEntryRepository } from '../persistence/sqlite/repositories/sqlite-time-entry-repository';
 import type { SqlDatabase } from '../persistence/sqlite/sql-database';
 import { SqlitePlanningSettings } from '../settings/sqlite-planning-settings';
+import { SqliteAppearanceSettings } from '../settings/sqlite-appearance-settings';
+import { GetThemePreference, SetThemePreference } from '#core/application/settings/appearance';
 import { SqliteTimeSyncState } from '../persistence/sqlite/sqlite-time-sync-state';
 import { SqliteRemoteFields } from '../persistence/sqlite/sqlite-remote-fields';
 import { SqliteGitHubConnectionStore } from '../settings/sqlite-github-connection-store';
@@ -82,6 +84,7 @@ function wire({ db, clock, ids, credentials, graphql }: NexusDeps, deviceId: str
 	const githubAccount = new SqliteGitHubConnectionStore(db, clock);
 	const projectConfigs = new SqliteGitHubProjectConfigRepository(db, events);
 	const timeSync = new SqliteTimeSyncState(db);
+	const appearance = new SqliteAppearanceSettings(db, clock);
 	const startTimer = new StartTimer(tasks, timeEntries, ids, clock);
 	const remoteFields = new SqliteRemoteFields(db);
 	const syncProject = new SyncGitHubProject(
@@ -118,6 +121,10 @@ function wire({ db, clock, ids, credentials, graphql }: NexusDeps, deviceId: str
 			unschedule: new UnscheduleTask(plans, settings, clock),
 			reorder: new ReorderPlannedTask(plans, settings, clock),
 			changeCapacity: new ChangeDailyCapacity(plans, settings, clock)
+		},
+		appearance: {
+			theme: new GetThemePreference(appearance),
+			setTheme: new SetThemePreference(appearance)
 		},
 		github: {
 			connection: new GetGitHubConnection(credentials, githubAccount),
