@@ -1,12 +1,19 @@
 import { $$, expect } from '@wdio/globals';
-import type { FakeProjectItem } from '../../support/fake-github';
+import type { FakeProjectItem, FakePullRequest } from '../../support/fake-github';
 import { sprintBoard } from '../../support/fake-projects';
 import { byTestId, fakeGitHub, reloadApp } from '../support';
 
-function issue(number: number, title: string, status: string, assignees: string[] = ['octo-nexus'], state: 'OPEN' | 'CLOSED' = 'OPEN'): FakeProjectItem {
+function issue(
+	number: number,
+	title: string,
+	status: string,
+	assignees: string[] = ['octo-nexus'],
+	state: 'OPEN' | 'CLOSED' = 'OPEN',
+	pullRequests: FakePullRequest[] = []
+): FakeProjectItem {
 	return {
 		id: `PVTI_${number}`,
-		content: { type: 'Issue', id: `I_${number}`, number, title, repository: 'acme/api', state, assignees },
+		content: { type: 'Issue', id: `I_${number}`, number, title, repository: 'acme/api', state, assignees, pullRequests },
 		values: { PVTSSF_status: status, PVTF_estimate: 1.5 }
 	};
 }
@@ -30,7 +37,12 @@ describe('Sincronizar las issues de un Project', () => {
 		github.addItem('PVT_sprint', issue(1, 'Arreglar login', 'opt_todo'));
 		github.addItem('PVT_sprint', issue(2, 'De otra persona', 'opt_todo', ['someone-else']));
 		github.addItem('PVT_sprint', issue(3, 'Ya terminada', 'opt_done'));
-		github.addItem('PVT_sprint', issue(4, 'Revisar API', 'opt_doing'));
+		github.addItem(
+			'PVT_sprint',
+			issue(4, 'Revisar API', 'opt_doing', ['octo-nexus'], 'OPEN', [
+				{ id: 'PR_7', number: 7, title: 'API v2', repository: 'acme/api', state: 'OPEN', reviewDecision: 'REVIEW_REQUIRED', updatedAt: '2026-11-02T10:00:00Z' }
+			])
+		);
 
 		await byTestId('nav-settings').click();
 		await byTestId('github-token-input').setValue('ghp_e2e_pull');
@@ -57,11 +69,17 @@ describe('Sincronizar las issues de un Project', () => {
 		expect(await texts('task-issue')).toEqual(['acme/api#1', 'acme/api#4']);
 		expect(await texts('task-title')).toEqual(['Arreglar login', 'Revisar API']);
 		expect(await texts('task-column')).toEqual(['Todo', 'In Progress']);
+		expect(await texts('task-pr')).toEqual(['#7 en revisión']);
+		await expect(byTestId('task-pr')).toHaveAttribute('href', 'https://github.com/acme/api/pull/7');
 	});
 
 	it('al volver a sincronizar, la que pasa a Done desaparece y la renombrada se actualiza', async () => {
 		fakeGitHub().updateItem('PVTI_1', () => issue(1, 'Arreglar login', 'opt_done', ['octo-nexus'], 'CLOSED'));
-		fakeGitHub().updateItem('PVTI_4', () => issue(4, 'Revisar API v2', 'opt_doing'));
+		fakeGitHub().updateItem('PVTI_4', () =>
+			issue(4, 'Revisar API v2', 'opt_doing', ['octo-nexus'], 'OPEN', [
+				{ id: 'PR_7', number: 7, title: 'API v2', repository: 'acme/api', state: 'MERGED', updatedAt: '2026-11-03T10:00:00Z' }
+			])
+		);
 		await byTestId('nav-settings').click();
 		await byTestId('project-sync').click();
 		await expect(byTestId('project-sync-result')).toHaveText('0 nuevas · 1 actualizadas · 1 quitadas · 2 fuera del filtro');
@@ -69,6 +87,7 @@ describe('Sincronizar las issues de un Project', () => {
 		await byTestId('nav-home').click();
 		await expect($$('[data-testid="task-row"]')).toBeElementsArrayOfSize(1);
 		expect(await texts('task-title')).toEqual(['Revisar API v2']);
+		expect(await texts('task-pr')).toEqual(['#7 fusionada']);
 	});
 
 	it('si vuelve a pasar el filtro, vuelve a aparecer', async () => {

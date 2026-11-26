@@ -1,4 +1,5 @@
 import type { AsyncResult } from '../../shared/result';
+import type { PullRequestState } from '../../domain/task/linked-pull-request';
 import type {
 	GitHubApiError,
 	GitHubAuthError,
@@ -55,6 +56,18 @@ export interface GitHubProjectFields {
 	readonly numberFields: readonly { readonly id: string; readonly name: string }[];
 }
 
+/** PR que cerrará la issue al hacer merge (`closedByPullRequestsReferences`). */
+export interface GitHubPullRequest {
+	readonly nodeId: string;
+	/** `owner/name`. */
+	readonly repository: string;
+	readonly number: number;
+	readonly title: string;
+	readonly url: string;
+	readonly state: PullRequestState;
+	readonly updatedAtEpochMs: number;
+}
+
 /** Issue de un item de Project, con lo que Nexus copia en la tarea. */
 export interface GitHubProjectIssue {
 	readonly nodeId: string;
@@ -64,6 +77,7 @@ export interface GitHubProjectIssue {
 	readonly title: string;
 	readonly closed: boolean;
 	readonly assignees: readonly string[];
+	readonly pullRequests: readonly GitHubPullRequest[];
 }
 
 /**

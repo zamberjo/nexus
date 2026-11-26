@@ -27,6 +27,19 @@ export interface FakeProject {
 	readonly fields: readonly FakeProjectField[];
 }
 
+export interface FakePullRequest {
+	readonly id: string;
+	readonly number: number;
+	readonly title: string;
+	/** `owner/name`. */
+	readonly repository: string;
+	readonly state: 'OPEN' | 'CLOSED' | 'MERGED';
+	readonly isDraft?: boolean;
+	readonly reviewDecision?: 'REVIEW_REQUIRED' | 'CHANGES_REQUESTED' | 'APPROVED' | null;
+	/** ISO 8601. */
+	readonly updatedAt: string;
+}
+
 export interface FakeIssue {
 	readonly id: string;
 	readonly number: number;
@@ -35,6 +48,8 @@ export interface FakeIssue {
 	readonly repository: string;
 	readonly state?: 'OPEN' | 'CLOSED';
 	readonly assignees?: readonly string[];
+	/** PRs que cerrarán la issue (`closedByPullRequestsReferences`). */
+	readonly pullRequests?: readonly FakePullRequest[];
 }
 
 /** Item de un Project: una issue, un borrador, una PR o `null` (contenido que el token no ve). */
@@ -276,7 +291,20 @@ function itemNode(item: FakeProjectItem): unknown {
 							title: content.title,
 							state: content.state ?? 'OPEN',
 							repository: { nameWithOwner: content.repository },
-							assignees: { nodes: (content.assignees ?? []).map((login) => ({ login })) }
+							assignees: { nodes: (content.assignees ?? []).map((login) => ({ login })) },
+							closedByPullRequestsReferences: {
+								nodes: (content.pullRequests ?? []).map((pr) => ({
+									id: pr.id,
+									number: pr.number,
+									title: pr.title,
+									url: `https://github.com/${pr.repository}/pull/${pr.number}`,
+									state: pr.state,
+									isDraft: pr.isDraft ?? false,
+									reviewDecision: pr.reviewDecision ?? null,
+									updatedAt: pr.updatedAt,
+									repository: { nameWithOwner: pr.repository }
+								}))
+							}
 						}
 					: { __typename: content.type },
 		fieldValues: {

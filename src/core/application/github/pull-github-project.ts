@@ -1,10 +1,11 @@
-import { err, ok, type AsyncResult, type Result } from '../../shared/result';
+import { combine, err, ok, type AsyncResult, type Result } from '../../shared/result';
+import { Instant } from '../../shared/time';
 import { GitHubNotConnectedError, NotFoundError, type StorageError, type ValidationError } from '../../shared/errors';
 import type { ClockPort } from '../../shared/clock';
-import type { Instant } from '../../shared/time';
 import type { GitHubProjectConfig } from '../../domain/project/github-project-config';
 import type { GitHubProjectConfigRepository } from '../../domain/project/github-project-config-repository';
-import { GitHubIssueId, GitHubLink } from '../../domain/task/github-refs';
+import { GitHubIssueId, GitHubLink, PullRequestRef } from '../../domain/task/github-refs';
+import { LinkedPullRequest } from '../../domain/task/linked-pull-request';
 import type { Task } from '../../domain/task/task';
 import type { TaskFactory } from '../../domain/task/task-factory';
 import type { TaskRepository } from '../../domain/task/task-repository';
@@ -135,17 +136,19 @@ export class PullGitHubProject {
 				if (saved.isErr()) return err(saved.error);
 				return this.withBaseline(config, item, restored.id, 'created');
 			}
-			const task = this.factory.createFromIssue({
+			const created = this.factory.createFromIssue({
 				link,
 				title: title.value,
 				column: config.columnFor(statusOptionId),
 				estimate: remote.value.estimate,
 				closed: false
 			});
-			if (task.isErr()) return ok('skipped');
-			const saved = await this.tasks.create(task.value);
+			if (created.isErr()) return ok('skipped');
+			const now = this.clock.now();
+			const task = remote.value.pullRequests.reduce((t, pr) => t.linkPullRequest(pr, now).unwrapOr(t), created.value);
+			const saved = await this.tasks.create(task);
 			if (saved.isErr()) return err(saved.error);
-			return this.withBaseline(config, item, task.value.id, 'created');
+			return this.withBaseline(config, item, task.id, 'created');
 		}
 
 		const next = applyRemote(existing.value, remote.value, config, item.issue.closed, this.clock.now());
@@ -202,6 +205,8 @@ interface RemoteIssue {
 	/** `false`: el Project no mapea estimación y la local no se toca. */
 	readonly estimateMapped: boolean;
 	readonly estimate: DurationMinutes | null;
+	/** PRs que cerrarán la issue; los que no se pueden validar se descartan. */
+	readonly pullRequests: readonly LinkedPullRequest[];
 }
 
 function readItem(config: GitHubProjectConfig, item: GitHubProjectItem): Result<RemoteIssue, ValidationError> {
@@ -216,6 +221,13 @@ function readItem(config: GitHubProjectConfig, item: GitHubProjectItem): Result<
 		link: link.value,
 		title: title.value,
 		statusOptionId: item.singleSelectValues[statusFieldId] ?? null,
+		pullRequests: item.issue.pullRequests.flatMap((pr) => {
+			const linked = combine([PullRequestRef.of(pr.repository, pr.number), Instant.fromEpochMs(pr.updatedAtEpochMs)]).andThen(
+				([ref, remoteUpdatedAt]) =>
+					LinkedPullRequest.create({ ref, nodeId: pr.nodeId, title: pr.title, url: pr.url, state: pr.state, remoteUpdatedAt })
+			);
+			return linked.isOk() ? [linked.value] : [];
+		}),
 		estimateMapped: estimateFieldId !== null,
 		estimate: estimateFieldId === null ? null : toMinutes(item.numberValues[estimateFieldId], config.timeSync.fieldUnit)
 	});
@@ -235,6 +247,10 @@ function applyRemote(task: Task, remote: RemoteIssue, config: GitHubProjectConfi
 	const column = config.columnFor(remote.statusOptionId);
 	if (column !== null) next = next.moveToColumn(column, at).unwrapOr(next);
 	if (remote.estimateMapped) next = next.estimateAs(remote.estimate, at);
+	for (const pr of remote.pullRequests) next = next.linkPullRequest(pr, at).unwrapOr(next);
+	for (const pr of next.linkedPullRequests) {
+		if (!remote.pullRequests.some((r) => r.equals(pr))) next = next.unlinkPullRequest(pr.ref, at);
+	}
 	if (closed && !next.isCompleted) next = next.complete(at).unwrapOr(next);
 	if (!closed && next.isCompleted) next = next.reopen(at).unwrapOr(next);
 	return next;

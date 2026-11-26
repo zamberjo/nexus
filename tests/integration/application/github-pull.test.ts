@@ -6,7 +6,7 @@ import type { Task } from '#core/domain/task/task';
 import { GraphQLGitHubAdapter } from '#infrastructure/github/graphql-github-adapter';
 import { SqliteGitHubConnectionStore } from '#infrastructure/settings/sqlite-github-connection-store';
 import { SqliteTimeSyncState } from '#infrastructure/persistence/sqlite/sqlite-time-sync-state';
-import { FakeGitHub, type FakeProjectItem } from '../../support/fake-github';
+import { FakeGitHub, type FakeProjectItem, type FakePullRequest } from '../../support/fake-github';
 import { sprintBoard } from '../../support/fake-projects';
 import { FetchGraphQLTransport, InMemoryKeychain } from '../../support/in-memory-keychain';
 import { testApp } from '../../support/app';
@@ -220,6 +220,60 @@ describe('Descargar otra vez', () => {
 		expect(task.id.equals(local.id)).toBe(true);
 		expect(task.github).toMatchObject({ projectItemId: 'PVTI_1', projectConfigId: configId });
 		expect(task.kanbanColumn?.name).toBe('Todo');
+	});
+});
+
+describe('PRs vinculadas', () => {
+	const pr = (number: number, overrides: Partial<FakePullRequest> = {}): FakePullRequest => ({
+		id: `PR_${number}`,
+		number,
+		title: `PR ${number}`,
+		repository: 'acme/api',
+		state: 'OPEN',
+		updatedAt: '2026-11-02T10:00:00Z',
+		...overrides
+	});
+	const withPrs = (number: number, pullRequests: FakePullRequest[]): FakeProjectItem => {
+		const base = issue(number);
+		return { ...base, content: { ...(base.content as Extract<FakeProjectItem['content'], { type: 'Issue' }>), pullRequests } };
+	};
+	const prsOf = async (number: number) => (await taskOf(number))!.linkedPullRequests.map((p) => `${p.ref.toString()} ${p.state}`);
+
+	it('trae las PRs que cerrarán la issue, con su estado traducido', async () => {
+		github.addItem(
+			'PVT_sprint',
+			withPrs(1, [
+				pr(10, { isDraft: true }),
+				pr(11),
+				pr(12, { reviewDecision: 'CHANGES_REQUESTED' }),
+				pr(13, { state: 'MERGED', repository: 'acme/web' }),
+				pr(14, { state: 'CLOSED' })
+			])
+		);
+		unwrap(await pull.execute(configId));
+		expect(await prsOf(1)).toEqual([
+			'acme/api#10 draft',
+			'acme/api#11 open',
+			'acme/api#12 in_review',
+			'acme/api#14 closed',
+			'acme/web#13 merged'
+		]);
+		const linked = (await taskOf(1))!.linkedPullRequests[0]!;
+		expect(linked.url).toBe('https://github.com/acme/api/pull/10');
+	});
+
+	it('actualiza el estado de una PR más reciente y desvincula las que ya no están', async () => {
+		github.addItem('PVT_sprint', withPrs(1, [pr(10), pr(11)]));
+		unwrap(await pull.execute(configId));
+		github.updateItem('PVTI_1', () => withPrs(1, [pr(10, { state: 'MERGED', updatedAt: '2026-11-03T10:00:00Z' })]));
+		expect(unwrap(await pull.execute(configId))).toMatchObject({ updated: 1 });
+		expect(await prsOf(1)).toEqual(['acme/api#10 merged']);
+	});
+
+	it('sin cambios en las PRs, repetir la descarga no toca la tarea', async () => {
+		github.addItem('PVT_sprint', withPrs(1, [pr(10)]));
+		unwrap(await pull.execute(configId));
+		expect(unwrap(await pull.execute(configId))).toMatchObject({ updated: 0 });
 	});
 });
 

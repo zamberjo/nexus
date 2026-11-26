@@ -2,9 +2,18 @@
 	import { onMount } from 'svelte';
 	import type { AppError } from '#core/shared/errors';
 	import type { Task } from '#core/domain/task/task';
+	import type { PullRequestState } from '#core/domain/task/linked-pull-request';
 	import type { Nexus } from '#infrastructure/di/container';
 	import { nexus } from '../ui/nexus';
 	import { errorMessage } from '../ui/error-message';
+
+	const PR_STATE_LABEL: Record<PullRequestState, string> = {
+		draft: 'borrador',
+		open: 'abierta',
+		in_review: 'en revisión',
+		merged: 'fusionada',
+		closed: 'cerrada'
+	};
 
 	// Placeholder: comprueba que la webview llega a SQLite a través del core.
 	// La UI keyboard-first (Command Palette, Hoy, Kanban) llega en el Hito 4.
@@ -95,6 +104,15 @@
 					<li class="flex items-center gap-3 text-neutral-400" data-testid="task-row">
 						<span class="w-28 shrink-0 truncate text-neutral-600" data-testid="task-issue">{task.github?.issue.toString() ?? 'local'}</span>
 						<span class="flex-1 truncate text-neutral-200" data-testid="task-title">{task.title.value}</span>
+						{#each task.linkedPullRequests as pr (pr.nodeId)}
+							<a
+								href={pr.url}
+								target="_blank"
+								rel="noreferrer"
+								class="shrink-0 rounded border border-neutral-800 px-1 {pr.isActive ? 'text-sky-400' : 'text-neutral-600'}"
+								data-testid="task-pr">#{pr.ref.number.value} {PR_STATE_LABEL[pr.state]}</a
+							>
+						{/each}
 						<span class="shrink-0 text-neutral-500" data-testid="task-column">{task.kanbanColumn?.name ?? ''}</span>
 						<input
 							type="number"

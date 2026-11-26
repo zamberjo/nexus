@@ -6,10 +6,12 @@ import type {
 	GitHubProjectFields,
 	GitHubProjectItem,
 	GitHubProjectListing,
+	GitHubPullRequest,
 	GitHubProjectSummary,
 	GitHubSelectOption,
 	GitHubViewer
 } from '#core/application/ports/github';
+import type { PullRequestState } from '#core/domain/task/linked-pull-request';
 import type { GraphQLTransport } from './graphql-transport';
 
 const VIEWER_QUERY = `query Viewer {
@@ -54,6 +56,9 @@ const PROJECT_ITEMS_QUERY = `query ProjectItems($id: ID!, $after: String) {
               id number title state
               repository { nameWithOwner }
               assignees(first: 20) { nodes { login } }
+              closedByPullRequestsReferences(first: 10, includeClosedPrs: true) {
+                nodes { id number title url state isDraft reviewDecision updatedAt repository { nameWithOwner } }
+              }
             }
           }
           fieldValues(first: 50) {
@@ -272,12 +277,55 @@ function toItem(node: unknown): Result<GitHubProjectItem | null, GitHubError> {
 		if (typeof optionId === 'string') singleSelectValues[fieldId] = optionId;
 		if (typeof number === 'number') numberValues[fieldId] = number;
 	}
+	const pullRequests = nodes(field(content, 'closedByPullRequestsReferences'))
+		.map(toPullRequest)
+		.filter((pr): pr is GitHubPullRequest => pr !== null);
 	return ok({
 		itemId,
-		issue: { nodeId, repository, number, title, closed: state === 'CLOSED', assignees },
+		issue: { nodeId, repository, number, title, closed: state === 'CLOSED', assignees, pullRequests },
 		singleSelectValues,
 		numberValues
 	});
+}
+
+/**
+ * PR vinculado, o `null` si no tiene la forma esperada (se ignora: un PR raro
+ * no debe impedir sincronizar su issue). El estado de GitHub se traduce al de
+ * Nexus: borrador, abierto, en revisión (con decisión de revisión), fusionado o cerrado.
+ */
+function toPullRequest(node: unknown): GitHubPullRequest | null {
+	const nodeId = field(node, 'id');
+	const number = field(node, 'number');
+	const title = field(node, 'title');
+	const url = field(node, 'url');
+	const state = field(node, 'state');
+	const updatedAt = field(node, 'updatedAt');
+	const repository = field(field(node, 'repository'), 'nameWithOwner');
+	if (
+		typeof nodeId !== 'string' ||
+		typeof number !== 'number' ||
+		typeof title !== 'string' ||
+		typeof url !== 'string' ||
+		typeof updatedAt !== 'string' ||
+		typeof repository !== 'string'
+	) {
+		return null;
+	}
+	const updatedAtEpochMs = Date.parse(updatedAt);
+	if (Number.isNaN(updatedAtEpochMs)) return null;
+	const mapped: PullRequestState | null =
+		state === 'MERGED'
+			? 'merged'
+			: state === 'CLOSED'
+				? 'closed'
+				: state !== 'OPEN'
+					? null
+					: field(node, 'isDraft') === true
+						? 'draft'
+						: typeof field(node, 'reviewDecision') === 'string'
+							? 'in_review'
+							: 'open';
+	return mapped === null ? null : { nodeId, repository, number, title, url, state: mapped, updatedAtEpochMs };
 }
 
 function toOptions(value: unknown): Result<GitHubSelectOption[], GitHubError> {
