@@ -3,7 +3,7 @@
 	import type { AppError } from '#core/shared/errors';
 	import type { GitHubProjectConfig } from '#core/domain/project/github-project-config';
 	import type { TimeFieldUnit } from '#core/domain/timetracking/time-sync-policy';
-	import type { GitHubProjectSummary } from '#core/application/ports/github';
+	import type { GitHubProjectListing } from '#core/application/ports/github';
 	import type { ProjectFieldsView } from '#core/application/github/github-projects';
 	import type { Nexus } from '#infrastructure/di/container';
 	import { nexus } from '../nexus';
@@ -11,7 +11,7 @@
 
 	// Projects que Nexus sigue y formulario para añadir otro con su mapeo de Custom Fields.
 	let configured = $state<readonly GitHubProjectConfig[] | null>(null);
-	let available = $state<readonly GitHubProjectSummary[] | null>(null);
+	let available = $state<GitHubProjectListing | null>(null);
 	let selected = $state('');
 	let view = $state<ProjectFieldsView | null>(null);
 	let statusFieldId = $state('');
@@ -145,13 +145,21 @@
 				<span class="text-neutral-500">Project</span>
 				<select class="mt-1 block w-full rounded border border-neutral-700 bg-neutral-900 px-2 py-1.5 text-neutral-100" bind:value={selected} onchange={chooseProject} data-testid="project-select">
 					<option value="">Elige un Project…</option>
-					{#each available as project (project.nodeId)}
+					{#each available.projects as project (project.nodeId)}
 						<option value={project.nodeId} disabled={isConfigured(project.nodeId)}
 							>{project.ownerLogin}#{project.number} · {project.title}</option
 						>
 					{/each}
 				</select>
 			</label>
+
+			{#if available.inaccessibleOwners.length > 0}
+				<p class="text-amber-400/90" data-testid="projects-inaccessible">
+					El token no puede leer los Projects de {available.inaccessibleOwners.map((o) => `@${o}`).join(', ')}. Con un token
+					clásico hace falta el permiso <code>read:project</code> (y <code>project</code> para escribir); con uno de grano
+					fino, el permiso de organización «Projects» en cada organización.
+				</p>
+			{/if}
 
 			{#if view !== null}
 				<label class="block">

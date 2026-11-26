@@ -16,6 +16,9 @@ export function errorMessage(error: AppError): string {
 		case 'NetworkError':
 			return 'No se puede conectar con GitHub. Revisa tu conexión a internet.';
 		case 'GitHubApiError':
+			if (/not accessible by (personal access|integration)/i.test(error.message)) {
+				return 'El token no tiene permiso para leer esto en GitHub. Con un token clásico necesita read:project y repo; con uno de grano fino, acceso a la organización y su permiso «Projects».';
+			}
 			return `GitHub ha respondido algo inesperado: ${error.message}`;
 		case 'ProjectAlreadyConfiguredError':
 			return 'Ese Project ya está configurado. Quítalo antes si quieres cambiar su mapeo.';

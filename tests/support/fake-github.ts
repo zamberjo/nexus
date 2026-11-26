@@ -37,6 +37,7 @@ export class FakeGitHub {
 	readonly requests: RecordedRequest[] = [];
 	private readonly tokens = new Map<string, FakeViewer>();
 	private readonly projects: FakeProject[] = [];
+	private readonly forbiddenOwners = new Set<string>();
 	/** Si no es null, toda petición responde 403 de rate limit hasta esa fecha (epoch s). */
 	rateLimitResetEpochSeconds: number | null = null;
 
@@ -63,21 +64,40 @@ export class FakeGitHub {
 		this.projects.push(project);
 	}
 
+	/**
+	 * El token no puede leer los Projects de `login` (organización o el propio
+	 * usuario). GitHub responde entonces con datos parciales: `projectsV2: null`
+	 * en ese dueño y un error FORBIDDEN con su `path`, como hace con un PAT de
+	 * grano fino sin permiso de Projects.
+	 */
+	forbidProjectsOf(login: string): void {
+		this.forbiddenOwners.add(login);
+	}
+
 	revokeToken(token: string): void {
 		this.tokens.delete(token);
 	}
 
-	private viewerProjects(): unknown {
-		const own = this.projects.filter((p) => p.owner.type === 'User');
+	private viewerProjects(viewer: FakeViewer): unknown {
+		const errors: unknown[] = [];
+		const connection = (login: string, path: readonly (string | number)[]) => {
+			if (this.forbiddenOwners.has(login)) {
+				errors.push({ type: 'FORBIDDEN', path, message: 'Resource not accessible by personal access token' });
+				return null;
+			}
+			return { nodes: this.projects.filter((p) => p.owner.login === login).map((p) => projectNode(p, false)) };
+		};
 		const orgs = [...new Set(this.projects.filter((p) => p.owner.type === 'Organization').map((p) => p.owner.login))];
-		return {
-			projectsV2: { nodes: own.map((p) => projectNode(p, false)) },
-			organizations: {
-				nodes: orgs.map((login) => ({
-					projectsV2: { nodes: this.projects.filter((p) => p.owner.login === login).map((p) => projectNode(p, false)) }
-				}))
+		const data = {
+			viewer: {
+				login: viewer.login,
+				projectsV2: connection(viewer.login, ['viewer', 'projectsV2']),
+				organizations: {
+					nodes: orgs.map((login, i) => ({ login, projectsV2: connection(login, ['viewer', 'organizations', 'nodes', i, 'projectsV2']) }))
+				}
 			}
 		};
+		return errors.length === 0 ? { data } : { data, errors };
 	}
 
 	stop(): Promise<void> {
@@ -106,7 +126,7 @@ export class FakeGitHub {
 			case 'Viewer':
 				return send(res, 200, { data: { viewer } });
 			case 'ViewerProjects':
-				return send(res, 200, { data: { viewer: this.viewerProjects() } });
+				return send(res, 200, this.viewerProjects(viewer));
 			case 'ProjectFields': {
 				const id = (body.variables as { id?: unknown } | null)?.id;
 				const project = this.projects.find((p) => p.id === id);

@@ -4,6 +4,7 @@ import type {
 	GitHubError,
 	GitHubPort,
 	GitHubProjectFields,
+	GitHubProjectListing,
 	GitHubProjectSummary,
 	GitHubSelectOption,
 	GitHubViewer
@@ -22,8 +23,9 @@ const PROJECT_SUMMARY = `fragment ProjectSummary on ProjectV2 {
 /** Hasta 100 Projects propios y 100 por organización: sin paginar todavía. */
 const VIEWER_PROJECTS_QUERY = `query ViewerProjects {
   viewer {
+    login
     projectsV2(first: 100) { nodes { ...ProjectSummary } }
-    organizations(first: 100) { nodes { projectsV2(first: 100) { nodes { ...ProjectSummary } } } }
+    organizations(first: 100) { nodes { login projectsV2(first: 100) { nodes { ...ProjectSummary } } } }
   }
 }
 ${PROJECT_SUMMARY}`;
@@ -60,13 +62,31 @@ export class GraphQLGitHubAdapter implements GitHubPort {
 		});
 	}
 
-	async listProjects(): AsyncResult<readonly GitHubProjectSummary[], GitHubError> {
+	/**
+	 * Tolera respuestas parciales: si el token no puede leer los Projects de
+	 * un dueño, GitHub devuelve `projectsV2: null` ahí y un error con ese
+	 * `path`. Ese dueño se anota como inaccesible y se sigue con el resto.
+	 * Un error en cualquier otro sitio sigue siendo `GitHubApiError`.
+	 */
+	async listProjects(): AsyncResult<GitHubProjectListing, GitHubError> {
 		const body = await this.transport.request(VIEWER_PROJECTS_QUERY, {});
-		return body.andThen(dataOf).andThen((data) => {
-			const viewer = field(data, 'viewer');
+		return body.andThen((raw) => {
+			const viewer = field(field(raw, 'data'), 'viewer');
+			const inaccessible = new Set<string>();
+			const unexpected: unknown[] = [];
+			for (const error of errorList(raw)) {
+				const owner = projectsOwnerAt(field(error, 'path'), viewer);
+				if (owner === null) unexpected.push(error);
+				else inaccessible.add(owner);
+			}
+			if (unexpected.length > 0) return dataOf({ errors: unexpected }).map(() => ({ projects: [], inaccessibleOwners: [] }));
+			if (typeof field(viewer, 'login') !== 'string') return err(new GitHubApiError('unexpected viewer shape'));
 			const own = nodes(field(viewer, 'projectsV2'));
 			const orgs = nodes(field(viewer, 'organizations')).flatMap((org) => nodes(field(org, 'projectsV2')));
-			return combineAll([...own, ...orgs].map(toSummary));
+			return combineAll([...own, ...orgs].map(toSummary)).map((projects) => ({
+				projects,
+				inaccessibleOwners: [...inaccessible]
+			}));
 		});
 	}
 
@@ -139,6 +159,33 @@ function dataOf(body: unknown): Result<unknown, GitHubError> {
 	}
 	const data = field(body, 'data');
 	return data === undefined || data === null ? err(new GitHubApiError('response without data')) : ok(data);
+}
+
+function errorList(body: unknown): unknown[] {
+	const errors = field(body, 'errors');
+	return Array.isArray(errors) ? errors : [];
+}
+
+/**
+ * Dueño cuyos Projects señala el `path` de un error de `ViewerProjects`:
+ * `viewer.projectsV2…` es el propio usuario y
+ * `viewer.organizations.nodes[i].projectsV2…`, la organización i. `null` si el
+ * error está en otro sitio.
+ */
+function projectsOwnerAt(path: unknown, viewer: unknown): string | null {
+	if (!Array.isArray(path) || path[0] !== 'viewer') return null;
+	if (path[1] === 'projectsV2') {
+		const login = field(viewer, 'login');
+		return typeof login === 'string' ? login : null;
+	}
+	if (path[1] === 'organizations' && path[2] === 'nodes' && typeof path[3] === 'number' && path[4] === 'projectsV2') {
+		// Índice sobre la lista cruda: `nodes()` quita los null y desplazaría las posiciones.
+		const orgs = field(field(viewer, 'organizations'), 'nodes');
+		const org = Array.isArray(orgs) ? orgs[path[3]] : undefined;
+		const orgLogin = field(org, 'login');
+		return typeof orgLogin === 'string' ? orgLogin : null;
+	}
+	return null;
 }
 
 /** `nodes` de una conexión GraphQL, o `[]` si no tiene esa forma. */

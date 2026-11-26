@@ -38,3 +38,24 @@ describe('Adaptador GraphQL de GitHub sobre Tauri', () => {
 		expect(unwrapErr(await viewer(rejecting({ kind: 'rateLimit', message: '', resetsAtEpochMs: 42 })))).toMatchObject({ resetsAtEpochMs: 42 });
 	});
 });
+
+describe('Lista de Projects con respuesta parcial', () => {
+	const projects = (invoke: Invoke) => new GraphQLGitHubAdapter(new TauriGraphQLTransport(invoke)).listProjects();
+	const forbidden = (path: readonly (string | number)[]) => ({ type: 'FORBIDDEN', path, message: 'Resource not accessible by personal access token' });
+
+	it('el índice del path cuenta las organizaciones null que GitHub deja en la lista', async () => {
+		const body = {
+			data: { viewer: { login: 'octo', projectsV2: { nodes: [] }, organizations: { nodes: [null, { login: 'acme', projectsV2: null }] } } },
+			errors: [forbidden(['viewer', 'organizations', 'nodes', 1, 'projectsV2'])]
+		};
+		expect(unwrap(await projects(resolving(body)))).toEqual({ projects: [], inaccessibleOwners: ['acme'] });
+	});
+
+	it('un error fuera de los projectsV2 de un dueño sigue siendo GitHubApiError', async () => {
+		const body = {
+			data: { viewer: { login: 'octo', projectsV2: { nodes: [] }, organizations: null } },
+			errors: [forbidden(['viewer', 'organizations'])]
+		};
+		expect(unwrapErr(await projects(resolving(body)))).toMatchObject({ kind: 'GitHubApiError', message: 'Resource not accessible by personal access token' });
+	});
+});

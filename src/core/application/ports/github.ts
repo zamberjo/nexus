@@ -33,6 +33,16 @@ export interface GitHubProjectSummary {
 	readonly closed: boolean;
 }
 
+/**
+ * Projects que se han podido leer y dueños (usuario u organización) cuyos
+ * Projects el token no puede ver, p. ej. un PAT de grano fino sin permiso
+ * de Projects en esa organización.
+ */
+export interface GitHubProjectListing {
+	readonly projects: readonly GitHubProjectSummary[];
+	readonly inaccessibleOwners: readonly string[];
+}
+
 export interface GitHubSelectOption {
 	readonly id: string;
 	readonly name: string;
@@ -48,7 +58,7 @@ export interface GitHubProjectFields {
 /** Puerto hacia GitHub. Crecerá con issues, PRs y escritura de campos. */
 export interface GitHubPort {
 	viewer(): AsyncResult<GitHubViewer, GitHubError>;
-	listProjects(): AsyncResult<readonly GitHubProjectSummary[], GitHubError>;
+	listProjects(): AsyncResult<GitHubProjectListing, GitHubError>;
 	/** `null` si el Project no existe o el token no puede verlo. */
 	projectFields(projectNodeId: string): AsyncResult<GitHubProjectFields | null, GitHubError>;
 }

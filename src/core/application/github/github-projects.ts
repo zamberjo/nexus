@@ -8,19 +8,23 @@ import { ProjectAlreadyConfiguredError } from '../../domain/project/errors';
 import { GitHubProjectConfig, type ProjectFieldMapping } from '../../domain/project/github-project-config';
 import type { GitHubProjectConfigRepository } from '../../domain/project/github-project-config-repository';
 import { ProjectConfigId } from '../../domain/project/project-config-id';
-import type { GitHubError, GitHubPort, GitHubProjectFields, GitHubProjectSummary } from '../ports/github';
+import type { GitHubError, GitHubPort, GitHubProjectFields, GitHubProjectListing } from '../ports/github';
 
-/** Projects abiertos que el token puede ver, por dueño y número. */
+/**
+ * Projects abiertos que el token puede ver, por dueño y número, y los dueños
+ * cuyos Projects no ha podido leer (para avisar de que falta un permiso).
+ */
 export class ListGitHubProjects {
 	constructor(private readonly github: GitHubPort) {}
 
-	async execute(): AsyncResult<readonly GitHubProjectSummary[], GitHubError> {
-		const projects = await this.github.listProjects();
-		return projects.map((list) =>
-			list
+	async execute(): AsyncResult<GitHubProjectListing, GitHubError> {
+		const listing = await this.github.listProjects();
+		return listing.map(({ projects, inaccessibleOwners }) => ({
+			projects: projects
 				.filter((p) => !p.closed)
-				.toSorted((a, b) => a.ownerLogin.localeCompare(b.ownerLogin) || a.number - b.number)
-		);
+				.toSorted((a, b) => a.ownerLogin.localeCompare(b.ownerLogin) || a.number - b.number),
+			inaccessibleOwners: inaccessibleOwners.toSorted((a, b) => a.localeCompare(b))
+		}));
 	}
 }
 

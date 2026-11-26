@@ -52,11 +52,25 @@ afterEach(() => github.stop());
 
 describe('Elegir un Project v2', () => {
 	it('lista los Projects abiertos del usuario y de sus organizaciones, por dueño y número', async () => {
-		const projects = unwrap(await available.execute());
-		expect(projects.map((p) => `${p.ownerLogin}#${p.number} ${p.title} (${p.ownerType})`)).toEqual([
+		const listing = unwrap(await available.execute());
+		expect(listing.projects.map((p) => `${p.ownerLogin}#${p.number} ${p.title} (${p.ownerType})`)).toEqual([
 			'acme#7 Sprint board (organization)',
 			'octo-nexus#1 Personal (user)'
 		]);
+		expect(listing.inaccessibleOwners).toEqual([]);
+	});
+
+	it('si el token no puede leer los Projects de una organización, lista el resto y dice cuál falta', async () => {
+		github.forbidProjectsOf('acme');
+		const listing = unwrap(await available.execute());
+		expect(listing.projects.map((p) => p.nodeId)).toEqual(['PVT_personal']);
+		expect(listing.inaccessibleOwners).toEqual(['acme']);
+	});
+
+	it('lo mismo con los Projects personales: ninguno accesible no es un error', async () => {
+		github.forbidProjectsOf('acme');
+		github.forbidProjectsOf('octo-nexus');
+		expect(unwrap(await available.execute())).toEqual({ projects: [], inaccessibleOwners: ['acme', 'octo-nexus'] });
 	});
 
 	it('sin cuenta conectada no llama a GitHub', async () => {
