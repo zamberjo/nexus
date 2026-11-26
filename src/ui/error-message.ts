@@ -17,6 +17,10 @@ export function errorMessage(error: AppError): string {
 			return 'No se puede conectar con GitHub. Revisa tu conexión a internet.';
 		case 'GitHubApiError':
 			return `GitHub ha respondido algo inesperado: ${error.message}`;
+		case 'ProjectAlreadyConfiguredError':
+			return 'Ese Project ya está configurado. Quítalo antes si quieres cambiar su mapeo.';
+		case 'NotFoundError':
+			return 'No se encuentra: puede que se haya borrado o que el token ya no tenga acceso.';
 		case 'StorageError':
 			return `No se ha podido guardar en este equipo: ${error.message}`;
 		default:

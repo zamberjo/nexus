@@ -4,6 +4,7 @@
 	import type { GitHubConnection } from '#core/application/github/github-connection';
 	import { nexus } from '../../ui/nexus';
 	import { errorMessage } from '../../ui/error-message';
+	import GitHubProjects from '../../ui/components/GitHubProjects.svelte';
 
 	let connection = $state<GitHubConnection | null>(null);
 	let token = $state('');
@@ -86,6 +87,7 @@
 				disabled={busy}
 				data-testid="github-disconnect">Desconectar</button
 			>
+			<GitHubProjects />
 		{:else}
 			<p class="mt-4 text-xs text-neutral-500">
 				Pega un token personal de GitHub. Se guarda en el llavero del sistema, nunca en la base de datos de Nexus.
