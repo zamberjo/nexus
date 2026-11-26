@@ -1,6 +1,6 @@
 import { $$, expect } from '@wdio/globals';
 import { sprintBoard } from '../../support/fake-projects';
-import { byTestId, fakeGitHub } from '../support';
+import { byTestId, connectGitHub, fakeGitHub, openSettings } from '../support';
 
 const setItemNumberRequests = () => fakeGitHub().requests.filter((r) => r.operation === 'SetItemNumber');
 
@@ -21,9 +21,7 @@ describe('Subir el tiempo imputado a GitHub', () => {
 			values: { PVTSSF_status: 'opt_doing', PVTF_spent: 2 }
 		});
 
-		await byTestId('nav-settings').click();
-		await byTestId('github-token-input').setValue('ghp_e2e_time');
-		await byTestId('github-connect').click();
+		await connectGitHub('ghp_e2e_time');
 		await byTestId('project-add').click();
 		await expect($$('[data-testid="project-select"] option')).toBeElementsArrayOfSize(2);
 		await byTestId('project-select').selectByAttribute('value', 'PVT_sprint');
@@ -53,7 +51,7 @@ describe('Subir el tiempo imputado a GitHub', () => {
 		await byTestId('task-log').click();
 		await expect(byTestId('home-error')).not.toBeExisting();
 
-		await byTestId('nav-settings').click();
+		await openSettings();
 		await byTestId('project-sync').click();
 		await expect(byTestId('project-sync-result')).toHaveText(expect.stringContaining('tiempo subido en 1'));
 		expect(setItemNumberRequests().at(-1)).toMatchObject({

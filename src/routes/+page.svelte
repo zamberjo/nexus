@@ -1,11 +1,11 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
 	import type { AppError } from '#core/shared/errors';
 	import type { Task } from '#core/domain/task/task';
 	import type { PullRequestState } from '#core/domain/task/linked-pull-request';
 	import type { Nexus } from '#infrastructure/di/container';
 	import { nexus } from '../ui/nexus';
 	import { errorMessage } from '../ui/error-message';
+	import { syncStatus } from '../ui/sync-status.svelte';
 
 	const PR_STATE_LABEL: Record<PullRequestState, string> = {
 		draft: 'borrador',
@@ -83,14 +83,26 @@
 			return result.isErr() ? result.error : null;
 		});
 
-	onMount(async () => {
-		const app = await nexus();
-		if (app.isErr()) {
-			status = `sin base de datos: ${app.error.message}`;
-			return;
-		}
-		await refresh(app.value);
+	// Al montar y tras cada sincronización (automática o manual) se releen las tareas.
+	$effect(() => {
+		void syncStatus.revision;
+		void (async () => {
+			const app = await nexus();
+			if (app.isErr()) {
+				status = `sin base de datos: ${app.error.message}`;
+				return;
+			}
+			await refresh(app.value);
+		})();
 	});
+
+	const syncLabel = $derived(
+		syncStatus.running
+			? 'sincronizando con GitHub…'
+			: syncStatus.lastRunAt === null
+				? ''
+				: `sincronizado a las ${new Date(syncStatus.lastRunAt).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`
+	);
 </script>
 
 <main class="grid min-h-screen place-items-center bg-neutral-950 font-mono text-neutral-300">
@@ -98,6 +110,12 @@
 		<h1 class="text-3xl font-semibold tracking-tight text-neutral-100">nexus</h1>
 		<p class="mt-2 text-sm text-neutral-500">issues · pull requests · tiempo real</p>
 		<p class="mt-6 text-xs text-neutral-400" data-testid="db-status">{status}</p>
+		{#if syncLabel !== ''}
+			<p class="mt-1 text-xs text-neutral-600" data-testid="sync-status">{syncLabel}</p>
+		{/if}
+		{#if syncStatus.problem !== null}
+			<p class="mt-1 text-xs text-amber-400/90" data-testid="sync-problem">{syncStatus.problem}</p>
+		{/if}
 		{#if openTasks.length > 0}
 			<ul class="mx-auto mt-8 w-[44rem] max-w-full space-y-1 text-left text-xs" data-testid="open-tasks">
 				{#each openTasks as task (task.id.value)}

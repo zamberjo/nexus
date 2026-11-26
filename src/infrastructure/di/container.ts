@@ -16,6 +16,7 @@ import { ConnectGitHub, DisconnectGitHub, GetGitHubConnection } from '#core/appl
 import { PullGitHubProject } from '#core/application/github/pull-github-project';
 import { PushTimeSpent } from '#core/application/github/push-time-spent';
 import { SyncGitHubProject } from '#core/application/github/sync-github-project';
+import { SyncAllGitHubProjects } from '#core/application/github/sync-all-github-projects';
 import {
 	AddGitHubProject,
 	ChangeProjectImportFilter,
@@ -74,6 +75,10 @@ function wire({ db, clock, ids, credentials, graphql }: NexusDeps, deviceId: str
 	const githubAccount = new SqliteGitHubConnectionStore(db, clock);
 	const projectConfigs = new SqliteGitHubProjectConfigRepository(db, events);
 	const timeSync = new SqliteTimeSyncState(db);
+	const syncProject = new SyncGitHubProject(
+		new PullGitHubProject(github, projectConfigs, tasks, timeEntries, factory, timeSync, githubAccount, clock),
+		new PushTimeSpent(github, projectConfigs, tasks, timeEntries, timeSync, clock)
+	);
 
 	return {
 		deviceId,
@@ -109,9 +114,11 @@ function wire({ db, clock, ids, credentials, graphql }: NexusDeps, deviceId: str
 				configured: new ListConfiguredProjects(projectConfigs),
 				changeImportFilter: new ChangeProjectImportFilter(projectConfigs, clock),
 				remove: new RemoveGitHubProject(projectConfigs, clock),
-				sync: new SyncGitHubProject(
-					new PullGitHubProject(github, projectConfigs, tasks, timeEntries, factory, timeSync, githubAccount, clock),
-					new PushTimeSpent(github, projectConfigs, tasks, timeEntries, timeSync, clock)
+				sync: syncProject,
+				syncAll: new SyncAllGitHubProjects(
+					new GetGitHubConnection(credentials, githubAccount),
+					new ListConfiguredProjects(projectConfigs),
+					syncProject
 				)
 			}
 		}

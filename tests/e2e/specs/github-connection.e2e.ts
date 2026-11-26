@@ -1,5 +1,5 @@
 import { $, browser, expect } from '@wdio/globals';
-import { byTestId, fakeGitHub, reloadApp } from '../support';
+import { byTestId, fakeGitHub, openSettings, reloadApp } from '../support';
 
 /**
  * Conectar GitHub de punta a punta: pantalla de ajustes → core → llavero real
@@ -8,7 +8,7 @@ import { byTestId, fakeGitHub, reloadApp } from '../support';
 describe('Conexión con GitHub desde Ajustes', () => {
 	before(async () => {
 		fakeGitHub().acceptToken('ghp_e2e_valid', { login: 'octo-nexus', name: 'Octo Nexus' });
-		await byTestId('nav-settings').click();
+		await openSettings();
 	});
 
 	it('sin cuenta conectada pide un token', async () => {

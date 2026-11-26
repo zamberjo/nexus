@@ -1,6 +1,6 @@
 import { $$, expect } from '@wdio/globals';
 import { personalBoard, sprintBoard } from '../../support/fake-projects';
-import { byTestId, fakeGitHub } from '../support';
+import { byTestId, connectGitHub, fakeGitHub } from '../support';
 
 /**
  * Token sin permiso para los Projects de una organización (típico de un PAT
@@ -14,10 +14,7 @@ describe('Projects v2 con un token sin acceso a una organización', () => {
 		github.addProject(sprintBoard);
 		github.addProject(personalBoard);
 		github.forbidProjectsOf('acme');
-		await byTestId('nav-settings').click();
-		await byTestId('github-token-input').setValue('ghp_e2e_limited');
-		await byTestId('github-connect').click();
-		await expect(byTestId('github-account')).toBeDisplayed();
+		await connectGitHub('ghp_e2e_limited');
 	});
 
 	it('lista los Projects accesibles y avisa de la organización que no puede leer', async () => {

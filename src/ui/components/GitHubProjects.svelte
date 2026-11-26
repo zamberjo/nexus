@@ -9,6 +9,7 @@
 	import { nexus } from '../nexus';
 	import { errorMessage } from '../error-message';
 	import ProjectImportFilter from './ProjectImportFilter.svelte';
+	import { syncStatus } from '../sync-status.svelte';
 
 	// Projects que Nexus sigue y formulario para añadir otro con su mapeo de Custom Fields.
 	let configured = $state<readonly GitHubProjectConfig[] | null>(null);
@@ -147,6 +148,7 @@
 	const sync = (configId: string) =>
 		withApp(async (app) => {
 			const synced = await app.github.projects.sync.execute(configId);
+			syncStatus.revision++;
 			if (synced.isErr()) return fail(synced.error);
 			const { created, updated, removed, skipped } = synced.value.pull;
 			const time = synced.value.push.pushed === 0 ? '' : ` · tiempo subido en ${synced.value.push.pushed}`;

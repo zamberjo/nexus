@@ -1,0 +1,33 @@
+import { errorMessage } from './error-message';
+import { nexus } from './nexus';
+
+/**
+ * Estado de la sincronización con GitHub compartido por todas las pantallas.
+ * `revision` sube tras cada sincronización para que quien muestre tareas
+ * las vuelva a leer.
+ */
+export const syncStatus = $state({
+	running: false,
+	lastRunAt: null as number | null,
+	/** Mensaje si algún Project falló en la última sincronización. */
+	problem: null as string | null,
+	revision: 0
+});
+
+/** Sincroniza todos los Projects y deja el resultado en `syncStatus`. */
+export async function syncAllProjects(): Promise<void> {
+	const app = await nexus();
+	if (app.isErr()) return;
+	syncStatus.running = true;
+	const result = await app.value.github.projects.syncAll.execute();
+	syncStatus.running = false;
+	if (result.isErr()) {
+		syncStatus.problem = errorMessage(result.error);
+	} else if (result.value.status === 'done') {
+		const failed = result.value.projects.filter((p) => p.status === 'failed');
+		syncStatus.lastRunAt = Date.now();
+		syncStatus.problem =
+			failed.length === 0 ? null : failed.map((p) => (p.status === 'failed' ? errorMessage(p.error) : '')).join(' · ');
+	}
+	syncStatus.revision++;
+}

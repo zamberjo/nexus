@@ -1,6 +1,6 @@
 import { $$, expect } from '@wdio/globals';
 import { personalBoard, sprintBoard } from '../../support/fake-projects';
-import { byTestId, fakeGitHub } from '../support';
+import { byTestId, connectGitHub, fakeGitHub } from '../support';
 
 /**
  * Añadir un Project pegando su URL. La organización no sale en la lista
@@ -14,10 +14,7 @@ describe('Añadir un Project v2 por su URL', () => {
 		github.addProject(sprintBoard);
 		github.addProject(personalBoard);
 		github.hideOrganization('acme');
-		await byTestId('nav-settings').click();
-		await byTestId('github-token-input').setValue('ghp_e2e_org_token');
-		await byTestId('github-connect').click();
-		await expect(byTestId('github-account')).toBeDisplayed();
+		await connectGitHub('ghp_e2e_org_token');
 		await byTestId('project-add').click();
 		await expect($$('[data-testid="project-select"] option')).toBeElementsArrayOfSize(2);
 	});

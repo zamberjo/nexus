@@ -1,6 +1,6 @@
 import { $, $$, expect } from '@wdio/globals';
 import { archivedBoard, personalBoard, sprintBoard } from '../../support/fake-projects';
-import { byTestId, fakeGitHub, reloadApp } from '../support';
+import { byTestId, connectGitHub, fakeGitHub, nonSyncRequestsSince, reloadApp } from '../support';
 
 /**
  * Elegir un Project v2 y mapear sus Custom Fields desde Ajustes: UI → core →
@@ -14,10 +14,7 @@ describe('Projects v2 de GitHub desde Ajustes', () => {
 		github.addProject(sprintBoard);
 		github.addProject(personalBoard);
 		github.addProject(archivedBoard);
-		await byTestId('nav-settings').click();
-		await byTestId('github-token-input').setValue('ghp_e2e_projects');
-		await byTestId('github-connect').click();
-		await expect(byTestId('github-account')).toBeDisplayed();
+		await connectGitHub('ghp_e2e_projects');
 	});
 
 	it('recién conectada la cuenta no sigue ningún Project', async () => {
@@ -69,13 +66,13 @@ describe('Projects v2 de GitHub desde Ajustes', () => {
 		await expect(byTestId('project-filter')).toHaveText('Importa las de cualquiera, salvo en Todo, Done');
 	});
 
-	it('la configuración sobrevive a recargar la app sin llamar a GitHub', async () => {
+	it('la configuración sobrevive a recargar la app (solo se llama a GitHub para sincronizar)', async () => {
 		const before = fakeGitHub().requests.length;
 		await reloadApp();
 		await expect(byTestId('project-name')).toHaveText('acme#7 · Sprint board');
 		await expect(byTestId('project-columns')).toHaveText('Todo · In Progress · Done');
 		await expect(byTestId('project-filter')).toHaveText('Importa las de cualquiera, salvo en Todo, Done');
-		expect(fakeGitHub().requests.length).toBe(before);
+		expect(nonSyncRequestsSince(before)).toEqual([]);
 	});
 
 	it('un Project ya configurado no se puede volver a elegir', async () => {

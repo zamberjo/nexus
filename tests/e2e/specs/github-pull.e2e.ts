@@ -1,7 +1,7 @@
 import { $$, expect } from '@wdio/globals';
 import type { FakeProjectItem, FakePullRequest } from '../../support/fake-github';
 import { sprintBoard } from '../../support/fake-projects';
-import { byTestId, fakeGitHub, reloadApp } from '../support';
+import { byTestId, connectGitHub, fakeGitHub, nonSyncRequestsSince, openSettings, reloadApp } from '../support';
 
 function issue(
 	number: number,
@@ -44,9 +44,7 @@ describe('Sincronizar las issues de un Project', () => {
 			])
 		);
 
-		await byTestId('nav-settings').click();
-		await byTestId('github-token-input').setValue('ghp_e2e_pull');
-		await byTestId('github-connect').click();
+		await connectGitHub('ghp_e2e_pull');
 		await byTestId('project-add').click();
 		await expect($$('[data-testid="project-select"] option')).toBeElementsArrayOfSize(2);
 		await byTestId('project-select').selectByAttribute('value', 'PVT_sprint');
@@ -80,7 +78,7 @@ describe('Sincronizar las issues de un Project', () => {
 				{ id: 'PR_7', number: 7, title: 'API v2', repository: 'acme/api', state: 'MERGED', updatedAt: '2026-11-03T10:00:00Z' }
 			])
 		);
-		await byTestId('nav-settings').click();
+		await openSettings();
 		await byTestId('project-sync').click();
 		await expect(byTestId('project-sync-result')).toHaveText('0 nuevas · 1 actualizadas · 1 quitadas · 2 fuera del filtro');
 
@@ -92,7 +90,7 @@ describe('Sincronizar las issues de un Project', () => {
 
 	it('si vuelve a pasar el filtro, vuelve a aparecer', async () => {
 		fakeGitHub().updateItem('PVTI_1', () => issue(1, 'Arreglar login', 'opt_todo'));
-		await byTestId('nav-settings').click();
+		await openSettings();
 		await byTestId('project-sync').click();
 		await expect(byTestId('project-sync-result')).toHaveText('1 nuevas · 0 actualizadas · 0 quitadas · 2 fuera del filtro');
 		await byTestId('nav-home').click();
@@ -100,7 +98,7 @@ describe('Sincronizar las issues de un Project', () => {
 		expect(await texts('task-issue')).toEqual(['acme/api#1', 'acme/api#4']);
 
 		fakeGitHub().updateItem('PVTI_1', () => issue(1, 'Arreglar login', 'opt_done', ['octo-nexus'], 'CLOSED'));
-		await byTestId('nav-settings').click();
+		await openSettings();
 		await byTestId('project-sync').click();
 		await expect(byTestId('project-sync-result')).toHaveText(expect.stringContaining('1 quitadas'));
 		await byTestId('nav-home').click();
@@ -108,11 +106,23 @@ describe('Sincronizar las issues de un Project', () => {
 		expect(await texts('task-issue')).toEqual(['acme/api#4']);
 	});
 
-	it('las tareas siguen ahí tras recargar, sin llamar a GitHub', async () => {
+	it('al abrir la app se sincroniza sola y trae los cambios de GitHub', async () => {
+		fakeGitHub().updateItem('PVTI_1', () => issue(1, 'Arreglar login', 'opt_doing'));
 		const before = fakeGitHub().requests.length;
 		await reloadApp();
-		await expect($$('[data-testid="task-row"]')).toBeElementsArrayOfSize(1);
-		expect(await texts('task-issue')).toEqual(['acme/api#4']);
-		expect(fakeGitHub().requests.length).toBe(before);
+		await expect(byTestId('sync-status')).toHaveText(expect.stringContaining('sincronizado a las'));
+		await expect($$('[data-testid="task-row"]')).toBeElementsArrayOfSize(2);
+		expect(await texts('task-issue')).toEqual(['acme/api#1', 'acme/api#4']);
+		expect(await texts('task-column')).toEqual(['In Progress', 'In Progress']);
+		expect(fakeGitHub().requests.slice(before).map((r) => r.operation)).toContain('ProjectItems');
+		expect(nonSyncRequestsSince(before)).toEqual([]);
+	});
+
+	it('si un Project falla al sincronizar, la pantalla principal lo dice', async () => {
+		fakeGitHub().rateLimitResetEpochSeconds = Math.floor(Date.now() / 1000) + 3600;
+		await reloadApp();
+		await expect(byTestId('sync-problem')).toHaveText(expect.stringContaining('GitHub ha limitado las peticiones'));
+		await expect($$('[data-testid="task-row"]')).toBeElementsArrayOfSize(2);
+		fakeGitHub().rateLimitResetEpochSeconds = null;
 	});
 });
