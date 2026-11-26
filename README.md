@@ -132,8 +132,10 @@ Para ver la ventana de `pnpm tauri dev` en tu escritorio, el contenedor usa el s
   - [x] Infraestructura e2e antes de la primera pantalla: WebdriverIO + `tauri-driver`, `pnpm test:e2e` y una base de datos aislada por fichero de spec.
   - [x] Conectar la cuenta: token en el keychain del sistema, validado contra GitHub desde la pantalla de Ajustes.
   - [x] Elegir los Projects v2 que sigue Nexus (de la lista o pegando su URL) y mapear sus Custom Fields (Status, Estimate, Time Spent) desde Ajustes.
-  - [ ] Estado de la sincronización en Ajustes.
-  - [ ] Adaptador GraphQL (Projects v2, Issues, PRs vinculados) y worker del Outbox con reintentos y rate limit.
+  - [x] Filtro de importación por Project (solo asignadas a mí, columnas excluidas) y descarga de sus issues como tareas desde Ajustes, con la hora de la última sincronización.
+  - [ ] PRs vinculados a cada issue.
+  - [ ] Worker del Outbox: subir columna, estimación y tiempo imputado, con reintentos y rate limit.
+  - [ ] Sincronización automática (al arrancar y periódica).
 - [ ] **Hito 4 · UI.** Command Palette, vista Hoy, Kanban, cronómetro y atajos globales, cada pantalla con sus tests e2e.
 
 **Después del MVP**
