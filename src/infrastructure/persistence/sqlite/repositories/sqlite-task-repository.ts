@@ -48,14 +48,36 @@ export class SqliteTaskRepository implements TaskRepository {
 		return result.mapErr((e) => (e.kind === 'StorageError' ? e : new StorageError(e.message)));
 	}
 
-	async update(task: Task): AsyncResult<void, StorageError | NotFoundError> {
+	update(task: Task): AsyncResult<void, StorageError | NotFoundError> {
+		return this.write(task, 'update');
+	}
+
+	restore(task: Task): AsyncResult<void, StorageError | NotFoundError> {
+		return this.write(task, 'restore');
+	}
+
+	async remove(task: Task): AsyncResult<void, StorageError | NotFoundError> {
+		const result = await this.db.transaction([
+			{
+				sql: 'UPDATE tasks SET deleted_at = ?, updated_at = ?, version = version + 1 WHERE id = ? AND deleted_at IS NULL',
+				params: [task.updatedAt.epochMs, task.updatedAt.epochMs, task.id.value],
+				expectChanges: 1
+			},
+			...this.events.statements(task.domainEvents)
+		]);
+		return result.mapErr((e) => (e.kind === 'StorageError' ? e : new NotFoundError('Task', task.id.value)));
+	}
+
+	/** `update` escribe sobre una tarea viva; `restore`, sobre un tombstone, que deja de serlo. */
+	private async write(task: Task, mode: 'update' | 'restore'): AsyncResult<void, StorageError | NotFoundError> {
 		const s = toTaskSnapshot(task);
 		const result = await this.db.transaction([
 			{
 				sql: `UPDATE tasks SET title = ?, priority = ?, estimate_minutes = ?, due_date = ?, completed_at = ?,
 				        gh_repo_owner = ?, gh_repo_name = ?, gh_issue_number = ?, gh_issue_node_id = ?, gh_project_item_id = ?,
-				        gh_project_config_id = ?, kanban_option_id = ?, kanban_column_name = ?, updated_at = ?, version = version + 1
-				      WHERE id = ? AND deleted_at IS NULL`,
+				        gh_project_config_id = ?, kanban_option_id = ?, kanban_column_name = ?, updated_at = ?, version = version + 1,
+				        deleted_at = NULL
+				      WHERE id = ? AND deleted_at IS ${mode === 'update' ? 'NULL' : 'NOT NULL'}`,
 				params: [...mutableColumns(s), s.updatedAt, s.id],
 				expectChanges: 1
 			},
@@ -72,10 +94,12 @@ export class SqliteTaskRepository implements TaskRepository {
 	}
 
 	async findByIssue(issue: GitHubIssueId): AsyncResult<Task | null, StorageError> {
-		const tasks = await this.query(
-			'tasks.gh_repo_owner = ? COLLATE NOCASE AND tasks.gh_repo_name = ? COLLATE NOCASE AND tasks.gh_issue_number = ?',
-			[issue.repository.owner, issue.repository.name, issue.number.value]
-		);
+		const tasks = await this.query(ISSUE_WHERE, issueParams(issue));
+		return tasks.map((found) => found[0] ?? null);
+	}
+
+	async findRemovedByIssue(issue: GitHubIssueId): AsyncResult<Task | null, StorageError> {
+		const tasks = await this.query(ISSUE_WHERE, issueParams(issue), 'removed');
 		return tasks.map((found) => found[0] ?? null);
 	}
 
@@ -86,9 +110,14 @@ export class SqliteTaskRepository implements TaskRepository {
 	}
 
 	/** Lee las tareas que cumplen `where`, ordenadas por antigüedad, con sus PRs. */
-	private async query(where: string, params: readonly SqlValue[]): AsyncResult<readonly Task[], StorageError> {
+	private async query(
+		where: string,
+		params: readonly SqlValue[],
+		state: 'live' | 'removed' = 'live'
+	): AsyncResult<readonly Task[], StorageError> {
+		const tombstone = state === 'live' ? 'tasks.deleted_at IS NULL' : 'tasks.deleted_at IS NOT NULL';
 		const rows = await this.db.select(
-			`SELECT ${TASK_COLUMNS} FROM tasks WHERE tasks.deleted_at IS NULL AND (${where}) ORDER BY tasks.created_at, tasks.id`,
+			`SELECT ${TASK_COLUMNS} FROM tasks WHERE ${tombstone} AND (${where}) ORDER BY tasks.created_at, tasks.id`,
 			params
 		);
 		if (rows.isErr()) return err(rows.error);
@@ -160,6 +189,12 @@ export class SqliteTaskRepository implements TaskRepository {
 				.mapErr((e) => new StorageError(`corrupt task ${snapshot.id}: ${e.message}`))
 		);
 	}
+}
+
+const ISSUE_WHERE = 'tasks.gh_repo_owner = ? COLLATE NOCASE AND tasks.gh_repo_name = ? COLLATE NOCASE AND tasks.gh_issue_number = ?';
+
+function issueParams(issue: GitHubIssueId): SqlValue[] {
+	return [issue.repository.owner, issue.repository.name, issue.number.value];
 }
 
 /** Columnas que cambian con las transiciones, en el orden de los INSERT/UPDATE. */

@@ -79,7 +79,7 @@ describe('Repositorio de Projects configurados', () => {
 		const later = at('2026-11-04T09:00:00Z');
 		const changed = unwrap(
 			config.clearEvents().changeImportFilter({ onlyAssignedToMe: false, excludedColumnOptionIds: ['opt_b'] }, later)
-		).markPulled(later, { created: 3, updated: 0 });
+		).markPulled(later, { created: 3, updated: 0, removed: 0 });
 		unwrap(await app.projectConfigs.update(changed));
 
 		const loaded = unwrap(await app.projectConfigs.findById(config.id))!;

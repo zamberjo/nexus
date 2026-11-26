@@ -8,6 +8,8 @@ import { GitHubIssueId, GitHubLink } from '../../domain/task/github-refs';
 import type { Task } from '../../domain/task/task';
 import type { TaskFactory } from '../../domain/task/task-factory';
 import type { TaskRepository } from '../../domain/task/task-repository';
+import { ByProjectConfigSpec } from '../../domain/task/task-specifications';
+import type { TimeEntryRepository } from '../../domain/timetracking/time-entry-repository';
 import { TaskTitle } from '../../domain/task/task-title';
 import { DurationMinutes } from '../../domain/timetracking/duration-minutes';
 import type { GitHubConnectionStore } from '../ports/github-connection-store';
@@ -19,6 +21,8 @@ export interface PullSummary {
 	readonly created: number;
 	/** Tareas existentes que han cambiado (título, columna, estimación, abierta/cerrada). */
 	readonly updated: number;
+	/** Tareas quitadas: su item ya no pasa el filtro o ya no está en el Project. */
+	readonly removed: number;
 	/** Issues que el filtro de importación deja fuera (o cerradas sin tarea). */
 	readonly skipped: number;
 	readonly pulledAt: Instant;
@@ -27,13 +31,17 @@ export interface PullSummary {
 export type PullError = ValidationError | NotFoundError | StorageError | GitHubError;
 
 /**
- * Descarga las issues de un Project v2 y las refleja en las tareas.
+ * Descarga las issues de un Project v2 y deja las tareas igual que el
+ * Project visto a través de su filtro de importación.
  *
- * - Una issue que ya tiene tarea se actualiza siempre: título, columna,
- *   estimación (si está mapeada) y abierta/cerrada. En esos campos manda
- *   GitHub; subir los cambios locales es cosa del Outbox.
- * - Una issue sin tarea se crea solo si está abierta y pasa el filtro de
- *   importación del Project (asignada a mí, columna no excluida).
+ * - Item que pasa el filtro: su tarea se crea, se actualiza o se restaura
+ *   si se había quitado. En título, columna, estimación (si está mapeada) y
+ *   abierta/cerrada manda GitHub; subir los cambios locales es cosa del Outbox.
+ *   Una issue cerrada sin tarea no se crea.
+ * - Item que ya no pasa el filtro (p. ej. movido a una columna excluida o
+ *   reasignado) o que ha salido del Project: su tarea se quita. Es un
+ *   tombstone: el tiempo imputado se conserva y vuelve si la tarea vuelve.
+ *   Una tarea con el cronómetro en marcha no se quita: se actualiza.
  * - Un item que no se puede leer (datos raros de GitHub) se salta: no
  *   bloquea al resto.
  */
@@ -42,6 +50,7 @@ export class PullGitHubProject {
 		private readonly github: GitHubPort,
 		private readonly configs: GitHubProjectConfigRepository,
 		private readonly tasks: TaskRepository,
+		private readonly timeEntries: TimeEntryRepository,
 		private readonly factory: TaskFactory,
 		private readonly account: GitHubConnectionStore,
 		private readonly clock: ClockPort
@@ -58,38 +67,68 @@ export class PullGitHubProject {
 		if (items.isErr()) return err(items.error);
 		if (items.value === null) return err(new NotFoundError('GitHubProject', config.value.project.nodeId));
 
-		let created = 0;
-		let updated = 0;
-		let skipped = 0;
+		const running = await this.timeEntries.findRunning();
+		if (running.isErr()) return err(running.error);
+		const context: PullContext = {
+			config: config.value,
+			viewerLogin: account.value.login,
+			runningTaskId: running.value?.taskId.value ?? null
+		};
+
+		const counts = { created: 0, updated: 0, removed: 0, skipped: 0, unchanged: 0 };
+		const seenIssues = new Set<string>();
 		for (const item of items.value) {
-			const outcome = await this.pullItem(config.value, item, account.value.login);
+			const outcome = await this.pullItem(context, item);
 			if (outcome.isErr()) return err(outcome.error);
-			if (outcome.value === 'created') created++;
-			else if (outcome.value === 'updated') updated++;
-			else if (outcome.value === 'skipped') skipped++;
+			seenIssues.add(issueKey(item.issue.repository, item.issue.number));
+			counts[outcome.value]++;
 		}
 
+		// Tareas del Project cuyo item ya no está en él.
+		const imported = await this.tasks.findMatching(new ByProjectConfigSpec(config.value.id.value));
+		if (imported.isErr()) return err(imported.error);
+		for (const task of imported.value) {
+			const issue = task.github?.issue;
+			if (issue === undefined || seenIssues.has(issueKey(issue.repository.slug, issue.number.value))) continue;
+			if (task.id.value === context.runningTaskId) continue;
+			const removed = await this.tasks.remove(task.remove('left the project', this.clock.now()));
+			if (removed.isErr()) return err(removed.error);
+			counts.removed++;
+		}
+
+		const { created, updated, removed, skipped } = counts;
 		const pulledAt = this.clock.now();
-		const saved = await this.configs.update(config.value.markPulled(pulledAt, { created, updated }));
+		const saved = await this.configs.update(config.value.markPulled(pulledAt, { created, updated, removed }));
 		if (saved.isErr()) return err(saved.error);
-		return ok({ created, updated, skipped, pulledAt });
+		return ok({ created, updated, removed, skipped, pulledAt });
 	}
 
 	private async pullItem(
-		config: GitHubProjectConfig,
-		item: GitHubProjectItem,
-		viewerLogin: string
-	): AsyncResult<'created' | 'updated' | 'unchanged' | 'skipped', StorageError | NotFoundError> {
+		{ config, viewerLogin, runningTaskId }: PullContext,
+		item: GitHubProjectItem
+	): AsyncResult<Outcome, StorageError | NotFoundError> {
 		const remote = readItem(config, item);
 		if (remote.isErr()) return ok('skipped');
 		const { link, title, statusOptionId } = remote.value;
+		const admitted = config.admitsForImport({ assignees: item.issue.assignees, statusOptionId }, viewerLogin);
 
 		const existing = await this.tasks.findByIssue(link.issue);
 		if (existing.isErr()) return err(existing.error);
 
+		if (existing.value !== null && !admitted && existing.value.id.value !== runningTaskId) {
+			const removed = await this.tasks.remove(existing.value.remove('filtered out', this.clock.now()));
+			return removed.isErr() ? err(removed.error) : ok('removed');
+		}
+
 		if (existing.value === null) {
-			if (item.issue.closed || !config.admitsForImport({ assignees: item.issue.assignees, statusOptionId }, viewerLogin)) {
-				return ok('skipped');
+			if (item.issue.closed || !admitted) return ok('skipped');
+			const removed = await this.tasks.findRemovedByIssue(link.issue);
+			if (removed.isErr()) return err(removed.error);
+			if (removed.value !== null) {
+				const now = this.clock.now();
+				const restored = applyRemote(removed.value.restore(now), remote.value, config, false, now);
+				const saved = await this.tasks.restore(restored);
+				return saved.isErr() ? err(saved.error) : ok('created');
 			}
 			const task = this.factory.createFromIssue({
 				link,
@@ -108,6 +147,20 @@ export class PullGitHubProject {
 		const saved = await this.tasks.update(next);
 		return saved.isErr() ? err(saved.error) : ok('updated');
 	}
+}
+
+type Outcome = 'created' | 'updated' | 'removed' | 'skipped' | 'unchanged';
+
+interface PullContext {
+	readonly config: GitHubProjectConfig;
+	readonly viewerLogin: string;
+	/** Tarea con el cronómetro en marcha: nunca se quita en una descarga. */
+	readonly runningTaskId: string | null;
+}
+
+/** Clave de una issue sin distinguir mayúsculas en el repositorio, como hace GitHub. */
+function issueKey(repository: string, number: number): string {
+	return `${repository.toLowerCase()}#${number}`;
 }
 
 interface RemoteIssue {

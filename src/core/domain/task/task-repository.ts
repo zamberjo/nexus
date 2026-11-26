@@ -16,6 +16,12 @@ export interface TaskRepository {
 	/** `null` si no existe. */
 	findById(id: TaskId): AsyncResult<Task | null, StorageError>;
 	findByIssue(issue: GitHubIssueId): AsyncResult<Task | null, StorageError>;
+	/** Guarda la tarea quitada (la instancia de `remove()`) como tombstone: deja de existir para el resto de métodos. */
+	remove(task: Task): AsyncResult<void, StorageError | NotFoundError>;
+	/** Tarea de esa issue quitada con `remove`, o `null`. */
+	findRemovedByIssue(issue: GitHubIssueId): AsyncResult<Task | null, StorageError>;
+	/** Recupera una tarea quitada (la instancia de `restore()`), con sus cambios. */
+	restore(task: Task): AsyncResult<void, StorageError | NotFoundError>;
 	/** El adaptador SQLite traduce las especificaciones conocidas a SQL y filtra el resto en memoria. */
 	findMatching(spec: Specification<Task>): AsyncResult<readonly Task[], StorageError>;
 }

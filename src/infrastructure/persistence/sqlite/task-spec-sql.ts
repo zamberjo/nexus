@@ -10,6 +10,7 @@ import type { Task } from '#core/domain/task/task';
 import {
 	ByIssueNumberSpec,
 	ByKanbanStatusSpec,
+	ByProjectConfigSpec,
 	ByPullRequestSpec,
 	ByTaskIdsSpec,
 	OpenTaskSpec
@@ -47,6 +48,7 @@ export function translateTaskSpec(spec: Specification<Task>): SqlFilter {
 		// json_each evita construir un IN (?, ?, …) con un parámetro por id.
 		return { sql: 'tasks.id IN (SELECT value FROM json_each(?))', params: [JSON.stringify(spec.values)], exact: true };
 	}
+	if (spec instanceof ByProjectConfigSpec) return { sql: 'tasks.gh_project_config_id = ?', params: [spec.configId], exact: true };
 	if (spec instanceof ByKanbanStatusSpec) return { sql: 'tasks.kanban_option_id = ?', params: [spec.optionId], exact: true };
 	if (spec instanceof ByRepositorySpec) return { ...repositoryIs('tasks.gh_repo_owner', 'tasks.gh_repo_name', spec.repository), exact: true };
 	if (spec instanceof ByIssueNumberSpec) {

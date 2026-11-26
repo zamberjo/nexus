@@ -148,8 +148,11 @@
 		withApp(async (app) => {
 			const pulled = await app.github.projects.pull.execute(configId);
 			if (pulled.isErr()) return fail(pulled.error);
-			const { created, updated, skipped } = pulled.value;
-			syncResults = { ...syncResults, [configId]: `${created} nuevas · ${updated} actualizadas · ${skipped} fuera del filtro` };
+			const { created, updated, removed, skipped } = pulled.value;
+			syncResults = {
+				...syncResults,
+				[configId]: `${created} nuevas · ${updated} actualizadas · ${removed} quitadas · ${skipped} fuera del filtro`
+			};
 			(await app.github.projects.configured.execute()).match({ ok: (list) => (configured = list), err: fail });
 		});
 

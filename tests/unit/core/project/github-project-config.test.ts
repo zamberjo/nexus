@@ -106,8 +106,8 @@ describe('Filtro de importación', () => {
 	});
 
 	it('anotar una descarga guarda cuándo y emite el resumen', () => {
-		const pulled = config.markPulled(at('2026-11-04T10:00:00Z'), { created: 2, updated: 1 });
+		const pulled = config.markPulled(at('2026-11-04T10:00:00Z'), { created: 2, updated: 1, removed: 0 });
 		expect(pulled.lastPulledAt?.epochMs).toBe(at('2026-11-04T10:00:00Z').epochMs);
-		expect(pulled.domainEvents).toEqual([expect.objectContaining({ type: 'GitHubProjectPulled', payload: { created: 2, updated: 1 } })]);
+		expect(pulled.domainEvents).toEqual([expect.objectContaining({ type: 'GitHubProjectPulled', payload: { created: 2, updated: 1, removed: 0 } })]);
 	});
 });

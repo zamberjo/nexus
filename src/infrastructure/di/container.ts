@@ -105,7 +105,7 @@ function wire({ db, clock, ids, credentials, graphql }: NexusDeps, deviceId: str
 				configured: new ListConfiguredProjects(projectConfigs),
 				changeImportFilter: new ChangeProjectImportFilter(projectConfigs, clock),
 				remove: new RemoveGitHubProject(projectConfigs, clock),
-				pull: new PullGitHubProject(github, projectConfigs, tasks, factory, githubAccount, clock)
+				pull: new PullGitHubProject(github, projectConfigs, tasks, timeEntries, factory, githubAccount, clock)
 			}
 		}
 	} as const;

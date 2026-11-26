@@ -16,6 +16,8 @@ export type PullRequestLinked = DomainEvent<'PullRequestLinked', { pullRequest: 
 export type PullRequestUnlinked = DomainEvent<'PullRequestUnlinked', { pullRequest: string }>;
 export type TaskCompleted = DomainEvent<'TaskCompleted', Record<string, never>>;
 export type TaskReopened = DomainEvent<'TaskReopened', Record<string, never>>;
+export type TaskRemoved = DomainEvent<'TaskRemoved', { reason: string }>;
+export type TaskRestored = DomainEvent<'TaskRestored', Record<string, never>>;
 
 export type TaskEvent =
 	| TaskCreated
@@ -28,4 +30,6 @@ export type TaskEvent =
 	| PullRequestLinked
 	| PullRequestUnlinked
 	| TaskCompleted
-	| TaskReopened;
+	| TaskReopened
+	| TaskRemoved
+	| TaskRestored;

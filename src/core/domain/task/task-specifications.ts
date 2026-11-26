@@ -51,6 +51,17 @@ export class ByKanbanStatusSpec extends Specification<Task> {
 	}
 }
 
+/** Tareas importadas de un Project de Nexus (`GitHubLink.projectConfigId`). */
+export class ByProjectConfigSpec extends Specification<Task> {
+	constructor(readonly configId: string) {
+		super();
+	}
+
+	isSatisfiedBy(task: Task): boolean {
+		return task.github?.projectConfigId === this.configId;
+	}
+}
+
 /** Tareas no completadas. */
 export class OpenTaskSpec extends Specification<Task> {
 	isSatisfiedBy(task: Task): boolean {

@@ -227,6 +227,20 @@ export class Task extends Entity<TaskId> {
 		return ok(this.next({ completedAt: null }, at, 'TaskReopened', {}));
 	}
 
+	/**
+	 * Saca la tarea de Nexus (p. ej. su issue ya no pasa el filtro del
+	 * Project). La persistencia la guarda como tombstone: sus entradas de
+	 * tiempo se conservan y `restore` la recupera tal cual.
+	 */
+	remove(reason: string, at: Instant): Task {
+		return this.next({}, at, 'TaskRemoved', { reason });
+	}
+
+	/** Vuelve a traer a Nexus una tarea quitada con `remove`. */
+	restore(at: Instant): Task {
+		return this.next({}, at, 'TaskRestored', {});
+	}
+
 	/** Copia sin eventos pendientes, tras haberlos publicado. */
 	clearEvents(): Task {
 		return this.domainEvents.length === 0 ? this : new Task(this.props, []);

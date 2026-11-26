@@ -45,7 +45,7 @@ describe('Sincronizar las issues de un Project', () => {
 
 	it('importa las issues abiertas asignadas a mí que no están en Done', async () => {
 		await byTestId('project-sync').click();
-		await expect(byTestId('project-sync-result')).toHaveText('2 nuevas · 0 actualizadas · 2 fuera del filtro');
+		await expect(byTestId('project-sync-result')).toHaveText('2 nuevas · 0 actualizadas · 0 quitadas · 2 fuera del filtro');
 		await expect(byTestId('project-last-pulled')).toHaveText(expect.stringContaining('Última sincronización:'));
 		expect(fakeGitHub().requests.at(-1)).toMatchObject({ token: 'ghp_e2e_pull', operation: 'ProjectItems' });
 	});
@@ -59,16 +59,34 @@ describe('Sincronizar las issues de un Project', () => {
 		expect(await texts('task-column')).toEqual(['Todo', 'In Progress']);
 	});
 
-	it('los cambios en GitHub se reflejan al volver a sincronizar', async () => {
+	it('al volver a sincronizar, la que pasa a Done desaparece y la renombrada se actualiza', async () => {
 		fakeGitHub().updateItem('PVTI_1', () => issue(1, 'Arreglar login', 'opt_done', ['octo-nexus'], 'CLOSED'));
 		fakeGitHub().updateItem('PVTI_4', () => issue(4, 'Revisar API v2', 'opt_doing'));
 		await byTestId('nav-settings').click();
 		await byTestId('project-sync').click();
-		await expect(byTestId('project-sync-result')).toHaveText('0 nuevas · 2 actualizadas · 2 fuera del filtro');
+		await expect(byTestId('project-sync-result')).toHaveText('0 nuevas · 1 actualizadas · 1 quitadas · 2 fuera del filtro');
 
 		await byTestId('nav-home').click();
 		await expect($$('[data-testid="task-row"]')).toBeElementsArrayOfSize(1);
 		expect(await texts('task-title')).toEqual(['Revisar API v2']);
+	});
+
+	it('si vuelve a pasar el filtro, vuelve a aparecer', async () => {
+		fakeGitHub().updateItem('PVTI_1', () => issue(1, 'Arreglar login', 'opt_todo'));
+		await byTestId('nav-settings').click();
+		await byTestId('project-sync').click();
+		await expect(byTestId('project-sync-result')).toHaveText('1 nuevas · 0 actualizadas · 0 quitadas · 2 fuera del filtro');
+		await byTestId('nav-home').click();
+		await expect($$('[data-testid="task-row"]')).toBeElementsArrayOfSize(2);
+		expect(await texts('task-issue')).toEqual(['acme/api#1', 'acme/api#4']);
+
+		fakeGitHub().updateItem('PVTI_1', () => issue(1, 'Arreglar login', 'opt_done', ['octo-nexus'], 'CLOSED'));
+		await byTestId('nav-settings').click();
+		await byTestId('project-sync').click();
+		await expect(byTestId('project-sync-result')).toHaveText(expect.stringContaining('1 quitadas'));
+		await byTestId('nav-home').click();
+		await expect($$('[data-testid="task-row"]')).toBeElementsArrayOfSize(1);
+		expect(await texts('task-issue')).toEqual(['acme/api#4']);
 	});
 
 	it('las tareas siguen ahí tras recargar, sin llamar a GitHub', async () => {

@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { SearchQuery, TitleContainsSpec } from '#core/domain/task/search-query';
 import { TaskFactory } from '#core/domain/task/task-factory';
-import { ByTaskIdsSpec, OpenTaskSpec } from '#core/domain/task/task-specifications';
+import { TaskTitle } from '#core/domain/task/task-title';
+import { ByProjectConfigSpec, ByTaskIdsSpec, OpenTaskSpec } from '#core/domain/task/task-specifications';
 import { GitHubIssueId } from '#core/domain/task/github-refs';
 import { DomainEventLog } from '#infrastructure/persistence/sqlite/domain-event-log';
 import { SqliteTaskRepository } from '#infrastructure/persistence/sqlite/repositories/sqlite-task-repository';
@@ -133,6 +134,40 @@ describe('Repositorio de tareas: actualizar', () => {
 	});
 });
 
+describe('Repositorio de tareas: quitar y recuperar', () => {
+	const issue = () => unwrap(GitHubIssueId.of({ repository: 'acme/web', number: 42, nodeId: 'I_kwDOA42' }));
+
+	it('una tarea quitada deja de existir, pero se encuentra entre las quitadas y conserva su tiempo', async () => {
+		const task = aTask({ github: GITHUB_IN_PROJECT });
+		unwrap(await repo.create(task));
+		db.raw.exec(`INSERT INTO time_entries (id, task_id, started_at, ended_at, source, created_at, updated_at)
+			VALUES ('te-1', '${task.id.value}', 0, 60000, 'manual', 0, 0)`);
+		unwrap(await repo.remove(task.remove('filtered out', at('2026-11-02T09:00:00Z'))));
+
+		expect(unwrap(await repo.findById(task.id))).toBeNull();
+		expect(unwrap(await repo.findByIssue(issue()))).toBeNull();
+		expect(unwrap(await repo.findRemovedByIssue(issue()))?.id.equals(task.id)).toBe(true);
+		expect(db.raw.prepare('SELECT count(*) AS n FROM time_entries').get()).toEqual({ n: 1 });
+		expect(db.raw.prepare("SELECT payload FROM domain_events WHERE event_type = 'TaskRemoved'").get()).toEqual({
+			payload: '{"reason":"filtered out"}'
+		});
+	});
+
+	it('recuperarla la devuelve con los cambios; quitar o recuperar lo que no toca es NotFoundError', async () => {
+		const task = aTask({ github: GITHUB_IN_PROJECT });
+		unwrap(await repo.create(task));
+		expect(unwrapErr(await repo.restore(task)).kind).toBe('NotFoundError');
+		unwrap(await repo.remove(task.remove('filtered out', at('2026-11-02T09:00:00Z'))));
+		expect(unwrapErr(await repo.remove(task)).kind).toBe('NotFoundError');
+
+		const later = at('2026-11-03T09:00:00Z');
+		const restored = task.restore(later).rename(unwrap(TaskTitle.of('Otra vez aquí')), later);
+		unwrap(await repo.restore(restored));
+		expect(unwrap(await repo.findById(task.id))?.title.value).toBe('Otra vez aquí');
+		expect(unwrap(await repo.findRemovedByIssue(issue()))).toBeNull();
+	});
+});
+
 describe('Repositorio de tareas: búsqueda', () => {
 	beforeEach(async () => {
 		unwrap(await repo.create(linkedTask()));
@@ -195,6 +230,10 @@ describe('Traducción de specs a SQL', () => {
 
 	it('las specs de GitHub, estado y columna por id se resuelven enteras en SQL', () => {
 		expect(translate('acme/web#42 pr:7 is:done').exact).toBe(true);
+	});
+
+	it('las tareas de un Project se filtran enteras en SQL', () => {
+		expect(translateTaskSpec(new ByProjectConfigSpec('cfg-1'))).toEqual({ sql: 'tasks.gh_project_config_id = ?', params: ['cfg-1'], exact: true });
 	});
 
 	it('el texto libre y la columna por nombre se terminan de filtrar en memoria', () => {

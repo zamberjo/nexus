@@ -9,7 +9,12 @@ import { FakeGitHub, type FakeProjectItem } from '../../support/fake-github';
 import { sprintBoard } from '../../support/fake-projects';
 import { FetchGraphQLTransport, InMemoryKeychain } from '../../support/in-memory-keychain';
 import { testApp } from '../../support/app';
-import { unwrap, unwrapErr } from '../../support/fixtures';
+import { at, unwrap, unwrapErr } from '../../support/fixtures';
+import { OpenTaskSpec } from '#core/domain/task/task-specifications';
+import { StartTimer } from '#core/application/timetracking/start-timer';
+import { TimeEntry } from '#core/domain/timetracking/time-entry';
+import { TimeEntryId } from '#core/domain/timetracking/time-entry-id';
+import { TimeRange } from '#core/domain/timetracking/time-range';
 
 let github: FakeGitHub;
 let keychain: InMemoryKeychain;
@@ -61,7 +66,7 @@ beforeEach(async () => {
 		})
 	);
 	configId = config.id.value;
-	pull = new PullGitHubProject(adapter, app.projectConfigs, app.tasks, app.factory, account, app.clock);
+	pull = new PullGitHubProject(adapter, app.projectConfigs, app.tasks, app.timeEntries, app.factory, account, app.clock);
 });
 
 afterEach(() => github.stop());
@@ -117,19 +122,80 @@ describe('Descargar otra vez', () => {
 		expect(unwrap(await pull.execute(configId))).toMatchObject({ created: 0, updated: 0, skipped: 0 });
 	});
 
-	it('refleja título, columna, estimación y cierre aunque la issue ya no pase el filtro', async () => {
+	it('refleja título, columna, estimación y cierre de las que siguen pasando el filtro', async () => {
 		github.addItem('PVT_sprint', issue(1, { estimate: 2 }));
 		unwrap(await pull.execute(configId));
 
 		app.clock.set('2026-11-03T12:00:00Z');
-		github.updateItem('PVTI_1', () => issue(1, { title: 'Renombrada', status: 'opt_done', assignees: [], state: 'CLOSED' }));
-		expect(unwrap(await pull.execute(configId))).toMatchObject({ created: 0, updated: 1 });
+		github.updateItem('PVTI_1', () => issue(1, { title: 'Renombrada', status: 'opt_doing', state: 'CLOSED' }));
+		expect(unwrap(await pull.execute(configId))).toMatchObject({ created: 0, updated: 1, removed: 0 });
 
 		const task = (await taskOf(1))!;
 		expect(task.title.value).toBe('Renombrada');
-		expect(task.kanbanColumn?.name).toBe('Done');
+		expect(task.kanbanColumn?.name).toBe('In Progress');
 		expect(task.estimate).toBeNull();
 		expect(task.isCompleted).toBe(true);
+	});
+
+	it.each([
+		['se mueve a una columna excluida', { status: 'opt_done' }],
+		['se asigna a otra persona', { assignees: ['someone-else'] }]
+	])('quita la tarea cuando su issue %s', async (_, change) => {
+		github.addItem('PVT_sprint', issue(1));
+		github.addItem('PVT_sprint', issue(2));
+		unwrap(await pull.execute(configId));
+
+		github.updateItem('PVTI_1', () => issue(1, change));
+		expect(unwrap(await pull.execute(configId))).toMatchObject({ created: 0, updated: 0, removed: 1 });
+		expect(await taskOf(1)).toBeNull();
+		expect(await taskOf(2)).not.toBeNull();
+		expect(unwrap(await app.tasks.findMatching(new OpenTaskSpec())).map((t) => t.title.value)).toEqual(['Issue 2']);
+	});
+
+	it('quita la tarea cuando su item sale del Project', async () => {
+		github.addItem('PVT_sprint', issue(1));
+		unwrap(await pull.execute(configId));
+		github.updateItem('PVTI_1', () => ({ id: 'PVTI_1', content: { type: 'DraftIssue', title: 'ya no es issue' } }));
+		expect(unwrap(await pull.execute(configId))).toMatchObject({ removed: 1 });
+		expect(await taskOf(1)).toBeNull();
+	});
+
+	it('si la issue vuelve a pasar el filtro, recupera la misma tarea con su tiempo imputado', async () => {
+		github.addItem('PVT_sprint', issue(1));
+		unwrap(await pull.execute(configId));
+		const original = (await taskOf(1))!;
+		const entry = unwrap(
+			TimeEntry.logManual({
+				id: unwrap(TimeEntryId.of('te-1')),
+				taskId: original.id,
+				range: unwrap(TimeRange.between(at('2026-11-03T07:00:00Z'), at('2026-11-03T08:00:00Z'))),
+				note: null,
+				at: app.clock.now()
+			})
+		);
+		unwrap(await app.timeEntries.create(entry));
+
+		github.updateItem('PVTI_1', () => issue(1, { status: 'opt_done' }));
+		unwrap(await pull.execute(configId));
+		github.updateItem('PVTI_1', () => issue(1, { status: 'opt_doing', title: 'De vuelta' }));
+		expect(unwrap(await pull.execute(configId))).toMatchObject({ created: 1, removed: 0 });
+
+		const back = (await taskOf(1))!;
+		expect(back.id.equals(original.id)).toBe(true);
+		expect(back.title.value).toBe('De vuelta');
+		expect(back.kanbanColumn?.name).toBe('In Progress');
+		expect(unwrap(await app.timeEntries.findByTask(back.id))).toHaveLength(1);
+	});
+
+	it('no quita la tarea que tiene el cronómetro en marcha', async () => {
+		github.addItem('PVT_sprint', issue(1));
+		unwrap(await pull.execute(configId));
+		const task = (await taskOf(1))!;
+		unwrap(await new StartTimer(app.tasks, app.timeEntries, app.ids, app.clock).execute({ taskId: task.id.value, note: null }));
+
+		github.updateItem('PVTI_1', () => issue(1, { status: 'opt_done' }));
+		expect(unwrap(await pull.execute(configId))).toMatchObject({ removed: 0, updated: 1 });
+		expect((await taskOf(1))?.kanbanColumn?.name).toBe('Done');
 	});
 
 	it('una issue reabierta reabre la tarea', async () => {

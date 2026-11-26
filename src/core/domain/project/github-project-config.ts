@@ -193,7 +193,7 @@ export class GitHubProjectConfig extends Entity<ProjectConfigId> {
 	}
 
 	/** Anota una descarga completa desde GitHub. */
-	markPulled(at: Instant, stats: { created: number; updated: number }): GitHubProjectConfig {
+	markPulled(at: Instant, stats: { created: number; updated: number; removed: number }): GitHubProjectConfig {
 		return new GitHubProjectConfig({ ...this.props, lastPulledAt: at, updatedAt: at }, [
 			...this.domainEvents,
 			{
