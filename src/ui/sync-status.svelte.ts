@@ -1,5 +1,6 @@
 import { errorMessage } from './error-message';
 import { nexus } from './nexus';
+import { notifyDataChanged } from './data-version.svelte';
 
 /**
  * Estado de la sincronización con GitHub compartido por todas las pantallas.
@@ -54,4 +55,5 @@ async function syncOnce(): Promise<void> {
 			failed.length === 0 ? null : failed.map((p) => (p.status === 'failed' ? errorMessage(p.error) : '')).join(' · ');
 	}
 	syncStatus.revision++;
+	notifyDataChanged();
 }

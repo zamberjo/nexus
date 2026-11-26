@@ -1,4 +1,4 @@
-import { $$, expect } from '@wdio/globals';
+import { $$, browser, expect } from '@wdio/globals';
 import { sprintBoard } from '../../support/fake-projects';
 import { byTestId, connectGitHub, fakeGitHub, openSettings } from '../support';
 
@@ -46,14 +46,14 @@ describe('Subir el tiempo imputado a GitHub', () => {
 		await expect(byTestId('task-timer-start')).toBeDisplayed();
 	});
 
-	it('al sincronizar, GitHub recibe la base más lo imputado en Nexus', async () => {
+	it('al imputar se sincroniza sola y GitHub recibe la base más lo imputado en Nexus', async () => {
 		await byTestId('task-log-minutes').setValue('30');
 		await byTestId('task-log').click();
 		await expect(byTestId('home-error')).not.toBeExisting();
 
-		await openSettings();
-		await byTestId('project-sync').click();
-		await expect(byTestId('project-sync-result')).toHaveText(expect.stringContaining('tiempo subido en 1'));
+		await browser.waitUntil(async () => fakeGitHub().itemValue('PVTI_1', 'PVTF_spent') === 2.5, {
+			timeoutMsg: 'GitHub never got 2.5 h in Time Spent'
+		});
 		expect(setItemNumberRequests().at(-1)).toMatchObject({
 			token: 'ghp_e2e_time',
 			variables: { project: 'PVT_sprint', item: 'PVTI_1', field: 'PVTF_spent', value: 2.5 }
@@ -63,6 +63,7 @@ describe('Subir el tiempo imputado a GitHub', () => {
 
 	it('volver a sincronizar sin imputar más no escribe otra vez', async () => {
 		const before = setItemNumberRequests().length;
+		await openSettings();
 		await byTestId('project-sync').click();
 		await expect(byTestId('project-sync-result')).toHaveText('0 nuevas · 0 actualizadas · 0 quitadas · 0 fuera del filtro');
 		expect(setItemNumberRequests().length).toBe(before);

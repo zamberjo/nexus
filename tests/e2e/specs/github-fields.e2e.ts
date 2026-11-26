@@ -1,7 +1,7 @@
 import { $$, browser, expect } from '@wdio/globals';
 import type { FakeProjectItem } from '../../support/fake-github';
 import { sprintBoard } from '../../support/fake-projects';
-import { byTestId, connectGitHub, fakeGitHub, reloadApp } from '../support';
+import { byTestId, commitInput, connectGitHub, fakeGitHub, reloadApp } from '../support';
 
 function issue(status: string, estimate: number): FakeProjectItem {
 	return {
@@ -56,8 +56,7 @@ describe('Columna y estimación sincronizadas con GitHub', () => {
 	});
 
 	it('cambiar la estimación la escribe en GitHub en horas', async () => {
-		await byTestId('task-estimate').setValue('90');
-		await browser.keys('Tab');
+		await commitInput('task-estimate', '90');
 		await expectInGitHub('PVTF_estimate', 1.5);
 	});
 

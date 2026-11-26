@@ -1,0 +1,176 @@
+<script lang="ts">
+	import { goto } from '$app/navigation';
+	import type { AppError } from '#core/shared/errors';
+	import type { Task } from '#core/domain/task/task';
+	import { nexus } from '../nexus';
+	import { errorMessage } from '../error-message';
+	import { createTask, planForDay, toggleTaskTimer } from '../task-actions';
+	import { syncAllProjects } from '../sync-status.svelte';
+	import { timer, toggleTimer } from '../timer.svelte';
+
+	// Ctrl+K: buscar tareas con la sintaxis de búsqueda (#42, repo:, status:, is:open) y lanzar acciones.
+	let { open = $bindable() }: { open: boolean } = $props();
+
+	interface Item {
+		readonly id: string;
+		readonly label: string;
+		readonly hint: string;
+		readonly task: Task | null;
+		readonly run: () => Promise<AppError | null>;
+	}
+
+	let query = $state('');
+	let tasks = $state<readonly Task[]>([]);
+	let selected = $state(0);
+	let error = $state<string | null>(null);
+	let input = $state<HTMLInputElement | null>(null);
+
+	const nav = (path: string) => async () => {
+		await goto(path);
+		return null;
+	};
+
+	const commands = $derived.by((): Item[] => {
+		const list: Item[] = [
+			{ id: 'go-today', label: 'Ir a Hoy', hint: 'Alt+1', task: null, run: nav('/') },
+			{ id: 'go-kanban', label: 'Ir a Kanban', hint: 'Alt+2', task: null, run: nav('/kanban') },
+			{ id: 'go-settings', label: 'Ir a Ajustes', hint: 'Alt+3', task: null, run: nav('/settings') },
+			{
+				id: 'sync',
+				label: 'Sincronizar con GitHub',
+				hint: '',
+				task: null,
+				run: async () => {
+					await syncAllProjects();
+					return null;
+				}
+			},
+			{ id: 'timer', label: timer.running === null ? 'Reanudar cronómetro' : 'Pausar cronómetro', hint: 'Ctrl+.', task: null, run: toggleTimer }
+		];
+		const title = query.trim();
+		if (title.length > 0 && !title.includes(':') && !title.startsWith('#')) {
+			list.push({
+				id: 'create',
+				label: `Crear tarea «${title}»`,
+				hint: '',
+				task: null,
+				run: async () => {
+					const created = await createTask(title);
+					if ('error' in created) return created.error;
+					await goto(`/tasks/${created.id}`);
+					return null;
+				}
+			});
+		}
+		const needle = title.toLowerCase();
+		return list.filter((c) => c.id === 'create' || needle === '' || c.label.toLowerCase().includes(needle));
+	});
+
+	const items = $derived<Item[]>([
+		...tasks.map((task) => ({
+			id: `task-${task.id.value}`,
+			label: task.title.value,
+			hint: task.github?.issue.toString() ?? 'local',
+			task,
+			run: nav(`/tasks/${task.id.value}`)
+		})),
+		...commands
+	]);
+
+	// Búsqueda de tareas a cada tecla.
+	$effect(() => {
+		const raw = query.trim();
+		void (async () => {
+			const app = await nexus();
+			if (app.isErr()) return;
+			const found = await app.value.tasks.search.execute(raw === '' ? 'is:open' : raw);
+			if (raw !== query.trim()) return;
+			tasks = found.isOk() ? found.value.slice(0, 8) : [];
+			selected = 0;
+		})();
+	});
+
+	$effect(() => {
+		if (open) {
+			query = '';
+			error = null;
+			queueMicrotask(() => input?.focus());
+		}
+	});
+
+	async function choose(item: Item, how: 'open' | 'timer' | 'plan') {
+		const failure =
+			item.task === null || how === 'open'
+				? await item.run()
+				: how === 'timer'
+					? await toggleTaskTimer(item.task.id.value)
+					: await planForDay([item.task.id.value], null);
+		if (failure !== null) {
+			error = errorMessage(failure);
+			return;
+		}
+		open = false;
+	}
+
+	function onKeydown(event: KeyboardEvent) {
+		if (event.key === 'Escape') {
+			open = false;
+		} else if (event.key === 'ArrowDown') {
+			event.preventDefault();
+			selected = Math.min(selected + 1, items.length - 1);
+		} else if (event.key === 'ArrowUp') {
+			event.preventDefault();
+			selected = Math.max(selected - 1, 0);
+		} else if (event.key === 'Enter') {
+			event.preventDefault();
+			const item = items[selected];
+			if (item !== undefined) void choose(item, event.ctrlKey || event.metaKey ? 'timer' : event.altKey ? 'plan' : 'open');
+		}
+	}
+</script>
+
+{#if open}
+	<div class="fixed inset-0 z-50 flex items-start justify-center bg-black/60 pt-24" role="presentation" onclick={() => (open = false)}>
+		<div
+			class="w-[36rem] max-w-[90vw] rounded border border-neutral-700 bg-neutral-950 font-mono text-xs shadow-xl"
+			role="dialog"
+			aria-label="Command Palette"
+			tabindex="-1"
+			onclick={(e) => e.stopPropagation()}
+			onkeydown={() => {}}
+			data-testid="palette"
+		>
+			<input
+				bind:this={input}
+				bind:value={query}
+				onkeydown={onKeydown}
+				placeholder="Busca tareas (#42, repo:acme/api, status:&quot;In Progress&quot;) o escribe un comando…"
+				class="w-full border-b border-neutral-800 bg-transparent px-4 py-3 text-sm text-neutral-100 outline-none"
+				data-testid="palette-input"
+			/>
+			<ul class="max-h-80 overflow-y-auto py-1">
+				{#each items as item, i (item.id)}
+					<li>
+						<button
+							type="button"
+							class="flex w-full items-center gap-3 px-4 py-1.5 text-left {i === selected ? 'bg-neutral-800 text-neutral-100' : 'text-neutral-400'}"
+							onclick={() => choose(item, 'open')}
+							onmouseenter={() => (selected = i)}
+							data-testid={item.task === null ? 'palette-command' : 'palette-task'}
+							data-selected={i === selected}
+						>
+							<span class="flex-1 truncate">{item.label}</span>
+							<span class="shrink-0 text-neutral-600">{item.hint}</span>
+						</button>
+					</li>
+				{/each}
+			</ul>
+			<p class="border-t border-neutral-800 px-4 py-2 text-neutral-600">
+				Enter abrir · Ctrl+Enter cronómetro · Alt+Enter planificar hoy · Esc cerrar
+			</p>
+			{#if error !== null}
+				<p class="px-4 pb-2 text-red-400" role="alert" data-testid="palette-error">{error}</p>
+			{/if}
+		</div>
+	</div>
+{/if}

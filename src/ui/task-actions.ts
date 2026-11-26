@@ -1,0 +1,82 @@
+import type { AppError } from '#core/shared/errors';
+import type { Nexus } from '#infrastructure/di/container';
+import { nexus } from './nexus';
+import { notifyDataChanged } from './data-version.svelte';
+import { syncAllProjects } from './sync-status.svelte';
+import { pauseTimer, startTimer, timer } from './timer.svelte';
+
+/**
+ * Acciones sobre tareas que comparten Hoy, Kanban, el detalle y la paleta.
+ * Cada una devuelve el error para mostrarlo, o `null`. Tras un cambio avisa
+ * a las vistas, y si el cambio hay que subirlo a GitHub (columna,
+ * estimación, tiempo) lanza una sincronización sin esperarla.
+ */
+type Action = (app: Nexus) => Promise<AppError | null>;
+
+async function run(action: Action, sync: boolean): Promise<AppError | null> {
+	const app = await nexus();
+	if (app.isErr()) return app.error;
+	const failure = await action(app.value);
+	notifyDataChanged();
+	if (failure === null && sync) void syncAllProjects();
+	return failure;
+}
+
+const errorOf = (r: { isErr(): boolean; error?: unknown }): AppError | null => (r.isErr() ? (r.error as AppError) : null);
+
+export const moveTask = (taskId: string, optionId: string) =>
+	run(async (app) => errorOf(await app.tasks.moveToColumn.execute({ taskId, optionId })), true);
+
+export const setEstimate = (taskId: string, raw: string) =>
+	run(async (app) => {
+		const estimateMinutes = raw.trim() === '' ? null : Number(raw);
+		return errorOf(await app.tasks.edit.execute({ taskId, estimateMinutes }));
+	}, true);
+
+/** Imputa `minutes` terminando ahora. */
+export const logMinutes = (taskId: string, minutes: number) =>
+	run(async (app) => {
+		const end = Date.now();
+		return errorOf(await app.timer.logManual.execute({ taskId, startedAtEpochMs: end - minutes * 60_000, endedAtEpochMs: end, note: null }));
+	}, true);
+
+/** Inicia el cronómetro de la tarea, o lo para si ya era el suyo. */
+export async function toggleTaskTimer(taskId: string): Promise<AppError | null> {
+	const failure = timer.running?.taskId === taskId ? await pauseTimer() : await startTimer(taskId);
+	if (failure === null) void syncAllProjects();
+	return failure;
+}
+
+export const planForDay = (taskIds: readonly string[], date: string | null) =>
+	run(async (app) => errorOf(await app.planning.schedule.execute({ date, taskIds })), false);
+
+export const unplan = (taskId: string, date: string | null) =>
+	run(async (app) => errorOf(await app.planning.unschedule.execute({ date, taskId })), false);
+
+export const reorder = (taskId: string, toIndex: number, date: string | null) =>
+	run(async (app) => errorOf(await app.planning.reorder.execute({ date, taskId, toIndex })), false);
+
+export const changeCapacity = (minutes: number, date: string | null) =>
+	run(async (app) => errorOf(await app.planning.changeCapacity.execute({ date, minutes })), false);
+
+export const completeTask = (taskId: string) => run(async (app) => errorOf(await app.tasks.complete.execute(taskId)), true);
+
+export const reopenTask = (taskId: string) => run(async (app) => errorOf(await app.tasks.reopen.execute(taskId)), true);
+
+/** Crea una tarea local; devuelve su id o el error. */
+export async function createTask(title: string): Promise<{ id: string } | { error: AppError }> {
+	const app = await nexus();
+	if (app.isErr()) return { error: app.error };
+	const created = await app.value.tasks.create.execute({ title, priority: null, estimateMinutes: null, dueDate: null });
+	notifyDataChanged();
+	return created.isErr() ? { error: created.error } : { id: created.value.id.value };
+}
+
+/** Añade un bloque de tiempo a mano (`start`/`end` en epoch ms). */
+export const logBlock = (taskId: string, start: number, end: number, note: string | null) =>
+	run(async (app) => errorOf(await app.timer.logManual.execute({ taskId, startedAtEpochMs: start, endedAtEpochMs: end, note })), true);
+
+export const adjustBlock = (entryId: string, start: number, end: number, note: string | null) =>
+	run(async (app) => errorOf(await app.timer.adjust.execute({ entryId, startedAtEpochMs: start, endedAtEpochMs: end, note })), true);
+
+export const deleteBlock = (entryId: string) => run(async (app) => errorOf(await app.timer.remove.execute(entryId)), true);

@@ -52,3 +52,80 @@ export async function connectGitHub(token: string): Promise<void> {
 export async function reloadApp(): Promise<void> {
 	await browser.refresh();
 }
+
+/** Teclas especiales de WebDriver para `browser.keys` (los modificadores se sueltan al final de la llamada). */
+export const KEY = {
+	ctrl: '',
+	alt: '',
+	tab: '',
+	enter: '',
+	escape: '',
+	arrowLeft: '',
+	arrowUp: '',
+	arrowRight: '',
+	arrowDown: ''
+} as const;
+
+/** Todos los elementos con ese `data-testid`. */
+export const allByTestId = (id: string) => browser.$$(`[data-testid="${id}"]`);
+
+/** Texto de cada elemento con ese testid (con `textContent`: `getText` devuelve "" en elementos con `truncate`). */
+export const textsOf = (testId: string) => allByTestId(testId).map(async (e) => String(await e.getProperty('textContent')).trim());
+
+/** Espera a que el `textContent` del elemento sea `expected` (para elementos con `truncate`). */
+export async function expectTextContent(testId: string, expected: string): Promise<void> {
+	await browser.waitUntil(async () => {
+		const el = byTestId(testId);
+		return (await el.isExisting()) && String(await el.getProperty('textContent')).trim() === expected;
+	}, { timeoutMsg: `[data-testid="${testId}"] never had text "${expected}"` });
+}
+
+/**
+ * Escribe `value` en un campo y lanza `input` como haría el usuario. Para
+ * `datetime-local`, cuyo formato al teclear depende de la configuración
+ * regional de WebKit.
+ */
+export async function fillInput(testId: string, value: string): Promise<void> {
+	await browser.execute(
+		(id, v) => {
+			const el = document.querySelector<HTMLInputElement>(`[data-testid="${id}"]`);
+			if (el === null) throw new Error(`no input ${id}`);
+			el.value = v;
+			el.dispatchEvent(new Event('input', { bubbles: true }));
+		},
+		testId,
+		value
+	);
+}
+
+/**
+ * Cambia un campo que se guarda al salir (`change`), como haría el usuario al
+ * escribir y pasar al siguiente: un único `change` con el valor final.
+ * `setValue` de WebDriver vacía antes el campo y dispara un `change` intermedio
+ * con el campo vacío. Si se pasa `scope`, busca el campo dentro de ese elemento.
+ */
+export async function commitInput(testId: string, value: string, scope: WebdriverIO.Element | null = null): Promise<void> {
+	const el = scope === null ? await byTestId(testId) : await scope.$(`[data-testid="${testId}"]`);
+	await browser.execute(
+		(input, v) => {
+			const field = input as unknown as HTMLInputElement;
+			field.value = v;
+			field.dispatchEvent(new Event('input', { bubbles: true }));
+			field.dispatchEvent(new Event('change', { bubbles: true }));
+		},
+		el,
+		value
+	);
+}
+
+/** `YYYY-MM-DDThh:mm` de hoy a la hora local indicada, para `datetime-local`. */
+export function todayAt(hhmm: string): string {
+	const d = new Date();
+	const pad = (n: number) => String(n).padStart(2, '0');
+	return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${hhmm}`;
+}
+
+/** Quita el foco de cualquier campo o botón, para que las teclas sueltas lleguen como atajos. */
+export async function blur(): Promise<void> {
+	await browser.execute(() => (document.activeElement as HTMLElement | null)?.blur());
+}

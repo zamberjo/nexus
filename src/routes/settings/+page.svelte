@@ -64,10 +64,7 @@
 	onMount(load);
 </script>
 
-<main class="min-h-screen bg-neutral-950 px-8 py-10 font-mono text-neutral-300">
-	<nav class="mb-8 text-xs">
-		<a href="/" class="text-neutral-500 hover:text-neutral-200" data-testid="nav-home">← nexus</a>
-	</nav>
+<main class="mx-auto max-w-5xl px-6 py-8">
 	<h1 class="text-xl font-semibold text-neutral-100">Ajustes</h1>
 
 	<section class="mt-8 max-w-xl rounded border border-neutral-800 p-6" data-testid="github-settings">
