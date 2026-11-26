@@ -1,26 +1,33 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import type { AppError } from '#core/shared/errors';
 	import type { Task } from '#core/domain/task/task';
+	import type { Nexus } from '#infrastructure/di/container';
 	import { nexus } from '../ui/nexus';
+	import { errorMessage } from '../ui/error-message';
 
 	// Placeholder: comprueba que la webview llega a SQLite a través del core.
 	// La UI keyboard-first (Command Palette, Hoy, Kanban) llega en el Hito 4.
 	let status = $state('abriendo la base de datos…');
 	let openTasks = $state<readonly Task[]>([]);
+	let runningTaskId = $state<string | null>(null);
+	/** Minutos escritos en el campo "imputar" de cada tarea. */
+	let minutes = $state<Record<string, string>>({});
+	let error = $state<string | null>(null);
 
-	onMount(async () => {
-		const app = await nexus();
-		if (app.isErr()) {
-			status = `sin base de datos: ${app.error.message}`;
-			return;
-		}
-		const view = await app.value.planning.dayView.execute(null);
-		status = view.match({
-			ok: (v) => `hoy ${v.date.iso} · ${v.tasks.length} tareas · ${v.usage.capacity.format()} de capacidad`,
-			err: (e) => e.message
+	async function refresh(app: Nexus) {
+		const view = await app.planning.dayView.execute(null);
+		view.match({
+			ok: (v) => {
+				status = `hoy ${v.date.iso} · ${v.tasks.length} tareas · ${v.usage.capacity.format()} de capacidad`;
+				runningTaskId = v.runningEntry?.taskId.value ?? null;
+			},
+			err: (e) => {
+				status = e.message;
+			}
 		});
 		// Provisional hasta la vista Hoy del Hito 4: deja ver lo que trae la sincronización.
-		(await app.value.tasks.search.execute('is:open')).match({
+		(await app.tasks.search.execute('is:open')).match({
 			ok: (tasks) => {
 				openTasks = tasks;
 			},
@@ -28,6 +35,52 @@
 				status = e.message;
 			}
 		});
+	}
+
+	/** Ejecuta `action` y vuelve a leer las tareas, o muestra el error. */
+	async function run(action: (app: Nexus) => Promise<AppError | null>) {
+		error = null;
+		const app = await nexus();
+		if (app.isErr()) {
+			error = errorMessage(app.error);
+			return;
+		}
+		const failure = await action(app.value);
+		if (failure !== null) error = errorMessage(failure);
+		await refresh(app.value);
+	}
+
+	const logTime = (task: Task) =>
+		run(async (app) => {
+			const value = Number(minutes[task.id.value] ?? '');
+			const end = Date.now();
+			const logged = await app.timer.logManual.execute({
+				taskId: task.id.value,
+				startedAtEpochMs: end - value * 60_000,
+				endedAtEpochMs: end,
+				note: null
+			});
+			if (logged.isErr()) return logged.error;
+			minutes = { ...minutes, [task.id.value]: '' };
+			return null;
+		});
+
+	const toggleTimer = (task: Task) =>
+		run(async (app) => {
+			const result =
+				runningTaskId === task.id.value
+					? await app.timer.stop.execute()
+					: await app.timer.start.execute({ taskId: task.id.value, note: null });
+			return result.isErr() ? result.error : null;
+		});
+
+	onMount(async () => {
+		const app = await nexus();
+		if (app.isErr()) {
+			status = `sin base de datos: ${app.error.message}`;
+			return;
+		}
+		await refresh(app.value);
 	});
 </script>
 
@@ -37,15 +90,36 @@
 		<p class="mt-2 text-sm text-neutral-500">issues · pull requests · tiempo real</p>
 		<p class="mt-6 text-xs text-neutral-400" data-testid="db-status">{status}</p>
 		{#if openTasks.length > 0}
-			<ul class="mx-auto mt-8 w-[36rem] max-w-full space-y-1 text-left text-xs" data-testid="open-tasks">
+			<ul class="mx-auto mt-8 w-[44rem] max-w-full space-y-1 text-left text-xs" data-testid="open-tasks">
 				{#each openTasks as task (task.id.value)}
-					<li class="flex gap-3 text-neutral-400" data-testid="task-row">
+					<li class="flex items-center gap-3 text-neutral-400" data-testid="task-row">
 						<span class="w-28 shrink-0 truncate text-neutral-600" data-testid="task-issue">{task.github?.issue.toString() ?? 'local'}</span>
 						<span class="flex-1 truncate text-neutral-200" data-testid="task-title">{task.title.value}</span>
 						<span class="shrink-0 text-neutral-500" data-testid="task-column">{task.kanbanColumn?.name ?? ''}</span>
+						<input
+							type="number"
+							min="1"
+							placeholder="min"
+							class="w-14 shrink-0 rounded border border-neutral-800 bg-neutral-900 px-1.5 py-0.5 text-neutral-200"
+							bind:value={minutes[task.id.value]}
+							data-testid="task-log-minutes"
+						/>
+						<button type="button" class="shrink-0 text-neutral-500 hover:text-neutral-200" onclick={() => logTime(task)} data-testid="task-log"
+							>imputar</button
+						>
+						<button
+							type="button"
+							class="w-16 shrink-0 text-left hover:text-neutral-100 {runningTaskId === task.id.value ? 'text-emerald-400' : 'text-neutral-500'}"
+							onclick={() => toggleTimer(task)}
+							data-testid={runningTaskId === task.id.value ? 'task-timer-stop' : 'task-timer-start'}
+							>{runningTaskId === task.id.value ? '■ parar' : '▶ iniciar'}</button
+						>
 					</li>
 				{/each}
 			</ul>
+		{/if}
+		{#if error !== null}
+			<p class="mt-4 text-xs text-red-400" role="alert" data-testid="home-error">{error}</p>
 		{/if}
 		<p class="mt-8 text-xs"><a href="/settings" class="text-neutral-500 hover:text-neutral-200" data-testid="nav-settings">ajustes</a></p>
 		<p class="mt-4 text-xs text-neutral-600"><kbd class="rounded border border-neutral-700 px-1.5 py-0.5">Ctrl</kbd> + <kbd class="rounded border border-neutral-700 px-1.5 py-0.5">K</kbd> — próximamente</p>
