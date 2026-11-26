@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Nexus es un planificador diario y time-tracker de escritorio, local-first y pensado para el teclado, que se integra con GitHub (Issues, Pull Requests y Projects v2). Usa Tauri v2 (Rust), SvelteKit con Svelte 5 en modo runes, TypeScript estricto, Tailwind 4 y SQLite. No tiene backend. Más adelante habrá un servidor de sincronización self-hosted, una Web App y apps móviles que reutilizarán el mismo `src/core` (Fase 3). Por eso el núcleo no puede depender de nada específico de la plataforma.
 
-Estado: Hitos 1 (núcleo de dominio y esquema SQLite) y 2 (repositorios SQLite, casos de uso y Composition Root) cerrados. El Hito 3 está en curso: ya existen la infraestructura e2e, la conexión de la cuenta de GitHub (token en el llavero y validado contra GitHub) la elección de Projects v2 con el mapeo de sus Custom Fields y su filtro de importación (agregado `GitHubProjectConfig` en `domain/project/`), y la descarga de sus issues como tareas (`PullGitHubProject`, a mano desde Ajustes). Faltan los PRs vinculados, la subida de cambios (worker del Outbox: columna, estimación y tiempo) y la sincronización automática. Después viene el Hito 4 (UI: Command Palette, vista Hoy, Kanban y cronómetro). El roadmap y las fases posteriores al MVP están en `README.md`. Las decisiones de diseño y el porqué de cada tabla, en `docs/architecture.md`.
+Estado: Hitos 1 (núcleo de dominio y esquema SQLite) y 2 (repositorios SQLite, casos de uso y Composition Root) cerrados. El Hito 3 está en curso: ya existen la infraestructura e2e, la conexión de la cuenta de GitHub (token en el llavero y validado contra GitHub) la elección de Projects v2 con el mapeo de sus Custom Fields y su filtro de importación (agregado `GitHubProjectConfig` en `domain/project/`), la descarga de sus issues como tareas y la subida del tiempo imputado (`SyncGitHubProject` = `PullGitHubProject` + `PushTimeSpent`, a mano desde Ajustes). Faltan los PRs vinculados, subir columna y estimación (Outbox) y la sincronización automática. Después viene el Hito 4 (UI: Command Palette, vista Hoy, Kanban y cronómetro). El roadmap y las fases posteriores al MVP están en `README.md`. Las decisiones de diseño y el porqué de cada tabla, en `docs/architecture.md`.
 
 ## Entorno
 
@@ -70,7 +70,9 @@ Otras reglas del esquema:
 
 - Las migraciones existentes no se editan. Cada cambio va en una migración nueva numerada, que hay que registrar en `MIGRATIONS` (`src-tauri/src/db.rs`). Si no se registra, un test de Rust falla. Los tests de TypeScript las cargan todas de la carpeta.
 - La tabla `tasks_fts` es FTS5 contentless con `contentless_delete`, lo que exige SQLite 3.43 o superior.
-- `sync_outbox` fusiona las operaciones de "último valor gana" mediante `coalesce_key` y `UPSERT`.
+- `sync_outbox` fusiona las operaciones de "último valor gana" mediante `coalesce_key` y `UPSERT`. El tiempo imputado no lo usa: `PushTimeSpent` recalcula el total en cada sincronización (ver `docs/architecture.md`).
+- Lo que se sube a Time Spent es base + tiempo de Nexus. La base (`task_time_sync.baseline_minutes`) es lo que tenía el campo en GitHub la primera vez que la descarga vio la tarea, y no se vuelve a tocar: así no se borra el tiempo apuntado fuera de Nexus.
+- Quitar una tarea es un tombstone (`deleted_at`): conserva sus `time_entries`, y la descarga la restaura si su issue vuelve a pasar el filtro.
 - `PRAGMA foreign_keys = ON` lo activa el adaptador en cada conexión.
 - Las credenciales de GitHub van al keychain del sistema y nunca a SQLite. El token lo guarda y lo lee Rust (`src-tauri/src/secrets.rs`), y las llamadas a GitHub también salen de Rust (`github_graphql` en `src-tauri/src/github.rs`): la webview nunca ve el token. TypeScript construye las consultas e interpreta las respuestas (`src/infrastructure/github/`).
 

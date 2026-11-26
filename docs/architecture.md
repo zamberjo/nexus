@@ -61,7 +61,7 @@ erDiagram
     github_project_configs ||--o{ tasks : "items"
     tasks ||--o{ linked_pull_requests : "PRs"
     tasks ||--o{ time_entries : "sesiones"
-    tasks ||--o| task_time_sync_state : "último valor subido"
+    tasks ||--o| task_time_sync : "base y último valor subido"
     daily_plans ||--o{ daily_plan_items : "orden"
     tasks ||--o{ daily_plan_items : ""
     tasks ||--|| tasks_fts : "FTS5"
@@ -77,7 +77,7 @@ erDiagram
 | `linked_pull_requests` | `LinkedPullRequest` | PK `(task_id, node_id)` y `state` acotado a draft/open/in_review/merged/closed. |
 | `tasks_fts` | Búsqueda instantánea | FTS5 contentless con `remove_diacritics` e índices de prefijo, mantenida por triggers. |
 | `time_entries` | `TimeEntry` | `ended_at IS NULL` significa que el cronómetro corre. Un índice único parcial impide dos cronómetros a la vez, y una entrada `manual` siempre está cerrada. |
-| `task_time_sync_state` | `lastSyncedFieldValue` de `TimeSyncPolicy` | Último valor escrito con éxito en GitHub. |
+| `task_time_sync` | `baselineMinutes` y `lastSyncedFieldValue` de `TimeSyncPolicy` | La base (lo que tenía Time Spent en GitHub cuando Nexus empezó a seguir la issue) y el último valor escrito con éxito. Sustituye a `task_time_sync_state` desde la migración 0003. |
 | `daily_plans` / `daily_plan_items` | `DailyPlan` | PK por fecha civil, capacidad entre 0 y 1440 min, items ordenados por `position`. |
 | `sync_outbox` | Cola de sincronización | `idempotency_key` única. `coalesce_key` con un índice único parcial sobre `pending/failed`, de modo que las operaciones "último valor gana" se fusionan con `UPSERT`. Backoff con `next_attempt_at` y error tipado en `last_error_kind`. |
 | `domain_events` | Log append-only | `seq` monotónico y `pushed_at` para el delta-sync con el servidor self-hosted (Fase 3). |
@@ -117,25 +117,26 @@ flowchart LR
 
 `StartTimer` escribe en dos agregados sin una transacción común. Si fallara la segunda escritura, el estado resultante (cronómetro anterior parado y ninguno en marcha) es coherente, y el índice único de SQLite impide el caso contrario.
 
-### Flujo Outbox (Hito 3)
+### Sincronizar un Project (Hito 3)
+
+`SyncGitHubProject` descarga y después sube el tiempo imputado. El tiempo no pasa por `sync_outbox`: como `TimeSyncPolicy` escribe siempre el total absoluto, basta con recalcularlo en cada sincronización y compararlo con el último valor subido. No hay cola que se pueda quedar a medias. Si GitHub falla, el valor no se marca como subido y la siguiente sincronización lo reintenta. `sync_outbox` queda para las operaciones que no se pueden recalcular desde el estado local, como mover de columna o cerrar una issue.
 
 ```mermaid
 sequenceDiagram
     participant UI
-    participant UC as Caso de uso
-    participant DB as SQLite (1 transacción)
-    participant W as OutboxWorker
+    participant S as SyncGitHubProject
+    participant DB as SQLite
     participant GH as GitHub GraphQL
-    UI->>UC: StopTimer(task)
-    UC->>DB: UPDATE time_entries + UPSERT sync_outbox (coalesce_key = task:time_spent)
-    UC-->>UI: OK inmediato (zero-friction)
-    loop cada N s / al recuperar red
-        W->>DB: SELECT pending WHERE next_attempt_at <= now
-        W->>GH: updateProjectV2ItemFieldValue(total redondeado)
-        alt éxito
-            W->>DB: status = done, task_time_sync_state = valor
-        else NetworkError / GitHubRateLimitError
-            W->>DB: attempts++, next_attempt_at = backoff | resetAt
+    UI->>S: Sincronizar(Project)
+    S->>GH: ProjectItems (paginado)
+    S->>DB: crear / actualizar / quitar (tombstone) / restaurar tareas según el filtro
+    S->>DB: base de tiempo de cada tarea nueva = Time Spent actual en GitHub
+    loop cada tarea del Project con base
+        S->>DB: time_entries + task_time_sync
+        alt TimeSyncPolicy decide push
+            S->>GH: updateProjectV2ItemFieldValue(base + tiempo de Nexus, redondeado)
+            S->>DB: task_time_sync.last_synced_value = valor
         end
     end
+    S-->>UI: nuevas · actualizadas · quitadas · tiempo subido
 ```
