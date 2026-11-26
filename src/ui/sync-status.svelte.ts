@@ -14,8 +14,32 @@ export const syncStatus = $state({
 	revision: 0
 });
 
-/** Sincroniza todos los Projects y deja el resultado en `syncStatus`. */
-export async function syncAllProjects(): Promise<void> {
+let inFlight: Promise<void> | null = null;
+let again = false;
+
+/**
+ * Sincroniza todos los Projects y deja el resultado en `syncStatus`. Nunca
+ * corren dos a la vez: la reconciliación en tres vías necesita que descarga
+ * y subida no se intercalen. Si se pide otra mientras hay una en marcha (un
+ * cambio local justo después de otro), se hace una más al terminar.
+ */
+export function syncAllProjects(): Promise<void> {
+	if (inFlight !== null) {
+		again = true;
+		return inFlight;
+	}
+	inFlight = (async () => {
+		do {
+			again = false;
+			await syncOnce();
+		} while (again);
+	})().finally(() => {
+		inFlight = null;
+	});
+	return inFlight;
+}
+
+async function syncOnce(): Promise<void> {
 	const app = await nexus();
 	if (app.isErr()) return;
 	syncStatus.running = true;

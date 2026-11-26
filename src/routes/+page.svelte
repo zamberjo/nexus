@@ -5,7 +5,8 @@
 	import type { Nexus } from '#infrastructure/di/container';
 	import { nexus } from '../ui/nexus';
 	import { errorMessage } from '../ui/error-message';
-	import { syncStatus } from '../ui/sync-status.svelte';
+	import { syncAllProjects, syncStatus } from '../ui/sync-status.svelte';
+	import type { KanbanColumn } from '#core/domain/task/kanban-column';
 
 	const PR_STATE_LABEL: Record<PullRequestState, string> = {
 		draft: 'borrador',
@@ -23,6 +24,8 @@
 	/** Minutos escritos en el campo "imputar" de cada tarea. */
 	let minutes = $state<Record<string, string>>({});
 	let error = $state<string | null>(null);
+	/** Columnas de cada Project configurado, por id de configuración. */
+	let columnsByConfig = $state<Record<string, readonly KanbanColumn[]>>({});
 
 	async function refresh(app: Nexus) {
 		const view = await app.planning.dayView.execute(null);
@@ -30,6 +33,14 @@
 			ok: (v) => {
 				status = `hoy ${v.date.iso} · ${v.tasks.length} tareas · ${v.usage.capacity.format()} de capacidad`;
 				runningTaskId = v.runningEntry?.taskId.value ?? null;
+			},
+			err: (e) => {
+				status = e.message;
+			}
+		});
+		(await app.github.projects.configured.execute()).match({
+			ok: (configs) => {
+				columnsByConfig = Object.fromEntries(configs.map((c) => [c.id.value, c.columns]));
 			},
 			err: (e) => {
 				status = e.message;
@@ -72,6 +83,25 @@
 			if (logged.isErr()) return logged.error;
 			minutes = { ...minutes, [task.id.value]: '' };
 			return null;
+		});
+
+	/** Cambio local que hay que subir: se guarda y se sincroniza ya, sin esperar al siguiente turno. */
+	async function changeAndSync(action: (app: Nexus) => Promise<AppError | null>) {
+		await run(action);
+		if (error === null) void syncAllProjects();
+	}
+
+	const moveTo = (task: Task, optionId: string) =>
+		changeAndSync(async (app) => {
+			const moved = await app.tasks.moveToColumn.execute({ taskId: task.id.value, optionId });
+			return moved.isErr() ? moved.error : null;
+		});
+
+	const estimate = (task: Task, raw: string) =>
+		changeAndSync(async (app) => {
+			const estimateMinutes = raw.trim() === '' ? null : Number(raw);
+			const edited = await app.tasks.edit.execute({ taskId: task.id.value, estimateMinutes });
+			return edited.isErr() ? edited.error : null;
 		});
 
 	const toggleTimer = (task: Task) =>
@@ -119,6 +149,7 @@
 		{#if openTasks.length > 0}
 			<ul class="mx-auto mt-8 w-[44rem] max-w-full space-y-1 text-left text-xs" data-testid="open-tasks">
 				{#each openTasks as task (task.id.value)}
+					{@const columns = task.github?.projectConfigId ? (columnsByConfig[task.github.projectConfigId] ?? []) : []}
 					<li class="flex items-center gap-3 text-neutral-400" data-testid="task-row">
 						<span class="w-28 shrink-0 truncate text-neutral-600" data-testid="task-issue">{task.github?.issue.toString() ?? 'local'}</span>
 						<span class="flex-1 truncate text-neutral-200" data-testid="task-title">{task.title.value}</span>
@@ -131,7 +162,33 @@
 								data-testid="task-pr">#{pr.ref.number.value} {PR_STATE_LABEL[pr.state]}</a
 							>
 						{/each}
-						<span class="shrink-0 text-neutral-500" data-testid="task-column">{task.kanbanColumn?.name ?? ''}</span>
+						{#if columns.length > 0}
+							<select
+								class="shrink-0 rounded border border-neutral-800 bg-neutral-900 px-1 py-0.5 text-neutral-400"
+								value={task.kanbanColumn?.optionId ?? ''}
+								onchange={(e) => moveTo(task, e.currentTarget.value)}
+								data-testid="task-column-select"
+							>
+								{#each columns as column (column.optionId)}
+									<option value={column.optionId}>{column.name}</option>
+								{/each}
+							</select>
+						{/if}
+						<span class="hidden" data-testid="task-column">{task.kanbanColumn?.name ?? ''}</span>
+						<!-- Se recrea al cambiar la estimación: WebKit restaura lo tecleado al recargar y taparía el valor sincronizado. -->
+						{#key task.estimate?.minutes}
+							<input
+								type="number"
+								min="0"
+								placeholder="est."
+								title="estimación en minutos"
+								autocomplete="off"
+								class="w-14 shrink-0 rounded border border-neutral-800 bg-neutral-900 px-1.5 py-0.5 text-neutral-200"
+								value={task.estimate?.minutes ?? ''}
+								onchange={(e) => estimate(task, e.currentTarget.value)}
+								data-testid="task-estimate"
+							/>
+						{/key}
 						<input
 							type="number"
 							min="1"
