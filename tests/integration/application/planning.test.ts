@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { CreateTask } from '#core/application/tasks/create-task';
 import { CompleteTask } from '#core/application/tasks/complete-task';
 import { StartTimer } from '#core/application/timetracking/start-timer';
+import { LogManualTime } from '#core/application/timetracking/log-manual-time';
 import { ChangeDailyCapacity, ReorderPlannedTask, ScheduleTasks, UnscheduleTask } from '#core/application/planning/plan-day';
 import { GetDayView, ProposeAutoSchedule } from '#core/application/planning/day-view';
 import type { Task } from '#core/domain/task/task';
@@ -64,6 +65,26 @@ describe('Vista Hoy', () => {
 		expect(titles(view.tasks)).toEqual(['C', 'B']);
 		expect(view.usage.isOverloaded).toBe(true);
 		expect(view.usage.overload.minutes).toBe(30);
+	});
+
+	it('cuenta el tiempo de cada tarea del plan ese día y en total, con el cronómetro en marcha', async () => {
+		const a = await newTask('A', 120);
+		const b = await newTask('B', 60);
+		unwrap(await schedule.execute({ date: null, taskIds: [a.id.value, b.id.value] }));
+		const log = new LogManualTime(app.tasks, app.timeEntries, app.ids, app.clock);
+		const ms = (iso: string) => Date.parse(iso);
+		// Ayer 30 min y uno que cruza la medianoche (20 min ayer, 15 hoy); hoy 45 min.
+		unwrap(await log.execute({ taskId: a.id.value, startedAtEpochMs: ms('2026-11-02T10:00:00Z'), endedAtEpochMs: ms('2026-11-02T10:30:00Z'), note: null }));
+		unwrap(await log.execute({ taskId: a.id.value, startedAtEpochMs: ms('2026-11-02T23:40:00Z'), endedAtEpochMs: ms('2026-11-03T00:15:00Z'), note: null }));
+		unwrap(await log.execute({ taskId: a.id.value, startedAtEpochMs: ms('2026-11-03T07:00:00Z'), endedAtEpochMs: ms('2026-11-03T07:45:00Z'), note: null }));
+		unwrap(await new StartTimer(app.tasks, app.timeEntries, app.ids, app.clock).execute({ taskId: b.id.value, note: null }));
+		app.clock.set('2026-11-03T09:20:00Z');
+
+		const view = unwrap(await dayView.execute(null));
+		expect(view.tracked.get(a.id.value)).toEqual({ day: 60, total: 110 });
+		expect(view.tracked.get(b.id.value)).toEqual({ day: 20, total: 20 });
+		expect(view.trackedOnDay).toBe(80);
+		expect(unwrap(await dayView.execute('2026-11-02')).trackedOnDay).toBe(0);
 	});
 
 	it('quitar una tarea que no está en el plan devuelve el error del dominio', async () => {

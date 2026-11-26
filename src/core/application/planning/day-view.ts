@@ -1,7 +1,7 @@
 import { err, ok, type AsyncResult } from '../../shared/result';
 import type { StorageError, ValidationError } from '../../shared/errors';
 import type { ClockPort } from '../../shared/clock';
-import type { LocalDate } from '../../shared/time';
+import type { Instant, LocalDate } from '../../shared/time';
 import type { Task } from '../../domain/task/task';
 import type { TaskRepository } from '../../domain/task/task-repository';
 import { ByTaskIdsSpec, OpenTaskSpec } from '../../domain/task/task-specifications';
@@ -24,6 +24,10 @@ export interface DayView {
 	readonly usage: CapacityUsage;
 	/** Cronómetro en marcha, sea o no de una tarea del plan. */
 	readonly runningEntry: TimeEntry | null;
+	/** Minutos imputados a cada tarea del plan: ese día y en total (incluye el cronómetro en marcha). */
+	readonly tracked: ReadonlyMap<string, { readonly day: number; readonly total: number }>;
+	/** Minutos imputados ese día a cualquier tarea del plan. */
+	readonly trackedOnDay: number;
 }
 
 export class GetDayView {
@@ -50,8 +54,27 @@ export class GetDayView {
 		const running = await this.timeEntries.findRunning();
 		if (running.isErr()) return err(running.error);
 
-		return ok({ date: day.value, persisted, plan, tasks, usage: plan.usage(tasks), runningEntry: running.value });
+		const now = this.clock.now();
+		const bounds = this.clock.dayBounds(day.value);
+		const tracked = new Map<string, { day: number; total: number }>();
+		for (const task of tasks) {
+			const entries = await this.timeEntries.findByTask(task.id);
+			if (entries.isErr()) return err(entries.error);
+			const totalMs = entries.value.reduce((acc, e) => acc + e.elapsedMs(now), 0);
+			const dayMs = entries.value.reduce((acc, e) => acc + overlapMs(e, bounds, now), 0);
+			tracked.set(task.id.value, { day: Math.round(dayMs / 60_000), total: Math.round(totalMs / 60_000) });
+		}
+		const trackedOnDay = [...tracked.values()].reduce((acc, t) => acc + t.day, 0);
+
+		return ok({ date: day.value, persisted, plan, tasks, usage: plan.usage(tasks), runningEntry: running.value, tracked, trackedOnDay });
 	}
+}
+
+/** Milisegundos de la entrada que caen dentro de `bounds` (un cronómetro en marcha cuenta hasta `now`). */
+function overlapMs(entry: TimeEntry, bounds: { start: Instant; end: Instant }, now: Instant): number {
+	const start = Math.max(entry.startedAt.epochMs, bounds.start.epochMs);
+	const end = Math.min((entry.endedAt ?? now).epochMs, bounds.end.epochMs);
+	return Math.max(0, end - start);
 }
 
 /**

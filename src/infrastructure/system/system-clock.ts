@@ -10,6 +10,17 @@ export class SystemClock implements ClockPort {
 		return now.value;
 	}
 
+	dayBounds(date: LocalDate): { start: Instant; end: Instant } {
+		const [y, m, d] = date.iso.split('-').map(Number) as [number, number, number];
+		// Medianoche local; con cambio de hora el día dura 23 o 25 h.
+		const at = (day: number) => {
+			const instant = Instant.fromEpochMs(new Date(y, m - 1, day).getTime());
+			if (instant.isErr()) throw new Error(instant.error.message);
+			return instant.value;
+		};
+		return { start: at(d), end: at(d + 1) };
+	}
+
 	today(): LocalDate {
 		const d = new Date();
 		const iso = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;

@@ -8,4 +8,6 @@ export interface ClockPort {
 	now(): Instant;
 	/** Fecha civil actual en la zona horaria del usuario. */
 	today(): LocalDate;
+	/** Primer instante del día civil `date` y primero del siguiente, en la zona horaria del usuario. */
+	dayBounds(date: LocalDate): { readonly start: Instant; readonly end: Instant };
 }

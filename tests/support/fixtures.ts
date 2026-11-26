@@ -23,6 +23,12 @@ export const at = (iso: string): Instant => unwrap(Instant.fromIso(iso));
 export const day = (iso: string): LocalDate => unwrap(LocalDate.parse(iso));
 export const taskId = (value: string): TaskId => unwrap(TaskId.of(value));
 
+/** Los relojes de test cuentan los días en UTC. */
+function utcDayBounds(date: LocalDate): { start: Instant; end: Instant } {
+	const start = at(`${date.iso}T00:00:00Z`);
+	return { start, end: unwrap(Instant.fromEpochMs(start.epochMs + 86_400_000)) };
+}
+
 export class FixedClock implements ClockPort {
 	constructor(
 		private readonly instant: Instant,
@@ -33,6 +39,9 @@ export class FixedClock implements ClockPort {
 	}
 	today(): LocalDate {
 		return this.date;
+	}
+	dayBounds(date: LocalDate): { start: Instant; end: Instant } {
+		return utcDayBounds(date);
 	}
 }
 
@@ -85,6 +94,9 @@ export class TestClock implements ClockPort {
 	}
 	today(): LocalDate {
 		return this.date;
+	}
+	dayBounds(date: LocalDate): { start: Instant; end: Instant } {
+		return utcDayBounds(date);
 	}
 	set(iso: string): void {
 		this.instant = at(iso);
