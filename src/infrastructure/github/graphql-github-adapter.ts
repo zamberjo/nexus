@@ -4,6 +4,7 @@ import type {
 	GitHubError,
 	GitHubPort,
 	GitHubProjectFields,
+	GitHubProjectItem,
 	GitHubProjectListing,
 	GitHubProjectSummary,
 	GitHubSelectOption,
@@ -39,6 +40,37 @@ const USER_PROJECT_QUERY = `query UserProject($login: String!, $number: Int!) {
   owner: user(login: $login) { projectV2(number: $number) { ...ProjectSummary } }
 }
 ${PROJECT_SUMMARY}`;
+
+const PROJECT_ITEMS_QUERY = `query ProjectItems($id: ID!, $after: String) {
+  node(id: $id) {
+    ... on ProjectV2 {
+      items(first: 100, after: $after) {
+        pageInfo { hasNextPage endCursor }
+        nodes {
+          id
+          content {
+            __typename
+            ... on Issue {
+              id number title state
+              repository { nameWithOwner }
+              assignees(first: 20) { nodes { login } }
+            }
+          }
+          fieldValues(first: 50) {
+            nodes {
+              __typename
+              ... on ProjectV2ItemFieldSingleSelectValue { optionId field { ... on ProjectV2FieldCommon { id } } }
+              ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } }
+            }
+          }
+        }
+      }
+    }
+  }
+}`;
+
+/** Tope de páginas de 100 items: un Project de más de 10 000 items se corta aquí. */
+const MAX_ITEM_PAGES = 100;
 
 const PROJECT_FIELDS_QUERY = `query ProjectFields($id: ID!) {
   node(id: $id) {
@@ -122,6 +154,28 @@ export class GraphQLGitHubAdapter implements GitHubPort {
 		});
 	}
 
+	async projectItems(projectNodeId: string): AsyncResult<readonly GitHubProjectItem[] | null, GitHubError> {
+		const items: GitHubProjectItem[] = [];
+		let after: string | null = null;
+		for (let page = 0; page < MAX_ITEM_PAGES; page++) {
+			const body = await this.transport.request(PROJECT_ITEMS_QUERY, { id: projectNodeId, after });
+			const data = body.andThen(dataOf);
+			if (data.isErr()) return err(data.error);
+			const connection = field(field(data.value, 'node'), 'items');
+			if (connection === undefined || connection === null) return page === 0 ? ok(null) : err(new GitHubApiError('project disappeared while paging'));
+			for (const node of nodes(connection)) {
+				const item = toItem(node);
+				if (item.isErr()) return err(item.error);
+				if (item.value !== null) items.push(item.value);
+			}
+			const pageInfo = field(connection, 'pageInfo');
+			const endCursor = field(pageInfo, 'endCursor');
+			if (field(pageInfo, 'hasNextPage') !== true || typeof endCursor !== 'string') return ok(items);
+			after = endCursor;
+		}
+		return ok(items);
+	}
+
 	async projectFields(projectNodeId: string): AsyncResult<GitHubProjectFields | null, GitHubError> {
 		const body = await this.transport.request(PROJECT_FIELDS_QUERY, { id: projectNodeId });
 		return body.andThen(dataOf).andThen((data) => {
@@ -168,6 +222,47 @@ function toSummary(node: unknown): Result<GitHubProjectSummary, GitHubError> {
 		return err(new GitHubApiError('unexpected project shape'));
 	}
 	return ok({ nodeId: id, number, title, closed, ownerLogin, ownerType: typename === 'Organization' ? 'organization' : 'user' });
+}
+
+/** Item con issue, o `null` si es un borrador, una PR o una issue que el token no ve (`content: null`). */
+function toItem(node: unknown): Result<GitHubProjectItem | null, GitHubError> {
+	const itemId = field(node, 'id');
+	const content = field(node, 'content');
+	if (typeof itemId !== 'string') return err(new GitHubApiError('unexpected project item shape'));
+	if (field(content, '__typename') !== 'Issue') return ok(null);
+	const nodeId = field(content, 'id');
+	const number = field(content, 'number');
+	const title = field(content, 'title');
+	const state = field(content, 'state');
+	const repository = field(field(content, 'repository'), 'nameWithOwner');
+	if (
+		typeof nodeId !== 'string' ||
+		typeof number !== 'number' ||
+		typeof title !== 'string' ||
+		(state !== 'OPEN' && state !== 'CLOSED') ||
+		typeof repository !== 'string'
+	) {
+		return err(new GitHubApiError('unexpected issue shape'));
+	}
+	const assignees = nodes(field(content, 'assignees'))
+		.map((a) => field(a, 'login'))
+		.filter((login): login is string => typeof login === 'string');
+	const singleSelectValues: Record<string, string> = {};
+	const numberValues: Record<string, number> = {};
+	for (const value of nodes(field(node, 'fieldValues'))) {
+		const fieldId = field(field(value, 'field'), 'id');
+		if (typeof fieldId !== 'string') continue;
+		const optionId = field(value, 'optionId');
+		const number = field(value, 'number');
+		if (typeof optionId === 'string') singleSelectValues[fieldId] = optionId;
+		if (typeof number === 'number') numberValues[fieldId] = number;
+	}
+	return ok({
+		itemId,
+		issue: { nodeId, repository, number, title, closed: state === 'CLOSED', assignees },
+		singleSelectValues,
+		numberValues
+	});
 }
 
 function toOptions(value: unknown): Result<GitHubSelectOption[], GitHubError> {

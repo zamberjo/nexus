@@ -55,12 +55,38 @@ export interface GitHubProjectFields {
 	readonly numberFields: readonly { readonly id: string; readonly name: string }[];
 }
 
+/** Issue de un item de Project, con lo que Nexus copia en la tarea. */
+export interface GitHubProjectIssue {
+	readonly nodeId: string;
+	/** `owner/name`. */
+	readonly repository: string;
+	readonly number: number;
+	readonly title: string;
+	readonly closed: boolean;
+	readonly assignees: readonly string[];
+}
+
+/**
+ * Item de un Project v2 cuyo contenido es una issue. Los borradores, las PRs
+ * y los items de repositorios que el token no ve no aparecen.
+ */
+export interface GitHubProjectItem {
+	readonly itemId: string;
+	readonly issue: GitHubProjectIssue;
+	/** Valor de cada campo single-select, por id de campo. */
+	readonly singleSelectValues: Readonly<Record<string, string>>;
+	/** Valor de cada campo numérico, por id de campo. */
+	readonly numberValues: Readonly<Record<string, number>>;
+}
+
 /** Puerto hacia GitHub. Crecerá con issues, PRs y escritura de campos. */
 export interface GitHubPort {
 	viewer(): AsyncResult<GitHubViewer, GitHubError>;
 	listProjects(): AsyncResult<GitHubProjectListing, GitHubError>;
 	/** Project por dueño y número; `null` si no existe (o GitHub lo oculta como si no existiera). */
 	findProject(ownerType: 'organization' | 'user', ownerLogin: string, number: number): AsyncResult<GitHubProjectSummary | null, GitHubError>;
+	/** Todos los items-issue del Project (pagina por dentro). `null` si el Project no existe. */
+	projectItems(projectNodeId: string): AsyncResult<readonly GitHubProjectItem[] | null, GitHubError>;
 	/** `null` si el Project no existe o el token no puede verlo. */
 	projectFields(projectNodeId: string): AsyncResult<GitHubProjectFields | null, GitHubError>;
 }

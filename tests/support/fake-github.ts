@@ -27,6 +27,24 @@ export interface FakeProject {
 	readonly fields: readonly FakeProjectField[];
 }
 
+export interface FakeIssue {
+	readonly id: string;
+	readonly number: number;
+	readonly title: string;
+	/** `owner/name`. */
+	readonly repository: string;
+	readonly state?: 'OPEN' | 'CLOSED';
+	readonly assignees?: readonly string[];
+}
+
+/** Item de un Project: una issue, un borrador, una PR o `null` (contenido que el token no ve). */
+export interface FakeProjectItem {
+	readonly id: string;
+	readonly content: ({ readonly type: 'Issue' } & FakeIssue) | { readonly type: 'DraftIssue'; readonly title: string } | { readonly type: 'PullRequest'; readonly id: string } | null;
+	/** Por id de campo: id de opción (single-select) o número. */
+	readonly values?: Readonly<Record<string, string | number>>;
+}
+
 export interface RecordedRequest {
 	readonly token: string | null;
 	readonly operation: string | null;
@@ -39,6 +57,9 @@ export class FakeGitHub {
 	private readonly projects: FakeProject[] = [];
 	private readonly forbiddenOwners = new Set<string>();
 	private readonly hiddenOrganizations = new Set<string>();
+	private readonly items = new Map<string, FakeProjectItem[]>();
+	/** Items por página en `ProjectItems` (GitHub usa el `first` de la consulta, 100). */
+	itemsPageSize = 100;
 	/** Si no es null, toda petición responde 403 de rate limit hasta esa fecha (epoch s). */
 	rateLimitResetEpochSeconds: number | null = null;
 
@@ -73,6 +94,18 @@ export class FakeGitHub {
 	 */
 	forbidProjectsOf(login: string): void {
 		this.forbiddenOwners.add(login);
+	}
+
+	/** Añade una issue (u otro contenido) al Project `projectId`. */
+	addItem(projectId: string, item: FakeProjectItem): void {
+		this.items.set(projectId, [...(this.items.get(projectId) ?? []), item]);
+	}
+
+	/** Sustituye un item ya añadido, p. ej. para moverlo de columna o cerrar su issue. */
+	updateItem(itemId: string, change: (item: FakeProjectItem) => FakeProjectItem): void {
+		for (const [projectId, list] of this.items) {
+			this.items.set(projectId, list.map((item) => (item.id === itemId ? change(item) : item)));
+		}
 	}
 
 	/**
@@ -169,6 +202,25 @@ export class FakeGitHub {
 			case 'OrganizationProject':
 			case 'UserProject':
 				return send(res, 200, this.ownerProject(operation === 'OrganizationProject' ? 'Organization' : 'User', body.variables));
+			case 'ProjectItems': {
+				const { id, after } = (body.variables ?? {}) as { id?: string; after?: string | null };
+				const project = this.projects.find((p) => p.id === id);
+				if (project === undefined) return send(res, 200, { data: { node: null } });
+				const all = this.items.get(project.id) ?? [];
+				const offset = after === null || after === undefined ? 0 : Number(after);
+				const page = all.slice(offset, offset + this.itemsPageSize);
+				const next = offset + page.length;
+				return send(res, 200, {
+					data: {
+						node: {
+							items: {
+								pageInfo: { hasNextPage: next < all.length, endCursor: page.length === 0 ? null : String(next) },
+								nodes: page.map(itemNode)
+							}
+						}
+					}
+				});
+			}
 			case 'ProjectFields': {
 				const id = (body.variables as { id?: unknown } | null)?.id;
 				const project = this.projects.find((p) => p.id === id);
@@ -188,6 +240,34 @@ function projectNode(project: FakeProject, withFields: boolean): unknown {
 		closed: project.closed ?? false,
 		owner: { __typename: project.owner.type, login: project.owner.login },
 		...(withFields ? { fields: { nodes: project.fields } } : {})
+	};
+}
+
+function itemNode(item: FakeProjectItem): unknown {
+	const { content } = item;
+	return {
+		id: item.id,
+		content:
+			content === null
+				? null
+				: content.type === 'Issue'
+					? {
+							__typename: 'Issue',
+							id: content.id,
+							number: content.number,
+							title: content.title,
+							state: content.state ?? 'OPEN',
+							repository: { nameWithOwner: content.repository },
+							assignees: { nodes: (content.assignees ?? []).map((login) => ({ login })) }
+						}
+					: { __typename: content.type },
+		fieldValues: {
+			nodes: Object.entries(item.values ?? {}).map(([fieldId, value]) =>
+				typeof value === 'string'
+					? { __typename: 'ProjectV2ItemFieldSingleSelectValue', optionId: value, field: { id: fieldId } }
+					: { __typename: 'ProjectV2ItemFieldNumberValue', number: value, field: { id: fieldId } }
+			)
+		}
 	};
 }
 

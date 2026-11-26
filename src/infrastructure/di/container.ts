@@ -13,6 +13,7 @@ import { LogManualTime } from '#core/application/timetracking/log-manual-time';
 import { ChangeDailyCapacity, ReorderPlannedTask, ScheduleTasks, UnscheduleTask } from '#core/application/planning/plan-day';
 import { GetDayView, ProposeAutoSchedule } from '#core/application/planning/day-view';
 import { ConnectGitHub, DisconnectGitHub, GetGitHubConnection } from '#core/application/github/github-connection';
+import { PullGitHubProject } from '#core/application/github/pull-github-project';
 import {
 	AddGitHubProject,
 	ChangeProjectImportFilter,
@@ -103,7 +104,8 @@ function wire({ db, clock, ids, credentials, graphql }: NexusDeps, deviceId: str
 				add: new AddGitHubProject(github, projectConfigs, ids, clock),
 				configured: new ListConfiguredProjects(projectConfigs),
 				changeImportFilter: new ChangeProjectImportFilter(projectConfigs, clock),
-				remove: new RemoveGitHubProject(projectConfigs, clock)
+				remove: new RemoveGitHubProject(projectConfigs, clock),
+				pull: new PullGitHubProject(github, projectConfigs, tasks, factory, githubAccount, clock)
 			}
 		}
 	} as const;
