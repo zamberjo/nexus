@@ -1,21 +1,28 @@
 <script lang="ts">
+	import { tick } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
+	import { ChevronLeft, ChevronRight, Info, KanbanSquare } from '@lucide/svelte';
 	import type { AppError } from '#core/shared/errors';
 	import type { Task } from '#core/domain/task/task';
+	import type { KanbanColumn } from '#core/domain/task/kanban-column';
 	import type { KanbanBoard } from '#core/application/tasks/kanban-board';
 	import { nexus } from '../../ui/nexus';
 	import { errorMessage } from '../../ui/error-message';
 	import { dataVersion } from '../../ui/data-version.svelte';
 	import { timer } from '../../ui/timer.svelte';
 	import { formatMinutes } from '../../ui/format';
+	import { columnTone } from '../../ui/tones';
 	import { moveTask, toggleTaskTimer } from '../../ui/task-actions';
+	import PrBadge from '../../ui/components/PrBadge.svelte';
 
 	// Tablero de un Project: columnas de su campo Status. ←/→ sobre una tarjeta la mueve.
-	let configId = $state<string | null>(null);
+	const configId = $derived(page.url.searchParams.get('project'));
 	let board = $state<KanbanBoard | null>(null);
 	let loaded = $state(false);
 	let error = $state<string | null>(null);
-	/** Tarjeta a la que devolver el foco tras moverla con el teclado. */
-	let focusAfterMove = $state<string | null>(null);
+	/** Tarjeta a la que devolver el foco tras moverla con el teclado, y su columna de destino. */
+	let focusAfterMove = $state<{ taskId: string; optionId: string } | null>(null);
 
 	async function load(id: string | null) {
 		const app = await nexus();
@@ -31,9 +38,16 @@
 		}
 		board = result.value;
 		if (focusAfterMove !== null) {
-			const id = focusAfterMove;
-			focusAfterMove = null;
-			queueMicrotask(() => document.querySelector<HTMLElement>(`[data-testid="kanban-card"][data-task-id="${id}"]`)?.focus());
+			// La tarjeta movida se vuelve a pintar en otra columna: se le devuelve el foco cuando ya está en el DOM.
+			await tick();
+			const { taskId, optionId } = focusAfterMove;
+			const card = document.querySelector<HTMLElement>(
+				`[data-testid="kanban-column"][data-option-id="${optionId}"] [data-testid="kanban-card"][data-task-id="${taskId}"]`
+			);
+			if (card !== null) {
+				card.focus();
+				focusAfterMove = null;
+			}
 		}
 	}
 
@@ -54,7 +68,7 @@
 		const index = columns.findIndex((c) => c.equals(task.kanbanColumn));
 		const target = columns[index === -1 ? (offset > 0 ? 0 : columns.length - 1) : index + offset];
 		if (target === undefined) return;
-		focusAfterMove = task.id.value;
+		focusAfterMove = { taskId: task.id.value, optionId: target.optionId };
 		void act(() => moveTask(task.id.value, target.optionId));
 	}
 
@@ -67,11 +81,15 @@
 			void act(() => toggleTaskTimer(task.id.value));
 		}
 	}
+
+	const isExcluded = (column: KanbanColumn) => board?.project.importFilter.excludedColumnOptionIds.includes(column.optionId) ?? false;
 </script>
 
 {#snippet card(task: Task, first: boolean, last: boolean)}
 	<li
-		class="rounded border border-neutral-800 bg-neutral-900 p-2 outline-none focus:border-neutral-500 {task.isCompleted ? 'opacity-50' : ''}"
+		class="group flex flex-col gap-1.5 rounded-lg border border-border bg-elevated p-2.5 outline-none hover:border-border-strong focus:border-accent {task.isCompleted
+			? 'opacity-60'
+			: ''}"
 		tabindex="0"
 		role="option"
 		aria-selected="false"
@@ -79,59 +97,87 @@
 		data-testid="kanban-card"
 		data-task-id={task.id.value}
 	>
-		<a href="/tasks/{task.id.value}" class="block text-neutral-200 hover:underline" data-testid="kanban-card-title">{task.title.value}</a>
-		<p class="mt-1 flex items-center gap-2 text-neutral-600">
-			<span class="truncate">{task.github?.issue.toString() ?? ''}</span>
-			{#if task.estimate !== null}<span>{formatMinutes(task.estimate.minutes)}</span>{/if}
-			{#if timer.running?.taskId === task.id.value}<span class="text-emerald-400">●</span>{/if}
-			<span class="ml-auto flex gap-2">
-				<button type="button" class="hover:text-neutral-200 disabled:opacity-30" disabled={first} onclick={() => shift(task, -1)} data-testid="card-left"
-					>‹</button
+		<div class="flex items-center gap-1.5">
+			<span class="num truncate text-[11px] text-text-3">{task.github?.issue.toString() ?? 'local'}</span>
+			{#if task.priority.level === 'urgent' || task.priority.level === 'high'}
+				<span class="text-[11px] font-semibold text-err" title="prioridad {task.priority.level}">!</span>
+			{/if}
+			<div class="flex-1"></div>
+			{#if timer.running?.taskId === task.id.value}<span class="size-[7px] rounded-full bg-ok" title="cronometrando"></span>{/if}
+		</div>
+		<a href="/tasks/{task.id.value}" class="text-[13px] leading-snug font-medium hover:underline" data-testid="kanban-card-title">{task.title.value}</a>
+		<div class="flex items-center gap-1.5">
+			{#each task.linkedPullRequests as pr (pr.nodeId)}
+				<PrBadge {pr} testId="card-pr" />
+			{/each}
+			<div class="flex-1"></div>
+			<span class="num text-[11.5px] {task.estimate === null ? 'text-text-3' : 'text-text-2'}">{task.estimate === null ? 'sin estimar' : formatMinutes(task.estimate.minutes)}</span>
+			<span class="flex gap-0.5 opacity-50 group-hover:opacity-100 group-focus:opacity-100">
+				<button type="button" class="rounded-sm text-text-3 hover:bg-hover hover:text-text disabled:opacity-30" aria-label="Mover a la columna anterior" disabled={first} onclick={() => shift(task, -1)} data-testid="card-left"
+					><ChevronLeft size={14} strokeWidth={2} /></button
 				>
-				<button type="button" class="hover:text-neutral-200 disabled:opacity-30" disabled={last} onclick={() => shift(task, 1)} data-testid="card-right"
-					>›</button
+				<button type="button" class="rounded-sm text-text-3 hover:bg-hover hover:text-text disabled:opacity-30" aria-label="Mover a la columna siguiente" disabled={last} onclick={() => shift(task, 1)} data-testid="card-right"
+					><ChevronRight size={14} strokeWidth={2} /></button
 				>
 			</span>
-		</p>
+		</div>
 	</li>
 {/snippet}
 
-<main class="px-6 py-8 text-xs">
-	<div class="flex items-baseline gap-4">
-		<h1 class="text-xl font-semibold text-neutral-100">Kanban</h1>
+<main class="flex h-full flex-col px-6 pt-5 pb-4">
+	<div class="flex items-center gap-3">
+		<h1 class="text-[15px] font-semibold">Kanban</h1>
 		{#if board !== null && board.projects.length > 1}
 			<select
-				class="rounded border border-neutral-800 bg-neutral-900 px-2 py-1 text-neutral-300"
+				class="h-7 rounded-md border border-border-strong bg-surface px-2 text-[13px] text-text"
+				aria-label="Project"
 				value={board.project.id.value}
-				onchange={(e) => (configId = e.currentTarget.value)}
+				onchange={(e) => goto(`/kanban?project=${e.currentTarget.value}`)}
 				data-testid="kanban-project"
 			>
 				{#each board.projects as project (project.id.value)}
-					<option value={project.id.value}>{project.project.ownerLogin}#{project.project.number} · {project.project.title}</option>
+					<option value={project.id.value}>{project.project.ownerLogin} · {project.project.title}</option>
 				{/each}
 			</select>
 		{:else if board !== null}
-			<span class="text-neutral-500" data-testid="kanban-project-name"
-				>{board.project.project.ownerLogin}#{board.project.project.number} · {board.project.project.title}</span
-			>
+			<span class="text-[13px] text-text-2" data-testid="kanban-project-name">{board.project.project.ownerLogin} · {board.project.project.title}</span>
 		{/if}
 	</div>
 
-	{#if loaded && board === null && error === null}
-		<p class="mt-6 text-neutral-500" data-testid="kanban-empty">
-			Todavía no sigues ningún Project de GitHub. Añade uno en <a href="/settings" class="underline">Ajustes</a>.
-		</p>
+	{#if !loaded}
+		<div class="mt-5 flex gap-4" data-testid="kanban-loading">
+			{#each [0, 1, 2] as i (i)}
+				<div class="flex w-[272px] flex-col gap-2">
+					<div class="nx-skeleton h-4 w-24"></div>
+					<div class="nx-skeleton h-20"></div>
+					<div class="nx-skeleton h-20"></div>
+				</div>
+			{/each}
+		</div>
+	{:else if board === null && error === null}
+		<div class="m-auto flex max-w-sm flex-col items-center gap-2 text-center" data-testid="kanban-empty">
+			<KanbanSquare size={28} strokeWidth={1.5} class="text-text-3" aria-hidden="true" />
+			<p class="text-[13px] text-text-2">Todavía no sigues ningún Project de GitHub.</p>
+			<p class="text-xs text-text-3">Añade uno y sus columnas aparecerán aquí.</p>
+			<a href="/settings" class="mt-1 inline-flex h-7 items-center rounded-md bg-accent-solid px-3 text-[13px] font-medium text-on-accent hover:opacity-90">Añadir Project en Ajustes</a>
+		</div>
 	{/if}
 
 	{#if board !== null}
-		<div class="mt-6 flex gap-4 overflow-x-auto pb-4">
+		<div class="mt-5 flex min-h-0 flex-1 gap-4 overflow-x-auto pb-2">
 			{#each board.columns as { column, tasks }, columnIndex (column.optionId)}
-				<section class="w-64 shrink-0" data-testid="kanban-column" data-option-id={column.optionId}>
-					<h2 class="mb-2 flex justify-between text-neutral-400">
+				<section class="flex w-[272px] flex-none flex-col" data-testid="kanban-column" data-option-id={column.optionId}>
+					<h2 class="mb-2 flex h-7 items-center gap-2 px-1 text-[12.5px] font-semibold text-text-2">
+						<span class="size-[7px] rounded-full" style="background: {columnTone(column.name)}" aria-hidden="true"></span>
 						<span data-testid="kanban-column-name">{column.name}</span>
-						<span class="text-neutral-600" data-testid="kanban-column-count">{tasks.length}</span>
+						<span class="num text-[11.5px] font-normal text-text-3" data-testid="kanban-column-count">{tasks.length}</span>
 					</h2>
-					<ul class="space-y-2" role="listbox" aria-label="tareas">
+					{#if isExcluded(column)}
+						<p class="mb-2 flex gap-1.5 rounded-md bg-info-bg px-2 py-1.5 text-[11.5px] text-info" data-testid="kanban-excluded">
+							<Info size={13} strokeWidth={2} class="mt-px flex-none" aria-hidden="true" />Columna excluida del filtro: la tarea saldrá de Nexus en la próxima sincronización.
+						</p>
+					{/if}
+					<ul class="flex flex-col gap-2" role="listbox" aria-label="tareas de {column.name}">
 						{#each tasks as task (task.id.value)}
 							{@render card(task, columnIndex === 0, columnIndex === board.columns.length - 1)}
 						{/each}
@@ -139,9 +185,9 @@
 				</section>
 			{/each}
 			{#if board.withoutColumn.length > 0}
-				<section class="w-64 shrink-0" data-testid="kanban-without-column">
-					<h2 class="mb-2 text-neutral-600">Sin columna</h2>
-					<ul class="space-y-2" role="listbox" aria-label="tareas">
+				<section class="flex w-[272px] flex-none flex-col" data-testid="kanban-without-column">
+					<h2 class="mb-2 flex h-7 items-center gap-2 px-1 text-[12.5px] font-semibold text-text-3">Sin columna <span class="num font-normal">{board.withoutColumn.length}</span></h2>
+					<ul class="flex flex-col gap-2" role="listbox" aria-label="tareas sin columna">
 						{#each board.withoutColumn as task (task.id.value)}
 							{@render card(task, false, false)}
 						{/each}
@@ -149,10 +195,10 @@
 				</section>
 			{/if}
 		</div>
-		<p class="text-neutral-700">Tab para elegir tarjeta · ←/→ moverla de columna · Enter cronómetro</p>
+		<p class="text-[11.5px] text-text-3">Tab para elegir tarjeta · ←/→ moverla de columna · Enter cronómetro</p>
 	{/if}
 
 	{#if error !== null}
-		<p class="mt-4 text-red-400" role="alert" data-testid="kanban-error">{error}</p>
+		<p class="mt-4 rounded-md bg-err-bg px-3 py-2 text-xs text-err" role="alert" data-testid="kanban-error">{error}</p>
 	{/if}
 </main>

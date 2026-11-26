@@ -96,14 +96,14 @@
 
 <main class="mx-auto max-w-3xl px-6 py-8 text-xs">
 	{#if notFound}
-		<p class="text-neutral-500" data-testid="detail-not-found">Esta tarea no existe o se ha quitado de Nexus.</p>
+		<p class="text-text-3" data-testid="detail-not-found">Esta tarea no existe o se ha quitado de Nexus.</p>
 	{:else if task !== null}
 		{@const t = task}
 		{@const running = timer.running?.taskId === t.id.value}
-		<h1 class="text-xl font-semibold {t.isCompleted ? 'text-neutral-500 line-through' : 'text-neutral-100'}" data-testid="detail-title">
+		<h1 class="text-xl font-semibold {t.isCompleted ? 'text-text-3 line-through' : 'text-text'}" data-testid="detail-title">
 			{t.title.value}
 		</h1>
-		<p class="mt-2 flex flex-wrap items-center gap-3 text-neutral-500">
+		<p class="mt-2 flex flex-wrap items-center gap-3 text-text-3">
 			{#if issueUrl(t) !== null}
 				<a href={issueUrl(t)} target="_blank" rel="noreferrer" class="hover:underline" data-testid="detail-issue">{t.github?.issue.toString()}</a>
 			{:else}
@@ -111,7 +111,7 @@
 			{/if}
 			{#if t.kanbanColumn !== null}<span data-testid="detail-column">{t.kanbanColumn.name}</span>{/if}
 			{#each t.linkedPullRequests as pr (pr.nodeId)}
-				<a href={pr.url} target="_blank" rel="noreferrer" class={pr.isActive ? 'text-sky-400' : 'text-neutral-600'} data-testid="detail-pr"
+				<a href={pr.url} target="_blank" rel="noreferrer" class={pr.isActive ? 'text-info' : 'text-text-3'} data-testid="detail-pr"
 					>PR #{pr.ref.number.value} {PR_STATE_LABEL[pr.state]}</a
 				>
 			{/each}
@@ -120,27 +120,27 @@
 		<div class="mt-6 flex flex-wrap items-center gap-4">
 			<button
 				type="button"
-				class="rounded border px-3 py-1 {running ? 'border-emerald-700 text-emerald-400' : 'border-neutral-700 hover:border-neutral-500'}"
+				class="rounded border px-3 py-1 {running ? 'border-ok text-ok' : 'border-border-strong hover:border-border-strong'}"
 				onclick={() => act(() => toggleTaskTimer(t.id.value))}
 				data-testid="detail-timer">{running ? '■ parar cronómetro' : '▶ iniciar cronómetro'}</button
 			>
 			<button
 				type="button"
-				class="rounded border border-neutral-700 px-3 py-1 hover:border-neutral-500"
+				class="rounded border border-border-strong px-3 py-1 hover:border-border-strong"
 				onclick={() => act(() => (t.isCompleted ? reopenTask(t.id.value) : completeTask(t.id.value)))}
 				data-testid="detail-complete">{t.isCompleted ? 'reabrir' : 'completar'}</button
 			>
-			<button type="button" class="text-neutral-500 hover:text-neutral-200" onclick={() => act(() => planForDay([t.id.value], null))} data-testid="detail-plan"
+			<button type="button" class="text-text-3 hover:text-text" onclick={() => act(() => planForDay([t.id.value], null))} data-testid="detail-plan"
 				>planificar para hoy</button
 			>
-			<label class="flex items-center gap-1 text-neutral-500">
+			<label class="flex items-center gap-1 text-text-3">
 				estimación
 				{#key t.estimate?.minutes}
 					<input
 						type="number"
 						min="0"
 						autocomplete="off"
-						class="w-16 rounded border border-neutral-800 bg-neutral-900 px-1.5 py-0.5 text-neutral-200"
+						class="w-16 rounded border border-border bg-elevated px-1.5 py-0.5 text-text"
 						value={t.estimate?.minutes ?? ''}
 						onchange={(e) => act(() => setEstimate(t.id.value, e.currentTarget.value))}
 						data-testid="detail-estimate"
@@ -151,20 +151,20 @@
 		</div>
 
 		<section class="mt-8">
-			<h2 class="flex items-baseline gap-3 text-sm font-semibold text-neutral-100">
+			<h2 class="flex items-baseline gap-3 text-sm font-semibold text-text">
 				Tiempo
-				<span class="text-xs font-normal text-neutral-400" data-testid="detail-tracked">{formatMinutes(time?.trackedMinutes ?? 0)}</span>
+				<span class="text-xs font-normal text-text-2" data-testid="detail-tracked">{formatMinutes(time?.trackedMinutes ?? 0)}</span>
 			</h2>
 			<ul class="mt-3 space-y-1">
 				{#each time?.entries ?? [] as entry (entry.id.value)}
-					<li class="flex flex-wrap items-center gap-3 text-neutral-400" data-testid="time-entry">
+					<li class="flex flex-wrap items-center gap-3 text-text-2" data-testid="time-entry">
 						{#if editing?.id === entry.id.value}
 							<form class="flex flex-wrap items-center gap-2" onsubmit={saveEdit}>
-								<input type="datetime-local" class="rounded border border-neutral-800 bg-neutral-900 px-1 text-neutral-200" bind:value={editing.start} data-testid="entry-start" />
-								<input type="datetime-local" class="rounded border border-neutral-800 bg-neutral-900 px-1 text-neutral-200" bind:value={editing.end} data-testid="entry-end" />
-								<input placeholder="nota" class="rounded border border-neutral-800 bg-neutral-900 px-1 text-neutral-200" bind:value={editing.note} data-testid="entry-note" />
-								<button type="submit" class="text-emerald-400" data-testid="entry-save">guardar</button>
-								<button type="button" class="text-neutral-500" onclick={() => (editing = null)}>cancelar</button>
+								<input type="datetime-local" class="rounded border border-border bg-elevated px-1 text-text" bind:value={editing.start} data-testid="entry-start" />
+								<input type="datetime-local" class="rounded border border-border bg-elevated px-1 text-text" bind:value={editing.end} data-testid="entry-end" />
+								<input placeholder="nota" class="rounded border border-border bg-elevated px-1 text-text" bind:value={editing.note} data-testid="entry-note" />
+								<button type="submit" class="text-ok" data-testid="entry-save">guardar</button>
+								<button type="button" class="text-text-3" onclick={() => (editing = null)}>cancelar</button>
 							</form>
 						{:else}
 							<span class="w-40 tabular-nums" data-testid="entry-range"
@@ -172,14 +172,14 @@
 									? 'en marcha'
 									: formatTime(entry.endedAt.epochMs)}</span
 							>
-							<span class="w-16 text-neutral-200" data-testid="entry-duration"
+							<span class="w-16 text-text" data-testid="entry-duration"
 								>{entry.range === null ? '' : formatMinutes(entry.range.durationMs / 60_000)}</span
 							>
-							<span class="flex-1 truncate text-neutral-500">{entry.note ?? ''}</span>
+							<span class="flex-1 truncate text-text-3">{entry.note ?? ''}</span>
 							{#if entry.endedAt !== null}
 								<button
 									type="button"
-									class="text-neutral-500 hover:text-neutral-200"
+									class="text-text-3 hover:text-text"
 									onclick={() =>
 										(editing = {
 											id: entry.id.value,
@@ -189,28 +189,28 @@
 										})}
 									data-testid="entry-edit">corregir</button
 								>
-								<button type="button" class="text-neutral-600 hover:text-red-400" onclick={() => act(() => deleteBlock(entry.id.value))} data-testid="entry-delete"
+								<button type="button" class="text-text-3 hover:text-err" onclick={() => act(() => deleteBlock(entry.id.value))} data-testid="entry-delete"
 									>borrar</button
 								>
 							{/if}
 						{/if}
 					</li>
 				{:else}
-					<li class="text-neutral-600" data-testid="entries-empty">Sin tiempo imputado.</li>
+					<li class="text-text-3" data-testid="entries-empty">Sin tiempo imputado.</li>
 				{/each}
 			</ul>
 
-			<form class="mt-4 flex flex-wrap items-center gap-2 text-neutral-500" onsubmit={addBlock}>
+			<form class="mt-4 flex flex-wrap items-center gap-2 text-text-3" onsubmit={addBlock}>
 				añadir bloque
-				<input type="datetime-local" class="rounded border border-neutral-800 bg-neutral-900 px-1 text-neutral-200" bind:value={newBlock.start} data-testid="entry-new-start" />
-				<input type="datetime-local" class="rounded border border-neutral-800 bg-neutral-900 px-1 text-neutral-200" bind:value={newBlock.end} data-testid="entry-new-end" />
-				<input placeholder="nota" class="rounded border border-neutral-800 bg-neutral-900 px-1 text-neutral-200" bind:value={newBlock.note} data-testid="entry-new-note" />
-				<button type="submit" class="rounded border border-neutral-700 px-2 py-0.5 hover:border-neutral-500" data-testid="entry-new-add">añadir</button>
+				<input type="datetime-local" class="rounded border border-border bg-elevated px-1 text-text" bind:value={newBlock.start} data-testid="entry-new-start" />
+				<input type="datetime-local" class="rounded border border-border bg-elevated px-1 text-text" bind:value={newBlock.end} data-testid="entry-new-end" />
+				<input placeholder="nota" class="rounded border border-border bg-elevated px-1 text-text" bind:value={newBlock.note} data-testid="entry-new-note" />
+				<button type="submit" class="rounded border border-border-strong px-2 py-0.5 hover:border-border-strong" data-testid="entry-new-add">añadir</button>
 			</form>
 		</section>
 	{/if}
 
 	{#if error !== null}
-		<p class="mt-4 text-red-400" role="alert" data-testid="detail-error">{error}</p>
+		<p class="mt-4 text-err" role="alert" data-testid="detail-error">{error}</p>
 	{/if}
 </main>

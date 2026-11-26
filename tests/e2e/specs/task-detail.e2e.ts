@@ -1,5 +1,5 @@
 import { browser, expect } from '@wdio/globals';
-import { KEY, allByTestId, byTestId, expectTextContent, fillInput, textsOf, todayAt } from '../support';
+import { KEY, allByTestId, byTestId, expectTextContent, fillInput, textsOf, todayAt, appReady } from '../support';
 
 /** Añade un bloque desde el formulario del detalle. */
 async function addBlock(from: string, to: string, note = ''): Promise<void> {
@@ -15,7 +15,7 @@ async function addBlock(from: string, to: string, note = ''): Promise<void> {
  */
 describe('Detalle de tarea y bloques de tiempo', () => {
 	before(async () => {
-		await expect(byTestId('db-status')).toHaveText(expect.stringContaining('hoy '));
+		await appReady();
 		await byTestId('task-new-title').setValue('Preparar demo');
 		await browser.keys(KEY.enter);
 		await expect(allByTestId('task-row')).toBeElementsArrayOfSize(1);

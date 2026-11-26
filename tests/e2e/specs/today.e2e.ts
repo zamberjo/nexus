@@ -1,5 +1,5 @@
 import { browser, expect } from '@wdio/globals';
-import { KEY, allByTestId, blur, byTestId, commitInput, expectTextContent, reloadApp, textsOf } from '../support';
+import { KEY, allByTestId, blur, byTestId, commitInput, expectTextContent, reloadApp, textsOf, appReady } from '../support';
 
 /** Crea una tarea local desde Pendientes y le pone estimación (minutos, o nada si es ''). */
 async function createTask(title: string, estimate: string): Promise<void> {
@@ -15,6 +15,13 @@ async function createTask(title: string, estimate: string): Promise<void> {
 	});
 }
 
+/** Planificado, capacidad (horas, en su campo) y restante de la tarjeta de capacidad. */
+async function expectCapacity(expected: { planned: string; capacity: string; remaining: string }): Promise<void> {
+	await expect(byTestId('capacity-planned')).toHaveText(expected.planned);
+	await expect(byTestId('capacity-input')).toHaveValue(expected.capacity);
+	await expect(byTestId('capacity-remaining')).toHaveText(expected.remaining);
+}
+
 /** Títulos de las tareas del plan, en orden. */
 const planTitles = () =>
 	browser.$$('[data-testid="plan-row"] [data-testid="task-title"]').map(async (e) => String(await e.getProperty('textContent')).trim());
@@ -28,10 +35,10 @@ const planRow = async (index: number) => (await allByTestId('plan-row'))[index]!
  */
 describe('Vista Hoy', () => {
 	it('un día vacío muestra la capacidad entera y nada planificado', async () => {
-		await expect(byTestId('db-status')).toHaveText(expect.stringContaining('hoy '));
+		await appReady();
 		await expect(byTestId('plan-empty')).toBeDisplayed();
 		await expect(byTestId('pending-empty')).toBeDisplayed();
-		await expect(byTestId('capacity-text')).toHaveText('0m planificadas de 6h · quedan 6h');
+		await expectCapacity({ planned: '0m', capacity: '6', remaining: '6h' });
 	});
 
 	it('las tareas nuevas aparecen en Pendientes', async () => {
@@ -48,7 +55,7 @@ describe('Vista Hoy', () => {
 		expect(await textsOf('proposal-skipped')).toEqual(['Llamar a soporte · sin estimar']);
 		await byTestId('plan-accept').click();
 		await expect(allByTestId('plan-row')).toBeElementsArrayOfSize(2);
-		await expect(byTestId('capacity-text')).toHaveText('5h planificadas de 6h · quedan 1h');
+		await expectCapacity({ planned: '5h', capacity: '6', remaining: '1h' });
 		await expect(allByTestId('task-row')).toBeElementsArrayOfSize(1);
 		expect(await textsOf('task-title')).toEqual(['Escribir informe', 'Revisar PRs', 'Llamar a soporte']);
 	});
@@ -57,8 +64,19 @@ describe('Vista Hoy', () => {
 		await (await planRow(0)).$('[data-testid="plan-down"]').click();
 		await browser.waitUntil(async () => (await planTitles())[0] === 'Revisar PRs');
 		await commitInput('capacity-input', '4');
-		await expect(byTestId('capacity-text')).toHaveText('5h planificadas de 4h · 1h de más');
-		await expect(byTestId('capacity-bar')).toHaveElementClass('bg-red-500');
+		await expectCapacity({ planned: '5h', capacity: '4', remaining: '0m' });
+		await expect(byTestId('capacity-overload')).toHaveText('1h de más');
+		await expect(byTestId('capacity-bar')).toHaveAttribute('data-overloaded', 'true');
+	});
+
+	it('imputar tiempo a una tarea del plan suma en su fila y en «Imputado hoy»', async () => {
+		await expect(byTestId('capacity-tracked')).toHaveText('0m');
+		const row = await planRow(1);
+		await row.$('[data-testid="task-log-minutes"]').setValue('30');
+		await row.$('[data-testid="task-log"]').click();
+		await expect(byTestId('capacity-tracked')).toHaveText('30m');
+		await browser.waitUntil(async () => String(await (await planRow(1)).$('[data-testid="task-tracked"]').getProperty('textContent')).replace(/\s+/g, ' ').trim() === '30m/ 30m');
+		await expect(byTestId('home-error')).not.toBeExisting();
 	});
 
 	it('con el teclado: j selecciona, Enter cronometra, Ctrl+. pausa y reanuda', async () => {
@@ -92,13 +110,14 @@ describe('Vista Hoy', () => {
 	it('otro día tiene su propio plan; volver a hoy lo recupera, también tras recargar', async () => {
 		await byTestId('day-next').click();
 		await expect(byTestId('plan-empty')).toBeDisplayed();
-		await expect(byTestId('db-status')).not.toHaveText(expect.stringContaining('hoy '));
+		await browser.waitUntil(async () => !String(await byTestId('db-status').getProperty('textContent')).startsWith('hoy '));
 		await byTestId('day-today').click();
 		await expect(allByTestId('plan-row')).toBeElementsArrayOfSize(1);
 
 		await reloadApp();
 		await expect(allByTestId('plan-row')).toBeElementsArrayOfSize(1);
 		expect(await planTitles()).toEqual(['Revisar PRs']);
-		await expect(byTestId('capacity-text')).toHaveText('3h planificadas de 4h · quedan 1h');
+		await expectCapacity({ planned: '3h', capacity: '4', remaining: '1h' });
+		await expect(byTestId('capacity-overload')).not.toBeExisting();
 	});
 });

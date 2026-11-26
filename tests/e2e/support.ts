@@ -22,13 +22,23 @@ export function nonSyncRequestsSince(from: number) {
 }
 
 /**
+ * Espera a que Hoy haya cargado: su línea de estado (solo para lectores de
+ * pantalla, por eso se lee su `textContent`) ya dice "hoy …".
+ */
+export async function appReady(): Promise<void> {
+	await browser.waitUntil(async () => String(await byTestId('db-status').getProperty('textContent')).startsWith('hoy '), {
+		timeoutMsg: 'the Today view never loaded'
+	});
+}
+
+/**
  * Va a Ajustes desde la pantalla principal. Antes espera a que esta haya
  * cargado (la línea de estado ya dice "hoy …"): un clic mientras SvelteKit
  * aún arranca su enrutador se pierde, y al abrir la app también arranca la
  * sincronización automática, que lo retrasa.
  */
 export async function openSettings(): Promise<void> {
-	await expect(byTestId('db-status')).toHaveText(expect.stringContaining('hoy '));
+	await appReady();
 	await byTestId('nav-settings').click();
 	await browser.waitUntil(async () => (await browser.getUrl()).endsWith('/settings'), {
 		timeoutMsg: 'the settings screen did not open'

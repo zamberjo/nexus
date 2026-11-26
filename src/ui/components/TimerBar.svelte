@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { Pause, Play } from '@lucide/svelte';
 	import type { AppError } from '#core/shared/errors';
 	import { formatClock } from '../format';
 	import { errorMessage } from '../error-message';
@@ -27,21 +28,33 @@
 	}
 </script>
 
-<div class="flex items-center gap-3 text-xs" data-testid="timer-bar">
+<div class="flex flex-none items-center gap-2" data-testid="timer-bar">
 	{#if timer.running !== null}
-		<span class="text-emerald-400">●</span>
-		<a href="/tasks/{timer.running.taskId}" class="max-w-56 truncate text-neutral-200 hover:underline" data-testid="timer-task">{timer.running.title}</a>
-		<span class="tabular-nums text-neutral-300" data-testid="timer-elapsed">{formatClock(now - timer.running.startedAtEpochMs)}</span>
-		<button type="button" class="text-neutral-500 hover:text-neutral-200" onclick={() => act(pauseTimer)} data-testid="timer-pause"
-			>pausar</button
-		>
+		<div class="flex h-7 items-center gap-2 rounded-full bg-ok-bg pr-1 pl-2.5 text-ok">
+			<span class="size-[7px] flex-none rounded-full bg-ok" aria-hidden="true"></span>
+			<span class="num text-[12.5px] font-medium" data-testid="timer-elapsed">{formatClock(now - timer.running.startedAtEpochMs)}</span>
+			<a href="/tasks/{timer.running.taskId}" class="max-w-[180px] truncate text-xs text-text-2 hover:underline" data-testid="timer-task"
+				>{timer.running.title}</a
+			>
+			<button
+				type="button"
+				class="inline-flex size-[22px] items-center justify-center rounded-full bg-ok/18 text-ok hover:bg-ok/28"
+				aria-label="Pausar cronómetro (Ctrl .)"
+				title="Ctrl ."
+				onclick={() => act(pauseTimer)}
+				data-testid="timer-pause"><Pause size={12} strokeWidth={2} /></button
+			>
+		</div>
 	{:else}
-		<span class="text-neutral-600">sin cronómetro</span>
-		<button type="button" class="text-neutral-500 hover:text-neutral-200" onclick={() => act(resumeTimer)} data-testid="timer-resume"
-			>reanudar</button
+		<button
+			type="button"
+			class="inline-flex h-7 items-center gap-1.5 rounded-full border border-border px-2.5 text-xs text-text-2 hover:bg-hover"
+			title="Ctrl ."
+			onclick={() => act(resumeTimer)}
+			data-testid="timer-resume"><Play size={12} strokeWidth={2} aria-hidden="true" />Reanudar</button
 		>
 	{/if}
 	{#if error !== null}
-		<span class="text-red-400" role="alert" data-testid="timer-error">{error}</span>
+		<span class="text-xs text-err" role="alert" data-testid="timer-error">{error}</span>
 	{/if}
 </div>

@@ -7,6 +7,7 @@
 	import { createTask, planForDay, toggleTaskTimer } from '../task-actions';
 	import { syncAllProjects } from '../sync-status.svelte';
 	import { timer, toggleTimer } from '../timer.svelte';
+	import { setTheme, theme } from '../theme.svelte';
 
 	// Ctrl+K: buscar tareas con la sintaxis de búsqueda (#42, repo:, status:, is:open) y lanzar acciones.
 	let { open = $bindable() }: { open: boolean } = $props();
@@ -34,7 +35,17 @@
 		const list: Item[] = [
 			{ id: 'go-today', label: 'Ir a Hoy', hint: 'Alt+1', task: null, run: nav('/') },
 			{ id: 'go-kanban', label: 'Ir a Kanban', hint: 'Alt+2', task: null, run: nav('/kanban') },
-			{ id: 'go-settings', label: 'Ir a Ajustes', hint: 'Alt+3', task: null, run: nav('/settings') },
+			{ id: 'go-settings', label: 'Ir a Ajustes', hint: 'Ctrl+,', task: null, run: nav('/settings') },
+			{
+				id: 'theme',
+				label: theme.resolved === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro',
+				hint: '',
+				task: null,
+				run: async () => {
+					await setTheme(theme.resolved === 'dark' ? 'light' : 'dark');
+					return null;
+				}
+			},
 			{
 				id: 'sync',
 				label: 'Sincronizar con GitHub',
@@ -130,9 +141,9 @@
 </script>
 
 {#if open}
-	<div class="fixed inset-0 z-50 flex items-start justify-center bg-black/60 pt-24" role="presentation" onclick={() => (open = false)}>
+	<div class="nx-scrim-in fixed inset-0 z-50 flex items-start justify-center bg-scrim pt-24" role="presentation" onclick={() => (open = false)}>
 		<div
-			class="w-[36rem] max-w-[90vw] rounded border border-neutral-700 bg-neutral-950 font-mono text-xs shadow-xl"
+			class="nx-palette-in w-[640px] max-w-[90vw] overflow-hidden rounded-lg border border-border bg-elevated text-xs shadow-2"
 			role="dialog"
 			aria-label="Command Palette"
 			tabindex="-1"
@@ -145,7 +156,7 @@
 				bind:value={query}
 				onkeydown={onKeydown}
 				placeholder="Busca tareas (#42, repo:acme/api, status:&quot;In Progress&quot;) o escribe un comando…"
-				class="w-full border-b border-neutral-800 bg-transparent px-4 py-3 text-sm text-neutral-100 outline-none"
+				class="h-12 w-full border-b border-border bg-transparent px-4 text-[15px] text-text outline-none placeholder:text-text-3"
 				data-testid="palette-input"
 			/>
 			<ul class="max-h-80 overflow-y-auto py-1">
@@ -153,23 +164,23 @@
 					<li>
 						<button
 							type="button"
-							class="flex w-full items-center gap-3 px-4 py-1.5 text-left {i === selected ? 'bg-neutral-800 text-neutral-100' : 'text-neutral-400'}"
+							class="flex w-full items-center gap-3 px-4 py-1.5 text-left {i === selected ? 'bg-hover text-text' : 'text-text-2'}"
 							onclick={() => choose(item, 'open')}
 							onmouseenter={() => (selected = i)}
 							data-testid={item.task === null ? 'palette-command' : 'palette-task'}
 							data-selected={i === selected}
 						>
 							<span class="flex-1 truncate">{item.label}</span>
-							<span class="shrink-0 text-neutral-600">{item.hint}</span>
+							<span class="shrink-0 text-text-3">{item.hint}</span>
 						</button>
 					</li>
 				{/each}
 			</ul>
-			<p class="border-t border-neutral-800 px-4 py-2 text-neutral-600">
+			<p class="border-t border-border px-4 py-2 text-text-3">
 				Enter abrir · Ctrl+Enter cronómetro · Alt+Enter planificar hoy · Esc cerrar
 			</p>
 			{#if error !== null}
-				<p class="px-4 pb-2 text-red-400" role="alert" data-testid="palette-error">{error}</p>
+				<p class="px-4 pb-2 text-err" role="alert" data-testid="palette-error">{error}</p>
 			{/if}
 		</div>
 	</div>

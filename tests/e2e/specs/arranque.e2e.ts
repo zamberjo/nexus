@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { $, expect } from '@wdio/globals';
+import { $, browser, expect } from '@wdio/globals';
 
 /** Fecha civil local, igual que la calcula `SystemClock` en la app. */
 function todayIso(): string {
@@ -10,8 +10,12 @@ function todayIso(): string {
 
 describe('Arranque de la app', () => {
 	it('abre su base de datos en disco y pinta el día de hoy pasando por el core', async () => {
-		const status = $('[data-testid="db-status"]');
-		await expect(status).toHaveText(`hoy ${todayIso()} · 0 tareas · 6h de capacidad`);
+		// La línea de estado es solo para lectores de pantalla: se lee su textContent.
+		const expected = `hoy ${todayIso()} · 0 tareas · 6h de capacidad`;
+		await browser.waitUntil(async () => String(await $('[data-testid="db-status"]').getProperty('textContent')) === expected, {
+			timeoutMsg: `db-status never was "${expected}"`
+		});
+		await expect($('[data-testid="day-title"]')).toBeDisplayed();
 	});
 
 	it('la base de datos vive en el directorio aislado de este spec', () => {

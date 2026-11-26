@@ -1,5 +1,5 @@
 import { browser, expect } from '@wdio/globals';
-import { KEY, allByTestId, blur, byTestId, expectTextContent, textsOf } from '../support';
+import { KEY, allByTestId, blur, byTestId, expectTextContent, textsOf, appReady } from '../support';
 
 async function openPalette(): Promise<void> {
 	await blur();
@@ -23,7 +23,7 @@ const urlPath = async () => new URL(await browser.getUrl()).pathname;
  */
 describe('Command Palette y atajos', () => {
 	before(async () => {
-		await expect(byTestId('db-status')).toHaveText(expect.stringContaining('hoy '));
+		await appReady();
 	});
 
 	it('Ctrl+K abre la paleta y Esc la cierra', async () => {
@@ -66,14 +66,14 @@ describe('Command Palette y atajos', () => {
 		await expectTextContent('timer-task', 'Revisar PRs');
 	});
 
-	it('los comandos y Alt+1/2/3 llevan a cada pantalla', async () => {
+	it('los comandos, Alt+1/2 y Ctrl+, llevan a cada pantalla', async () => {
 		await openPalette();
 		await browser.keys('kanban');
 		await browser.keys(KEY.enter);
 		await browser.waitUntil(async () => (await urlPath()) === '/kanban');
 
 		await blur();
-		await browser.keys([KEY.alt, '3']);
+		await browser.keys([KEY.ctrl, ',']);
 		await browser.waitUntil(async () => (await urlPath()) === '/settings');
 		await browser.keys([KEY.alt, '1']);
 		await browser.waitUntil(async () => (await urlPath()) === '/');

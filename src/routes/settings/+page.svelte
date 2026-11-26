@@ -5,6 +5,15 @@
 	import { nexus } from '../../ui/nexus';
 	import { errorMessage } from '../../ui/error-message';
 	import GitHubProjects from '../../ui/components/GitHubProjects.svelte';
+	import Kbd from '../../ui/components/Kbd.svelte';
+	import { setTheme, theme } from '../../ui/theme.svelte';
+	import type { ThemePreference } from '#core/application/ports/appearance-settings';
+
+	const THEMES: { value: ThemePreference; label: string }[] = [
+		{ value: 'system', label: 'Sistema' },
+		{ value: 'light', label: 'Claro' },
+		{ value: 'dark', label: 'Oscuro' }
+	];
 
 	let connection = $state<GitHubConnection | null>(null);
 	let token = $state('');
@@ -64,29 +73,48 @@
 	onMount(load);
 </script>
 
-<main class="mx-auto max-w-5xl px-6 py-8">
-	<h1 class="text-xl font-semibold text-neutral-100">Ajustes</h1>
+<main class="mx-auto max-w-[760px] px-8 pt-6 pb-12">
+	<div class="flex items-center gap-3">
+		<h1 class="text-xl font-semibold tracking-[-0.015em]">Ajustes</h1>
+		<span class="inline-flex items-center gap-1.5 text-xs text-text-3"><Kbd keys={['Ctrl', ',']} /> para abrir</span>
+	</div>
 
-	<section class="mt-8 max-w-xl rounded border border-neutral-800 p-6" data-testid="github-settings">
-		<h2 class="text-sm font-semibold text-neutral-100">GitHub</h2>
+	<section class="mt-6 rounded-lg border border-border bg-surface p-5" data-testid="appearance-settings">
+		<h2 class="text-[13.5px] font-semibold">Apariencia</h2>
+		<p class="mt-1 text-xs text-text-3">«Sistema» sigue el tema claro u oscuro del sistema operativo.</p>
+		<div class="mt-3 inline-flex rounded-md border border-border-strong p-0.5" role="group" aria-label="Tema">
+			{#each THEMES as option (option.value)}
+				<button
+					type="button"
+					class="h-6 rounded-[5px] px-3 text-[12.5px] {theme.preference === option.value ? 'bg-active font-medium text-text' : 'text-text-2 hover:text-text'}"
+					aria-pressed={theme.preference === option.value}
+					onclick={() => setTheme(option.value)}
+					data-testid="theme-{option.value}">{option.label}</button
+				>
+			{/each}
+		</div>
+	</section>
+
+	<section class="mt-4 rounded-lg border border-border bg-surface p-5" data-testid="github-settings">
+		<h2 class="text-[13.5px] font-semibold">Cuenta de GitHub</h2>
 
 		{#if connection === null}
-			<p class="mt-4 text-xs text-neutral-500">comprobando la conexión…</p>
+			<p class="mt-4 text-xs text-text-3">comprobando la conexión…</p>
 		{:else if connection.status === 'connected'}
 			<p class="mt-4 text-sm" data-testid="github-account">
-				Conectado como <span class="text-neutral-100">@{connection.account.login}</span>
-				{#if connection.account.name !== null}<span class="text-neutral-500">({connection.account.name})</span>{/if}
+				Conectado como <span class="text-text">@{connection.account.login}</span>
+				{#if connection.account.name !== null}<span class="text-text-3">({connection.account.name})</span>{/if}
 			</p>
 			<button
 				type="button"
-				class="mt-4 rounded border border-neutral-700 px-3 py-1.5 text-xs hover:border-neutral-500 disabled:opacity-50"
+				class="mt-4 rounded border border-border-strong px-3 py-1.5 text-xs hover:border-border-strong disabled:opacity-50"
 				onclick={disconnect}
 				disabled={busy}
 				data-testid="github-disconnect">Desconectar</button
 			>
 			<GitHubProjects />
 		{:else}
-			<p class="mt-4 text-xs text-neutral-500">
+			<p class="mt-4 text-xs text-text-3">
 				Pega un token personal de GitHub. Se guarda en el llavero del sistema, nunca en la base de datos de Nexus.
 			</p>
 			<form class="mt-4 flex gap-2" onsubmit={connect}>
@@ -95,13 +123,13 @@
 					autocomplete="off"
 					spellcheck="false"
 					placeholder="ghp_…"
-					class="flex-1 rounded border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-sm text-neutral-100 outline-none focus:border-neutral-400"
+					class="flex-1 rounded border border-border-strong bg-elevated px-3 py-1.5 text-sm text-text outline-none focus:border-border-strong"
 					bind:value={token}
 					data-testid="github-token-input"
 				/>
 				<button
 					type="submit"
-					class="rounded bg-neutral-100 px-3 py-1.5 text-xs font-semibold text-neutral-900 disabled:opacity-50"
+					class="rounded bg-accent-solid px-3 py-1.5 text-xs font-semibold text-on-accent disabled:opacity-50"
 					disabled={busy}
 					data-testid="github-connect">{busy ? 'Conectando…' : 'Conectar'}</button
 				>
@@ -109,7 +137,7 @@
 		{/if}
 
 		{#if error !== null}
-			<p class="mt-4 text-xs text-red-400" role="alert" data-testid="github-error">{error}</p>
+			<p class="mt-4 text-xs text-err" role="alert" data-testid="github-error">{error}</p>
 		{/if}
 	</section>
 </main>

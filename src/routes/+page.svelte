@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CircleAlert, Clock, Plus, Sparkles, X } from '@lucide/svelte';
 	import type { AppError } from '#core/shared/errors';
 	import type { Task } from '#core/domain/task/task';
 	import type { KanbanColumn } from '#core/domain/task/kanban-column';
@@ -24,6 +25,7 @@
 		unplan
 	} from '../ui/task-actions';
 	import TaskRow from '../ui/components/TaskRow.svelte';
+	import Kbd from '../ui/components/Kbd.svelte';
 
 	// Vista Hoy: el plan del día con su capacidad, la propuesta automática y lo pendiente.
 	let date = $state<string | null>(null);
@@ -38,7 +40,9 @@
 	let status = $state('abriendo la base de datos…');
 	let error = $state<string | null>(null);
 	let newTitle = $state('');
+	let newPlanTitle = $state('');
 	let selectedId = $state<string | null>(null);
+	let capacityInput = $state<HTMLInputElement | null>(null);
 
 	const SKIP_REASON: Record<AutoScheduleSkipReason, string> = { no_estimate: 'sin estimar', does_not_fit: 'no cabe' };
 
@@ -118,17 +122,23 @@
 		if (await act(() => planForDay(ids, date))) proposal = null;
 	}
 
-	async function addTask(event: SubmitEvent) {
+	/** Alta rápida: Enter crea la tarea; en el plan, además la planifica para este día. */
+	async function addTask(event: SubmitEvent, plan: boolean) {
 		event.preventDefault();
-		const title = newTitle.trim();
+		const title = (plan ? newPlanTitle : newTitle).trim();
 		if (title === '') return;
 		const created = await createTask(title);
 		if ('error' in created) {
 			error = errorMessage(created.error);
 			return;
 		}
-		newTitle = '';
-		error = null;
+		if (plan) {
+			newPlanTitle = '';
+			await act(() => planForDay([created.id], date));
+		} else {
+			newTitle = '';
+			error = null;
+		}
 	}
 
 	const columnsOf = (task: Task) => (task.github?.projectConfigId ? (columnsByConfig[task.github.projectConfigId] ?? []) : []);
@@ -152,6 +162,12 @@
 		});
 	}
 
+	function focusEstimate() {
+		withSelected((task) =>
+			document.querySelector<HTMLInputElement>(`[data-task-id="${task.id.value}"] [data-testid="task-estimate"]`)?.focus()
+		);
+	}
+
 	const SHORTCUTS: Record<string, () => void> = {
 		j: () => move(1),
 		arrowdown: () => move(1),
@@ -160,6 +176,8 @@
 		enter: () => withSelected((t) => void act(() => toggleTaskTimer(t.id.value))),
 		x: () => withSelected((t) => void act(() => (t.isCompleted ? reopenTask(t.id.value) : completeTask(t.id.value)))),
 		p: () => withSelected((t) => void act(() => (planIds.has(t.id.value) ? unplan(t.id.value, date) : planForDay([t.id.value], date)))),
+		e: focusEstimate,
+		c: () => capacityInput?.focus(),
 		'alt+arrowup': () => reorderSelected(-1),
 		'alt+arrowdown': () => reorderSelected(1)
 	};
@@ -174,116 +192,162 @@
 		event.preventDefault();
 		action();
 	}
+
+	const button = 'inline-flex h-7 flex-none items-center gap-1.5 rounded-md border border-border-strong bg-surface px-2.5 text-[13px] font-medium whitespace-nowrap hover:bg-hover';
+	const iconButton = 'inline-flex size-7 flex-none items-center justify-center rounded-md border border-border-strong text-text-2 hover:bg-hover';
 </script>
 
 <svelte:window onkeydown={onKeydown} />
 
-<main class="mx-auto max-w-5xl px-6 py-8 text-xs">
-	<div class="flex items-baseline gap-4">
-		<h1 class="text-xl font-semibold capitalize text-neutral-100" data-testid="day-title">
-			{view === null ? '' : formatLongDate(view.date.iso)}
-		</h1>
-		<span class="flex gap-2 text-neutral-500">
-			<button type="button" class="hover:text-neutral-200" onclick={() => (date = shiftDate(view?.date.iso ?? '', -1))} data-testid="day-prev"
-				>‹ anterior</button
-			>
-			{#if !isToday}
-				<button type="button" class="hover:text-neutral-200" onclick={() => (date = null)} data-testid="day-today">hoy</button>
-			{/if}
-			<button type="button" class="hover:text-neutral-200" onclick={() => (date = shiftDate(view?.date.iso ?? '', 1))} data-testid="day-next"
-				>siguiente ›</button
-			>
-		</span>
-	</div>
-	<p class="mt-1 text-neutral-600" data-testid="db-status">{status}</p>
+<main class="mx-auto max-w-[1040px] px-8 pt-6 pb-12">
+	<p class="sr-only" data-testid="db-status">{status}</p>
 
-	{#if view !== null}
+	<div class="mb-4 flex items-center gap-3">
+		<div class="flex flex-col gap-0.5">
+			<span class="text-xs text-text-3">{isToday ? 'Hoy' : 'Día'}</span>
+			<h1 class="text-xl font-semibold tracking-[-0.015em] first-letter:uppercase" data-testid="day-title">
+				{view === null ? '' : formatLongDate(view.date.iso)}
+			</h1>
+		</div>
+		<div class="flex-1"></div>
+		<div class="flex items-center gap-1">
+			<button type="button" class={iconButton} aria-label="Día anterior" onclick={() => (date = shiftDate(view?.date.iso ?? '', -1))} data-testid="day-prev"
+				><ChevronLeft size={15} strokeWidth={1.75} /></button
+			>
+			<button
+				type="button"
+				class="{button} {isToday ? 'text-text-3' : ''}"
+				disabled={isToday}
+				onclick={() => (date = null)}
+				data-testid="day-today">hoy</button
+			>
+			<button type="button" class={iconButton} aria-label="Día siguiente" onclick={() => (date = shiftDate(view?.date.iso ?? '', 1))} data-testid="day-next"
+				><ChevronRight size={15} strokeWidth={1.75} /></button
+			>
+		</div>
+		<button type="button" class={button} onclick={propose} data-testid="plan-propose"><Sparkles size={14} strokeWidth={1.75} aria-hidden="true" />Proponer plan</button>
+	</div>
+
+	{#if view === null}
+		<div class="flex flex-col gap-3 rounded-lg border border-border p-4" data-testid="day-loading">
+			<div class="nx-skeleton h-6 w-48"></div>
+			<div class="nx-skeleton h-2 w-full"></div>
+			<div class="nx-skeleton h-3 w-64"></div>
+		</div>
+	{:else}
 		{@const usage = view.usage}
-		{@const ratio = usage.capacity.minutes === 0 ? 1 : Math.min(1, usage.planned.minutes / usage.capacity.minutes)}
-		<section class="mt-6" data-testid="capacity">
-			<div class="h-2 w-full overflow-hidden rounded bg-neutral-900">
-				<div
-					class="h-full {usage.isOverloaded ? 'bg-red-500' : 'bg-emerald-500'}"
-					style="width: {Math.round(ratio * 100)}%"
-					data-testid="capacity-bar"
-				></div>
-			</div>
-			<p class="mt-2 flex flex-wrap items-center gap-x-3 text-neutral-400">
-				<span data-testid="capacity-text"
-					>{usage.planned.format()} planificadas de {usage.capacity.format()}{usage.isOverloaded
-						? ` · ${usage.overload.format()} de más`
-						: ` · quedan ${usage.remaining.format()}`}{usage.unestimatedCount > 0 ? ` · ${usage.unestimatedCount} sin estimar` : ''}</span
-				>
-				<label class="flex items-center gap-1 text-neutral-600">
-					capacidad
-					{#key usage.capacity.minutes}
-						<input
-							type="number"
-							min="0"
-							max="24"
-							step="0.5"
-							class="w-14 rounded border border-neutral-800 bg-neutral-900 px-1.5 py-0.5 text-neutral-200"
-							value={usage.capacity.minutes / 60}
-							onchange={(e) => {
-								// Vacío no es "0 h": es que el usuario aún está escribiendo o lo ha borrado sin querer.
-								const raw = e.currentTarget.value.trim();
-								if (raw !== '') void act(() => changeCapacity(Math.round(Number(raw) * 60), date));
-							}}
-							data-testid="capacity-input"
-						/>
-					{/key}
-					h
+		{@const capacity = usage.capacity.minutes}
+		{@const planned = usage.planned.minutes}
+		{@const scale = Math.max(capacity, planned, 1)}
+		<section class="flex flex-col gap-3 rounded-lg border border-border bg-surface px-4 py-3.5" data-testid="capacity">
+			<div class="flex items-center gap-3.5">
+				<div class="flex flex-col gap-0.5">
+					<span class="text-[11.5px] text-text-3">Planificado</span>
+					<span class="num text-xl font-semibold tracking-[-0.02em]" data-testid="capacity-planned">{usage.planned.format()}</span>
+				</div>
+				<span class="pt-4 text-xs text-text-3">de</span>
+				<label class="flex flex-col gap-0.5">
+					<span class="text-[11.5px] text-text-3">Capacidad</span>
+					<span class="-ml-1.5 inline-flex items-center rounded-[5px] border border-dashed border-border-strong px-1.5">
+						{#key capacity}
+							<input
+								bind:this={capacityInput}
+								type="number"
+								min="0"
+								max="24"
+								step="0.5"
+								aria-label="Capacidad del día en horas (c)"
+								class="num w-12 bg-transparent text-xl font-semibold tracking-[-0.02em] outline-none"
+								value={capacity / 60}
+								onchange={(e) => {
+									// Vacío no es "0 h": es que el usuario aún está escribiendo o lo ha borrado sin querer.
+									const raw = e.currentTarget.value.trim();
+									if (raw !== '') void act(() => changeCapacity(Math.round(Number(raw) * 60), date));
+								}}
+								data-testid="capacity-input"
+							/>
+						{/key}
+						<span class="num text-xl font-semibold text-text-3">h</span>
+					</span>
 				</label>
-			</p>
+				<div class="flex-1"></div>
+				{#if usage.isOverloaded}
+					<span class="inline-flex h-6 items-center gap-1.5 rounded-full bg-err-bg px-2.5 text-xs font-medium text-err" data-testid="capacity-overload"
+						><CircleAlert size={13} strokeWidth={2} aria-hidden="true" />{usage.overload.format()} de más</span
+					>
+				{/if}
+				{#if usage.unestimatedCount > 0}
+					<span class="inline-flex h-6 items-center gap-1.5 rounded-full bg-warn-bg px-2.5 text-xs font-medium text-warn" data-testid="capacity-unestimated"
+						><Clock size={13} strokeWidth={2} aria-hidden="true" />{usage.unestimatedCount} sin estimar</span
+					>
+				{/if}
+			</div>
+			<div class="relative h-2 rounded bg-hover" data-testid="capacity-bar" data-overloaded={usage.isOverloaded}>
+				<div class="absolute inset-y-0 left-0 rounded-l bg-accent-solid" style="width: {(Math.min(planned, capacity) / scale) * 100}%"></div>
+				{#if usage.isOverloaded}
+					<div class="absolute inset-y-0 rounded-r bg-err opacity-85" style="left: {(capacity / scale) * 100}%; width: {((planned - capacity) / scale) * 100}%"></div>
+				{/if}
+				<div class="absolute -top-[3px] -ml-px h-3.5 w-0.5 rounded-[1px] bg-text" style="left: {(capacity / scale) * 100}%" aria-hidden="true"></div>
+			</div>
+			<div class="flex items-center gap-[18px] text-xs text-text-3">
+				<span>Restante <span class="num text-text-2" data-testid="capacity-remaining">{usage.remaining.format()}</span></span>
+				<span>Imputado {isToday ? 'hoy' : 'ese día'} <span class="num text-text-2" data-testid="capacity-tracked">{formatMinutes(view.trackedOnDay)}</span></span>
+				<div class="flex-1"></div>
+				<span class="inline-flex items-center gap-1.5">Capacidad editable · pulsa <Kbd keys={['c']} /></span>
+			</div>
 		</section>
 
-		<section class="mt-8">
-			<div class="flex items-baseline gap-4">
-				<h2 class="text-sm font-semibold text-neutral-100">Plan</h2>
-				<button type="button" class="text-neutral-500 hover:text-neutral-200" onclick={propose} data-testid="plan-propose">proponer plan</button>
-			</div>
-
-			{#if proposal !== null}
-				<div class="mt-3 rounded border border-neutral-800 p-3" data-testid="plan-proposal">
-					{#if proposal.toSchedule.length === 0}
-						<p class="text-neutral-500">No hay tareas estimadas que quepan en lo que queda del día.</p>
-					{:else}
-						<p class="text-neutral-500">Propuesta (quedarían {proposal.remainingAfter} libres):</p>
-						<ul class="mt-2 space-y-0.5">
-							{#each proposal.toSchedule as task (task.id.value)}
-								<li class="text-neutral-200" data-testid="proposal-item">
-									{task.title.value} <span class="text-neutral-600">{formatMinutes(task.estimate?.minutes ?? 0)}</span>
-								</li>
-							{/each}
-						</ul>
-					{/if}
-					{#if proposal.skipped.length > 0}
-						<ul class="mt-2 space-y-0.5 text-neutral-600">
-							{#each proposal.skipped as skipped (skipped.task.id.value)}
-								<li data-testid="proposal-skipped">{skipped.task.title.value} · {SKIP_REASON[skipped.reason]}</li>
-							{/each}
-						</ul>
-					{/if}
-					<div class="mt-3 flex gap-3">
-						{#if proposal.toSchedule.length > 0}
-							<button
-								type="button"
-								class="rounded bg-neutral-100 px-3 py-1 font-semibold text-neutral-900"
-								onclick={acceptProposal}
-								data-testid="plan-accept">aceptar</button
-							>
-						{/if}
-						<button type="button" class="text-neutral-500 hover:text-neutral-200" onclick={() => (proposal = null)} data-testid="plan-discard"
-							>descartar</button
+		{#if proposal !== null}
+			<section class="mt-4 rounded-lg border border-accent/40 bg-accent-bg p-4" data-testid="plan-proposal">
+				<div class="flex items-center gap-2 text-[13px] font-semibold"><Sparkles size={14} strokeWidth={1.75} class="text-accent" aria-hidden="true" />Propuesta de plan</div>
+				{#if proposal.toSchedule.length === 0}
+					<p class="mt-2 text-text-2">No hay tareas estimadas que quepan en lo que queda del día.</p>
+				{:else}
+					<p class="mt-1 text-xs text-text-2">Entran {proposal.toSchedule.length} tareas; quedarían {proposal.remainingAfter} libres.</p>
+					<ul class="mt-2 flex flex-col gap-1">
+						{#each proposal.toSchedule as task (task.id.value)}
+							<li class="flex items-center gap-2" data-testid="proposal-item">
+								<span class="text-[13px]">{task.title.value}</span> <span class="num text-xs text-text-3">{formatMinutes(task.estimate?.minutes ?? 0)}</span>
+							</li>
+						{/each}
+					</ul>
+				{/if}
+				{#if proposal.skipped.length > 0}
+					<ul class="mt-2 flex flex-col gap-0.5 text-xs text-text-3">
+						{#each proposal.skipped as skipped (skipped.task.id.value)}
+							<li data-testid="proposal-skipped">{skipped.task.title.value} · {SKIP_REASON[skipped.reason]}</li>
+						{/each}
+					</ul>
+				{/if}
+				<div class="mt-3 flex gap-2">
+					{#if proposal.toSchedule.length > 0}
+						<button
+							type="button"
+							class="inline-flex h-7 items-center rounded-md bg-accent-solid px-3 text-[13px] font-medium text-on-accent hover:opacity-90"
+							onclick={acceptProposal}
+							data-testid="plan-accept">Aceptar</button
 						>
-					</div>
+					{/if}
+					<button type="button" class={button} onclick={() => (proposal = null)} data-testid="plan-discard">Descartar</button>
 				</div>
-			{/if}
+			</section>
+		{/if}
 
+		<div class="mt-5 flex h-8 items-center gap-2 px-1">
+			<h2 class="text-xs font-semibold text-text-2">Plan del día</h2>
+			<span class="num text-[11.5px] text-text-3">{view.tasks.length} tareas</span>
+			<div class="flex-1"></div>
+			<span class="inline-flex items-center gap-1.5 text-[11.5px] text-text-3">Reordenar <Kbd keys={['Alt', '↑/↓']} /></span>
+		</div>
+		<div class="overflow-hidden rounded-lg border border-border bg-surface">
 			{#if view.tasks.length === 0}
-				<p class="mt-3 text-neutral-600" data-testid="plan-empty">Nada planificado. Propón un plan o añade tareas desde Pendientes.</p>
+				<div class="flex flex-col items-center gap-2 px-6 py-8 text-center" data-testid="plan-empty">
+					<p class="text-[13px] text-text-2">Nada planificado para este día.</p>
+					<p class="text-xs text-text-3">Propón un plan con lo que cabe en tu capacidad, o añade tareas desde Pendientes.</p>
+					<button type="button" class="{button} mt-1" onclick={propose}><Sparkles size={14} strokeWidth={1.75} aria-hidden="true" />Proponer plan</button>
+				</div>
 			{:else}
-				<ul class="mt-3 space-y-0.5" data-testid="day-plan">
+				<ul data-testid="day-plan">
 					{#each view.tasks as task, index (task.id.value)}
 						<TaskRow
 							{task}
@@ -291,91 +355,120 @@
 							running={timer.running?.taskId === task.id.value}
 							selected={selectedId === task.id.value}
 							testId="plan-row"
+							tracked={view.tracked.get(task.id.value) ?? { day: 0, total: 0 }}
 							onMove={(optionId) => act(() => moveTask(task.id.value, optionId))}
 							onEstimate={(raw) => act(() => setEstimate(task.id.value, raw))}
 							onLog={(minutes) => act(() => logMinutes(task.id.value, minutes))}
 							onToggleTimer={() => act(() => toggleTaskTimer(task.id.value))}
 						>
-							{#snippet actions()}
+							{#snippet leading()}
+								<span class="flex w-4 flex-none flex-col items-center text-text-3 opacity-50 group-hover:opacity-100">
+									<button type="button" class="leading-none hover:text-text disabled:opacity-30" aria-label="Subir" disabled={index === 0} onclick={() => act(() => reorder(task.id.value, index - 1, date))} data-testid="plan-up"
+										><ChevronUp size={12} strokeWidth={2} /></button
+									>
+									<button
+										type="button"
+										class="leading-none hover:text-text disabled:opacity-30"
+										aria-label="Bajar"
+										disabled={index === view!.tasks.length - 1}
+										onclick={() => act(() => reorder(task.id.value, index + 1, date))}
+										data-testid="plan-down"><ChevronDown size={12} strokeWidth={2} /></button
+									>
+								</span>
 								<input
 									type="checkbox"
+									class="size-4 flex-none cursor-pointer rounded-sm accent-accent-solid"
 									checked={task.isCompleted}
-									title="completada (x)"
+									aria-label="Completada (x)"
 									onchange={() => act(() => (task.isCompleted ? reopenTask(task.id.value) : completeTask(task.id.value)))}
 									data-testid="task-complete"
 								/>
-								<span class="flex shrink-0 flex-col leading-none text-neutral-600">
-									<button type="button" class="hover:text-neutral-200 disabled:opacity-30" disabled={index === 0} onclick={() => act(() => reorder(task.id.value, index - 1, date))} data-testid="plan-up">▲</button>
-									<button
-										type="button"
-										class="hover:text-neutral-200 disabled:opacity-30"
-										disabled={index === view!.tasks.length - 1}
-										onclick={() => act(() => reorder(task.id.value, index + 1, date))}
-										data-testid="plan-down">▼</button
-									>
-								</span>
+							{/snippet}
+							{#snippet trailing()}
 								<button
 									type="button"
-									class="shrink-0 text-neutral-700 hover:text-red-400"
-									title="quitar del día (p)"
+									class="inline-flex size-6 flex-none items-center justify-center rounded-md text-text-3 opacity-60 group-hover:opacity-100 hover:bg-hover hover:text-err"
+									aria-label="Quitar del día (p)"
 									onclick={() => act(() => unplan(task.id.value, date))}
-									data-testid="plan-remove">✕</button
+									data-testid="plan-remove"><X size={13} strokeWidth={2} /></button
 								>
 							{/snippet}
 						</TaskRow>
 					{/each}
 				</ul>
 			{/if}
-		</section>
+			<form class="flex h-[34px] items-center gap-2 border-t border-border px-3 text-text-3" onsubmit={(e) => addTask(e, true)}>
+				<Plus size={14} strokeWidth={1.75} aria-hidden="true" />
+				<input
+					bind:value={newPlanTitle}
+					placeholder="Añadir al plan… escribe el título y pulsa Enter"
+					aria-label="Nueva tarea para el plan"
+					class="min-w-0 flex-1 bg-transparent text-[13px] text-text outline-none placeholder:text-text-3"
+					data-testid="plan-new-title"
+				/>
+				<Kbd keys={['↵']} />
+			</form>
+		</div>
 	{/if}
 
-	<section class="mt-10">
-		<h2 class="text-sm font-semibold text-neutral-100">Pendientes</h2>
-		<form class="mt-3 flex gap-2" onsubmit={addTask}>
+	<div class="mt-5 flex h-8 items-center gap-2 px-1">
+		<h2 class="text-xs font-semibold text-text-2">Pendientes</h2>
+		<span class="num text-[11.5px] text-text-3">{pending.length} abiertas sin planificar</span>
+	</div>
+	<div class="overflow-hidden rounded-lg border border-border bg-surface">
+		<form class="flex h-[34px] items-center gap-2 border-b border-border px-3 text-text-3" onsubmit={(e) => addTask(e, false)}>
+			<Plus size={14} strokeWidth={1.75} aria-hidden="true" />
 			<input
 				bind:value={newTitle}
-				placeholder="Nueva tarea local…"
-				class="flex-1 rounded border border-neutral-800 bg-neutral-900 px-2 py-1 text-neutral-100 outline-none focus:border-neutral-600"
+				placeholder="Nueva tarea pendiente… escribe el título y pulsa Enter"
+				aria-label="Nueva tarea pendiente"
+				class="min-w-0 flex-1 bg-transparent text-[13px] text-text outline-none placeholder:text-text-3"
 				data-testid="task-new-title"
 			/>
-			<button type="submit" class="rounded border border-neutral-700 px-3 py-1 hover:border-neutral-500" data-testid="task-new-add">añadir</button>
+			<Kbd keys={['↵']} />
 		</form>
 		{#if pending.length > 0}
-			<ul class="mt-3 space-y-0.5" data-testid="open-tasks">
+			<ul data-testid="open-tasks">
 				{#each pending as task (task.id.value)}
 					<TaskRow
 						{task}
 						columns={columnsOf(task)}
 						running={timer.running?.taskId === task.id.value}
 						selected={selectedId === task.id.value}
+						compact
 						testId="task-row"
 						onMove={(optionId) => act(() => moveTask(task.id.value, optionId))}
 						onEstimate={(raw) => act(() => setEstimate(task.id.value, raw))}
 						onLog={(minutes) => act(() => logMinutes(task.id.value, minutes))}
 						onToggleTimer={() => act(() => toggleTaskTimer(task.id.value))}
 					>
-						{#snippet actions()}
+						{#snippet trailing()}
 							<button
 								type="button"
-								class="shrink-0 text-neutral-500 hover:text-emerald-400"
-								title="planificar para este día (p)"
+								class="inline-flex h-6 flex-none items-center gap-1.5 rounded-md px-1.5 text-xs text-text-2 hover:bg-hover hover:text-text"
+								title="Planificar para este día (p)"
 								onclick={() => act(() => planForDay([task.id.value], date))}
-								data-testid="task-plan">+ día</button
+								data-testid="task-plan">+ día <Kbd keys={['p']} /></button
 							>
 						{/snippet}
 					</TaskRow>
 				{/each}
 			</ul>
 		{:else}
-			<p class="mt-3 text-neutral-600" data-testid="pending-empty">No hay tareas pendientes fuera del plan.</p>
+			<p class="px-6 py-6 text-center text-xs text-text-3" data-testid="pending-empty">No hay tareas pendientes fuera del plan. Escribe arriba para añadir una.</p>
 		{/if}
-	</section>
+	</div>
 
 	{#if error !== null}
-		<p class="mt-4 text-red-400" role="alert" data-testid="home-error">{error}</p>
+		<p class="mt-4 rounded-md bg-err-bg px-3 py-2 text-xs text-err" role="alert" data-testid="home-error">{error}</p>
 	{/if}
 
-	<p class="mt-10 text-neutral-700">
-		j/k moverse · Enter cronómetro · x completar · p planificar · Alt+↑/↓ reordenar · Ctrl+K paleta · Ctrl+. pausar/reanudar
+	<p class="mt-8 flex flex-wrap items-center gap-x-4 gap-y-2 text-[11.5px] text-text-3">
+		<span class="inline-flex items-center gap-1.5"><Kbd keys={['j', 'k']} /> mover</span>
+		<span class="inline-flex items-center gap-1.5"><Kbd keys={['↵']} /> cronómetro</span>
+		<span class="inline-flex items-center gap-1.5"><Kbd keys={['x']} /> completar</span>
+		<span class="inline-flex items-center gap-1.5"><Kbd keys={['p']} /> planificar / quitar</span>
+		<span class="inline-flex items-center gap-1.5"><Kbd keys={['e']} /> estimar</span>
+		<span class="inline-flex items-center gap-1.5"><Kbd keys={['Ctrl', '.']} /> pausar</span>
 	</p>
 </main>

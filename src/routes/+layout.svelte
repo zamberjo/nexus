@@ -5,27 +5,54 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import { CalendarDays, KanbanSquare, PanelLeftClose, PanelLeftOpen, Search, Settings, Hexagon, CircleCheck, RefreshCw, TriangleAlert } from '@lucide/svelte';
+	import type { GitHubProjectConfig } from '#core/domain/project/github-project-config';
+	import type { GitHubConnection } from '#core/application/github/github-connection';
 	import { startAutoSync } from '../ui/auto-sync';
 	import { syncAllProjects, syncStatus } from '../ui/sync-status.svelte';
 	import { actionFor } from '../ui/shortcuts';
 	import { formatTime } from '../ui/format';
 	import { toggleTimer } from '../ui/timer.svelte';
+	import { initTheme } from '../ui/theme.svelte';
+	import { dataVersion } from '../ui/data-version.svelte';
+	import { nexus } from '../ui/nexus';
 	import TimerBar from '../ui/components/TimerBar.svelte';
 	import CommandPalette from '../ui/components/CommandPalette.svelte';
+	import Kbd from '../ui/components/Kbd.svelte';
 
 	let { children }: LayoutProps = $props();
 	let paletteOpen = $state(false);
+	let collapsed = $state(false);
+	let projects = $state<readonly GitHubProjectConfig[]>([]);
+	let connection = $state<GitHubConnection | null>(null);
 
 	// La raíz no se desmonta al navegar: un único planificador para toda la app.
-	onMount(() => startAutoSync(syncAllProjects));
+	onMount(() => {
+		void initTheme();
+		return startAutoSync(syncAllProjects);
+	});
+
+	// Projects y cuenta de la barra lateral; se releen cuando cambian datos.
+	$effect(() => {
+		void dataVersion.value;
+		void (async () => {
+			const app = await nexus();
+			if (app.isErr()) return;
+			const configured = await app.value.github.projects.configured.execute();
+			if (configured.isOk()) projects = configured.value;
+			const state = await app.value.github.connection.execute();
+			if (state.isOk()) connection = state.value;
+		})();
+	});
 
 	/** Atajos globales; los de cada vista (j/k, x...) los gestiona la vista. */
 	const GLOBAL_SHORTCUTS: Record<string, () => void> = {
 		'ctrl+k': () => (paletteOpen = !paletteOpen),
 		'alt+1': () => void goto('/'),
 		'alt+2': () => void goto('/kanban'),
-		'alt+3': () => void goto('/settings'),
-		'ctrl+.': () => void toggleTimer()
+		'ctrl+,': () => void goto('/settings'),
+		'ctrl+.': () => void toggleTimer(),
+		'ctrl+b': () => (collapsed = !collapsed)
 	};
 
 	function onKeydown(event: KeyboardEvent) {
@@ -35,12 +62,14 @@
 		action();
 	}
 
-	const NAV = [
-		{ href: '/', label: 'Hoy', testId: 'nav-home', key: 'Alt+1' },
-		{ href: '/kanban', label: 'Kanban', testId: 'nav-kanban', key: 'Alt+2' },
-		{ href: '/settings', label: 'Ajustes', testId: 'nav-settings', key: 'Alt+3' }
-	];
-	const isActive = (href: string) => (href === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(href));
+	const path = $derived(page.url.pathname);
+	const currentProject = $derived(page.url.searchParams.get('project'));
+	const crumb = $derived(
+		path === '/' ? ['Hoy'] : path.startsWith('/kanban') ? ['Projects', 'Kanban'] : path.startsWith('/settings') ? ['Ajustes'] : path.startsWith('/tasks') ? ['Tarea'] : []
+	);
+
+	const navItem = (active: boolean) =>
+		`flex h-7 items-center gap-2 rounded-md px-2 ${active ? 'bg-active text-text font-medium' : 'text-text-2 hover:bg-hover hover:text-text'}`;
 </script>
 
 <svelte:head>
@@ -50,39 +79,118 @@
 
 <svelte:window onkeydown={onKeydown} />
 
-<div class="min-h-screen bg-neutral-950 font-mono text-neutral-300">
-	<header class="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-neutral-900 px-6 py-3 text-xs">
-		<span class="font-semibold tracking-tight text-neutral-100">nexus</span>
-		<nav class="flex gap-4">
-			{#each NAV as item (item.href)}
-				<a
-					href={item.href}
-					title={item.key}
-					class={isActive(item.href) ? 'text-neutral-100' : 'text-neutral-500 hover:text-neutral-200'}
-					data-testid={item.testId}>{item.label}</a
-				>
-			{/each}
-		</nav>
-		<TimerBar />
-		<span class="ml-auto flex items-center gap-3">
-			{#if syncStatus.problem !== null}
-				<span class="text-amber-400/90" data-testid="sync-problem">{syncStatus.problem}</span>
-			{/if}
-			{#if syncStatus.running}
-				<span class="text-neutral-600" data-testid="sync-status">sincronizando con GitHub…</span>
-			{:else if syncStatus.lastRunAt !== null}
-				<span class="text-neutral-600" data-testid="sync-status">sincronizado a las {formatTime(syncStatus.lastRunAt)}</span>
-			{/if}
+<div class="flex h-screen min-w-[1024px] overflow-hidden bg-bg text-text">
+	<aside
+		class="flex h-full flex-none flex-col gap-0.5 px-2 pb-2 {collapsed ? 'w-[52px]' : 'w-[220px]'}"
+		data-testid="sidebar"
+		data-collapsed={collapsed}
+	>
+		<div class="flex h-11 items-center gap-2 px-1">
+			<Hexagon size={16} strokeWidth={1.75} class="flex-none text-accent" aria-hidden="true" />
+			{#if !collapsed}<span class="flex-1 text-sm font-semibold tracking-tight">Nexus</span>{/if}
 			<button
 				type="button"
-				class="rounded border border-neutral-800 px-2 py-0.5 text-neutral-500 hover:text-neutral-200"
-				onclick={() => (paletteOpen = true)}
-				data-testid="palette-open"><kbd>Ctrl</kbd>+<kbd>K</kbd></button
+				class="inline-flex size-6 flex-none items-center justify-center rounded-md text-text-2 hover:bg-hover"
+				aria-label={collapsed ? 'Expandir barra lateral (Ctrl B)' : 'Colapsar barra lateral (Ctrl B)'}
+				title="Ctrl B"
+				onclick={() => (collapsed = !collapsed)}
+				data-testid="sidebar-toggle"
 			>
-		</span>
-	</header>
+				{#if collapsed}<PanelLeftOpen size={15} strokeWidth={1.75} />{:else}<PanelLeftClose size={15} strokeWidth={1.75} />{/if}
+			</button>
+		</div>
 
-	{@render children()}
+		<button
+			type="button"
+			class="mb-2 flex h-7 items-center gap-2 rounded-md border border-border bg-surface px-2 text-text-3 hover:border-border-strong"
+			onclick={() => (paletteOpen = true)}
+			aria-label="Buscar o ejecutar (Ctrl K)"
+			data-testid="palette-open"
+		>
+			<Search size={14} strokeWidth={1.75} class="flex-none" aria-hidden="true" />
+			{#if !collapsed}
+				<span class="flex-1 text-left text-[12.5px]">Buscar o ejecutar…</span>
+				<Kbd keys={['Ctrl', 'K']} />
+			{/if}
+		</button>
+
+		<a href="/" class={navItem(path === '/')} data-testid="nav-home" title="Hoy (Alt 1)">
+			<CalendarDays size={15} strokeWidth={1.75} class="flex-none" aria-hidden="true" />
+			{#if !collapsed}<span class="flex-1 truncate">Hoy</span><Kbd keys={['Alt', '1']} />{/if}
+		</a>
+
+		{#if !collapsed}<div class="px-2 pt-3.5 pb-1 text-[11px] font-medium text-text-3">Projects</div>{/if}
+		<a href="/kanban" class={navItem(path.startsWith('/kanban') && currentProject === null)} data-testid="nav-kanban" title="Kanban (Alt 2)">
+			<KanbanSquare size={15} strokeWidth={1.75} class="flex-none" aria-hidden="true" />
+			{#if !collapsed}<span class="flex-1 truncate">Kanban</span><Kbd keys={['Alt', '2']} />{/if}
+		</a>
+		{#if !collapsed}
+			{#each projects as project (project.id.value)}
+				<a
+					href="/kanban?project={project.id.value}"
+					class={navItem(currentProject === project.id.value)}
+					data-testid="nav-project"
+				>
+					<span class="ml-0.5 size-2 flex-none rounded-full bg-lb-blue" aria-hidden="true"></span>
+					<span class="flex-1 truncate">{project.project.ownerLogin} · {project.project.title}</span>
+				</a>
+			{/each}
+		{/if}
+
+		<div class="flex-1"></div>
+
+		<a href="/settings" class={navItem(path.startsWith('/settings'))} data-testid="nav-settings" title="Ajustes (Ctrl ,)">
+			<Settings size={15} strokeWidth={1.75} class="flex-none" aria-hidden="true" />
+			{#if !collapsed}<span class="flex-1 truncate">Ajustes</span><Kbd keys={['Ctrl', ',']} />{/if}
+		</a>
+		{#if !collapsed}
+			<div class="mt-1.5 flex items-center gap-2 border-t border-border p-2" data-testid="sidebar-account">
+				{#if connection?.status === 'connected'}
+					<span
+						class="inline-flex size-6 flex-none items-center justify-center rounded-full border border-lb-blue/35 bg-lb-blue/20 text-[10px] font-semibold text-lb-blue"
+						aria-hidden="true">{connection.account.login.slice(0, 2).toUpperCase()}</span
+					>
+					<div class="min-w-0">
+						<div class="truncate text-[12.5px] font-medium">{connection.account.login}</div>
+						<div class="flex items-center gap-1.5 text-[11px] text-text-3"><span class="size-1.5 rounded-full bg-ok"></span>GitHub conectado</div>
+					</div>
+				{:else}
+					<div class="flex items-center gap-1.5 text-[11px] text-text-3"><span class="size-1.5 rounded-full bg-text-3"></span>GitHub sin conectar</div>
+				{/if}
+			</div>
+		{/if}
+	</aside>
+
+	<div class="flex h-full min-w-0 flex-1 flex-col">
+		<header class="flex h-11 flex-none items-center gap-2.5 pr-3.5 pl-2">
+			<div class="flex min-w-0 flex-1 items-center gap-1.5 text-[13px]" data-testid="breadcrumb">
+				{#each crumb as part, i (i)}
+					{#if i > 0}<span class="text-text-3">/</span>{/if}
+					<span class={i === crumb.length - 1 ? 'font-medium text-text' : 'text-text-3'}>{part}</span>
+				{/each}
+			</div>
+			<TimerBar />
+			{#if syncStatus.problem !== null}
+				<span
+					class="inline-flex h-[26px] max-w-[360px] items-center gap-1.5 truncate rounded-full bg-warn-bg px-2.5 text-xs text-warn"
+					title={syncStatus.problem}
+					data-testid="sync-problem"><TriangleAlert size={13} strokeWidth={1.75} class="flex-none" aria-hidden="true" />{syncStatus.problem}</span
+				>
+			{/if}
+			{#if syncStatus.running}
+				<span class="inline-flex h-[26px] items-center gap-1.5 px-2 text-xs text-text-2" data-testid="sync-status"
+					><RefreshCw size={13} strokeWidth={1.75} class="animate-spin" aria-hidden="true" />Sincronizando…</span
+				>
+			{:else if syncStatus.lastRunAt !== null}
+				<span class="inline-flex h-[26px] items-center gap-1.5 px-2 text-xs text-ok" data-testid="sync-status"
+					><CircleCheck size={13} strokeWidth={1.75} aria-hidden="true" />sincronizado a las {formatTime(syncStatus.lastRunAt)}</span
+				>
+			{/if}
+		</header>
+		<div class="relative min-h-0 flex-1 overflow-auto rounded-tl-lg border-t border-l border-border bg-surface" data-testid="content">
+			{@render children()}
+		</div>
+	</div>
 </div>
 
 <CommandPalette bind:open={paletteOpen} />

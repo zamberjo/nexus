@@ -1,7 +1,7 @@
 import { browser, expect } from '@wdio/globals';
 import type { FakeProjectItem } from '../../support/fake-github';
 import { sprintBoard } from '../../support/fake-projects';
-import { KEY, allByTestId, byTestId, connectGitHub, fakeGitHub, textsOf } from '../support';
+import { KEY, allByTestId, byTestId, connectGitHub, fakeGitHub, textsOf, appReady } from '../support';
 
 function issue(number: number, status: string): FakeProjectItem {
 	return {
@@ -41,7 +41,7 @@ async function expectInGitHub(itemId: string, optionId: string): Promise<void> {
 /** Kanban de un Project: columnas de GitHub, mover tarjetas con ratón y teclado, y que llegue a GitHub. */
 describe('Kanban', () => {
 	it('sin Projects invita a añadir uno en Ajustes', async () => {
-		await expect(byTestId('db-status')).toHaveText(expect.stringContaining('hoy '));
+		await appReady();
 		await byTestId('nav-kanban').click();
 		await expect(byTestId('kanban-empty')).toBeDisplayed();
 		await byTestId('nav-home').click();
@@ -63,10 +63,16 @@ describe('Kanban', () => {
 		await byTestId('project-sync').click();
 		await expect(byTestId('project-sync-result')).toHaveText(expect.stringContaining('3 nuevas'));
 
-		await byTestId('nav-kanban').click();
+		// El Project aparece en la barra lateral y lleva a su tablero.
+		await expect(allByTestId('nav-project')).toBeElementsArrayOfSize(1);
+		expect(await textsOf('nav-project')).toEqual(['acme · Sprint board']);
+		await byTestId('nav-project').click();
+		await browser.waitUntil(async () => new URL(await browser.getUrl()).searchParams.has('project'));
 		await expect(allByTestId('kanban-column')).toBeElementsArrayOfSize(3);
 		expect(await board()).toEqual({ Todo: ['Issue 1', 'Issue 3'], 'In Progress': ['Issue 2'], Done: [] });
 		expect(await textsOf('kanban-column-count')).toEqual(['2', '1', '0']);
+		// Done está excluida del filtro por defecto: el tablero lo avisa en esa columna.
+		await expect(allByTestId('kanban-excluded')).toBeElementsArrayOfSize(1);
 	});
 
 	it('mover una tarjeta con › la cambia de columna y la mueve en GitHub', async () => {

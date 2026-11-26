@@ -9,7 +9,7 @@
 	import { nexus } from '../nexus';
 	import { errorMessage } from '../error-message';
 	import ProjectImportFilter from './ProjectImportFilter.svelte';
-	import { syncStatus } from '../sync-status.svelte';
+	import { notifyDataChanged } from '../data-version.svelte';
 
 	// Projects que Nexus sigue y formulario para añadir otro con su mapeo de Custom Fields.
 	let configured = $state<readonly GitHubProjectConfig[] | null>(null);
@@ -53,6 +53,12 @@
 		if (app.isErr()) fail(app.error);
 		else await action(app.value);
 		busy = false;
+	}
+
+	/** Relee los Projects y avisa al resto de la app (barra lateral, Hoy, Kanban). */
+	async function refreshConfigured(app: Nexus) {
+		(await app.github.projects.configured.execute()).match({ ok: (list) => (configured = list), err: fail });
+		notifyDataChanged();
 	}
 
 	const loadConfigured = () =>
@@ -124,7 +130,7 @@
 			});
 			if (added.isErr()) return fail(added.error);
 			cancel();
-			(await app.github.projects.configured.execute()).match({ ok: (list) => (configured = list), err: fail });
+			await refreshConfigured(app);
 		});
 	};
 
@@ -132,7 +138,7 @@
 		withApp(async (app) => {
 			const removed = await app.github.projects.remove.execute(configId);
 			if (removed.isErr()) return fail(removed.error);
-			(await app.github.projects.configured.execute()).match({ ok: (list) => (configured = list), err: fail });
+			await refreshConfigured(app);
 		});
 
 	const saveFilter = () =>
@@ -142,13 +148,12 @@
 			const changed = await app.github.projects.changeImportFilter.execute(configId, filter);
 			if (changed.isErr()) return fail(changed.error);
 			editing = null;
-			(await app.github.projects.configured.execute()).match({ ok: (list) => (configured = list), err: fail });
+			await refreshConfigured(app);
 		});
 
 	const sync = (configId: string) =>
 		withApp(async (app) => {
 			const synced = await app.github.projects.sync.execute(configId);
-			syncStatus.revision++;
 			if (synced.isErr()) return fail(synced.error);
 			const { created, updated, removed, skipped } = synced.value.pull;
 			const time = synced.value.push.pushed === 0 ? '' : ` · tiempo subido en ${synced.value.push.pushed}`;
@@ -156,7 +161,7 @@
 				...syncResults,
 				[configId]: `${created} nuevas · ${updated} actualizadas · ${removed} quitadas · ${skipped} fuera del filtro${time}`
 			};
-			(await app.github.projects.configured.execute()).match({ ok: (list) => (configured = list), err: fail });
+			await refreshConfigured(app);
 		});
 
 	const formatInstant = (epochMs: number) =>
@@ -173,56 +178,56 @@
 	onMount(loadConfigured);
 </script>
 
-<div class="mt-8 border-t border-neutral-800 pt-6" data-testid="github-projects">
-	<h3 class="text-xs font-semibold uppercase tracking-wide text-neutral-400">Projects</h3>
+<div class="mt-8 border-t border-border pt-6" data-testid="github-projects">
+	<h3 class="text-xs font-semibold uppercase tracking-wide text-text-2">Projects</h3>
 
 	{#if configured !== null && configured.length === 0}
-		<p class="mt-3 text-xs text-neutral-500" data-testid="projects-empty">Todavía no sigues ningún Project v2.</p>
+		<p class="mt-3 text-xs text-text-3" data-testid="projects-empty">Todavía no sigues ningún Project v2.</p>
 	{/if}
 
 	{#if configured !== null && configured.length > 0}
 		<ul class="mt-3 space-y-3">
 			{#each configured as config (config.id.value)}
-				<li class="rounded border border-neutral-800 p-3 text-xs" data-testid="project-config">
+				<li class="rounded border border-border p-3 text-xs" data-testid="project-config">
 					<div class="flex items-baseline justify-between gap-4">
-						<span class="text-sm text-neutral-100" data-testid="project-name"
+						<span class="text-sm text-text" data-testid="project-name"
 							>{config.project.ownerLogin}#{config.project.number} · {config.project.title}</span
 						>
 						<span class="flex gap-3">
 						<button
 							type="button"
-							class="text-neutral-300 hover:text-neutral-100 disabled:opacity-50"
+							class="text-text-2 hover:text-text disabled:opacity-50"
 							disabled={busy}
 							onclick={() => sync(config.id.value)}
 							data-testid="project-sync">Sincronizar</button
 						>
 						<button
 							type="button"
-							class="text-neutral-500 hover:text-red-400 disabled:opacity-50"
+							class="text-text-3 hover:text-err disabled:opacity-50"
 							disabled={busy}
 							onclick={() => remove(config.id.value)}
 							data-testid="project-remove">Quitar</button
 						>
 						</span>
 					</div>
-					<p class="mt-2 text-neutral-500">
-						Columnas: <span class="text-neutral-300" data-testid="project-columns">{config.columns.map((c) => c.name).join(' · ')}</span>
+					<p class="mt-2 text-text-3">
+						Columnas: <span class="text-text-2" data-testid="project-columns">{config.columns.map((c) => c.name).join(' · ')}</span>
 					</p>
-					<p class="mt-1 text-neutral-500" data-testid="project-time-field">
+					<p class="mt-1 text-text-3" data-testid="project-time-field">
 						Tiempo imputado: {config.fieldMapping.timeSpentFieldId === null
 							? 'no se sincroniza'
 							: `se sincroniza en ${config.timeSync.fieldUnit === 'hours' ? 'horas' : 'minutos'}`}
 					</p>
-					<p class="mt-1 text-neutral-500">
+					<p class="mt-1 text-text-3">
 						<span data-testid="project-last-pulled"
 							>{config.lastPulledAt === null ? 'Nunca sincronizado' : `Última sincronización: ${formatInstant(config.lastPulledAt.epochMs)}`}</span
 						>
 						{#if syncResults[config.id.value] !== undefined}
-							· <span class="text-neutral-300" data-testid="project-sync-result">{syncResults[config.id.value]}</span>
+							· <span class="text-text-2" data-testid="project-sync-result">{syncResults[config.id.value]}</span>
 						{/if}
 					</p>
 					{#if editing?.configId === config.id.value}
-						<div class="mt-3 space-y-2 rounded border border-neutral-800 p-3">
+						<div class="mt-3 space-y-2 rounded border border-border p-3">
 							<ProjectImportFilter
 								columns={config.columns.map((c) => ({ id: c.optionId, name: c.name }))}
 								bind:onlyAssignedToMe={editing.onlyAssignedToMe}
@@ -231,20 +236,20 @@
 							<div class="flex gap-2">
 								<button
 									type="button"
-									class="rounded bg-neutral-100 px-3 py-1 font-semibold text-neutral-900 disabled:opacity-50"
+									class="rounded bg-accent-solid px-3 py-1 font-semibold text-on-accent disabled:opacity-50"
 									disabled={busy}
 									onclick={saveFilter}
 									data-testid="filter-save">Guardar filtro</button
 								>
-								<button type="button" class="px-2 text-neutral-500 hover:text-neutral-200" onclick={() => (editing = null)}>Cancelar</button>
+								<button type="button" class="px-2 text-text-3 hover:text-text" onclick={() => (editing = null)}>Cancelar</button>
 							</div>
 						</div>
 					{:else}
-						<p class="mt-1 text-neutral-500">
+						<p class="mt-1 text-text-3">
 							<span data-testid="project-filter">{filterSummary(config)}</span>
 							<button
 								type="button"
-								class="ml-2 text-neutral-500 underline hover:text-neutral-200"
+								class="ml-2 text-text-3 underline hover:text-text"
 								onclick={() =>
 									(editing = {
 										configId: config.id.value,
@@ -263,16 +268,16 @@
 	{#if available === null}
 		<button
 			type="button"
-			class="mt-4 rounded border border-neutral-700 px-3 py-1.5 text-xs hover:border-neutral-500 disabled:opacity-50"
+			class="mt-4 rounded border border-border-strong px-3 py-1.5 text-xs hover:border-border-strong disabled:opacity-50"
 			disabled={busy}
 			onclick={startAdding}
 			data-testid="project-add">Añadir Project</button
 		>
 	{:else}
-		<form class="mt-4 space-y-3 rounded border border-neutral-800 p-4 text-xs" onsubmit={save}>
+		<form class="mt-4 space-y-3 rounded border border-border p-4 text-xs" onsubmit={save}>
 			<label class="block">
-				<span class="text-neutral-500">Project</span>
-				<select class="mt-1 block w-full rounded border border-neutral-700 bg-neutral-900 px-2 py-1.5 text-neutral-100" bind:value={selected} onchange={chooseProject} data-testid="project-select">
+				<span class="text-text-3">Project</span>
+				<select class="mt-1 block w-full rounded border border-border-strong bg-elevated px-2 py-1.5 text-text" bind:value={selected} onchange={chooseProject} data-testid="project-select">
 					<option value="">Elige un Project…</option>
 					{#each available.projects as project (project.nodeId)}
 						<option value={project.nodeId} disabled={isConfigured(project.nodeId)}
@@ -283,13 +288,13 @@
 			</label>
 
 			<div>
-				<span class="text-neutral-500">¿No está en la lista? Pega su URL</span>
+				<span class="text-text-3">¿No está en la lista? Pega su URL</span>
 				<div class="mt-1 flex gap-2">
 					<input
 						type="url"
 						spellcheck="false"
 						placeholder="https://github.com/orgs/…/projects/14"
-						class="flex-1 rounded border border-neutral-700 bg-neutral-900 px-2 py-1.5 text-neutral-100 outline-none focus:border-neutral-400"
+						class="flex-1 rounded border border-border-strong bg-elevated px-2 py-1.5 text-text outline-none focus:border-border-strong"
 						bind:value={projectUrl}
 						onkeydown={(e) => {
 							if (e.key === 'Enter') {
@@ -301,7 +306,7 @@
 					/>
 					<button
 						type="button"
-						class="rounded border border-neutral-700 px-3 py-1.5 hover:border-neutral-500 disabled:opacity-50"
+						class="rounded border border-border-strong px-3 py-1.5 hover:border-border-strong disabled:opacity-50"
 						disabled={busy || projectUrl.trim() === ''}
 						onclick={findByUrl}
 						data-testid="project-url-find">Buscar</button
@@ -310,7 +315,7 @@
 			</div>
 
 			{#if available.inaccessibleOwners.length > 0}
-				<p class="text-amber-400/90" data-testid="projects-inaccessible">
+				<p class="text-warn" data-testid="projects-inaccessible">
 					El token no puede leer los Projects de {available.inaccessibleOwners.map((o) => `@${o}`).join(', ')}. Con un token
 					clásico hace falta el permiso <code>read:project</code> (y <code>project</code> para escribir); con uno de grano
 					fino, el permiso de organización «Projects» en cada organización.
@@ -319,16 +324,16 @@
 
 			{#if view !== null}
 				<label class="block">
-					<span class="text-neutral-500">Columnas del Kanban (campo single-select)</span>
-					<select class="mt-1 block w-full rounded border border-neutral-700 bg-neutral-900 px-2 py-1.5 text-neutral-100" bind:value={statusFieldId} onchange={resetFilter} data-testid="field-status">
+					<span class="text-text-3">Columnas del Kanban (campo single-select)</span>
+					<select class="mt-1 block w-full rounded border border-border-strong bg-elevated px-2 py-1.5 text-text" bind:value={statusFieldId} onchange={resetFilter} data-testid="field-status">
 						{#each view.fields.singleSelectFields as field (field.id)}
 							<option value={field.id}>{field.name} ({field.options.length} opciones)</option>
 						{/each}
 					</select>
 				</label>
 				<label class="block">
-					<span class="text-neutral-500">Estimación (campo numérico)</span>
-					<select class="mt-1 block w-full rounded border border-neutral-700 bg-neutral-900 px-2 py-1.5 text-neutral-100" bind:value={estimateFieldId} data-testid="field-estimate">
+					<span class="text-text-3">Estimación (campo numérico)</span>
+					<select class="mt-1 block w-full rounded border border-border-strong bg-elevated px-2 py-1.5 text-text" bind:value={estimateFieldId} data-testid="field-estimate">
 						<option value="">No sincronizar</option>
 						{#each view.fields.numberFields as field (field.id)}
 							<option value={field.id}>{field.name}</option>
@@ -337,8 +342,8 @@
 				</label>
 				<div class="flex gap-3">
 					<label class="block flex-1">
-						<span class="text-neutral-500">Tiempo imputado (campo numérico)</span>
-						<select class="mt-1 block w-full rounded border border-neutral-700 bg-neutral-900 px-2 py-1.5 text-neutral-100" bind:value={timeSpentFieldId} data-testid="field-time-spent">
+						<span class="text-text-3">Tiempo imputado (campo numérico)</span>
+						<select class="mt-1 block w-full rounded border border-border-strong bg-elevated px-2 py-1.5 text-text" bind:value={timeSpentFieldId} data-testid="field-time-spent">
 							<option value="">No sincronizar</option>
 							{#each view.fields.numberFields as field (field.id)}
 								<option value={field.id}>{field.name}</option>
@@ -346,8 +351,8 @@
 						</select>
 					</label>
 					<label class="block">
-						<span class="text-neutral-500">Unidad (estimación y tiempo)</span>
-						<select class="mt-1 block rounded border border-neutral-700 bg-neutral-900 px-2 py-1.5 text-neutral-100" bind:value={timeFieldUnit} data-testid="field-time-unit">
+						<span class="text-text-3">Unidad (estimación y tiempo)</span>
+						<select class="mt-1 block rounded border border-border-strong bg-elevated px-2 py-1.5 text-text" bind:value={timeFieldUnit} data-testid="field-time-unit">
 							<option value="hours">horas</option>
 							<option value="minutes">minutos</option>
 						</select>
@@ -359,16 +364,16 @@
 			<div class="flex gap-2 pt-1">
 				<button
 					type="submit"
-					class="rounded bg-neutral-100 px-3 py-1.5 font-semibold text-neutral-900 disabled:opacity-50"
+					class="rounded bg-accent-solid px-3 py-1.5 font-semibold text-on-accent disabled:opacity-50"
 					disabled={busy || view === null || statusFieldId === ''}
 					data-testid="project-save">Guardar</button
 				>
-				<button type="button" class="rounded px-3 py-1.5 text-neutral-500 hover:text-neutral-200" onclick={cancel} data-testid="project-cancel">Cancelar</button>
+				<button type="button" class="rounded px-3 py-1.5 text-text-3 hover:text-text" onclick={cancel} data-testid="project-cancel">Cancelar</button>
 			</div>
 		</form>
 	{/if}
 
 	{#if error !== null}
-		<p class="mt-4 text-xs text-red-400" role="alert" data-testid="projects-error">{error}</p>
+		<p class="mt-4 text-xs text-err" role="alert" data-testid="projects-error">{error}</p>
 	{/if}
 </div>
