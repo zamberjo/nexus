@@ -59,6 +59,8 @@ export interface GitHubProjectFields {
 export interface GitHubPort {
 	viewer(): AsyncResult<GitHubViewer, GitHubError>;
 	listProjects(): AsyncResult<GitHubProjectListing, GitHubError>;
+	/** Project por dueño y número; `null` si no existe (o GitHub lo oculta como si no existiera). */
+	findProject(ownerType: 'organization' | 'user', ownerLogin: string, number: number): AsyncResult<GitHubProjectSummary | null, GitHubError>;
 	/** `null` si el Project no existe o el token no puede verlo. */
 	projectFields(projectNodeId: string): AsyncResult<GitHubProjectFields | null, GitHubError>;
 }

@@ -30,6 +30,16 @@ const VIEWER_PROJECTS_QUERY = `query ViewerProjects {
 }
 ${PROJECT_SUMMARY}`;
 
+const ORGANIZATION_PROJECT_QUERY = `query OrganizationProject($login: String!, $number: Int!) {
+  owner: organization(login: $login) { projectV2(number: $number) { ...ProjectSummary } }
+}
+${PROJECT_SUMMARY}`;
+
+const USER_PROJECT_QUERY = `query UserProject($login: String!, $number: Int!) {
+  owner: user(login: $login) { projectV2(number: $number) { ...ProjectSummary } }
+}
+${PROJECT_SUMMARY}`;
+
 const PROJECT_FIELDS_QUERY = `query ProjectFields($id: ID!) {
   node(id: $id) {
     ... on ProjectV2 {
@@ -87,6 +97,28 @@ export class GraphQLGitHubAdapter implements GitHubPort {
 				projects,
 				inaccessibleOwners: [...inaccessible]
 			}));
+		});
+	}
+
+	/**
+	 * GitHub responde a un dueño o número que no existe con un error
+	 * `NOT_FOUND`; eso es `null`. Cualquier otro error (p. ej. FORBIDDEN por
+	 * falta de permisos) es `GitHubApiError` con su mensaje.
+	 */
+	async findProject(
+		ownerType: 'organization' | 'user',
+		ownerLogin: string,
+		number: number
+	): AsyncResult<GitHubProjectSummary | null, GitHubError> {
+		const query = ownerType === 'organization' ? ORGANIZATION_PROJECT_QUERY : USER_PROJECT_QUERY;
+		const body = await this.transport.request(query, { login: ownerLogin, number });
+		return body.andThen((raw) => {
+			const errors = errorList(raw);
+			if (errors.length > 0 && errors.every((e) => field(e, 'type') === 'NOT_FOUND')) return ok(null);
+			return dataOf(raw).andThen((data) => {
+				const project = field(field(data, 'owner'), 'projectV2');
+				return project === null || project === undefined ? ok(null) : toSummary(project);
+			});
 		});
 	}
 

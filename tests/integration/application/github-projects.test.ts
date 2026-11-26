@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
 	AddGitHubProject,
+	FindGitHubProjectByUrl,
 	GetGitHubProjectFields,
 	ListConfiguredProjects,
 	ListGitHubProjects,
@@ -138,4 +139,49 @@ describe('Quitar un Project', () => {
 		expect(unwrap(await configured.execute())).toEqual([]);
 		expect(unwrapErr(await remove.execute(config.id.value)).kind).toBe('NotFoundError');
 	});
+});
+
+describe('Buscar un Project por su URL', () => {
+	let findByUrl: FindGitHubProjectByUrl;
+	beforeEach(() => {
+		findByUrl = new FindGitHubProjectByUrl(new GraphQLGitHubAdapter(new FetchGraphQLTransport(github.url, keychain)));
+	});
+
+	it('encuentra un Project de organización que no sale en la lista, con la URL de una vista filtrada', async () => {
+		github.hideOrganization('acme');
+		expect(unwrap(await available.execute()).projects.map((p) => p.nodeId)).toEqual(['PVT_personal']);
+
+		const project = unwrap(await findByUrl.execute('https://github.com/orgs/ACME/projects/7/views/2?filterQuery=assignee%3Aocto+-status%3ADone'));
+		expect(project).toMatchObject({ nodeId: 'PVT_sprint', ownerLogin: 'acme', ownerType: 'organization', number: 7 });
+		expect(github.requests.at(-1)).toMatchObject({ operation: 'OrganizationProject', variables: { login: 'ACME', number: 7 } });
+		expect(unwrap(await add.execute(sprintMapping)).project.number).toBe(7);
+	});
+
+	it('encuentra un Project personal', async () => {
+		expect(unwrap(await findByUrl.execute('github.com/users/octo-nexus/projects/1')).nodeId).toBe('PVT_personal');
+		expect(github.requests.at(-1)).toMatchObject({ operation: 'UserProject' });
+	});
+
+	it.each([
+		['un número que no existe', 'https://github.com/orgs/acme/projects/99'],
+		['una organización que no existe', 'https://github.com/orgs/nobody/projects/1']
+	])('con %s es NotFoundError', async (_, url) => {
+		expect(unwrapErr(await findByUrl.execute(url)).kind).toBe('NotFoundError');
+	});
+
+	it('sin permiso sobre la organización, el error de GitHub llega tal cual', async () => {
+		github.forbidProjectsOf('acme');
+		expect(unwrapErr(await findByUrl.execute('https://github.com/orgs/acme/projects/7'))).toMatchObject({
+			kind: 'GitHubApiError',
+			message: 'Resource not accessible by personal access token'
+		});
+	});
+
+	it.each(['', 'https://github.com/acme/repo/issues/7', 'https://gitlab.com/orgs/acme/projects/7', 'https://github.com/orgs/acme/projects/0'])(
+		'rechaza "%s" sin llamar a GitHub',
+		async (url) => {
+			expect(unwrapErr(await findByUrl.execute(url)).kind).toBe('ValidationError');
+			expect(github.requests).toEqual([]);
+		}
+	);
 });

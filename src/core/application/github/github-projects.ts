@@ -8,7 +8,8 @@ import { ProjectAlreadyConfiguredError } from '../../domain/project/errors';
 import { GitHubProjectConfig, type ProjectFieldMapping } from '../../domain/project/github-project-config';
 import type { GitHubProjectConfigRepository } from '../../domain/project/github-project-config-repository';
 import { ProjectConfigId } from '../../domain/project/project-config-id';
-import type { GitHubError, GitHubPort, GitHubProjectFields, GitHubProjectListing } from '../ports/github';
+import { parseProjectUrl } from '../../domain/project/project-url';
+import type { GitHubError, GitHubPort, GitHubProjectFields, GitHubProjectListing, GitHubProjectSummary } from '../ports/github';
 
 /**
  * Projects abiertos que el token puede ver, por dueño y número, y los dueños
@@ -25,6 +26,25 @@ export class ListGitHubProjects {
 				.toSorted((a, b) => a.ownerLogin.localeCompare(b.ownerLogin) || a.number - b.number),
 			inaccessibleOwners: inaccessibleOwners.toSorted((a, b) => a.localeCompare(b))
 		}));
+	}
+}
+
+/**
+ * Busca un Project por la URL que el usuario copia del navegador. Sirve cuando
+ * la lista no lo trae: p. ej. un token de grano fino cuyo dueño es la
+ * organización, que no aparece en las organizaciones del usuario.
+ */
+export class FindGitHubProjectByUrl {
+	constructor(private readonly github: GitHubPort) {}
+
+	async execute(url: string): AsyncResult<GitHubProjectSummary, ValidationError | NotFoundError | GitHubError> {
+		const locator = parseProjectUrl(url);
+		if (locator.isErr()) return err(locator.error);
+		const { ownerType, ownerLogin, number } = locator.value;
+		const found = await this.github.findProject(ownerType, ownerLogin, number);
+		if (found.isErr()) return err(found.error);
+		if (found.value === null) return err(new NotFoundError('GitHubProject', `${ownerLogin}#${number}`));
+		return ok(found.value);
 	}
 }
 

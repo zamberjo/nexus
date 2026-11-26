@@ -38,6 +38,7 @@ export class FakeGitHub {
 	private readonly tokens = new Map<string, FakeViewer>();
 	private readonly projects: FakeProject[] = [];
 	private readonly forbiddenOwners = new Set<string>();
+	private readonly hiddenOrganizations = new Set<string>();
 	/** Si no es null, toda petición responde 403 de rate limit hasta esa fecha (epoch s). */
 	rateLimitResetEpochSeconds: number | null = null;
 
@@ -74,6 +75,15 @@ export class FakeGitHub {
 		this.forbiddenOwners.add(login);
 	}
 
+	/**
+	 * La organización no sale en `viewer.organizations`, pero sus Projects se
+	 * pueden pedir directamente (`organization(login)`). Pasa con un PAT de
+	 * grano fino cuyo dueño es la organización.
+	 */
+	hideOrganization(login: string): void {
+		this.hiddenOrganizations.add(login);
+	}
+
 	revokeToken(token: string): void {
 		this.tokens.delete(token);
 	}
@@ -87,7 +97,9 @@ export class FakeGitHub {
 			}
 			return { nodes: this.projects.filter((p) => p.owner.login === login).map((p) => projectNode(p, false)) };
 		};
-		const orgs = [...new Set(this.projects.filter((p) => p.owner.type === 'Organization').map((p) => p.owner.login))];
+		const orgs = [
+			...new Set(this.projects.filter((p) => p.owner.type === 'Organization').map((p) => p.owner.login))
+		].filter((login) => !this.hiddenOrganizations.has(login));
 		const data = {
 			viewer: {
 				login: viewer.login,
@@ -98,6 +110,33 @@ export class FakeGitHub {
 			}
 		};
 		return errors.length === 0 ? { data } : { data, errors };
+	}
+
+	/** `organization(login).projectV2(number)` o `user(login)…`, con los errores que daría GitHub. */
+	private ownerProject(type: 'Organization' | 'User', variables: unknown): unknown {
+		const { login, number } = (variables ?? {}) as { login?: string; number?: number };
+		const owned = this.projects.filter((p) => p.owner.type === type && p.owner.login.toLowerCase() === login?.toLowerCase());
+		const knownOwner = owned.length > 0 || this.forbiddenOwners.has(login ?? '');
+		if (!knownOwner) {
+			return {
+				data: { owner: null },
+				errors: [{ type: 'NOT_FOUND', path: ['owner'], message: `Could not resolve to an ${type} with the login of '${login}'.` }]
+			};
+		}
+		if (this.forbiddenOwners.has(login ?? '')) {
+			return {
+				data: { owner: { projectV2: null } },
+				errors: [{ type: 'FORBIDDEN', path: ['owner', 'projectV2'], message: 'Resource not accessible by personal access token' }]
+			};
+		}
+		const project = owned.find((p) => p.number === number);
+		if (project === undefined) {
+			return {
+				data: { owner: { projectV2: null } },
+				errors: [{ type: 'NOT_FOUND', path: ['owner', 'projectV2'], message: `Could not resolve to a ProjectV2 with the number ${number}.` }]
+			};
+		}
+		return { data: { owner: { projectV2: projectNode(project, false) } } };
 	}
 
 	stop(): Promise<void> {
@@ -127,6 +166,9 @@ export class FakeGitHub {
 				return send(res, 200, { data: { viewer } });
 			case 'ViewerProjects':
 				return send(res, 200, this.viewerProjects(viewer));
+			case 'OrganizationProject':
+			case 'UserProject':
+				return send(res, 200, this.ownerProject(operation === 'OrganizationProject' ? 'Organization' : 'User', body.variables));
 			case 'ProjectFields': {
 				const id = (body.variables as { id?: unknown } | null)?.id;
 				const project = this.projects.find((p) => p.id === id);

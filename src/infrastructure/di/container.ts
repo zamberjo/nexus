@@ -15,6 +15,7 @@ import { GetDayView, ProposeAutoSchedule } from '#core/application/planning/day-
 import { ConnectGitHub, DisconnectGitHub, GetGitHubConnection } from '#core/application/github/github-connection';
 import {
 	AddGitHubProject,
+	FindGitHubProjectByUrl,
 	GetGitHubProjectFields,
 	ListConfiguredProjects,
 	ListGitHubProjects,
@@ -96,6 +97,7 @@ function wire({ db, clock, ids, credentials, graphql }: NexusDeps, deviceId: str
 			disconnect: new DisconnectGitHub(credentials, githubAccount),
 			projects: {
 				available: new ListGitHubProjects(github),
+				findByUrl: new FindGitHubProjectByUrl(github),
 				fields: new GetGitHubProjectFields(github),
 				add: new AddGitHubProject(github, projectConfigs, ids, clock),
 				configured: new ListConfiguredProjects(projectConfigs),

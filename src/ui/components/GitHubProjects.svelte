@@ -13,6 +13,7 @@
 	let configured = $state<readonly GitHubProjectConfig[] | null>(null);
 	let available = $state<GitHubProjectListing | null>(null);
 	let selected = $state('');
+	let projectUrl = $state('');
 	let view = $state<ProjectFieldsView | null>(null);
 	let statusFieldId = $state('');
 	let estimateFieldId = $state('');
@@ -40,32 +41,55 @@
 			(await app.github.projects.configured.execute()).match({ ok: (list) => (configured = list), err: fail });
 		});
 
+	// Si la lista falla, el formulario se abre igual: la URL sigue funcionando.
 	const startAdding = () =>
 		withApp(async (app) => {
-			(await app.github.projects.available.execute()).match({ ok: (list) => (available = list), err: fail });
+			const listing = await app.github.projects.available.execute();
+			if (listing.isOk()) {
+				available = listing.value;
+				return;
+			}
+			available = { projects: [], inaccessibleOwners: [] };
+			fail(listing.error);
+		});
+
+	const findByUrl = () =>
+		withApp(async (app) => {
+			const found = await app.github.projects.findByUrl.execute(projectUrl);
+			if (found.isErr()) return fail(found.error);
+			const project = found.value;
+			if (available !== null && !available.projects.some((p) => p.nodeId === project.nodeId)) {
+				available = { ...available, projects: [...available.projects, project] };
+			}
+			projectUrl = '';
+			selected = project.nodeId;
+			await loadFields(app);
 		});
 
 	function cancel() {
 		available = null;
 		selected = '';
+		projectUrl = '';
 		view = null;
 		error = null;
 	}
 
-	const chooseProject = () =>
-		withApp(async (app) => {
-			view = null;
-			if (selected === '') return;
-			(await app.github.projects.fields.execute(selected)).match({
-				ok: (v) => {
-					view = v;
-					statusFieldId = v.suggested?.statusFieldId ?? '';
-					estimateFieldId = v.suggested?.estimateFieldId ?? '';
-					timeSpentFieldId = v.suggested?.timeSpentFieldId ?? '';
-				},
-				err: fail
-			});
+	/** Carga los campos del Project elegido con el mapeo propuesto como valor inicial. */
+	async function loadFields(app: Nexus) {
+		view = null;
+		if (selected === '') return;
+		(await app.github.projects.fields.execute(selected)).match({
+			ok: (v) => {
+				view = v;
+				statusFieldId = v.suggested?.statusFieldId ?? '';
+				estimateFieldId = v.suggested?.estimateFieldId ?? '';
+				timeSpentFieldId = v.suggested?.timeSpentFieldId ?? '';
+			},
+			err: fail
 		});
+	}
+
+	const chooseProject = () => withApp(loadFields);
 
 	const save = (event: SubmitEvent) => {
 		event.preventDefault();
@@ -152,6 +176,33 @@
 					{/each}
 				</select>
 			</label>
+
+			<div>
+				<span class="text-neutral-500">¿No está en la lista? Pega su URL</span>
+				<div class="mt-1 flex gap-2">
+					<input
+						type="url"
+						spellcheck="false"
+						placeholder="https://github.com/orgs/…/projects/14"
+						class="flex-1 rounded border border-neutral-700 bg-neutral-900 px-2 py-1.5 text-neutral-100 outline-none focus:border-neutral-400"
+						bind:value={projectUrl}
+						onkeydown={(e) => {
+							if (e.key === 'Enter') {
+								e.preventDefault();
+								void findByUrl();
+							}
+						}}
+						data-testid="project-url-input"
+					/>
+					<button
+						type="button"
+						class="rounded border border-neutral-700 px-3 py-1.5 hover:border-neutral-500 disabled:opacity-50"
+						disabled={busy || projectUrl.trim() === ''}
+						onclick={findByUrl}
+						data-testid="project-url-find">Buscar</button
+					>
+				</div>
+			</div>
 
 			{#if available.inaccessibleOwners.length > 0}
 				<p class="text-amber-400/90" data-testid="projects-inaccessible">
