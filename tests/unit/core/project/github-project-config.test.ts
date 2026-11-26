@@ -13,6 +13,7 @@ const input = (overrides: Partial<ConfigureProjectInput> = {}): ConfigureProject
 	project: { nodeId: 'PVT_1', ownerLogin: 'acme', ownerType: 'organization', number: 7, title: 'Sprint board' },
 	fieldMapping: { statusFieldId: 'F_status', estimateFieldId: 'F_estimate', timeSpentFieldId: 'F_spent' },
 	columns: [column('opt_todo', 'Todo'), column('opt_done', 'Done')],
+	importFilter: { onlyAssignedToMe: true, excludedColumnOptionIds: ['opt_done'] },
 	timeFieldUnit: 'hours',
 	at: T0,
 	...overrides
@@ -43,6 +44,11 @@ describe('Configurar un Project v2', () => {
 	it.each([
 		['sin columnas', { columns: [] }, 'columns'],
 		['con columnas repetidas', { columns: [column('opt', 'A'), column('opt', 'B')] }, 'columns'],
+		[
+			'que excluye una opción que no es columna',
+			{ importFilter: { onlyAssignedToMe: true, excludedColumnOptionIds: ['opt_gone'] } },
+			'importFilter.excludedColumnOptionIds'
+		],
 		['con número de Project no positivo', { project: { ...input().project, number: 0 } }, 'project.number'],
 		[
 			'con estimación y tiempo en el mismo campo',
@@ -66,5 +72,42 @@ describe('Quitar un Project', () => {
 		expect(removed.domainEvents).toEqual([
 			expect.objectContaining({ type: 'GitHubProjectRemoved', payload: { projectNodeId: 'PVT_1' } })
 		]);
+	});
+});
+
+describe('Filtro de importación', () => {
+	const config = unwrap(GitHubProjectConfig.configure(input())).clearEvents();
+
+	it.each([
+		['asignada a mí en una columna incluida', ['Octo', 'other'], 'opt_todo', true],
+		['asignada a otra persona', ['other'], 'opt_todo', false],
+		['sin asignar', [], 'opt_todo', false],
+		['asignada a mí en una columna excluida', ['octo'], 'opt_done', false],
+		['asignada a mí y sin columna', ['octo'], null, true]
+	] as const)('una issue %s: %s', (_, assignees, statusOptionId, admitted) => {
+		expect(config.admitsForImport({ assignees, statusOptionId }, 'octo')).toBe(admitted);
+	});
+
+	it('sin "solo asignadas a mí" admite las de cualquiera, pero respeta las columnas excluidas', () => {
+		const all = unwrap(config.changeImportFilter({ onlyAssignedToMe: false, excludedColumnOptionIds: ['opt_done'] }, T0));
+		expect(all.admitsForImport({ assignees: [], statusOptionId: 'opt_todo' }, 'octo')).toBe(true);
+		expect(all.admitsForImport({ assignees: [], statusOptionId: 'opt_done' }, 'octo')).toBe(false);
+		expect(all.domainEvents.map((e) => e.type)).toEqual(['GitHubProjectImportFilterChanged']);
+	});
+
+	it('cambiar el filtro por el mismo (en otro orden) no emite nada', () => {
+		expect(unwrap(config.changeImportFilter({ onlyAssignedToMe: true, excludedColumnOptionIds: ['opt_done'] }, T0))).toBe(config);
+	});
+
+	it('una opción de Status que no está en las columnas no tiene columna', () => {
+		expect(config.columnFor('opt_todo')?.name).toBe('Todo');
+		expect(config.columnFor('opt_new')).toBeNull();
+		expect(config.columnFor(null)).toBeNull();
+	});
+
+	it('anotar una descarga guarda cuándo y emite el resumen', () => {
+		const pulled = config.markPulled(at('2026-11-04T10:00:00Z'), { created: 2, updated: 1 });
+		expect(pulled.lastPulledAt?.epochMs).toBe(at('2026-11-04T10:00:00Z').epochMs);
+		expect(pulled.domainEvents).toEqual([expect.objectContaining({ type: 'GitHubProjectPulled', payload: { created: 2, updated: 1 } })]);
 	});
 });

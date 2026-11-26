@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
 	AddGitHubProject,
+	ChangeProjectImportFilter,
 	FindGitHubProjectByUrl,
 	GetGitHubProjectFields,
 	ListConfiguredProjects,
@@ -29,7 +30,8 @@ const sprintMapping: AddGitHubProjectInput = {
 	statusFieldId: 'PVTSSF_status',
 	estimateFieldId: 'PVTF_estimate',
 	timeSpentFieldId: 'PVTF_spent',
-	timeFieldUnit: 'hours'
+	timeFieldUnit: 'hours',
+	importFilter: { onlyAssignedToMe: true, excludedColumnOptionIds: ['opt_done'] }
 };
 
 beforeEach(async () => {
@@ -110,6 +112,14 @@ describe('Añadir un Project con su mapeo', () => {
 		expect(stored[0]!.fieldMapping).toEqual({ statusFieldId: 'PVTSSF_status', estimateFieldId: 'PVTF_estimate', timeSpentFieldId: 'PVTF_spent' });
 	});
 
+	it('una columna excluida que no es opción del Status elegido es ValidationError', async () => {
+		const filter = { onlyAssignedToMe: true, excludedColumnOptionIds: ['opt_p1'] };
+		expect(unwrapErr(await add.execute({ ...sprintMapping, importFilter: filter }))).toMatchObject({
+			kind: 'ValidationError',
+			field: 'importFilter.excludedColumnOptionIds'
+		});
+	});
+
 	it('el mismo Project no se añade dos veces', async () => {
 		unwrap(await add.execute(sprintMapping));
 		expect(unwrapErr(await add.execute(sprintMapping)).kind).toBe('ProjectAlreadyConfiguredError');
@@ -129,6 +139,23 @@ describe('Añadir un Project con su mapeo', () => {
 		await github.stop();
 		expect(unwrapErr(await add.execute(sprintMapping)).kind).toBe('NetworkError');
 		expect(unwrap(await configured.execute())).toEqual([]);
+	});
+});
+
+describe('Cambiar el filtro de importación', () => {
+	it('se guarda y vuelve al leer', async () => {
+		const change = new ChangeProjectImportFilter(app.projectConfigs, app.clock);
+		const config = unwrap(await add.execute(sprintMapping));
+		unwrap(await change.execute(config.id.value, { onlyAssignedToMe: false, excludedColumnOptionIds: ['opt_todo', 'opt_done'] }));
+		expect(unwrap(await configured.execute())[0]!.importFilter).toEqual({
+			onlyAssignedToMe: false,
+			excludedColumnOptionIds: ['opt_todo', 'opt_done']
+		});
+	});
+
+	it('de un Project que no existe es NotFoundError', async () => {
+		const change = new ChangeProjectImportFilter(app.projectConfigs, app.clock);
+		expect(unwrapErr(await change.execute('cfg-x', { onlyAssignedToMe: true, excludedColumnOptionIds: [] })).kind).toBe('NotFoundError');
 	});
 });
 

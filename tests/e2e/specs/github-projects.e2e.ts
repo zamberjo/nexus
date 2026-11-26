@@ -42,15 +42,31 @@ describe('Projects v2 de GitHub desde Ajustes', () => {
 		expect(await $$('[data-testid="field-time-spent"] option').map((o) => o.getText())).toEqual(['No sincronizar', 'Estimate', 'Time Spent']);
 	});
 
+	it('por defecto importa solo las asignadas a mí y excluye la columna Done', async () => {
+		await expect(byTestId('filter-only-mine')).toBeSelected();
+		const excluded = $$('[data-testid="filter-exclude"]');
+		expect(await excluded.map((c) => c.getValue())).toEqual(['opt_todo', 'opt_doing', 'opt_done']);
+		expect(await excluded.map((c) => c.isSelected())).toEqual([false, false, true]);
+	});
+
 	it('guardar lo añade con las opciones de Status como columnas', async () => {
 		await byTestId('field-time-unit').selectByAttribute('value', 'minutes');
 		await byTestId('project-save').click();
 		await expect(byTestId('project-name')).toHaveText('acme#7 · Sprint board');
 		await expect(byTestId('project-columns')).toHaveText('Todo · In Progress · Done');
 		await expect(byTestId('project-time-field')).toHaveText('Tiempo imputado: se sincroniza en minutos');
+		await expect(byTestId('project-filter')).toHaveText('Importa las asignadas a mí, salvo en Done');
 		await expect(byTestId('projects-empty')).not.toBeExisting();
 		await expect(byTestId('project-select')).not.toBeExisting();
 		await expect(byTestId('projects-error')).not.toBeExisting();
+	});
+
+	it('el filtro de importación se puede cambiar después', async () => {
+		await byTestId('filter-edit').click();
+		await byTestId('filter-only-mine').click();
+		await $('[data-testid="filter-exclude"][value="opt_todo"]').click();
+		await byTestId('filter-save').click();
+		await expect(byTestId('project-filter')).toHaveText('Importa las de cualquiera, salvo en Todo, Done');
 	});
 
 	it('la configuración sobrevive a recargar la app sin llamar a GitHub', async () => {
@@ -58,6 +74,7 @@ describe('Projects v2 de GitHub desde Ajustes', () => {
 		await reloadApp();
 		await expect(byTestId('project-name')).toHaveText('acme#7 · Sprint board');
 		await expect(byTestId('project-columns')).toHaveText('Todo · In Progress · Done');
+		await expect(byTestId('project-filter')).toHaveText('Importa las de cualquiera, salvo en Todo, Done');
 		expect(fakeGitHub().requests.length).toBe(before);
 	});
 

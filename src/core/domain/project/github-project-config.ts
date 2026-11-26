@@ -1,4 +1,4 @@
-import { err, type Result } from '../../shared/result';
+import { err, ok, type Result } from '../../shared/result';
 import { ValidationError } from '../../shared/errors';
 import { Entity } from '../../shared/entity';
 import type { Instant } from '../../shared/time';
@@ -29,12 +29,31 @@ export interface ProjectFieldMapping {
 	readonly timeSpentFieldId: string | null;
 }
 
+/**
+ * Qué items del Project se convierten en tareas de Nexus al descargar. Solo
+ * decide las altas: una tarea que ya existe se sigue actualizando aunque su
+ * item deje de pasar el filtro (por ejemplo, al moverse a Done).
+ */
+export interface ProjectImportFilter {
+	/** Solo issues asignadas al dueño del token, como `assignee:@me` en GitHub. */
+	readonly onlyAssignedToMe: boolean;
+	/** Opciones de Status cuyos items no se importan (Backlog, Done...). */
+	readonly excludedColumnOptionIds: readonly string[];
+}
+
+/** Lo que el filtro necesita saber de un item del Project. */
+export interface ImportCandidate {
+	readonly assignees: readonly string[];
+	readonly statusOptionId: string | null;
+}
+
 export interface GitHubProjectConfigProps {
 	readonly id: ProjectConfigId;
 	readonly project: GitHubProjectRef;
 	readonly fieldMapping: ProjectFieldMapping;
 	/** Opciones del campo Status, en el orden de GitHub. */
 	readonly columns: readonly KanbanColumn[];
+	readonly importFilter: ProjectImportFilter;
 	readonly timeSync: TimeSyncPolicyConfig;
 	readonly postSummaryComment: boolean;
 	/** Última descarga completa desde GitHub; `null`: nunca sincronizado. */
@@ -48,6 +67,7 @@ export interface ConfigureProjectInput {
 	readonly project: GitHubProjectRef;
 	readonly fieldMapping: ProjectFieldMapping;
 	readonly columns: readonly KanbanColumn[];
+	readonly importFilter: ProjectImportFilter;
 	readonly timeFieldUnit: TimeFieldUnit;
 	readonly at: Instant;
 }
@@ -72,6 +92,7 @@ export class GitHubProjectConfig extends Entity<ProjectConfigId> {
 			project: input.project,
 			fieldMapping: input.fieldMapping,
 			columns: input.columns,
+			importFilter: input.importFilter,
 			timeSync: { ...TimeSyncPolicy.DEFAULT_CONFIG, fieldUnit: input.timeFieldUnit },
 			postSummaryComment: false,
 			lastPulledAt: null,
@@ -94,7 +115,9 @@ export class GitHubProjectConfig extends Entity<ProjectConfigId> {
 							estimateFieldId: valid.fieldMapping.estimateFieldId,
 							timeSpentFieldId: valid.fieldMapping.timeSpentFieldId,
 							timeFieldUnit: valid.timeSync.fieldUnit,
-							columnOptionIds: valid.columns.map((c) => c.optionId)
+							columnOptionIds: valid.columns.map((c) => c.optionId),
+							onlyAssignedToMe: valid.importFilter.onlyAssignedToMe,
+							excludedColumnOptionIds: valid.importFilter.excludedColumnOptionIds
 						}
 					}
 				])
@@ -117,6 +140,9 @@ export class GitHubProjectConfig extends Entity<ProjectConfigId> {
 	get columns(): readonly KanbanColumn[] {
 		return this.props.columns;
 	}
+	get importFilter(): ProjectImportFilter {
+		return this.props.importFilter;
+	}
 	get timeSync(): TimeSyncPolicyConfig {
 		return this.props.timeSync;
 	}
@@ -131,6 +157,53 @@ export class GitHubProjectConfig extends Entity<ProjectConfigId> {
 	}
 	get updatedAt(): Instant {
 		return this.props.updatedAt;
+	}
+
+	/** Columna de Kanban de una opción de Status; `null` si GitHub tiene una opción que aquí no está. */
+	columnFor(optionId: string | null): KanbanColumn | null {
+		return optionId === null ? null : (this.columns.find((c) => c.optionId === optionId) ?? null);
+	}
+
+	/** ¿Se convierte este item en una tarea nueva? `viewerLogin` es el dueño del token. */
+	admitsForImport(candidate: ImportCandidate, viewerLogin: string): boolean {
+		const { onlyAssignedToMe, excludedColumnOptionIds } = this.importFilter;
+		if (onlyAssignedToMe && !candidate.assignees.some((a) => a.toLowerCase() === viewerLogin.toLowerCase())) return false;
+		return candidate.statusOptionId === null || !excludedColumnOptionIds.includes(candidate.statusOptionId);
+	}
+
+	changeImportFilter(filter: ProjectImportFilter, at: Instant): Result<GitHubProjectConfig, ValidationError> {
+		const same =
+			filter.onlyAssignedToMe === this.importFilter.onlyAssignedToMe &&
+			filter.excludedColumnOptionIds.length === this.importFilter.excludedColumnOptionIds.length &&
+			filter.excludedColumnOptionIds.every((id) => this.importFilter.excludedColumnOptionIds.includes(id));
+		if (same) return ok(this);
+		return validate({ ...this.props, importFilter: filter }).map(
+			(valid) =>
+				new GitHubProjectConfig({ ...valid, updatedAt: at }, [
+					...this.domainEvents,
+					{
+						type: 'GitHubProjectImportFilterChanged',
+						aggregateType: PROJECT_CONFIG_AGGREGATE,
+						aggregateId: this.id.value,
+						occurredAt: at,
+						payload: { onlyAssignedToMe: filter.onlyAssignedToMe, excludedColumnOptionIds: filter.excludedColumnOptionIds }
+					}
+				])
+		);
+	}
+
+	/** Anota una descarga completa desde GitHub. */
+	markPulled(at: Instant, stats: { created: number; updated: number }): GitHubProjectConfig {
+		return new GitHubProjectConfig({ ...this.props, lastPulledAt: at, updatedAt: at }, [
+			...this.domainEvents,
+			{
+				type: 'GitHubProjectPulled',
+				aggregateType: PROJECT_CONFIG_AGGREGATE,
+				aggregateId: this.id.value,
+				occurredAt: at,
+				payload: stats
+			}
+		]);
 	}
 
 	/** Deja de seguir el Project. La instancia devuelta lleva el evento para el repositorio. */
@@ -172,6 +245,9 @@ function validate(props: GitHubProjectConfigProps): Result<GitHubProjectConfigPr
 	if (columns.length === 0) return invalid('columns', 'the Status field needs at least one option');
 	const optionIds = columns.map((c) => c.optionId);
 	if (new Set(optionIds).size !== optionIds.length) return invalid('columns', 'contains duplicate options');
+	const excluded = props.importFilter.excludedColumnOptionIds;
+	if (excluded.some((id) => !optionIds.includes(id))) return invalid('importFilter.excludedColumnOptionIds', 'contains an option that is not a column');
+	if (new Set(excluded).size !== excluded.length) return invalid('importFilter.excludedColumnOptionIds', 'contains duplicates');
 	return TimeSyncPolicy.create(props.timeSync).map(() => props);
 }
 

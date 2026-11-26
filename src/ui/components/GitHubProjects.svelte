@@ -8,6 +8,7 @@
 	import type { Nexus } from '#infrastructure/di/container';
 	import { nexus } from '../nexus';
 	import { errorMessage } from '../error-message';
+	import ProjectImportFilter from './ProjectImportFilter.svelte';
 
 	// Projects que Nexus sigue y formulario para añadir otro con su mapeo de Custom Fields.
 	let configured = $state<readonly GitHubProjectConfig[] | null>(null);
@@ -19,6 +20,20 @@
 	let estimateFieldId = $state('');
 	let timeSpentFieldId = $state('');
 	let timeFieldUnit = $state<TimeFieldUnit>('hours');
+	let onlyAssignedToMe = $state(true);
+	let excludedColumnOptionIds = $state<string[]>([]);
+	/** Project cuyo filtro se está editando, con los valores en edición. */
+	let editing = $state<{ configId: string; onlyAssignedToMe: boolean; excludedColumnOptionIds: string[] } | null>(null);
+
+	const DONE_LIKE = /^(done|closed|cancel+ed|hecho|terminad[ao]|cerrad[ao]|cancelad[ao])$/i;
+
+	/** Opciones del campo Status elegido; por defecto se excluyen las que parecen "terminado". */
+	const statusOptions = $derived(view?.fields.singleSelectFields.find((f) => f.id === statusFieldId)?.options ?? []);
+
+	function resetFilter() {
+		onlyAssignedToMe = true;
+		excludedColumnOptionIds = statusOptions.filter((o) => DONE_LIKE.test(o.name.trim())).map((o) => o.id);
+	}
 	let busy = $state(false);
 	let error = $state<string | null>(null);
 
@@ -84,6 +99,7 @@
 				statusFieldId = v.suggested?.statusFieldId ?? '';
 				estimateFieldId = v.suggested?.estimateFieldId ?? '';
 				timeSpentFieldId = v.suggested?.timeSpentFieldId ?? '';
+				resetFilter();
 			},
 			err: fail
 		});
@@ -99,7 +115,8 @@
 				statusFieldId,
 				estimateFieldId: estimateFieldId === '' ? null : estimateFieldId,
 				timeSpentFieldId: timeSpentFieldId === '' ? null : timeSpentFieldId,
-				timeFieldUnit
+				timeFieldUnit,
+				importFilter: { onlyAssignedToMe, excludedColumnOptionIds }
 			});
 			if (added.isErr()) return fail(added.error);
 			cancel();
@@ -113,6 +130,22 @@
 			if (removed.isErr()) return fail(removed.error);
 			(await app.github.projects.configured.execute()).match({ ok: (list) => (configured = list), err: fail });
 		});
+
+	const saveFilter = () =>
+		withApp(async (app) => {
+			if (editing === null) return;
+			const { configId, ...filter } = editing;
+			const changed = await app.github.projects.changeImportFilter.execute(configId, filter);
+			if (changed.isErr()) return fail(changed.error);
+			editing = null;
+			(await app.github.projects.configured.execute()).match({ ok: (list) => (configured = list), err: fail });
+		});
+
+	function filterSummary(config: GitHubProjectConfig): string {
+		const who = config.importFilter.onlyAssignedToMe ? 'asignadas a mí' : 'de cualquiera';
+		const excluded = config.columns.filter((c) => config.importFilter.excludedColumnOptionIds.includes(c.optionId)).map((c) => c.name);
+		return excluded.length === 0 ? `Importa las ${who}` : `Importa las ${who}, salvo en ${excluded.join(', ')}`;
+	}
 
 	const isConfigured = (nodeId: string) => configured?.some((c) => c.project.nodeId === nodeId) ?? false;
 
@@ -150,6 +183,40 @@
 							? 'no se sincroniza'
 							: `se sincroniza en ${config.timeSync.fieldUnit === 'hours' ? 'horas' : 'minutos'}`}
 					</p>
+					{#if editing?.configId === config.id.value}
+						<div class="mt-3 space-y-2 rounded border border-neutral-800 p-3">
+							<ProjectImportFilter
+								columns={config.columns.map((c) => ({ id: c.optionId, name: c.name }))}
+								bind:onlyAssignedToMe={editing.onlyAssignedToMe}
+								bind:excludedColumnOptionIds={editing.excludedColumnOptionIds}
+							/>
+							<div class="flex gap-2">
+								<button
+									type="button"
+									class="rounded bg-neutral-100 px-3 py-1 font-semibold text-neutral-900 disabled:opacity-50"
+									disabled={busy}
+									onclick={saveFilter}
+									data-testid="filter-save">Guardar filtro</button
+								>
+								<button type="button" class="px-2 text-neutral-500 hover:text-neutral-200" onclick={() => (editing = null)}>Cancelar</button>
+							</div>
+						</div>
+					{:else}
+						<p class="mt-1 text-neutral-500">
+							<span data-testid="project-filter">{filterSummary(config)}</span>
+							<button
+								type="button"
+								class="ml-2 text-neutral-500 underline hover:text-neutral-200"
+								onclick={() =>
+									(editing = {
+										configId: config.id.value,
+										onlyAssignedToMe: config.importFilter.onlyAssignedToMe,
+										excludedColumnOptionIds: [...config.importFilter.excludedColumnOptionIds]
+									})}
+								data-testid="filter-edit">cambiar</button
+							>
+						</p>
+					{/if}
 				</li>
 			{/each}
 		</ul>
@@ -215,7 +282,7 @@
 			{#if view !== null}
 				<label class="block">
 					<span class="text-neutral-500">Columnas del Kanban (campo single-select)</span>
-					<select class="mt-1 block w-full rounded border border-neutral-700 bg-neutral-900 px-2 py-1.5 text-neutral-100" bind:value={statusFieldId} data-testid="field-status">
+					<select class="mt-1 block w-full rounded border border-neutral-700 bg-neutral-900 px-2 py-1.5 text-neutral-100" bind:value={statusFieldId} onchange={resetFilter} data-testid="field-status">
 						{#each view.fields.singleSelectFields as field (field.id)}
 							<option value={field.id}>{field.name} ({field.options.length} opciones)</option>
 						{/each}
@@ -248,6 +315,7 @@
 						</select>
 					</label>
 				</div>
+				<ProjectImportFilter columns={statusOptions} bind:onlyAssignedToMe bind:excludedColumnOptionIds />
 			{/if}
 
 			<div class="flex gap-2 pt-1">

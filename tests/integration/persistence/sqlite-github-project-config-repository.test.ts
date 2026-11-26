@@ -15,6 +15,7 @@ function aConfig(id: string, nodeId: string, number: number) {
 			project: { nodeId, ownerLogin: 'acme', ownerType: 'organization', number, title: `Board ${number}` },
 			fieldMapping: { statusFieldId: 'F_status', estimateFieldId: null, timeSpentFieldId: 'F_spent' },
 			columns: [unwrap(KanbanColumn.of('opt_b', 'Doing')), unwrap(KanbanColumn.of('opt_a', 'Todo'))],
+			importFilter: { onlyAssignedToMe: true, excludedColumnOptionIds: ['opt_a'] },
 			timeFieldUnit: 'minutes',
 			at: T0
 		})
@@ -35,6 +36,7 @@ describe('Repositorio de Projects configurados', () => {
 		expect(loaded.project).toEqual(config.project);
 		expect(loaded.fieldMapping).toEqual(config.fieldMapping);
 		expect(loaded.timeSync).toEqual(config.timeSync);
+		expect(loaded.importFilter).toEqual({ onlyAssignedToMe: true, excludedColumnOptionIds: ['opt_a'] });
 		expect(loaded.columns.map((c) => c.name)).toEqual(['Doing', 'Todo']);
 		expect(loaded.createdAt.equals(T0)).toBe(true);
 		expect(unwrap(await app.projectConfigs.findById(unwrap(ProjectConfigId.of('cfg-1'))))?.id.value).toBe('cfg-1');
@@ -69,6 +71,25 @@ describe('Repositorio de Projects configurados', () => {
 		const config = aConfig('cfg-1', 'PVT_1', 7).clearEvents().remove(T0);
 		expect(unwrapErr(await app.projectConfigs.delete(config)).kind).toBe('NotFoundError');
 		expect(app.db.raw.prepare('SELECT count(*) AS n FROM domain_events').get()).toEqual({ n: 0 });
+	});
+
+	it('update guarda el filtro de importación y la última descarga', async () => {
+		const config = aConfig('cfg-1', 'PVT_1', 7);
+		unwrap(await app.projectConfigs.create(config));
+		const later = at('2026-11-04T09:00:00Z');
+		const changed = unwrap(
+			config.clearEvents().changeImportFilter({ onlyAssignedToMe: false, excludedColumnOptionIds: ['opt_b'] }, later)
+		).markPulled(later, { created: 3, updated: 0 });
+		unwrap(await app.projectConfigs.update(changed));
+
+		const loaded = unwrap(await app.projectConfigs.findById(config.id))!;
+		expect(loaded.importFilter).toEqual({ onlyAssignedToMe: false, excludedColumnOptionIds: ['opt_b'] });
+		expect(loaded.lastPulledAt?.epochMs).toBe(later.epochMs);
+		expect(loaded.columns.map((c) => c.name)).toEqual(['Doing', 'Todo']);
+	});
+
+	it('update de una configuración que no existe es NotFoundError', async () => {
+		expect(unwrapErr(await app.projectConfigs.update(aConfig('cfg-x', 'PVT_x', 9))).kind).toBe('NotFoundError');
 	});
 
 	it('el mismo Project no se puede dar de alta dos veces', async () => {

@@ -13,9 +13,10 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Number, Value};
 
 /// Migraciones en orden. `PRAGMA user_version` guarda cuántas se han aplicado.
-const MIGRATIONS: &[&str] = &[include_str!(
-    "../../src/infrastructure/persistence/sqlite/migrations/0001_initial.sql"
-)];
+const MIGRATIONS: &[&str] = &[
+    include_str!("../../src/infrastructure/persistence/sqlite/migrations/0001_initial.sql"),
+    include_str!("../../src/infrastructure/persistence/sqlite/migrations/0002_project_import_filter.sql"),
+];
 
 pub struct Db(Mutex<Connection>);
 

@@ -13,8 +13,19 @@ export type GitHubProjectConfigured = DomainEvent<
 		timeSpentFieldId: string | null;
 		timeFieldUnit: string;
 		columnOptionIds: readonly string[];
+		onlyAssignedToMe: boolean;
+		excludedColumnOptionIds: readonly string[];
 	}
 >;
+export type GitHubProjectImportFilterChanged = DomainEvent<
+	'GitHubProjectImportFilterChanged',
+	{ onlyAssignedToMe: boolean; excludedColumnOptionIds: readonly string[] }
+>;
+export type GitHubProjectPulled = DomainEvent<'GitHubProjectPulled', { created: number; updated: number }>;
 export type GitHubProjectRemoved = DomainEvent<'GitHubProjectRemoved', { projectNodeId: string }>;
 
-export type GitHubProjectConfigEvent = GitHubProjectConfigured | GitHubProjectRemoved;
+export type GitHubProjectConfigEvent =
+	| GitHubProjectConfigured
+	| GitHubProjectImportFilterChanged
+	| GitHubProjectPulled
+	| GitHubProjectRemoved;

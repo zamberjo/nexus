@@ -5,7 +5,11 @@ import type { IdGeneratorPort } from '../../shared/id-generator';
 import { KanbanColumn } from '../../domain/task/kanban-column';
 import type { TimeFieldUnit } from '../../domain/timetracking/time-sync-policy';
 import { ProjectAlreadyConfiguredError } from '../../domain/project/errors';
-import { GitHubProjectConfig, type ProjectFieldMapping } from '../../domain/project/github-project-config';
+import {
+	GitHubProjectConfig,
+	type ProjectFieldMapping,
+	type ProjectImportFilter
+} from '../../domain/project/github-project-config';
 import type { GitHubProjectConfigRepository } from '../../domain/project/github-project-config-repository';
 import { ProjectConfigId } from '../../domain/project/project-config-id';
 import { parseProjectUrl } from '../../domain/project/project-url';
@@ -72,6 +76,7 @@ export interface AddGitHubProjectInput {
 	readonly estimateFieldId: string | null;
 	readonly timeSpentFieldId: string | null;
 	readonly timeFieldUnit: TimeFieldUnit;
+	readonly importFilter: ProjectImportFilter;
 }
 
 export type AddGitHubProjectError =
@@ -134,6 +139,7 @@ export class AddGitHubProject {
 						timeSpentFieldId: input.timeSpentFieldId
 					},
 					columns,
+					importFilter: input.importFilter,
 					timeFieldUnit: input.timeFieldUnit,
 					at: this.clock.now()
 				})
@@ -154,6 +160,27 @@ export class ListConfiguredProjects {
 	}
 }
 
+/** Cambia qué items del Project se importan como tareas. Las tareas ya importadas no se tocan. */
+export class ChangeProjectImportFilter {
+	constructor(
+		private readonly configs: GitHubProjectConfigRepository,
+		private readonly clock: ClockPort
+	) {}
+
+	async execute(
+		configId: string,
+		filter: ProjectImportFilter
+	): AsyncResult<GitHubProjectConfig, ValidationError | NotFoundError | StorageError> {
+		const config = await loadConfig(this.configs, configId);
+		if (config.isErr()) return err(config.error);
+		const changed = config.value.changeImportFilter(filter, this.clock.now());
+		if (changed.isErr()) return err(changed.error);
+		if (changed.value === config.value) return ok(config.value);
+		const saved = await this.configs.update(changed.value);
+		return saved.isErr() ? err(saved.error) : ok(changed.value.clearEvents());
+	}
+}
+
 /** Deja de seguir un Project. Las tareas de sus issues se conservan, sin columna de Kanban. */
 export class RemoveGitHubProject {
 	constructor(
@@ -162,13 +189,22 @@ export class RemoveGitHubProject {
 	) {}
 
 	async execute(configId: string): AsyncResult<void, ValidationError | NotFoundError | StorageError> {
-		const id = ProjectConfigId.of(configId);
-		if (id.isErr()) return err(id.error);
-		const found = await this.configs.findById(id.value);
-		if (found.isErr()) return err(found.error);
-		if (found.value === null) return err(new NotFoundError('GitHubProjectConfig', configId));
-		return this.configs.delete(found.value.remove(this.clock.now()));
+		const config = await loadConfig(this.configs, configId);
+		if (config.isErr()) return err(config.error);
+		return this.configs.delete(config.value.remove(this.clock.now()));
 	}
+}
+
+/** Configuración por id, o `NotFoundError`. */
+export async function loadConfig(
+	configs: GitHubProjectConfigRepository,
+	configId: string
+): AsyncResult<GitHubProjectConfig, ValidationError | NotFoundError | StorageError> {
+	const id = ProjectConfigId.of(configId);
+	if (id.isErr()) return err(id.error);
+	const found = await configs.findById(id.value);
+	if (found.isErr()) return err(found.error);
+	return found.value === null ? err(new NotFoundError('GitHubProjectConfig', configId)) : ok(found.value);
 }
 
 const ESTIMATE_RE = /estimat|estimación|story points?|^points?$/i;

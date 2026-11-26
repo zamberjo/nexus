@@ -13,7 +13,7 @@ import type { SqlDatabase, SqlRow, SqlValue } from '../sql-database';
 const CONFIG_COLUMNS = `id, owner_login, owner_type, project_number, project_node_id, title,
 	status_field_id, estimate_field_id, time_spent_field_id, time_field_unit,
 	rounding_increment_min, rounding_mode, minimum_delta_min, push_while_running, post_summary_comment,
-	last_pulled_at, created_at, updated_at`;
+	only_assigned_to_me, last_pulled_at, created_at, updated_at`;
 
 /**
  * `GitHubProjectConfigRepository` sobre `github_project_configs` +
@@ -32,7 +32,7 @@ export class SqliteGitHubProjectConfigRepository implements GitHubProjectConfigR
 		const result = await this.db.transaction([
 			{
 				sql: `INSERT INTO github_project_configs (${CONFIG_COLUMNS})
-				      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+				      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 				params: [
 					config.id.value,
 					p.ownerLogin,
@@ -49,18 +49,49 @@ export class SqliteGitHubProjectConfigRepository implements GitHubProjectConfigR
 					t.minimumDeltaMinutes,
 					t.pushWhileRunning ? 1 : 0,
 					config.postSummaryComment ? 1 : 0,
+					config.importFilter.onlyAssignedToMe ? 1 : 0,
 					config.lastPulledAt?.epochMs ?? null,
 					config.createdAt.epochMs,
 					config.updatedAt.epochMs
 				]
 			},
 			...config.columns.map((column, position) => ({
-				sql: 'INSERT INTO project_status_options (config_id, option_id, name, color, position) VALUES (?, ?, ?, NULL, ?)',
-				params: [config.id.value, column.optionId, column.name, position]
+				sql: `INSERT INTO project_status_options (config_id, option_id, name, color, position, excluded_from_import)
+				      VALUES (?, ?, ?, NULL, ?, ?)`,
+				params: [
+					config.id.value,
+					column.optionId,
+					column.name,
+					position,
+					config.importFilter.excludedColumnOptionIds.includes(column.optionId) ? 1 : 0
+				]
 			})),
 			...this.events.statements(config.domainEvents)
 		]);
 		return result.mapErr((e) => (e.kind === 'StorageError' ? e : new StorageError(e.message)));
+	}
+
+	async update(config: GitHubProjectConfig): AsyncResult<void, StorageError | NotFoundError> {
+		const result = await this.db.transaction([
+			{
+				sql: `UPDATE github_project_configs SET only_assigned_to_me = ?, last_pulled_at = ?, updated_at = ? WHERE id = ?`,
+				params: [
+					config.importFilter.onlyAssignedToMe ? 1 : 0,
+					config.lastPulledAt?.epochMs ?? null,
+					config.updatedAt.epochMs,
+					config.id.value
+				],
+				expectChanges: 1
+			},
+			{
+				sql: `UPDATE project_status_options
+				      SET excluded_from_import = (option_id IN (SELECT value FROM json_each(?)))
+				      WHERE config_id = ?`,
+				params: [JSON.stringify(config.importFilter.excludedColumnOptionIds), config.id.value]
+			},
+			...this.events.statements(config.domainEvents)
+		]);
+		return result.mapErr((e) => (e.kind === 'StorageError' ? e : new NotFoundError('GitHubProjectConfig', config.id.value)));
 	}
 
 	async delete(config: GitHubProjectConfig): AsyncResult<void, StorageError | NotFoundError> {
@@ -93,7 +124,7 @@ export class SqliteGitHubProjectConfigRepository implements GitHubProjectConfigR
 
 		const ids = configs.value.map((row) => row['id'] ?? null);
 		const options = await this.db.select(
-			`SELECT config_id, option_id, name FROM project_status_options
+			`SELECT config_id, option_id, name, excluded_from_import FROM project_status_options
 			 WHERE config_id IN (SELECT value FROM json_each(?)) ORDER BY config_id, position`,
 			[JSON.stringify(ids)]
 		);
@@ -122,12 +153,17 @@ function toConfig(row: SqlRow, options: readonly SqlRow[]): Result<GitHubProject
 			minimumDelta: r.int('minimum_delta_min'),
 			pushWhileRunning: r.int('push_while_running'),
 			postSummaryComment: r.int('post_summary_comment'),
+			onlyAssignedToMe: r.int('only_assigned_to_me'),
 			lastPulledAt: r.intOrNull('last_pulled_at'),
 			createdAt: r.int('created_at'),
 			updatedAt: r.int('updated_at')
 		})),
 		combineAll(
-			options.map((o) => readRow('project_status_options', o, (r) => ({ optionId: r.text('option_id'), name: r.text('name') })))
+			options.map((o) => readRow('project_status_options', o, (r) => ({
+				optionId: r.text('option_id'),
+				name: r.text('name'),
+				excluded: r.int('excluded_from_import') === 1
+			})))
 		)
 	]).andThen(([raw, rawColumns]) =>
 		combine([
@@ -154,6 +190,10 @@ function toConfig(row: SqlRow, options: readonly SqlRow[]): Result<GitHubProject
 						timeSpentFieldId: raw.timeSpentFieldId
 					},
 					columns,
+					importFilter: {
+						onlyAssignedToMe: raw.onlyAssignedToMe === 1,
+						excludedColumnOptionIds: rawColumns.filter((c) => c.excluded).map((c) => c.optionId)
+					},
 					timeSync: {
 						fieldUnit: raw.fieldUnit as TimeFieldUnit,
 						roundingIncrementMinutes: raw.roundingIncrement,
