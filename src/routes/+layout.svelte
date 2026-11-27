@@ -5,7 +5,7 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { CalendarDays, KanbanSquare, PanelLeftClose, PanelLeftOpen, Search, Settings, Hexagon, CircleCheck, RefreshCw, TriangleAlert } from '@lucide/svelte';
+	import { Bookmark, Inbox as InboxIcon, X, CalendarDays, KanbanSquare, PanelLeftClose, PanelLeftOpen, Search, Settings, Hexagon, CircleCheck, RefreshCw, TriangleAlert } from '@lucide/svelte';
 	import type { GitHubProjectConfig } from '#core/domain/project/github-project-config';
 	import type { GitHubConnection } from '#core/application/github/github-connection';
 	import { startAutoSync } from '../ui/auto-sync';
@@ -21,13 +21,19 @@
 	import Kbd from '../ui/components/Kbd.svelte';
 	import TaskDrawer from '../ui/components/TaskDrawer.svelte';
 	import Toaster from '../ui/components/Toaster.svelte';
-	import { undoLast } from '../ui/toasts.svelte';
+	import { showToast, undoLast } from '../ui/toasts.svelte';
+	import { notifyDataChanged } from '../ui/data-version.svelte';
+	import { applyQuery, parseQuery } from '../ui/inbox-query';
+	import type { SavedView } from '#core/application/ports/saved-views';
+	import type { Inbox } from '#core/application/tasks/inbox';
 
 	let { children }: LayoutProps = $props();
 	let paletteOpen = $state(false);
 	let collapsed = $state(false);
 	let projects = $state<readonly GitHubProjectConfig[]>([]);
 	let connection = $state<GitHubConnection | null>(null);
+	let savedViews = $state<readonly SavedView[]>([]);
+	let inbox = $state<Inbox | null>(null);
 
 	// La raíz no se desmonta al navegar: un único planificador para toda la app.
 	onMount(() => {
@@ -45,6 +51,10 @@
 			if (configured.isOk()) projects = configured.value;
 			const state = await app.value.github.connection.execute();
 			if (state.isOk()) connection = state.value;
+			const views = await app.value.savedViews.list.execute();
+			if (views.isOk()) savedViews = views.value;
+			const all = await app.value.tasks.inbox.execute();
+			if (all.isOk()) inbox = all.value;
 		})();
 	});
 
@@ -52,7 +62,8 @@
 	const GLOBAL_SHORTCUTS: Record<string, () => void> = {
 		'ctrl+k': () => (paletteOpen = !paletteOpen),
 		'alt+1': () => void goto('/'),
-		'alt+2': () => void goto('/kanban'),
+		'alt+2': () => void goto('/inbox'),
+		'alt+3': () => void goto('/kanban'),
 		'ctrl+,': () => void goto('/settings'),
 		'ctrl+.': () => void toggleTimer(),
 		'ctrl+b': () => (collapsed = !collapsed),
@@ -71,8 +82,35 @@
 	const path = $derived(page.url.pathname);
 	const drawerTaskId = $derived(page.url.searchParams.get('task'));
 	const currentProject = $derived(page.url.searchParams.get('project'));
+	const currentSaved = $derived(savedViews.find((v) => v.id === page.url.searchParams.get('saved')) ?? null);
+
+	/** Enlace de una vista guardada: su vista y su consulta, más `saved` para marcarla activa. */
+	const savedHref = (view: SavedView) => `/inbox?view=${view.layout}&saved=${view.id}${view.query === '' ? '' : `&${view.query}`}`;
+	/** Tareas que cumple una vista guardada ahora mismo. */
+	const savedCount = (view: SavedView) =>
+		inbox === null ? null : applyQuery(inbox.tasks, parseQuery(view.query), { plannedToday: inbox.plannedToday, trackedMinutes: inbox.trackedMinutes }).length;
+
+	async function deleteView(view: SavedView) {
+		const app = await nexus();
+		if (app.isErr()) return;
+		const removed = await app.value.savedViews.remove.execute(view.id);
+		if (removed.isOk()) {
+			showToast({ kind: 'info', message: `Vista «${view.name}» borrada`, action: null });
+			notifyDataChanged();
+		}
+	}
 	const crumb = $derived(
-		path === '/' ? ['Hoy'] : path.startsWith('/kanban') ? ['Projects', 'Kanban'] : path.startsWith('/settings') ? ['Ajustes'] : path.startsWith('/tasks') ? ['Tarea'] : []
+		path === '/' || path === ''
+			? ['Hoy']
+			: path.startsWith('/inbox')
+				? ['Bandeja', ...(currentSaved === null ? [] : [currentSaved.name])]
+				: path.startsWith('/kanban')
+					? ['Projects', 'Kanban']
+					: path.startsWith('/settings')
+						? ['Ajustes']
+						: path.startsWith('/tasks')
+							? ['Tarea']
+							: []
 	);
 
 	const navItem = (active: boolean) =>
@@ -126,10 +164,15 @@
 			{#if !collapsed}<span class="flex-1 truncate">Hoy</span><Kbd keys={['Alt', '1']} />{/if}
 		</a>
 
+		<a href="/inbox" class={navItem(path.startsWith('/inbox') && currentSaved === null)} data-testid="nav-inbox" title="Bandeja (Alt 2)">
+			<InboxIcon size={15} strokeWidth={1.75} class="flex-none" aria-hidden="true" />
+			{#if !collapsed}<span class="flex-1 truncate">Bandeja</span><Kbd keys={['Alt', '2']} />{/if}
+		</a>
+
 		{#if !collapsed}<div class="px-2 pt-3.5 pb-1 text-[11px] font-medium text-text-3">Projects</div>{/if}
-		<a href="/kanban" class={navItem(path.startsWith('/kanban') && currentProject === null)} data-testid="nav-kanban" title="Kanban (Alt 2)">
+		<a href="/kanban" class={navItem(path.startsWith('/kanban') && currentProject === null)} data-testid="nav-kanban" title="Kanban (Alt 3)">
 			<KanbanSquare size={15} strokeWidth={1.75} class="flex-none" aria-hidden="true" />
-			{#if !collapsed}<span class="flex-1 truncate">Kanban</span><Kbd keys={['Alt', '2']} />{/if}
+			{#if !collapsed}<span class="flex-1 truncate">Kanban</span><Kbd keys={['Alt', '3']} />{/if}
 		</a>
 		{#if !collapsed}
 			{#each projects as project (project.id.value)}
@@ -141,6 +184,26 @@
 					<span class="ml-0.5 size-2 flex-none rounded-full bg-lb-blue" aria-hidden="true"></span>
 					<span class="flex-1 truncate">{project.project.ownerLogin} · {project.project.title}</span>
 				</a>
+			{/each}
+		{/if}
+
+		{#if !collapsed && savedViews.length > 0}
+			<div class="px-2 pt-3.5 pb-1 text-[11px] font-medium text-text-3">Vistas guardadas</div>
+			{#each savedViews as view (view.id)}
+				<div class="group relative">
+					<a href={savedHref(view)} class="{navItem(currentSaved?.id === view.id)} pr-7" data-testid="nav-saved-view">
+						<Bookmark size={14} strokeWidth={1.75} class="flex-none" aria-hidden="true" />
+						<span class="flex-1 truncate" data-testid="saved-view-name">{view.name}</span>
+						<span class="num text-[11px] text-text-3 group-hover:invisible" data-testid="saved-view-count">{savedCount(view) ?? ''}</span>
+					</a>
+					<button
+						type="button"
+						class="absolute top-1 right-1 hidden size-5 items-center justify-center rounded-sm text-text-3 group-hover:inline-flex hover:bg-hover hover:text-err"
+						aria-label="Borrar la vista {view.name}"
+						onclick={() => deleteView(view)}
+						data-testid="saved-view-delete"><X size={12} strokeWidth={2} /></button
+					>
+				</div>
 			{/each}
 		{/if}
 

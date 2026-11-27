@@ -36,7 +36,8 @@
 	const commands = $derived.by((): Item[] => {
 		const list: Item[] = [
 			{ id: 'go-today', label: 'Ir a Hoy', hint: 'Alt+1', task: null, run: nav('/') },
-			{ id: 'go-kanban', label: 'Ir a Kanban', hint: 'Alt+2', task: null, run: nav('/kanban') },
+			{ id: 'go-inbox', label: 'Ir a Bandeja', hint: 'Alt+2', task: null, run: nav('/inbox') },
+			{ id: 'go-kanban', label: 'Ir a Kanban', hint: 'Alt+3', task: null, run: nav('/kanban') },
 			{ id: 'go-settings', label: 'Ir a Ajustes', hint: 'Ctrl+,', task: null, run: nav('/settings') },
 			{
 				id: 'theme',

@@ -69,6 +69,18 @@ export class SqliteTimeEntryRepository implements TimeEntryRepository {
 		return this.query('task_id = ?', [taskId.value]);
 	}
 
+	async sumByTask(now: Instant): AsyncResult<ReadonlyMap<string, number>, StorageError> {
+		const rows = await this.db.select(
+			`SELECT task_id, SUM(COALESCE(ended_at, ?) - started_at) AS ms
+			 FROM time_entries WHERE deleted_at IS NULL GROUP BY task_id`,
+			[now.epochMs]
+		);
+		if (rows.isErr()) return err(rows.error);
+		return combineAll(rows.value.map((row) => readRow('time_entries', row, (r) => [r.text('task_id'), Math.max(0, r.int('ms'))] as const))).map(
+			(entries) => new Map(entries)
+		);
+	}
+
 	async findLatestStopped(): AsyncResult<TimeEntry | null, StorageError> {
 		const rows = await this.db.select(
 			`SELECT ${COLUMNS} FROM time_entries WHERE deleted_at IS NULL AND ended_at IS NOT NULL ORDER BY ended_at DESC, id DESC LIMIT 1`

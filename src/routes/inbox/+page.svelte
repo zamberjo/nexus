@@ -1,0 +1,446 @@
+<script lang="ts">
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
+	import { tick } from 'svelte';
+	import { Bookmark, ChevronDown, ChevronUp, Inbox as InboxIcon, KanbanSquare, List, MessageSquare, Plus, Search, Table2, X } from '@lucide/svelte';
+	import type { Task } from '#core/domain/task/task';
+	import type { Inbox } from '#core/application/tasks/inbox';
+	import type { InboxLayout } from '#core/application/ports/saved-views';
+	import { nexus } from '../../ui/nexus';
+	import { errorMessage } from '../../ui/error-message';
+	import { dataVersion, notifyDataChanged } from '../../ui/data-version.svelte';
+	import { actionFor } from '../../ui/shortcuts';
+	import { formatMinutes } from '../../ui/format';
+	import { PR_STATE_LABEL } from '../../ui/tones';
+	import { openTask, taskHref } from '../../ui/drawer';
+	import { showToast } from '../../ui/toasts.svelte';
+	import {
+		applyQuery,
+		chipsOf,
+		clearFilters,
+		FILTER_LABEL,
+		filterOptions,
+		groupTasks,
+		parseQuery,
+		PRIORITY_LABEL,
+		serializeQuery,
+		sortTasks,
+		toggleValue,
+		type FilterKind,
+		type GroupBy,
+		type InboxQuery,
+		type SortKey
+	} from '../../ui/inbox-query';
+	import Kbd from '../../ui/components/Kbd.svelte';
+	import ColumnChip from '../../ui/components/ColumnChip.svelte';
+	import PrBadge from '../../ui/components/PrBadge.svelte';
+	import ChecksBadge from '../../ui/components/ChecksBadge.svelte';
+	import LabelChip from '../../ui/components/LabelChip.svelte';
+	import BranchTag from '../../ui/components/BranchTag.svelte';
+	import Avatar from '../../ui/components/Avatar.svelte';
+
+	// Bandeja: todas las tareas en Lista, Tabla o Roadmap, con filtros combinables y vistas guardadas.
+	let inbox = $state<Inbox | null>(null);
+	let error = $state<string | null>(null);
+	let filterMenu = $state<FilterKind | 'other' | 'root' | null>(null);
+	let savingName = $state<string | null>(null);
+	let selectedId = $state<string | null>(null);
+	let searchInput = $state<HTMLInputElement | null>(null);
+	let pendingV = false;
+
+	const layout = $derived<InboxLayout>(((['list', 'table', 'roadmap'] as const).find((l) => l === page.url.searchParams.get('view')) ?? 'list') as InboxLayout);
+	const query = $derived(parseQuery(page.url.search));
+	const ctx = $derived({ plannedToday: inbox?.plannedToday ?? new Set<string>(), trackedMinutes: inbox?.trackedMinutes ?? new Map<string, number>() });
+	const columnOrder = $derived([...new Set((inbox?.projects ?? []).flatMap((p) => p.columns.map((c) => c.name)))]);
+	const filtered = $derived(inbox === null ? [] : sortTasks(applyQuery(inbox.tasks, query, ctx), query.sort, ctx, columnOrder));
+	const groups = $derived(groupTasks(filtered, layout === 'list' ? query.groupBy : 'none', columnOrder));
+	const options = $derived(filterOptions(inbox?.tasks ?? []));
+	const chips = $derived(chipsOf(query));
+	const columnsByConfig = $derived(Object.fromEntries((inbox?.projects ?? []).map((p) => [p.id.value, p.columns])));
+
+	$effect(() => {
+		void dataVersion.value;
+		void (async () => {
+			const app = await nexus();
+			if (app.isErr()) return;
+			const result = await app.value.tasks.inbox.execute();
+			if (result.isErr()) error = errorMessage(result.error);
+			else inbox = result.value;
+		})();
+	});
+
+	/** Navega a la misma Bandeja con otra consulta o vista, conservando el drawer abierto. */
+	function navigate(next: { query?: InboxQuery; layout?: InboxLayout }) {
+		const params = new URLSearchParams(serializeQuery(next.query ?? query));
+		params.set('view', next.layout ?? layout);
+		const task = page.url.searchParams.get('task');
+		if (task !== null) params.set('task', task);
+		void goto(`/inbox?${params.toString()}`, { reset: false, replace: true });
+	}
+
+	function toggleSort(key: SortKey) {
+		const sort = query.sort?.key === key ? (query.sort.dir === 'asc' ? { key, dir: 'desc' as const } : null) : { key, dir: 'asc' as const };
+		navigate({ query: { ...query, sort } });
+	}
+
+	async function saveView(event: SubmitEvent) {
+		event.preventDefault();
+		const app = await nexus();
+		if (app.isErr() || savingName === null) return;
+		const saved = await app.value.savedViews.save.execute({ name: savingName, layout, query: serializeQuery(query) });
+		if (saved.isErr()) {
+			error = errorMessage(saved.error);
+			return;
+		}
+		savingName = null;
+		error = null;
+		showToast({ kind: 'info', message: `Vista «${saved.value.name}» guardada`, action: null });
+		notifyDataChanged();
+	}
+
+	const visible = $derived(groups.flatMap((g) => g.tasks));
+	function move(offset: number) {
+		if (visible.length === 0) return;
+		const index = visible.findIndex((t) => t.id.value === selectedId);
+		const next = index === -1 ? (offset > 0 ? 0 : visible.length - 1) : Math.min(Math.max(index + offset, 0), visible.length - 1);
+		selectedId = visible[next]!.id.value;
+		void tick().then(() => document.querySelector(`[data-task-id="${selectedId}"]`)?.scrollIntoView({ block: 'nearest' }));
+	}
+
+	const SHORTCUTS: Record<string, () => void> = {
+		j: () => move(1),
+		k: () => move(-1),
+		arrowdown: () => move(1),
+		arrowup: () => move(-1),
+		enter: () => {
+			if (selectedId !== null) void openTask(selectedId);
+		},
+		'/': () => searchInput?.focus(),
+		v: () => {
+			pendingV = true;
+			setTimeout(() => (pendingV = false), 1200);
+		}
+	};
+
+	function onKeydown(event: KeyboardEvent) {
+		if (document.querySelector('[data-testid="palette"], [data-testid="drawer"]') !== null) return;
+		if (event.key === 'Escape' && filterMenu !== null) {
+			filterMenu = null;
+			return;
+		}
+		if (pendingV && !event.ctrlKey && !event.altKey && ['k', 'l', 't'].includes(event.key.toLowerCase())) {
+			pendingV = false;
+			event.preventDefault();
+			const key = event.key.toLowerCase();
+			if (key === 'k') void goto('/kanban');
+			else navigate({ layout: key === 'l' ? 'list' : 'table' });
+			return;
+		}
+		if (event.key === 'Enter' && event.target instanceof HTMLElement && event.target.closest('a, button, input, select') !== null) return;
+		const action = actionFor(SHORTCUTS, event);
+		if (action === null) return;
+		event.preventDefault();
+		action();
+	}
+
+	// Roadmap: 6 semanas desde el lunes de esta semana; una barra por tarea con fecha límite.
+	const DAY = 86_400_000;
+	const weekStart = $derived.by(() => {
+		const d = new Date();
+		d.setHours(0, 0, 0, 0);
+		d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+		return d.getTime();
+	});
+	const ROADMAP_DAYS = 42;
+	const dated = $derived(filtered.filter((t) => t.dueDate !== null));
+	const undated = $derived(filtered.filter((t) => t.dueDate === null));
+	function bar(task: Task): { left: number; width: number } {
+		const [y, m, d] = task.dueDate!.iso.split('-').map(Number) as [number, number, number];
+		const end = new Date(y, m - 1, d).getTime() + DAY;
+		// Días de trabajo según la estimación, con 6 h por día; mínimo uno.
+		const days = Math.max(1, Math.ceil((task.estimate?.minutes ?? 0) / 360));
+		const start = end - days * DAY;
+		const clamp = (v: number) => Math.min(Math.max(v, 0), ROADMAP_DAYS);
+		const from = clamp((start - weekStart) / DAY);
+		const to = clamp((end - weekStart) / DAY);
+		return { left: (from / ROADMAP_DAYS) * 100, width: Math.max(((to - from) / ROADMAP_DAYS) * 100, 0.8) };
+	}
+
+	const segment = (active: boolean) =>
+		`inline-flex h-6 items-center gap-1.5 rounded-[5px] px-2.5 text-[12.5px] ${active ? 'bg-active font-medium text-text' : 'text-text-2 hover:text-text'}`;
+	const chipButton = 'inline-flex h-6 items-center gap-1 rounded-md border border-border bg-surface px-2 text-xs hover:border-border-strong';
+	const SORTABLE: { key: SortKey; label: string; width: string }[] = [
+		{ key: 'title', label: 'Título', width: '' },
+		{ key: 'issue', label: 'repo#n', width: 'w-[130px]' },
+		{ key: 'column', label: 'Columna', width: 'w-[130px]' },
+		{ key: 'priority', label: 'Prioridad', width: 'w-[96px]' },
+		{ key: 'estimate', label: 'Estim.', width: 'w-[80px]' },
+		{ key: 'tracked', label: 'Tiempo', width: 'w-[80px]' },
+		{ key: 'pr', label: 'PR', width: 'w-[90px]' },
+		{ key: 'due', label: 'Fecha límite', width: 'w-[104px]' },
+		{ key: 'assignee', label: 'Assignee', width: 'w-[90px]' }
+	];
+	const OTHER_FILTERS: { label: string; apply: (q: InboxQuery) => InboxQuery; testId: string }[] = [
+		{ label: 'Planificadas hoy', apply: (q) => ({ ...q, planned: q.planned === true ? null : true }), testId: 'filter-planned' },
+		{ label: 'Sin estimar', apply: (q) => ({ ...q, unestimated: !q.unestimated }), testId: 'filter-unestimated' },
+		{ label: 'Incluir completadas', apply: (q) => ({ ...q, completed: !q.completed }), testId: 'filter-completed' }
+	];
+	const GROUP_LABEL: Record<GroupBy, string> = { none: 'Ninguna', column: 'Columna', repo: 'Repositorio', priority: 'Prioridad', assignee: 'Assignee' };
+	const dueLabel = (iso: string) => {
+		const [y, m, d] = iso.split('-').map(Number) as [number, number, number];
+		return new Date(y, m - 1, d).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+	};
+	const valueLabel = (kind: FilterKind, value: string) => (kind === 'pr' ? PR_STATE_LABEL[value as keyof typeof PR_STATE_LABEL] : value);
+</script>
+
+<svelte:window onkeydown={onKeydown} />
+
+{#snippet details(task: Task)}
+	{@const mainPr = task.linkedPullRequests.find((p) => p.isActive) ?? task.linkedPullRequests[0] ?? null}
+	{#each task.details.labels as label (label.name)}<LabelChip {label} />{/each}
+	{#if mainPr?.branch}<BranchTag branch={mainPr.branch} />{/if}
+{/snippet}
+
+<main class="flex h-full flex-col">
+	<div class="flex flex-none flex-wrap items-center gap-2 border-b border-border px-5 py-2.5">
+		<h1 class="mr-2 flex items-center gap-2 text-[15px] font-semibold"><InboxIcon size={16} strokeWidth={1.75} aria-hidden="true" />Bandeja</h1>
+		<div class="inline-flex rounded-md border border-border-strong p-0.5" role="group" aria-label="Vista">
+			<a href="/kanban" class={segment(false)} data-testid="layout-kanban"><KanbanSquare size={13} strokeWidth={1.75} aria-hidden="true" />Kanban <Kbd keys={['V', 'K']} /></a>
+			<button type="button" class={segment(layout === 'list')} aria-pressed={layout === 'list'} onclick={() => navigate({ layout: 'list' })} data-testid="layout-list"
+				><List size={13} strokeWidth={1.75} aria-hidden="true" />Lista <Kbd keys={['V', 'L']} /></button
+			>
+			<button
+				type="button"
+				class={segment(layout === 'table' || layout === 'roadmap')}
+				aria-pressed={layout === 'table' || layout === 'roadmap'}
+				onclick={() => navigate({ layout: 'table' })}
+				data-testid="layout-table"><Table2 size={13} strokeWidth={1.75} aria-hidden="true" />Tabla <Kbd keys={['V', 'T']} /></button
+			>
+		</div>
+		{#if layout === 'table' || layout === 'roadmap'}
+			<div class="inline-flex rounded-md border border-border p-0.5" role="group" aria-label="Tabla o roadmap">
+				<button type="button" class={segment(layout === 'table')} aria-pressed={layout === 'table'} onclick={() => navigate({ layout: 'table' })} data-testid="layout-table-grid">Tabla</button>
+				<button type="button" class={segment(layout === 'roadmap')} aria-pressed={layout === 'roadmap'} onclick={() => navigate({ layout: 'roadmap' })} data-testid="layout-roadmap">Roadmap</button>
+			</div>
+		{/if}
+		<div class="flex-1"></div>
+		{#if savingName === null}
+			<button type="button" class={chipButton} onclick={() => (savingName = '')} data-testid="view-save"><Bookmark size={13} strokeWidth={1.75} aria-hidden="true" />Guardar vista</button>
+		{:else}
+			<form class="flex items-center gap-1.5" onsubmit={saveView}>
+				<!-- svelte-ignore a11y_autofocus -->
+				<input
+					autofocus
+					bind:value={savingName}
+					placeholder="Nombre de la vista…"
+					aria-label="Nombre de la vista"
+					class="h-6 w-48 rounded-md border border-border-strong bg-surface px-2 text-xs outline-none focus:border-accent"
+					onkeydown={(e) => {
+						if (e.key === 'Escape') savingName = null;
+					}}
+					data-testid="view-name"
+				/>
+				<button type="submit" class="{chipButton} border-transparent bg-accent-solid text-on-accent" data-testid="view-save-confirm">Guardar</button>
+			</form>
+		{/if}
+	</div>
+
+	<div class="flex flex-none flex-wrap items-center gap-2 px-5 py-2" data-testid="filter-bar">
+		{#each chips as chip (chip.id)}
+			<span class="inline-flex h-6 items-center gap-1.5 rounded-md border border-border bg-active pl-2 text-xs" data-testid="filter-chip" data-kind={chip.id}>
+				<span class="text-text-3">{chip.label}</span><span class="font-medium" data-testid="filter-chip-value">{chip.value}</span>
+				<button
+					type="button"
+					class="inline-flex h-full items-center rounded-r-md px-1 text-text-3 hover:bg-hover hover:text-text"
+					aria-label="Quitar filtro {chip.label}"
+					onclick={() => navigate({ query: chip.remove(query) })}
+					data-testid="filter-chip-remove"><X size={12} strokeWidth={2} /></button
+				>
+			</span>
+		{/each}
+		<div class="relative">
+			<button type="button" class={chipButton} onclick={() => (filterMenu = filterMenu === null ? 'root' : null)} aria-expanded={filterMenu !== null} data-testid="filter-add"
+				><Plus size={13} strokeWidth={1.75} aria-hidden="true" />Filtro</button
+			>
+			{#if filterMenu !== null}
+				<div class="nx-palette-in absolute top-7 left-0 z-30 flex min-w-[220px] flex-col rounded-lg border border-border bg-elevated p-1 text-[12.5px] shadow-1" data-testid="filter-menu">
+					{#if filterMenu === 'root'}
+						{#each Object.keys(FILTER_LABEL) as kind (kind)}
+							{@const k = kind as FilterKind}
+							{#if options[k].length > 0}
+								<button type="button" class="flex h-7 items-center rounded-md px-2 text-left hover:bg-hover" onclick={() => (filterMenu = k)} data-testid="filter-kind" data-kind={k}
+									>{FILTER_LABEL[k]}</button
+								>
+							{/if}
+						{/each}
+						<div class="my-1 border-t border-border"></div>
+						{#each OTHER_FILTERS as other (other.testId)}
+							<button
+								type="button"
+								class="flex h-7 items-center rounded-md px-2 text-left hover:bg-hover"
+								onclick={() => {
+									navigate({ query: other.apply(query) });
+									filterMenu = null;
+								}}
+								data-testid={other.testId}>{other.label}</button
+							>
+						{/each}
+					{:else if filterMenu !== 'other'}
+						{@const kind = filterMenu}
+						<button type="button" class="flex h-6 items-center px-2 text-left text-[11px] text-text-3 hover:text-text" onclick={() => (filterMenu = 'root')}>‹ {FILTER_LABEL[kind]}</button>
+						{#each options[kind] as value (value)}
+							{@const active = (kind === 'repo' ? query.repos : kind === 'label' ? query.labels : kind === 'assignee' ? query.assignees : kind === 'column' ? query.columns : query.prStates).includes(value as never)}
+							<label class="flex h-7 cursor-pointer items-center gap-2 rounded-md px-2 hover:bg-hover">
+								<input type="checkbox" class="accent-accent-solid" checked={active} onchange={() => navigate({ query: toggleValue(query, kind, value) })} data-testid="filter-option" data-kind={kind} data-value={value} />
+								<span>{valueLabel(kind, value)}</span>
+							</label>
+						{/each}
+					{/if}
+				</div>
+			{/if}
+		</div>
+		<label class="flex h-6 items-center gap-1.5 rounded-md border border-border bg-surface px-2 text-text-3 focus-within:border-accent">
+			<Search size={13} strokeWidth={1.75} aria-hidden="true" />
+			<input
+				bind:this={searchInput}
+				value={query.text}
+				oninput={(e) => navigate({ query: { ...query, text: e.currentTarget.value } })}
+				placeholder="Buscar en la vista…"
+				aria-label="Buscar en la vista"
+				class="w-44 bg-transparent text-xs text-text outline-none placeholder:text-text-3"
+				data-testid="inbox-search"
+			/>
+			<Kbd keys={['/']} />
+		</label>
+		{#if layout === 'list'}
+			<label class="ml-auto flex items-center gap-1.5 text-xs text-text-3">
+				Agrupar:
+				<select
+					class="h-6 rounded-md border border-border bg-surface px-1.5 text-xs text-text"
+					value={query.groupBy}
+					onchange={(e) => navigate({ query: { ...query, groupBy: e.currentTarget.value as GroupBy } })}
+					data-testid="inbox-group">{#each Object.entries(GROUP_LABEL) as [value, label] (value)}<option {value}>{label}</option>{/each}</select
+				>
+			</label>
+		{/if}
+		<span class="num text-[11.5px] text-text-3 {layout === 'list' ? '' : 'ml-auto'}" data-testid="inbox-count">{filtered.length} tareas</span>
+	</div>
+
+	<div class="min-h-0 flex-1 overflow-auto px-5 pb-6" data-testid="inbox-{layout}">
+		{#if inbox === null}
+			<div class="mt-2 flex flex-col gap-2" data-testid="inbox-loading">
+				{#each [0, 1, 2, 3, 4] as i (i)}<div class="nx-skeleton h-9"></div>{/each}
+			</div>
+		{:else if filtered.length === 0}
+			<div class="mx-auto mt-16 flex max-w-sm flex-col items-center gap-2 text-center" data-testid="inbox-empty">
+				<Search size={26} strokeWidth={1.5} class="text-text-3" aria-hidden="true" />
+				<p class="text-[13px] text-text-2">{chips.length > 0 || query.text !== '' ? 'Ninguna tarea cumple estos filtros.' : 'No hay tareas abiertas.'}</p>
+				{#if chips.length > 0 || query.text !== ''}
+					<button type="button" class="{chipButton} mt-1" onclick={() => navigate({ query: clearFilters(query) })} data-testid="inbox-clear">Quitar filtros</button>
+				{:else}
+					<a href="/" class="{chipButton} mt-1">Crear una tarea en Hoy</a>
+				{/if}
+			</div>
+		{:else if layout === 'list'}
+			{#each groups as group (group.key)}
+				<section class="mt-3">
+					<h2 class="flex h-8 items-center gap-2 px-1 text-xs font-semibold text-text-2" data-testid="inbox-group-header">
+						<span data-testid="inbox-group-name">{group.label}</span><span class="num font-normal text-text-3">{group.tasks.length}</span>
+					</h2>
+					<ul class="overflow-hidden rounded-lg border border-border">
+						{#each group.tasks as task (task.id.value)}
+							{@const mainPr = task.linkedPullRequests.find((p) => p.isActive) ?? task.linkedPullRequests[0] ?? null}
+							<li
+								class="flex min-h-11 items-center gap-2.5 border-b border-border px-3 py-1.5 last:border-b-0 {selectedId === task.id.value ? 'bg-active' : 'hover:bg-hover/60'} {task.isCompleted ? 'opacity-60' : ''}"
+								data-testid="inbox-row"
+								data-task-id={task.id.value}
+								data-selected={selectedId === task.id.value}
+							>
+								{#if task.priority.level === 'urgent' || task.priority.level === 'high'}<span class="w-2 text-xs font-semibold text-err" title={PRIORITY_LABEL[task.priority.level]}>!</span>{:else}<span class="w-2"></span>{/if}
+								<div class="flex min-w-0 flex-1 flex-col gap-0.5">
+									<div class="flex min-w-0 items-center gap-2">
+										<span class="num flex-none text-[11.5px] text-text-3">{task.github?.issue.toString() ?? 'local'}</span>
+										<a href={taskHref(task.id.value)} class="truncate text-[13px] font-medium hover:underline {task.isCompleted ? 'line-through' : ''}" data-testid="inbox-title">{task.title.value}</a>
+									</div>
+									{#if task.details.labels.length > 0 || mainPr?.branch}
+										<div class="flex min-w-0 items-center gap-1.5">{@render details(task)}</div>
+									{/if}
+								</div>
+								<div class="flex w-[84px] flex-none gap-1">{#each task.linkedPullRequests as pr (pr.nodeId)}<PrBadge {pr} />{/each}</div>
+								<div class="w-[44px] flex-none">{#if mainPr?.checks}<ChecksBadge checks={mainPr.checks} />{/if}</div>
+								<div class="w-[32px] flex-none text-[11px] text-text-3">
+									{#if task.details.commentCount > 0}<span class="inline-flex items-center gap-1"><MessageSquare size={12} strokeWidth={1.75} aria-hidden="true" /><span class="num">{task.details.commentCount}</span></span>{/if}
+								</div>
+								<span class="num w-[70px] flex-none text-right text-xs {task.estimate === null ? 'text-text-3' : 'text-text-2'}">{task.estimate === null ? 'sin est.' : formatMinutes(task.estimate.minutes)}</span>
+								<div class="flex w-[44px] flex-none justify-end">{#each task.details.assignees.slice(0, 2) as login (login)}<Avatar {login} />{/each}</div>
+							</li>
+						{/each}
+					</ul>
+				</section>
+			{/each}
+		{:else if layout === 'table'}
+			<table class="mt-2 w-full border-separate border-spacing-0 text-[12.5px]" data-testid="inbox-table">
+				<thead>
+					<tr>
+						{#each SORTABLE as column (column.key)}
+							<th
+								class="sticky top-0 border-b border-border-strong bg-surface py-2 text-left text-[11.5px] font-semibold text-text-3 {column.width}"
+								aria-sort={query.sort?.key === column.key ? (query.sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
+							>
+								<button type="button" class="inline-flex items-center gap-1 hover:text-text" onclick={() => toggleSort(column.key)} data-testid="sort-{column.key}"
+									>{column.label}{#if query.sort?.key === column.key}{#if query.sort.dir === 'asc'}<ChevronUp size={12} strokeWidth={2} />{:else}<ChevronDown size={12} strokeWidth={2} />{/if}{/if}</button
+								>
+							</th>
+						{/each}
+					</tr>
+				</thead>
+				<tbody>
+					{#each filtered as task (task.id.value)}
+						<tr class="{selectedId === task.id.value ? 'bg-active' : 'hover:bg-hover/60'}" data-testid="table-row" data-task-id={task.id.value} data-selected={selectedId === task.id.value}>
+							<td class="max-w-0 truncate border-b border-border py-2 pr-3"><a href={taskHref(task.id.value)} class="font-medium hover:underline" data-testid="table-title">{task.title.value}</a></td>
+							<td class="num border-b border-border pr-3 text-[11.5px] text-text-3">{task.github?.issue.toString() ?? 'local'}</td>
+							<td class="border-b border-border pr-3"><ColumnChip current={task.kanbanColumn} columns={task.github?.projectConfigId ? (columnsByConfig[task.github.projectConfigId] ?? []) : []} /></td>
+							<td class="border-b border-border pr-3 {task.priority.level === 'urgent' ? 'font-medium text-err' : 'text-text-2'}">{PRIORITY_LABEL[task.priority.level]}</td>
+							<td class="num border-b border-border pr-3 {task.estimate === null ? 'text-text-3' : ''}" data-testid="table-estimate">{task.estimate === null ? 'sin estimar' : formatMinutes(task.estimate.minutes)}</td>
+							<td class="num border-b border-border pr-3 text-text-2">{ctx.trackedMinutes.get(task.id.value) ? formatMinutes(ctx.trackedMinutes.get(task.id.value) ?? 0) : '—'}</td>
+							<td class="border-b border-border pr-3">{#each task.linkedPullRequests.slice(0, 1) as pr (pr.nodeId)}<PrBadge {pr} />{/each}</td>
+							<td class="border-b border-border pr-3 text-text-2">{task.dueDate === null ? '—' : dueLabel(task.dueDate.iso)}</td>
+							<td class="border-b border-border">{#each task.details.assignees.slice(0, 2) as login (login)}<Avatar {login} />{/each}</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		{:else}
+			<div class="mt-3" data-testid="roadmap">
+				<div class="grid grid-cols-[260px_1fr] border-b border-border-strong pb-1 text-[11px] text-text-3">
+					<span>Tarea</span>
+					<div class="grid grid-cols-6">
+						{#each [0, 1, 2, 3, 4, 5] as week (week)}
+							<span class="border-l border-border pl-1.5">sem. {new Date(weekStart + week * 7 * DAY).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}</span>
+						{/each}
+					</div>
+				</div>
+				{#each dated as task (task.id.value)}
+					{@const b = bar(task)}
+					<div class="grid grid-cols-[260px_1fr] items-center border-b border-border py-1.5" data-testid="roadmap-row" data-task-id={task.id.value}>
+						<a href={taskHref(task.id.value)} class="truncate pr-3 text-[12.5px] hover:underline">{task.title.value}</a>
+						<div class="relative h-5">
+							<div
+								class="absolute top-0.5 h-4 rounded-sm {task.isCompleted ? 'bg-ok/40' : 'bg-accent-solid/80'}"
+								style="left: {b.left}%; width: {b.width}%"
+								title="{task.title.value} · vence {dueLabel(task.dueDate!.iso)}"
+								data-testid="roadmap-bar"
+							></div>
+						</div>
+					</div>
+				{/each}
+				{#if undated.length > 0}
+					<p class="mt-3 text-xs text-text-3" data-testid="roadmap-undated">{undated.length} {undated.length === 1 ? 'tarea' : 'tareas'} sin fecha límite (ponla en el detalle para verla aquí).</p>
+				{/if}
+			</div>
+		{/if}
+		{#if error !== null}
+			<p class="mt-4 rounded-md bg-err-bg px-3 py-2 text-xs text-err" role="alert" data-testid="inbox-error">{error}</p>
+		{/if}
+	</div>
+</main>

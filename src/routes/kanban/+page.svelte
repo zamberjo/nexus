@@ -148,6 +148,11 @@
 <main class="flex h-full flex-col px-6 pt-5 pb-4">
 	<div class="flex items-center gap-3">
 		<h1 class="text-[15px] font-semibold">Kanban</h1>
+		<div class="inline-flex rounded-md border border-border-strong p-0.5" role="group" aria-label="Vista">
+			<span class="inline-flex h-6 items-center rounded-[5px] bg-active px-2.5 text-[12.5px] font-medium">Kanban</span>
+			<a href="/inbox?view=list" class="inline-flex h-6 items-center rounded-[5px] px-2.5 text-[12.5px] text-text-2 hover:text-text" data-testid="layout-list">Lista</a>
+			<a href="/inbox?view=table" class="inline-flex h-6 items-center rounded-[5px] px-2.5 text-[12.5px] text-text-2 hover:text-text" data-testid="layout-table">Tabla</a>
+		</div>
 		{#if board !== null && board.projects.length > 1}
 			<select
 				class="h-7 rounded-md border border-border-strong bg-surface px-2 text-[13px] text-text"

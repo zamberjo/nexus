@@ -19,6 +19,9 @@ import { PushTaskFields } from '#core/application/github/push-task-fields';
 import { MoveTaskToColumn } from '#core/application/tasks/move-task-to-column';
 import { GetTask } from '#core/application/tasks/get-task';
 import { GetKanbanBoard } from '#core/application/tasks/kanban-board';
+import { GetInbox } from '#core/application/tasks/inbox';
+import { DeleteSavedView, ListSavedViews, SaveView } from '#core/application/settings/saved-views';
+import { SqliteSavedViews } from '../settings/sqlite-saved-views';
 import { AdjustTimeEntry, DeleteTimeEntry, ListTimeEntries } from '#core/application/timetracking/time-blocks';
 import { ResumeTimer } from '#core/application/timetracking/resume-timer';
 import { SyncGitHubProject } from '#core/application/github/sync-github-project';
@@ -85,6 +88,7 @@ function wire({ db, clock, ids, credentials, graphql }: NexusDeps, deviceId: str
 	const projectConfigs = new SqliteGitHubProjectConfigRepository(db, events);
 	const timeSync = new SqliteTimeSyncState(db);
 	const appearance = new SqliteAppearanceSettings(db, clock);
+	const savedViews = new SqliteSavedViews(db, clock);
 	const startTimer = new StartTimer(tasks, timeEntries, ids, clock);
 	const remoteFields = new SqliteRemoteFields(db);
 	const syncProject = new SyncGitHubProject(
@@ -101,6 +105,7 @@ function wire({ db, clock, ids, credentials, graphql }: NexusDeps, deviceId: str
 			moveToColumn: new MoveTaskToColumn(tasks, projectConfigs, clock),
 			get: new GetTask(tasks),
 			kanban: new GetKanbanBoard(projectConfigs, tasks),
+			inbox: new GetInbox(tasks, plans, timeEntries, projectConfigs, clock),
 			complete: new CompleteTask(tasks, timeEntries, clock),
 			reopen: new ReopenTask(tasks, clock),
 			search: new SearchTasks(tasks)
@@ -121,6 +126,11 @@ function wire({ db, clock, ids, credentials, graphql }: NexusDeps, deviceId: str
 			unschedule: new UnscheduleTask(plans, settings, clock),
 			reorder: new ReorderPlannedTask(plans, settings, clock),
 			changeCapacity: new ChangeDailyCapacity(plans, settings, clock)
+		},
+		savedViews: {
+			list: new ListSavedViews(savedViews),
+			save: new SaveView(savedViews, ids),
+			remove: new DeleteSavedView(savedViews)
 		},
 		appearance: {
 			theme: new GetThemePreference(appearance),

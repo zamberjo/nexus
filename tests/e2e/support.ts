@@ -117,7 +117,9 @@ export async function fillInput(testId: string, value: string): Promise<void> {
  * con el campo vacío. Si se pasa `scope`, busca el campo dentro de ese elemento.
  */
 export async function commitInput(testId: string, value: string, scope: WebdriverIO.Element | null = null): Promise<void> {
-	const el = scope === null ? await byTestId(testId) : await scope.$(`[data-testid="${testId}"]`);
+	const lazy = scope === null ? byTestId(testId) : scope.$(`[data-testid="${testId}"]`);
+	await lazy.waitForExist();
+	const el = await lazy;
 	await browser.execute(
 		(input, v) => {
 			const field = input as unknown as HTMLInputElement;
