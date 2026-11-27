@@ -66,6 +66,9 @@ export interface GitHubPullRequest {
 	readonly url: string;
 	readonly state: PullRequestState;
 	readonly updatedAtEpochMs: number;
+	readonly branch: string | null;
+	/** Checks/CI del último commit; `null` si no tiene. */
+	readonly checks: { readonly state: 'pending' | 'success' | 'failure'; readonly passed: number; readonly total: number } | null;
 }
 
 /** Issue de un item de Project, con lo que Nexus copia en la tarea. */
@@ -77,6 +80,8 @@ export interface GitHubProjectIssue {
 	readonly title: string;
 	readonly closed: boolean;
 	readonly assignees: readonly string[];
+	readonly labels: readonly { readonly name: string; readonly color: string }[];
+	readonly commentCount: number;
 	readonly pullRequests: readonly GitHubPullRequest[];
 }
 

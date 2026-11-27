@@ -12,6 +12,7 @@ import {
 } from './errors';
 import { TASK_AGGREGATE, type TaskEvent } from './events';
 import type { GitHubLink, PullRequestRef } from './github-refs';
+import type { IssueDetails } from './issue-details';
 import type { KanbanColumn } from './kanban-column';
 import type { LinkedPullRequest } from './linked-pull-request';
 import type { TaskId } from './task-id';
@@ -30,6 +31,8 @@ export interface TaskProps {
 	readonly estimate: DurationMinutes | null;
 	readonly dueDate: LocalDate | null;
 	readonly linkedPullRequests: readonly LinkedPullRequest[];
+	/** Labels, asignados y comentarios de la issue en GitHub; `IssueDetails.NONE` si es local. */
+	readonly details: IssueDetails;
 	/** `null` mientras la tarea está abierta. Es la única fuente de verdad de "completada". */
 	readonly completedAt: Instant | null;
 	readonly createdAt: Instant;
@@ -117,6 +120,9 @@ export class Task extends Entity<TaskId> {
 	get linkedPullRequests(): readonly LinkedPullRequest[] {
 		return this.props.linkedPullRequests;
 	}
+	get details(): IssueDetails {
+		return this.props.details;
+	}
 	get completedAt(): Instant | null {
 		return this.props.completedAt;
 	}
@@ -201,7 +207,7 @@ export class Task extends Entity<TaskId> {
 	linkPullRequest(pr: LinkedPullRequest, at: Instant): Result<Task, TaskNotLinkedToIssueError> {
 		if (this.github === null) return err(new TaskNotLinkedToIssueError(this.id.value));
 		const existing = this.linkedPullRequests.find((p) => p.equals(pr));
-		if (existing !== undefined && !existing.isSupersededBy(pr)) return ok(this);
+		if (existing !== undefined && !existing.shouldBeReplacedBy(pr)) return ok(this);
 		const linkedPullRequests = [...this.linkedPullRequests.filter((p) => !p.equals(pr)), pr];
 		return ok(
 			this.next({ linkedPullRequests }, at, 'PullRequestLinked', {
@@ -209,6 +215,16 @@ export class Task extends Entity<TaskId> {
 				state: pr.state
 			})
 		);
+	}
+
+	/** Copia labels, asignados y comentarios de GitHub. Sin cambios, devuelve la misma tarea. */
+	withIssueDetails(details: IssueDetails, at: Instant): Task {
+		if (details.equals(this.details)) return this;
+		return this.next({ details }, at, 'TaskIssueDetailsChanged', {
+			labels: details.labels.map((l) => l.name),
+			assignees: details.assignees,
+			commentCount: details.commentCount
+		});
 	}
 
 	unlinkPullRequest(ref: PullRequestRef, at: Instant): Task {

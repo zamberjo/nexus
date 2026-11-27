@@ -63,7 +63,8 @@ describe('Detalle de tarea y bloques de tiempo', () => {
 		await expect(byTestId('detail-timer')).toHaveText('■ parar cronómetro');
 		await expectTextContent('timer-task', 'Preparar demo');
 		await expect(allByTestId('time-entry')).toBeElementsArrayOfSize(2);
-		expect((await textsOf('entry-range'))[0]).toContain('en marcha');
+		// La lista va por hora de inicio: antes de las 09:00 el bloque fijo de las 09:00 queda delante del cronómetro.
+		expect((await textsOf('entry-range')).filter((r) => r.includes('en marcha'))).toHaveLength(1);
 		await byTestId('detail-timer').click();
 		await expect(byTestId('timer-resume')).toBeDisplayed();
 	});

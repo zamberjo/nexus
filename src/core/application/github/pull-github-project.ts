@@ -6,6 +6,7 @@ import type { GitHubProjectConfig } from '../../domain/project/github-project-co
 import type { GitHubProjectConfigRepository } from '../../domain/project/github-project-config-repository';
 import { GitHubIssueId, GitHubLink, PullRequestRef } from '../../domain/task/github-refs';
 import { LinkedPullRequest } from '../../domain/task/linked-pull-request';
+import { IssueDetails } from '../../domain/task/issue-details';
 import type { Task } from '../../domain/task/task';
 import type { TaskFactory } from '../../domain/task/task-factory';
 import type { TaskRepository } from '../../domain/task/task-repository';
@@ -144,7 +145,8 @@ export class PullGitHubProject {
 				title: title.value,
 				column: config.columnFor(statusOptionId),
 				estimate: remote.value.estimate,
-				closed: false
+				closed: false,
+				details: remote.value.details
 			});
 			if (created.isErr()) return ok('skipped');
 			const now = this.clock.now();
@@ -239,6 +241,8 @@ interface RemoteIssue {
 	readonly estimate: DurationMinutes | null;
 	/** PRs que cerrarán la issue; los que no se pueden validar se descartan. */
 	readonly pullRequests: readonly LinkedPullRequest[];
+	/** Labels, asignados y comentarios; si GitHub da algo raro, se queda sin ellos. */
+	readonly details: IssueDetails;
 }
 
 function readItem(config: GitHubProjectConfig, item: GitHubProjectItem): Result<RemoteIssue, ValidationError> {
@@ -256,10 +260,24 @@ function readItem(config: GitHubProjectConfig, item: GitHubProjectItem): Result<
 		pullRequests: item.issue.pullRequests.flatMap((pr) => {
 			const linked = combine([PullRequestRef.of(pr.repository, pr.number), Instant.fromEpochMs(pr.updatedAtEpochMs)]).andThen(
 				([ref, remoteUpdatedAt]) =>
-					LinkedPullRequest.create({ ref, nodeId: pr.nodeId, title: pr.title, url: pr.url, state: pr.state, remoteUpdatedAt })
+					LinkedPullRequest.create({
+						ref,
+						nodeId: pr.nodeId,
+						title: pr.title,
+						url: pr.url,
+						state: pr.state,
+						remoteUpdatedAt,
+						branch: pr.branch,
+						checks: pr.checks
+					})
 			);
 			return linked.isOk() ? [linked.value] : [];
 		}),
+		details: IssueDetails.of({
+			labels: item.issue.labels,
+			assignees: item.issue.assignees,
+			commentCount: item.issue.commentCount
+		}).unwrapOr(IssueDetails.NONE),
 		estimateMapped: estimateFieldId !== null,
 		estimate: estimateFieldId === null ? null : toMinutes(item.numberValues[estimateFieldId], config.timeSync.fieldUnit)
 	});
@@ -296,6 +314,7 @@ function applyRemote(
 	const column = config.columnFor(remote.statusOptionId);
 	if (column !== null && columnChangedInGitHub) next = next.moveToColumn(column, at).unwrapOr(next);
 	if (remote.estimateMapped && estimateChangedInGitHub) next = next.estimateAs(remote.estimate, at);
+	next = next.withIssueDetails(remote.details, at);
 	for (const pr of remote.pullRequests) next = next.linkPullRequest(pr, at).unwrapOr(next);
 	for (const pr of next.linkedPullRequests) {
 		if (!remote.pullRequests.some((r) => r.equals(pr))) next = next.unlinkPullRequest(pr.ref, at);

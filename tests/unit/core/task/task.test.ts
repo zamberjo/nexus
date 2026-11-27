@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GitHubIssueId, GitHubLink, PullRequestRef } from '#core/domain/task/github-refs';
 import { KanbanColumn } from '#core/domain/task/kanban-column';
+import { IssueDetails } from '#core/domain/task/issue-details';
 import { LinkedPullRequest, type PullRequestState } from '#core/domain/task/linked-pull-request';
 import { TaskFactory } from '#core/domain/task/task-factory';
 import { toTaskSnapshot } from '#core/domain/task/task-snapshot';
@@ -20,7 +21,9 @@ function pr(number: number, state: PullRequestState, updatedIso: string): Linked
 			title: `PR ${number}`,
 			url: `https://github.com/acme/web/pull/${number}`,
 			state,
-			remoteUpdatedAt: at(updatedIso)
+			remoteUpdatedAt: at(updatedIso),
+			branch: null,
+			checks: null
 		})
 	);
 }
@@ -55,7 +58,7 @@ describe('TaskFactory.reconstitute: invariantes al leer de persistencia', () => 
 			dueDate: '2026-11-30',
 			priority: 'urgent',
 			linkedPullRequests: [
-				{ repository: 'acme/web', number: 7, nodeId: 'PR_7', title: 'Fix', url: 'https://github.com/acme/web/pull/7', state: 'open', remoteUpdatedAt: 1 }
+				{ repository: 'acme/web', number: 7, nodeId: 'PR_7', title: 'Fix', url: 'https://github.com/acme/web/pull/7', state: 'open', remoteUpdatedAt: 1, branch: null, checks: null }
 			]
 		});
 		expect(original.domainEvents).toEqual([]);
@@ -71,7 +74,7 @@ describe('TaskFactory.reconstitute: invariantes al leer de persistencia', () => 
 	});
 
 	it('rechaza PRs vinculados en tareas sin issue y PRs duplicados', () => {
-		const prSnap = { repository: 'acme/web', number: 7, nodeId: 'PR_7', title: 'Fix', url: 'https://github.com/x', state: 'open', remoteUpdatedAt: 1 };
+		const prSnap = { repository: 'acme/web', number: 7, nodeId: 'PR_7', title: 'Fix', url: 'https://github.com/x', state: 'open', remoteUpdatedAt: 1, branch: null, checks: null };
 		expect(() => aTask({ linkedPullRequests: [prSnap] })).toThrow(/linkedPullRequests/);
 		expect(() =>
 			aTask({ github: GITHUB_IN_PROJECT, linkedPullRequests: [prSnap, { ...prSnap, repository: 'ACME/Web' }] })
@@ -155,7 +158,7 @@ describe('Task: espejo de una issue de un Project', () => {
 	it('nace con su vínculo, columna y estimación; cerrada, nace completada', () => {
 		const link = unwrap(GitHubLink.of(issue, 'PVTI_42', 'cfg-1'));
 		const task = unwrap(
-			factory.createFromIssue({ link, title: 'Arreglar login', column: todo, estimate: unwrap(DurationMinutes.of(90)), closed: true })
+			factory.createFromIssue({ link, title: 'Arreglar login', column: todo, estimate: unwrap(DurationMinutes.of(90)), closed: true, details: IssueDetails.NONE })
 		);
 		expect(task.github?.projectConfigId).toBe('cfg-1');
 		expect(task.kanbanColumn?.name).toBe('Todo');

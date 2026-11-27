@@ -56,8 +56,29 @@ const PROJECT_ITEMS_QUERY = `query ProjectItems($id: ID!, $after: String) {
               id number title state
               repository { nameWithOwner }
               assignees(first: 20) { nodes { login } }
+              labels(first: 20) { nodes { name color } }
+              comments { totalCount }
               closedByPullRequestsReferences(first: 10, includeClosedPrs: true) {
-                nodes { id number title url state isDraft reviewDecision updatedAt repository { nameWithOwner } }
+                nodes {
+                  id number title url state isDraft reviewDecision updatedAt headRefName
+                  repository { nameWithOwner }
+                  commits(last: 1) {
+                    nodes {
+                      commit {
+                        statusCheckRollup {
+                          state
+                          contexts(first: 100) {
+                            nodes {
+                              __typename
+                              ... on CheckRun { conclusion status }
+                              ... on StatusContext { state }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
               }
             }
           }
@@ -307,12 +328,19 @@ function toItem(node: unknown): Result<GitHubProjectItem | null, GitHubError> {
 		if (typeof optionId === 'string') singleSelectValues[fieldId] = optionId;
 		if (typeof number === 'number') numberValues[fieldId] = number;
 	}
+	const labels = nodes(field(content, 'labels')).flatMap((l) => {
+		const name = field(l, 'name');
+		const color = field(l, 'color');
+		return typeof name === 'string' && typeof color === 'string' ? [{ name, color }] : [];
+	});
+	const totalComments = field(field(content, 'comments'), 'totalCount');
+	const commentCount = typeof totalComments === 'number' ? totalComments : 0;
 	const pullRequests = nodes(field(content, 'closedByPullRequestsReferences'))
 		.map(toPullRequest)
 		.filter((pr): pr is GitHubPullRequest => pr !== null);
 	return ok({
 		itemId,
-		issue: { nodeId, repository, number, title, closed: state === 'CLOSED', assignees, pullRequests },
+		issue: { nodeId, repository, number, title, closed: state === 'CLOSED', assignees, labels, commentCount, pullRequests },
 		singleSelectValues,
 		numberValues
 	});
@@ -355,7 +383,37 @@ function toPullRequest(node: unknown): GitHubPullRequest | null {
 						: typeof field(node, 'reviewDecision') === 'string'
 							? 'in_review'
 							: 'open';
-	return mapped === null ? null : { nodeId, repository, number, title, url, state: mapped, updatedAtEpochMs };
+	if (mapped === null) return null;
+	const branch = field(node, 'headRefName');
+	return {
+		nodeId,
+		repository,
+		number,
+		title,
+		url,
+		state: mapped,
+		updatedAtEpochMs,
+		branch: typeof branch === 'string' ? branch : null,
+		checks: toChecks(field(field(nodes(field(node, 'commits'))[0], 'commit'), 'statusCheckRollup'))
+	};
+}
+
+/**
+ * Resumen de checks del último commit. GitHub da un estado global y la lista
+ * de checks (CheckRun) y estados (StatusContext): cuentan como pasados los
+ * que acaban en éxito, neutros o saltados.
+ */
+function toChecks(rollup: unknown): GitHubPullRequest['checks'] {
+	const state = field(rollup, 'state');
+	if (typeof state !== 'string') return null;
+	const contexts = nodes(field(rollup, 'contexts'));
+	const passed = contexts.filter((c) => {
+		const conclusion = field(c, 'conclusion');
+		const contextState = field(c, 'state');
+		return conclusion === 'SUCCESS' || conclusion === 'NEUTRAL' || conclusion === 'SKIPPED' || contextState === 'SUCCESS';
+	}).length;
+	const mapped = state === 'SUCCESS' ? 'success' : state === 'FAILURE' || state === 'ERROR' ? 'failure' : 'pending';
+	return { state: mapped, passed, total: contexts.length };
 }
 
 function toOptions(value: unknown): Result<GitHubSelectOption[], GitHubError> {

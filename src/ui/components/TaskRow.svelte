@@ -6,6 +6,7 @@
 	import { formatMinutes } from '../format';
 	import ColumnChip from './ColumnChip.svelte';
 	import PrBadge from './PrBadge.svelte';
+	import ChecksBadge from './ChecksBadge.svelte';
 
 	// Fila de una tarea: lo que se ve de ella y lo que se puede hacer sin abrirla.
 	let {
@@ -44,6 +45,8 @@
 	} = $props();
 
 	let minutes = $state<number | null>(null);
+	/** PR que da rama y checks: la primera activa, o la primera. */
+	const mainPr = $derived(task.linkedPullRequests.find((p) => p.isActive) ?? task.linkedPullRequests[0] ?? null);
 
 	async function log() {
 		if (await onLog(Number(minutes ?? 0))) minutes = null;
@@ -72,6 +75,9 @@
 		{#each task.linkedPullRequests as pr (pr.nodeId)}
 			<PrBadge {pr} />
 		{/each}
+	</div>
+	<div class="flex w-[44px] flex-none">
+		{#if mainPr?.checks}<ChecksBadge checks={mainPr.checks} showCount={false} />{/if}
 	</div>
 	<div class="flex w-[78px] flex-none justify-end">
 		<!-- Se recrea al cambiar la estimación: WebKit restaura lo tecleado al recargar y taparía el valor sincronizado. -->

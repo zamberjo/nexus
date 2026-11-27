@@ -7,7 +7,8 @@ import { Instant, LocalDate } from '../../shared/time';
 import { DurationMinutes } from '../timetracking/duration-minutes';
 import { GitHubIssueId, GitHubLink, PullRequestRef } from './github-refs';
 import { KanbanColumn } from './kanban-column';
-import { LinkedPullRequest, parsePullRequestState } from './linked-pull-request';
+import { LinkedPullRequest, parseChecks, parsePullRequestState } from './linked-pull-request';
+import { IssueDetails } from './issue-details';
 import { Task } from './task';
 import { TaskId } from './task-id';
 import { TaskPriority } from './task-priority';
@@ -29,6 +30,7 @@ export interface NewIssueTaskInput {
 	readonly column: KanbanColumn | null;
 	readonly estimate: DurationMinutes | null;
 	readonly closed: boolean;
+	readonly details: IssueDetails;
 }
 
 /**
@@ -60,6 +62,7 @@ export class TaskFactory {
 				estimate,
 				dueDate,
 				linkedPullRequests: [],
+				details: IssueDetails.NONE,
 				completedAt: null,
 				createdAt: now,
 				updatedAt: now
@@ -80,6 +83,7 @@ export class TaskFactory {
 				estimate: input.estimate,
 				dueDate: null,
 				linkedPullRequests: [],
+				details: input.details,
 				completedAt: input.closed ? now : null,
 				createdAt: now,
 				updatedAt: now
@@ -97,11 +101,12 @@ export class TaskFactory {
 			parseNullable(snapshot.estimateMinutes, DurationMinutes.of),
 			parseNullable(snapshot.dueDate, LocalDate.parse),
 			combineAll(snapshot.linkedPullRequests.map(parseLinkedPullRequest)),
+			IssueDetails.of(snapshot.details),
 			parseNullable(snapshot.completedAt, Instant.fromEpochMs),
 			Instant.fromEpochMs(snapshot.createdAt),
 			Instant.fromEpochMs(snapshot.updatedAt)
 		]).andThen(
-			([id, title, github, kanbanColumn, priority, estimate, dueDate, linkedPullRequests, completedAt, createdAt, updatedAt]) =>
+			([id, title, github, kanbanColumn, priority, estimate, dueDate, linkedPullRequests, details, completedAt, createdAt, updatedAt]) =>
 				Task.reconstitute({
 					id,
 					title,
@@ -111,6 +116,7 @@ export class TaskFactory {
 					estimate,
 					dueDate,
 					linkedPullRequests,
+					details,
 					completedAt,
 					createdAt,
 					updatedAt
@@ -131,8 +137,9 @@ function parseLinkedPullRequest(pr: LinkedPullRequestSnapshot): Result<LinkedPul
 	return combine([
 		PullRequestRef.of(pr.repository, pr.number),
 		parsePullRequestState(pr.state),
-		Instant.fromEpochMs(pr.remoteUpdatedAt)
-	]).andThen(([ref, state, remoteUpdatedAt]) =>
-		LinkedPullRequest.create({ ref, nodeId: pr.nodeId, title: pr.title, url: pr.url, state, remoteUpdatedAt })
+		Instant.fromEpochMs(pr.remoteUpdatedAt),
+		parseNullable(pr.checks, parseChecks)
+	]).andThen(([ref, state, remoteUpdatedAt, checks]) =>
+		LinkedPullRequest.create({ ref, nodeId: pr.nodeId, title: pr.title, url: pr.url, state, remoteUpdatedAt, branch: pr.branch, checks })
 	);
 }

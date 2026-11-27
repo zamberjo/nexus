@@ -14,7 +14,8 @@ import { translateTaskSpec } from '../task-spec-sql';
 
 const TASK_COLUMNS = `tasks.id, tasks.title, tasks.priority, tasks.estimate_minutes, tasks.due_date, tasks.completed_at,
 	tasks.gh_repo_owner, tasks.gh_repo_name, tasks.gh_issue_number, tasks.gh_issue_node_id, tasks.gh_project_item_id, tasks.gh_project_config_id,
-	tasks.kanban_option_id, tasks.kanban_column_name, tasks.created_at, tasks.updated_at`;
+	tasks.kanban_option_id, tasks.kanban_column_name, tasks.gh_labels, tasks.gh_assignees, tasks.gh_comment_count,
+	tasks.created_at, tasks.updated_at`;
 
 /** Límite holgado por debajo de los 32 766 parámetros que admite SQLite. */
 const IN_CHUNK = 500;
@@ -38,8 +39,9 @@ export class SqliteTaskRepository implements TaskRepository {
 			{
 				sql: `INSERT INTO tasks (id, title, priority, estimate_minutes, due_date, completed_at,
 				        gh_repo_owner, gh_repo_name, gh_issue_number, gh_issue_node_id, gh_project_item_id,
-				        gh_project_config_id, kanban_option_id, kanban_column_name, created_at, updated_at)
-				      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+				        gh_project_config_id, kanban_option_id, kanban_column_name, gh_labels, gh_assignees, gh_comment_count,
+				        created_at, updated_at)
+				      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 				params: [s.id, ...mutableColumns(s), s.createdAt, s.updatedAt]
 			},
 			...pullRequestInserts(s),
@@ -75,7 +77,8 @@ export class SqliteTaskRepository implements TaskRepository {
 			{
 				sql: `UPDATE tasks SET title = ?, priority = ?, estimate_minutes = ?, due_date = ?, completed_at = ?,
 				        gh_repo_owner = ?, gh_repo_name = ?, gh_issue_number = ?, gh_issue_node_id = ?, gh_project_item_id = ?,
-				        gh_project_config_id = ?, kanban_option_id = ?, kanban_column_name = ?, updated_at = ?, version = version + 1,
+				        gh_project_config_id = ?, kanban_option_id = ?, kanban_column_name = ?, gh_labels = ?, gh_assignees = ?,
+				        gh_comment_count = ?, updated_at = ?, version = version + 1,
 				        deleted_at = NULL
 				      WHERE id = ? AND deleted_at IS ${mode === 'update' ? 'NULL' : 'NOT NULL'}`,
 				params: [...mutableColumns(s), s.updatedAt, s.id],
@@ -131,7 +134,8 @@ export class SqliteTaskRepository implements TaskRepository {
 		for (let i = 0; i < taskIds.length; i += IN_CHUNK) {
 			const chunk = taskIds.slice(i, i + IN_CHUNK);
 			const rows = await this.db.select(
-				`SELECT task_id, repo_owner, repo_name, pr_number, node_id, title, url, state, remote_updated_at
+				`SELECT task_id, repo_owner, repo_name, pr_number, node_id, title, url, state, remote_updated_at,
+				        branch, checks_state, checks_passed, checks_total
 				 FROM linked_pull_requests WHERE task_id IN (${chunk.map(() => '?').join(', ')})
 				 ORDER BY repo_owner, repo_name, pr_number`,
 				chunk
@@ -147,7 +151,9 @@ export class SqliteTaskRepository implements TaskRepository {
 						title: r.text('title'),
 						url: r.text('url'),
 						state: r.text('state'),
-						remoteUpdatedAt: r.int('remote_updated_at')
+						remoteUpdatedAt: r.int('remote_updated_at'),
+						branch: r.textOrNull('branch'),
+						checks: readChecks(r.textOrNull('checks_state'), r.intOrNull('checks_passed'), r.intOrNull('checks_total'))
 					}
 				}));
 				if (pr.isErr()) return err(pr.error);
@@ -179,6 +185,11 @@ export class SqliteTaskRepository implements TaskRepository {
 				estimateMinutes: r.intOrNull('estimate_minutes'),
 				dueDate: r.textOrNull('due_date'),
 				linkedPullRequests,
+				details: {
+					labels: parseJsonArray(r.text('gh_labels')) as { name: string; color: string }[],
+					assignees: parseJsonArray(r.text('gh_assignees')) as string[],
+					commentCount: r.int('gh_comment_count')
+				},
 				completedAt: r.intOrNull('completed_at'),
 				createdAt: r.int('created_at'),
 				updatedAt: r.int('updated_at')
@@ -189,6 +200,16 @@ export class SqliteTaskRepository implements TaskRepository {
 				.mapErr((e) => new StorageError(`corrupt task ${snapshot.id}: ${e.message}`))
 		);
 	}
+}
+
+function readChecks(state: string | null, passed: number | null, total: number | null): LinkedPullRequestSnapshot['checks'] {
+	return state === null || passed === null || total === null ? null : { state, passed, total };
+}
+
+/** JSON de una columna con lista; si no es una lista, vacía (el CHECK del esquema ya exige JSON válido). */
+function parseJsonArray(text: string): unknown[] {
+	const value: unknown = JSON.parse(text);
+	return Array.isArray(value) ? value : [];
 }
 
 const ISSUE_WHERE = 'tasks.gh_repo_owner = ? COLLATE NOCASE AND tasks.gh_repo_name = ? COLLATE NOCASE AND tasks.gh_issue_number = ?';
@@ -213,7 +234,10 @@ function mutableColumns(s: TaskSnapshot): SqlValue[] {
 		s.github?.projectItemId ?? null,
 		s.github?.projectConfigId ?? null,
 		s.kanbanColumn?.optionId ?? null,
-		s.kanbanColumn?.name ?? null
+		s.kanbanColumn?.name ?? null,
+		JSON.stringify(s.details.labels),
+		JSON.stringify(s.details.assignees),
+		s.details.commentCount
 	];
 }
 
@@ -221,9 +245,24 @@ function pullRequestInserts(s: TaskSnapshot): SqlStatement[] {
 	return s.linkedPullRequests.map((pr) => {
 		const [owner, name] = splitSlug(pr.repository);
 		return {
-			sql: `INSERT INTO linked_pull_requests (task_id, repo_owner, repo_name, pr_number, node_id, title, url, state, remote_updated_at)
-			      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			params: [s.id, owner, name, pr.number, pr.nodeId, pr.title, pr.url, pr.state, pr.remoteUpdatedAt]
+			sql: `INSERT INTO linked_pull_requests (task_id, repo_owner, repo_name, pr_number, node_id, title, url, state, remote_updated_at,
+			        branch, checks_state, checks_passed, checks_total)
+			      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			params: [
+				s.id,
+				owner,
+				name,
+				pr.number,
+				pr.nodeId,
+				pr.title,
+				pr.url,
+				pr.state,
+				pr.remoteUpdatedAt,
+				pr.branch,
+				pr.checks?.state ?? null,
+				pr.checks?.passed ?? null,
+				pr.checks?.total ?? null
+			]
 		};
 	});
 }

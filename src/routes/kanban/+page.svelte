@@ -2,7 +2,7 @@
 	import { tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { ChevronLeft, ChevronRight, Info, KanbanSquare } from '@lucide/svelte';
+	import { ChevronLeft, ChevronRight, Info, KanbanSquare, MessageSquare } from '@lucide/svelte';
 	import type { AppError } from '#core/shared/errors';
 	import type { Task } from '#core/domain/task/task';
 	import type { KanbanColumn } from '#core/domain/task/kanban-column';
@@ -15,6 +15,10 @@
 	import { columnTone } from '../../ui/tones';
 	import { moveTask, toggleTaskTimer } from '../../ui/task-actions';
 	import PrBadge from '../../ui/components/PrBadge.svelte';
+	import ChecksBadge from '../../ui/components/ChecksBadge.svelte';
+	import LabelChip from '../../ui/components/LabelChip.svelte';
+	import BranchTag from '../../ui/components/BranchTag.svelte';
+	import Avatar from '../../ui/components/Avatar.svelte';
 
 	// Tablero de un Project: columnas de su campo Status. ←/→ sobre una tarjeta la mueve.
 	const configId = $derived(page.url.searchParams.get('project'));
@@ -86,6 +90,7 @@
 </script>
 
 {#snippet card(task: Task, first: boolean, last: boolean)}
+	{@const mainPr = task.linkedPullRequests.find((p) => p.isActive) ?? task.linkedPullRequests[0] ?? null}
 	<li
 		class="group flex flex-col gap-1.5 rounded-lg border border-border bg-elevated p-2.5 outline-none hover:border-border-strong focus:border-accent {task.isCompleted
 			? 'opacity-60'
@@ -104,12 +109,25 @@
 			{/if}
 			<div class="flex-1"></div>
 			{#if timer.running?.taskId === task.id.value}<span class="size-[7px] rounded-full bg-ok" title="cronometrando"></span>{/if}
+			{#each task.details.assignees.slice(0, 2) as login (login)}<Avatar {login} />{/each}
 		</div>
 		<a href="/tasks/{task.id.value}" class="text-[13px] leading-snug font-medium hover:underline" data-testid="kanban-card-title">{task.title.value}</a>
+		{#if task.details.labels.length > 0}
+			<div class="flex flex-wrap gap-1">
+				{#each task.details.labels as label (label.name)}<LabelChip {label} />{/each}
+			</div>
+		{/if}
+		{#if mainPr?.branch}<BranchTag branch={mainPr.branch} />{/if}
 		<div class="flex items-center gap-1.5">
 			{#each task.linkedPullRequests as pr (pr.nodeId)}
 				<PrBadge {pr} testId="card-pr" />
 			{/each}
+			{#if mainPr?.checks}<ChecksBadge checks={mainPr.checks} />{/if}
+			{#if task.details.commentCount > 0}
+				<span class="inline-flex items-center gap-1 text-[11px] text-text-3" title="{task.details.commentCount} comentarios" data-testid="comments"
+					><MessageSquare size={12} strokeWidth={1.75} aria-hidden="true" /><span class="num">{task.details.commentCount}</span></span
+				>
+			{/if}
 			<div class="flex-1"></div>
 			<span class="num text-[11.5px] {task.estimate === null ? 'text-text-3' : 'text-text-2'}">{task.estimate === null ? 'sin estimar' : formatMinutes(task.estimate.minutes)}</span>
 			<span class="flex gap-0.5 opacity-50 group-hover:opacity-100 group-focus:opacity-100">

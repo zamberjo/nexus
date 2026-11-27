@@ -15,6 +15,26 @@ export function parsePullRequestState(raw: string): Result<PullRequestState, Val
 		: ok(found);
 }
 
+export const CHECKS_STATES = ['pending', 'success', 'failure'] as const;
+export type ChecksState = (typeof CHECKS_STATES)[number];
+
+/** Resumen de checks/CI del último commit de la PR: estado global y cuántos han pasado de cuántos. */
+export interface PullRequestChecks {
+	readonly state: ChecksState;
+	readonly passed: number;
+	readonly total: number;
+}
+
+export function parseChecks(raw: { state: string; passed: number; total: number }): Result<PullRequestChecks, ValidationError> {
+	const state = CHECKS_STATES.find((s) => s === raw.state);
+	if (state === undefined) return err(new ValidationError('pullRequest.checks', `unknown state "${raw.state}"`));
+	const ints = Number.isSafeInteger(raw.passed) && Number.isSafeInteger(raw.total);
+	if (!ints || raw.passed < 0 || raw.total < raw.passed) {
+		return err(new ValidationError('pullRequest.checks', 'passed must be between 0 and total'));
+	}
+	return ok({ state, passed: raw.passed, total: raw.total });
+}
+
 export interface LinkedPullRequestProps {
 	readonly ref: PullRequestRef;
 	readonly nodeId: string;
@@ -23,6 +43,10 @@ export interface LinkedPullRequestProps {
 	readonly state: PullRequestState;
 	/** Última modificación del PR en GitHub, para descartar payloads más antiguos. */
 	readonly remoteUpdatedAt: Instant;
+	/** Rama de la PR (`headRefName`); `null` si GitHub no la da (rama borrada). */
+	readonly branch: string | null;
+	/** Checks/CI del último commit; `null` si no tiene. */
+	readonly checks: PullRequestChecks | null;
 }
 
 /**
@@ -65,6 +89,12 @@ export class LinkedPullRequest extends Entity<PullRequestRef> {
 	get remoteUpdatedAt(): Instant {
 		return this.props.remoteUpdatedAt;
 	}
+	get branch(): string | null {
+		return this.props.branch;
+	}
+	get checks(): PullRequestChecks | null {
+		return this.props.checks;
+	}
 
 	get isActive(): boolean {
 		return this.state === 'draft' || this.state === 'open' || this.state === 'in_review';
@@ -73,5 +103,26 @@ export class LinkedPullRequest extends Entity<PullRequestRef> {
 	/** `true` si `other` describe el mismo PR con datos más recientes que los nuestros. */
 	isSupersededBy(other: LinkedPullRequest): boolean {
 		return this.equals(other) && other.remoteUpdatedAt.isAfter(this.remoteUpdatedAt);
+	}
+
+	/**
+	 * `true` si `other` es el mismo PR con otros datos y no es más antiguo. Los
+	 * checks pueden cambiar sin que GitHub mueva la fecha del PR, así que no
+	 * basta con `isSupersededBy`.
+	 */
+	shouldBeReplacedBy(other: LinkedPullRequest): boolean {
+		if (!this.equals(other) || other.remoteUpdatedAt.isBefore(this.remoteUpdatedAt)) return false;
+		return other.remoteUpdatedAt.isAfter(this.remoteUpdatedAt) || !this.sameContent(other);
+	}
+
+	private sameContent(other: LinkedPullRequest): boolean {
+		return (
+			this.nodeId === other.nodeId &&
+			this.title === other.title &&
+			this.url === other.url &&
+			this.state === other.state &&
+			this.branch === other.branch &&
+			JSON.stringify(this.checks) === JSON.stringify(other.checks)
+		);
 	}
 }

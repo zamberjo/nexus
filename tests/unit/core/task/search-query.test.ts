@@ -8,7 +8,7 @@ const login = aTask({
 	github: GITHUB_IN_PROJECT,
 	kanbanColumn: { optionId: 'o-wip', name: 'In Progress' },
 	linkedPullRequests: [
-		{ repository: 'acme/web', number: 51, nodeId: 'PR_51', title: 'Login', url: 'https://github.com/acme/web/pull/51', state: 'open', remoteUpdatedAt: 1 }
+		{ repository: 'acme/web', number: 51, nodeId: 'PR_51', title: 'Login', url: 'https://github.com/acme/web/pull/51', state: 'open', remoteUpdatedAt: 1, branch: null, checks: null }
 	]
 });
 const api = aTask({

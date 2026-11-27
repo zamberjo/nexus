@@ -277,6 +277,55 @@ describe('PRs vinculadas', () => {
 	});
 });
 
+describe('Contexto de GitHub', () => {
+	function rich(overrides: Partial<{ labels: { name: string; color: string }[]; comments: number; assignees: string[]; checks: FakePullRequest['checks'] }> = {}): FakeProjectItem {
+		const base = issue(1, { assignees: overrides.assignees ?? ['octo-nexus', 'marta-r'] });
+		return {
+			...base,
+			content: {
+				...(base.content as Extract<FakeProjectItem['content'], { type: 'Issue' }>),
+				labels: overrides.labels ?? [{ name: 'bug', color: 'd73a4a' }, { name: 'auth', color: '0E8A16' }],
+				comments: overrides.comments ?? 4,
+				pullRequests: [
+					{
+						id: 'PR_31',
+						number: 31,
+						title: 'fix(auth)',
+						repository: 'acme/api',
+						state: 'OPEN',
+						updatedAt: '2026-11-02T10:00:00Z',
+						branch: 'fix/sso-login',
+						checks: overrides.checks ?? { state: 'PENDING', passed: 2, total: 4 }
+					}
+				]
+			}
+		};
+	}
+
+	it('guarda labels, asignados, comentarios, rama y checks', async () => {
+		github.addItem('PVT_sprint', rich());
+		unwrap(await pull.execute(configId));
+		const task = (await taskOf(1))!;
+		expect(task.details.labels).toEqual([{ name: 'bug', color: 'd73a4a' }, { name: 'auth', color: '0e8a16' }]);
+		expect(task.details.assignees).toEqual(['octo-nexus', 'marta-r']);
+		expect(task.details.commentCount).toBe(4);
+		expect(task.linkedPullRequests[0]).toMatchObject({ branch: 'fix/sso-login', checks: { state: 'pending', passed: 2, total: 4 } });
+	});
+
+	it('refleja cambios de labels, comentarios y checks; sin cambios no toca la tarea', async () => {
+		github.addItem('PVT_sprint', rich());
+		unwrap(await pull.execute(configId));
+		expect(unwrap(await pull.execute(configId))).toMatchObject({ updated: 0 });
+
+		github.updateItem('PVTI_1', () => rich({ labels: [], comments: 5, checks: { state: 'SUCCESS', passed: 4, total: 4 } }));
+		expect(unwrap(await pull.execute(configId))).toMatchObject({ updated: 1 });
+		const task = (await taskOf(1))!;
+		expect(task.details.labels).toEqual([]);
+		expect(task.details.commentCount).toBe(5);
+		expect(task.linkedPullRequests[0]?.checks).toEqual({ state: 'success', passed: 4, total: 4 });
+	});
+});
+
 describe('Errores al descargar', () => {
 	it('sin cuenta conectada no llama a GitHub', async () => {
 		unwrap(await new SqliteGitHubConnectionStore(app.db, app.clock).clear());

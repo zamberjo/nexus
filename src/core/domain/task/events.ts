@@ -14,6 +14,10 @@ export type TaskMovedToColumn = DomainEvent<
 export type TaskLinkedToIssue = DomainEvent<'TaskLinkedToIssue', { issue: string; projectItemId: string | null }>;
 export type PullRequestLinked = DomainEvent<'PullRequestLinked', { pullRequest: string; state: string }>;
 export type PullRequestUnlinked = DomainEvent<'PullRequestUnlinked', { pullRequest: string }>;
+export type TaskIssueDetailsChanged = DomainEvent<
+	'TaskIssueDetailsChanged',
+	{ labels: readonly string[]; assignees: readonly string[]; commentCount: number }
+>;
 export type TaskCompleted = DomainEvent<'TaskCompleted', Record<string, never>>;
 export type TaskReopened = DomainEvent<'TaskReopened', Record<string, never>>;
 export type TaskRemoved = DomainEvent<'TaskRemoved', { reason: string }>;
@@ -29,6 +33,7 @@ export type TaskEvent =
 	| TaskLinkedToIssue
 	| PullRequestLinked
 	| PullRequestUnlinked
+	| TaskIssueDetailsChanged
 	| TaskCompleted
 	| TaskReopened
 	| TaskRemoved

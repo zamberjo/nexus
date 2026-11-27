@@ -18,6 +18,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../../src/infrastructure/persistence/sqlite/migrations/0002_project_import_filter.sql"),
     include_str!("../../src/infrastructure/persistence/sqlite/migrations/0003_time_sync_baseline.sql"),
     include_str!("../../src/infrastructure/persistence/sqlite/migrations/0004_task_remote_fields.sql"),
+    include_str!("../../src/infrastructure/persistence/sqlite/migrations/0005_github_context.sql"),
 ];
 
 pub struct Db(Mutex<Connection>);

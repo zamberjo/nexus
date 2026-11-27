@@ -38,6 +38,9 @@ export interface FakePullRequest {
 	readonly reviewDecision?: 'REVIEW_REQUIRED' | 'CHANGES_REQUESTED' | 'APPROVED' | null;
 	/** ISO 8601. */
 	readonly updatedAt: string;
+	readonly branch?: string;
+	/** Checks del último commit: estado global de GitHub y cuántos pasan de cuántos. */
+	readonly checks?: { readonly state: 'SUCCESS' | 'FAILURE' | 'PENDING'; readonly passed: number; readonly total: number };
 }
 
 export interface FakeIssue {
@@ -50,6 +53,8 @@ export interface FakeIssue {
 	readonly assignees?: readonly string[];
 	/** PRs que cerrarán la issue (`closedByPullRequestsReferences`). */
 	readonly pullRequests?: readonly FakePullRequest[];
+	readonly labels?: readonly { readonly name: string; readonly color: string }[];
+	readonly comments?: number;
 }
 
 /** Item de un Project: una issue, un borrador, una PR o `null` (contenido que el token no ve). */
@@ -310,6 +315,8 @@ function itemNode(item: FakeProjectItem): unknown {
 							state: content.state ?? 'OPEN',
 							repository: { nameWithOwner: content.repository },
 							assignees: { nodes: (content.assignees ?? []).map((login) => ({ login })) },
+							labels: { nodes: content.labels ?? [] },
+							comments: { totalCount: content.comments ?? 0 },
 							closedByPullRequestsReferences: {
 								nodes: (content.pullRequests ?? []).map((pr) => ({
 									id: pr.id,
@@ -320,7 +327,9 @@ function itemNode(item: FakeProjectItem): unknown {
 									isDraft: pr.isDraft ?? false,
 									reviewDecision: pr.reviewDecision ?? null,
 									updatedAt: pr.updatedAt,
-									repository: { nameWithOwner: pr.repository }
+									repository: { nameWithOwner: pr.repository },
+									headRefName: pr.branch ?? null,
+									commits: { nodes: pr.checks === undefined ? [] : [{ commit: { statusCheckRollup: rollup(pr.checks) } }] }
 								}))
 							}
 						}
@@ -333,6 +342,15 @@ function itemNode(item: FakeProjectItem): unknown {
 			)
 		}
 	};
+}
+
+/** `statusCheckRollup` con `passed` CheckRun en éxito y el resto fallidos (o en curso si está pendiente). */
+function rollup(checks: NonNullable<FakePullRequest['checks']>): unknown {
+	const failing = checks.state === 'PENDING' ? { __typename: 'CheckRun', conclusion: null, status: 'IN_PROGRESS' } : { __typename: 'CheckRun', conclusion: 'FAILURE', status: 'COMPLETED' };
+	const contexts = Array.from({ length: checks.total }, (_, i) =>
+		i < checks.passed ? { __typename: 'CheckRun', conclusion: 'SUCCESS', status: 'COMPLETED' } : failing
+	);
+	return { state: checks.state, contexts: { nodes: contexts } };
 }
 
 function send(res: ServerResponse, status: number, body: unknown, headers: Record<string, string> = {}): void {

@@ -26,7 +26,9 @@ const PR = {
 	title: 'Login form',
 	url: 'https://github.com/acme/web/pull/7',
 	state: 'in_review',
-	remoteUpdatedAt: Date.parse('2026-11-02T10:00:00Z')
+	remoteUpdatedAt: Date.parse('2026-11-02T10:00:00Z'),
+	branch: null,
+	checks: null
 };
 
 const linkedTask = (overrides = {}) =>
