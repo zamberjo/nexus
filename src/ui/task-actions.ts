@@ -4,6 +4,7 @@ import { nexus } from './nexus';
 import { notifyDataChanged } from './data-version.svelte';
 import { syncAllProjects } from './sync-status.svelte';
 import { pauseTimer, startTimer, timer } from './timer.svelte';
+import { showUndo } from './toasts.svelte';
 
 /**
  * Acciones sobre tareas que comparten Hoy, Kanban, el detalle y la paleta.
@@ -24,8 +25,12 @@ async function run(action: Action, sync: boolean): Promise<AppError | null> {
 
 const errorOf = (r: { isErr(): boolean; error?: unknown }): AppError | null => (r.isErr() ? (r.error as AppError) : null);
 
-export const moveTask = (taskId: string, optionId: string) =>
-	run(async (app) => errorOf(await app.tasks.moveToColumn.execute({ taskId, optionId })), true);
+/** Mueve de columna; con `undo`, avisa con "Deshacer" para volver a la columna de antes. */
+export async function moveTask(taskId: string, optionId: string, undo: { fromOptionId: string; toName: string } | null = null) {
+	const failure = await run(async (app) => errorOf(await app.tasks.moveToColumn.execute({ taskId, optionId })), true);
+	if (failure === null && undo !== null) showUndo(`Movida a ${undo.toName}`, () => moveTask(taskId, undo.fromOptionId));
+	return failure;
+}
 
 export const setEstimate = (taskId: string, raw: string) =>
 	run(async (app) => {
@@ -50,8 +55,16 @@ export async function toggleTaskTimer(taskId: string): Promise<AppError | null> 
 export const planForDay = (taskIds: readonly string[], date: string | null) =>
 	run(async (app) => errorOf(await app.planning.schedule.execute({ date, taskIds })), false);
 
-export const unplan = (taskId: string, date: string | null) =>
-	run(async (app) => errorOf(await app.planning.unschedule.execute({ date, taskId })), false);
+/** Quita del plan; deshacer la vuelve a poner en su posición. */
+export async function unplan(taskId: string, date: string | null, position: number | null = null) {
+	const failure = await run(async (app) => errorOf(await app.planning.unschedule.execute({ date, taskId })), false);
+	if (failure === null) {
+		showUndo('Quitada del plan', async () => {
+			if ((await planForDay([taskId], date)) === null && position !== null) await reorder(taskId, position, date);
+		});
+	}
+	return failure;
+}
 
 export const reorder = (taskId: string, toIndex: number, date: string | null) =>
 	run(async (app) => errorOf(await app.planning.reorder.execute({ date, taskId, toIndex })), false);
@@ -59,7 +72,12 @@ export const reorder = (taskId: string, toIndex: number, date: string | null) =>
 export const changeCapacity = (minutes: number, date: string | null) =>
 	run(async (app) => errorOf(await app.planning.changeCapacity.execute({ date, minutes })), false);
 
-export const completeTask = (taskId: string) => run(async (app) => errorOf(await app.tasks.complete.execute(taskId)), true);
+/** Completa la tarea y avisa con "Deshacer" (reabrirla). */
+export async function completeTask(taskId: string, title: string | null = null) {
+	const failure = await run(async (app) => errorOf(await app.tasks.complete.execute(taskId)), true);
+	if (failure === null) showUndo(title === null ? 'Tarea completada' : `Completada «${title}»`, () => reopenTask(taskId));
+	return failure;
+}
 
 export const reopenTask = (taskId: string) => run(async (app) => errorOf(await app.tasks.reopen.execute(taskId)), true);
 
@@ -79,4 +97,15 @@ export const logBlock = (taskId: string, start: number, end: number, note: strin
 export const adjustBlock = (entryId: string, start: number, end: number, note: string | null) =>
 	run(async (app) => errorOf(await app.timer.adjust.execute({ entryId, startedAtEpochMs: start, endedAtEpochMs: end, note })), true);
 
-export const deleteBlock = (entryId: string) => run(async (app) => errorOf(await app.timer.remove.execute(entryId)), true);
+/** Borra un bloque; deshacer lo vuelve a imputar con el mismo inicio, fin y nota. */
+export async function deleteBlock(entryId: string, restore: { taskId: string; start: number; end: number; note: string | null } | null = null) {
+	const failure = await run(async (app) => errorOf(await app.timer.remove.execute(entryId)), true);
+	if (failure === null && restore !== null) {
+		showUndo('Bloque borrado', () => logBlock(restore.taskId, restore.start, restore.end, restore.note));
+	}
+	return failure;
+}
+
+/** Cambia prioridad, fecha límite o título (los campos que no se pasan no cambian). */
+export const editTask = (taskId: string, changes: { priority?: string; dueDate?: string | null; title?: string }) =>
+	run(async (app) => errorOf(await app.tasks.edit.execute({ taskId, ...changes })), false);

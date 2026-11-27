@@ -3,6 +3,7 @@
 	import { Pause, Play } from '@lucide/svelte';
 	import type { AppError } from '#core/shared/errors';
 	import { formatClock } from '../format';
+	import { taskHref } from '../drawer';
 	import { errorMessage } from '../error-message';
 	import { pauseTimer, refreshTimer, resumeTimer, timer } from '../timer.svelte';
 	import { dataVersion } from '../data-version.svelte';
@@ -33,7 +34,7 @@
 		<div class="flex h-7 items-center gap-2 rounded-full bg-ok-bg pr-1 pl-2.5 text-ok">
 			<span class="size-[7px] flex-none rounded-full bg-ok" aria-hidden="true"></span>
 			<span class="num text-[12.5px] font-medium" data-testid="timer-elapsed">{formatClock(now - timer.running.startedAtEpochMs)}</span>
-			<a href="/tasks/{timer.running.taskId}" class="max-w-[180px] truncate text-xs text-text-2 hover:underline" data-testid="timer-task"
+			<a href={taskHref(timer.running.taskId)} class="max-w-[180px] truncate text-xs text-text-2 hover:underline" data-testid="timer-task"
 				>{timer.running.title}</a
 			>
 			<button

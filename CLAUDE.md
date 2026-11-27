@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Nexus es un planificador diario y time-tracker de escritorio, local-first y pensado para el teclado, que se integra con GitHub (Issues, Pull Requests y Projects v2). Usa Tauri v2 (Rust), SvelteKit con Svelte 5 en modo runes, TypeScript estricto, Tailwind 4 y SQLite. No tiene backend. Más adelante habrá un servidor de sincronización self-hosted, una Web App y apps móviles que reutilizarán el mismo `src/core` (Fase 3). Por eso el núcleo no puede depender de nada específico de la plataforma.
 
-Estado: Hitos 1 a 4 cerrados: núcleo de dominio y esquema SQLite, persistencia y casos de uso, GitHub (cuenta, Projects v2 con su mapeo y filtro, sincronización automática en las dos direcciones) y UI (vista Hoy, Kanban, detalle de tarea con bloques de tiempo, cronómetro, Command Palette y atajos). El MVP está completo. Ahora se aplica el rediseño del canvas de Claude Design «Nexus · sistema de diseño y pantallas» por fases (ver el roadmap del `README.md`): hechas la 1 (tokens, temas y estructura con barra lateral) y la 2 (labels, asignados, comentarios, rama y checks de GitHub en `IssueDetails` y `LinkedPullRequest`). El roadmap y las fases posteriores al MVP están en `README.md`. Las decisiones de diseño y el porqué de cada tabla, en `docs/architecture.md`.
+Estado: Hitos 1 a 4 cerrados: núcleo de dominio y esquema SQLite, persistencia y casos de uso, GitHub (cuenta, Projects v2 con su mapeo y filtro, sincronización automática en las dos direcciones) y UI (vista Hoy, Kanban, detalle de tarea con bloques de tiempo, cronómetro, Command Palette y atajos). El MVP está completo. Ahora se aplica el rediseño del canvas de Claude Design «Nexus · sistema de diseño y pantallas» por fases (ver el roadmap del `README.md`): hechas la 1 (tokens, temas y estructura con barra lateral) la 2 (labels, asignados, comentarios, rama y checks de GitHub en `IssueDetails` y `LinkedPullRequest`) y la 3 (drawer de detalle y avisos con deshacer). El roadmap y las fases posteriores al MVP están en `README.md`. Las decisiones de diseño y el porqué de cada tabla, en `docs/architecture.md`.
 
 ## Entorno
 
@@ -57,6 +57,8 @@ Es hexagonal con DDD táctico, y la regla de dependencia se comprueba automátic
   - El tema oscuro es `data-theme="dark"` en `<html>`. La preferencia (sistema, claro u oscuro) se guarda en `app_settings` (`ui.theme`). Hay una copia en localStorage para que `app.html` pinte el tema antes de cargar.
   - Fuentes Inter y JetBrains Mono empaquetadas con `@fontsource-variable` (la app funciona sin red) e iconos de `@lucide/svelte`. Cifras e IDs llevan la clase `num` (monoespaciada con números tabulares).
   - El color de columna y de estado de PR sale de `src/ui/tones.ts`.
+  - El detalle de una tarea es `TaskDetail`. Se usa en el drawer (`TaskDrawer`, abierto con `?task=<id>` sobre la ruta actual: `taskHref`, `openTask` y `closeTask` de `src/ui/drawer.ts`) y en `/tasks/[id]`, a pantalla completa. Los enlaces a una tarea usan `taskHref`, no `/tasks/…`. En Tauri la raíz de la URL llega como `''`, y `drawer.ts` la trata como `/`.
+  - Los avisos están en `src/ui/toasts.svelte.ts`. `showUndo` muestra «Deshacer» y deja la acción para Ctrl+Z (fuera de los campos de texto). Las acciones reversibles de `task-actions.ts` (mover, completar, quitar del plan, borrar un bloque) reciben lo necesario para deshacerse. Un fallo nuevo de sincronización avisa con «Reintentar».
   - Las pantallas son `/` (Hoy), `/kanban`, `/tasks/[id]` y `/settings`.
   - Las acciones sobre tareas que comparten las pantallas están en `src/ui/task-actions.ts`. Cada una llama al caso de uso, avisa con `notifyDataChanged()` y, si hay que subirlo, lanza `syncAllProjects()`.
   - Las pantallas releen sus datos en un `$effect` que lee `dataVersion.value` (`src/ui/data-version.svelte.ts`).
@@ -106,6 +108,7 @@ Regla del mantenedor: todo debe estar testeado y los tests deben ser e2e.
   - `setValue` vacía el campo antes de escribir y dispara un `change` intermedio con el campo vacío. Para los campos que se guardan al salir (estimación, capacidad), usa `commitInput`.
   - El formato al teclear en un `datetime-local` depende de la configuración regional. Usa `fillInput` con `todayAt('hh:mm')`.
   - Un clic nada más arrancar la app se pierde mientras SvelteKit monta su enrutador. `openSettings` y `connectGitHub` esperan a que cargue Hoy.
+  - Un elemento de WebdriverIO obtenido por selector se vuelve a buscar en cada consulta: para esperar a que un elemento concreto se repinte, márcalo con un atributo desde `browser.execute` y espera a que no quede ninguno con esa marca.
   - La línea de estado de Hoy (`db-status`) es solo para lectores de pantalla. `appReady()` espera a que diga "hoy …" leyendo su `textContent`.
   - Los atajos se envían con `browser.keys` y las teclas de `KEY`. `blur()` quita antes el foco para que las teclas sueltas lleguen como atajos.
 - Los e2e tienen su propio `tests/e2e/tsconfig.json`, porque los globals de Mocha y WebdriverIO chocan con los tipos de Vitest. `pnpm check` también lo compila.

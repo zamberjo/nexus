@@ -1,0 +1,338 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { Pause, Play, Plus } from '@lucide/svelte';
+	import { ValidationError, type AppError } from '#core/shared/errors';
+	import type { Task } from '#core/domain/task/task';
+	import type { KanbanColumn } from '#core/domain/task/kanban-column';
+	import type { TaskTime } from '#core/application/timetracking/time-blocks';
+	import { PRIORITY_LEVELS } from '#core/domain/task/task-priority';
+	import { nexus } from '../nexus';
+	import { errorMessage } from '../error-message';
+	import { dataVersion } from '../data-version.svelte';
+	import { timer } from '../timer.svelte';
+	import { formatClock, formatMinutes, formatTime, fromLocalInput, toLocalInput } from '../format';
+	import {
+		adjustBlock,
+		completeTask,
+		deleteBlock,
+		editTask,
+		logBlock,
+		moveTask,
+		planForDay,
+		reopenTask,
+		setEstimate,
+		toggleTaskTimer
+	} from '../task-actions';
+	import ColumnChip from './ColumnChip.svelte';
+	import PrBadge from './PrBadge.svelte';
+	import ChecksBadge from './ChecksBadge.svelte';
+	import BranchTag from './BranchTag.svelte';
+	import LabelChip from './LabelChip.svelte';
+	import Avatar from './Avatar.svelte';
+
+	// Detalle de una tarea (drawer o pantalla completa): propiedades, PRs, cronómetro y bloques de tiempo.
+	let { taskId }: { taskId: string } = $props();
+
+	let task = $state<Task | null>(null);
+	let time = $state<TaskTime | null>(null);
+	let columns = $state<readonly KanbanColumn[]>([]);
+	let loading = $state(true);
+	let error = $state<string | null>(null);
+	let notFound = $state(false);
+	let now = $state(Date.now());
+	/** Bloque en edición, con los valores del formulario. */
+	let editing = $state<{ id: string; start: string; end: string; note: string } | null>(null);
+	let newBlock = $state({ start: '', end: '', note: '' });
+
+	const PRIORITY_LABEL: Record<string, string> = { none: 'Sin prioridad', low: 'Baja', medium: 'Media', high: 'Alta', urgent: 'Urgente' };
+
+	onMount(() => {
+		const tick = setInterval(() => (now = Date.now()), 1000);
+		return () => clearInterval(tick);
+	});
+
+	async function load(id: string) {
+		const app = await nexus();
+		if (app.isErr()) return;
+		const found = await app.value.tasks.get.execute(id);
+		loading = false;
+		if (found.isErr()) {
+			notFound = found.error.kind === 'NotFoundError';
+			error = notFound ? null : errorMessage(found.error);
+			task = null;
+			return;
+		}
+		notFound = false;
+		task = found.value;
+		const entries = await app.value.timer.entries.execute(id);
+		if (entries.isOk()) time = entries.value;
+		const configId = found.value.github?.projectConfigId ?? null;
+		if (configId !== null) {
+			const configs = await app.value.github.projects.configured.execute();
+			if (configs.isOk()) columns = configs.value.find((c) => c.id.value === configId)?.columns ?? [];
+		} else {
+			columns = [];
+		}
+	}
+
+	$effect(() => {
+		void dataVersion.value;
+		void load(taskId);
+	});
+
+	async function act(action: () => Promise<AppError | null>): Promise<boolean> {
+		const failure = await action();
+		error = failure === null ? null : errorMessage(failure);
+		return failure === null;
+	}
+
+	/** Pasa las horas del formulario a epoch ms, o devuelve el error de validación. */
+	function range(start: string, end: string): { start: number; end: number } | AppError {
+		const from = fromLocalInput(start);
+		const to = fromLocalInput(end);
+		if (from === null || to === null) return new ValidationError('timeEntry', 'indica inicio y fin');
+		return { start: from, end: to };
+	}
+
+	async function saveEdit(event: SubmitEvent) {
+		event.preventDefault();
+		if (editing === null) return;
+		const { id, note } = editing;
+		const r = range(editing.start, editing.end);
+		if ('kind' in r) return act(async () => r);
+		if (await act(() => adjustBlock(id, r.start, r.end, note))) editing = null;
+	}
+
+	async function addBlock(event: SubmitEvent) {
+		event.preventDefault();
+		const r = range(newBlock.start, newBlock.end);
+		if ('kind' in r) return act(async () => r);
+		if (await act(() => logBlock(taskId, r.start, r.end, newBlock.note.trim() === '' ? null : newBlock.note))) {
+			newBlock = { start: '', end: '', note: '' };
+		}
+	}
+
+	const issueUrl = (t: Task) =>
+		t.github === null ? null : `https://github.com/${t.github.issue.repository.slug}/issues/${t.github.issue.number.value}`;
+	const dayLabel = (epochMs: number) => {
+		const d = new Date(epochMs);
+		const today = new Date();
+		const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+		if (d.toDateString() === today.toDateString()) return 'Hoy';
+		if (d.toDateString() === yesterday.toDateString()) return 'Ayer';
+		return d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+	};
+
+	const field = 'h-7 rounded-md border border-border bg-surface px-2 text-[12.5px] text-text hover:border-border-strong focus:border-accent';
+	const button = 'inline-flex h-7 items-center gap-1.5 rounded-md border border-border-strong px-2.5 text-[12.5px] font-medium hover:bg-hover';
+</script>
+
+{#if loading}
+	<div class="flex flex-col gap-3" data-testid="detail-loading">
+		<div class="nx-skeleton h-6 w-3/4"></div>
+		<div class="nx-skeleton h-4 w-1/3"></div>
+		<div class="nx-skeleton mt-4 h-32"></div>
+		<div class="nx-skeleton h-24"></div>
+	</div>
+{:else if notFound}
+	<p class="text-[13px] text-text-3" data-testid="detail-not-found">Esta tarea no existe o se ha quitado de Nexus.</p>
+{:else if task !== null}
+	{@const t = task}
+	{@const running = timer.running?.taskId === t.id.value}
+	<h1 class="text-[19px] leading-snug font-semibold tracking-[-0.01em] {t.isCompleted ? 'text-text-3 line-through' : ''}" data-testid="detail-title">
+		{t.title.value}
+	</h1>
+	<p class="mt-1.5 flex flex-wrap items-center gap-3 text-xs text-text-3">
+		{#if issueUrl(t) !== null}
+			<a href={issueUrl(t)} target="_blank" rel="noreferrer" class="num hover:underline" data-testid="detail-issue">{t.github?.issue.toString()}</a>
+		{:else}
+			<span data-testid="detail-issue">tarea local</span>
+		{/if}
+		{#if t.details.commentCount > 0}<span>{t.details.commentCount} comentarios</span>{/if}
+	</p>
+
+	<dl class="mt-5 grid grid-cols-[110px_1fr] items-center gap-x-3 gap-y-2.5 text-[12.5px]">
+		<dt class="text-text-3">Columna</dt>
+		<dd>
+			{#if t.github?.projectConfigId}
+				<ColumnChip
+					current={t.kanbanColumn}
+					{columns}
+					onMove={(optionId) =>
+						act(() => moveTask(t.id.value, optionId, t.kanbanColumn === null ? null : { fromOptionId: t.kanbanColumn.optionId, toName: columns.find((c) => c.optionId === optionId)?.name ?? '' }))}
+				/>
+				<span class="hidden" data-testid="detail-column">{t.kanbanColumn?.name ?? ''}</span>
+			{:else}
+				<span class="text-text-3">tarea local</span>
+			{/if}
+		</dd>
+		<dt class="text-text-3"><label for="detail-priority">Prioridad</label></dt>
+		<dd>
+			<select id="detail-priority" class={field} value={t.priority.level} onchange={(e) => act(() => editTask(t.id.value, { priority: e.currentTarget.value }))} data-testid="detail-priority">
+				{#each PRIORITY_LEVELS as level (level)}<option value={level}>{PRIORITY_LABEL[level]}</option>{/each}
+			</select>
+		</dd>
+		<dt class="text-text-3"><label for="detail-estimate">Estimación</label></dt>
+		<dd class="flex items-center gap-1.5">
+			{#key t.estimate?.minutes}
+				<input
+					id="detail-estimate"
+					type="number"
+					min="0"
+					autocomplete="off"
+					placeholder="sin estimar"
+					class="num w-24 {field}"
+					value={t.estimate?.minutes ?? ''}
+					onchange={(e) => act(() => setEstimate(t.id.value, e.currentTarget.value))}
+					data-testid="detail-estimate"
+				/>
+			{/key}
+			<span class="text-text-3">min{t.estimate !== null ? ` · ${formatMinutes(t.estimate.minutes)}` : ''}</span>
+		</dd>
+		<dt class="text-text-3"><label for="detail-due">Fecha límite</label></dt>
+		<dd>
+			{#key t.dueDate?.iso}
+				<input
+					id="detail-due"
+					type="date"
+					class={field}
+					value={t.dueDate?.iso ?? ''}
+					onchange={(e) => act(() => editTask(t.id.value, { dueDate: e.currentTarget.value === '' ? null : e.currentTarget.value }))}
+					data-testid="detail-due"
+				/>
+			{/key}
+		</dd>
+		{#if t.details.assignees.length > 0}
+			<dt class="text-text-3">Asignada a</dt>
+			<dd class="flex flex-wrap items-center gap-2">
+				{#each t.details.assignees as login (login)}<span class="inline-flex items-center gap-1.5"><Avatar {login} /><span class="text-text-2">@{login}</span></span>{/each}
+			</dd>
+		{/if}
+		{#if t.details.labels.length > 0}
+			<dt class="text-text-3">Labels</dt>
+			<dd class="flex flex-wrap gap-1">{#each t.details.labels as label (label.name)}<LabelChip {label} />{/each}</dd>
+		{/if}
+		<dt class="text-text-3">Plan</dt>
+		<dd>
+			<button type="button" class={button} onclick={() => act(() => planForDay([t.id.value], null))} data-testid="detail-plan"><Plus size={13} strokeWidth={2} aria-hidden="true" />Planificar para hoy</button>
+		</dd>
+	</dl>
+
+	{#if t.linkedPullRequests.length > 0}
+		<section class="mt-6">
+			<h2 class="mb-2 text-xs font-semibold text-text-2">Pull requests <span class="num font-normal text-text-3">{t.linkedPullRequests.length}</span></h2>
+			<ul class="overflow-hidden rounded-lg border border-border">
+				{#each t.linkedPullRequests as pr (pr.nodeId)}
+					<li class="flex flex-col gap-1 border-b border-border px-3 py-2 last:border-b-0">
+						<div class="flex items-center gap-2">
+							<PrBadge {pr} testId="detail-pr" />
+							<span class="truncate text-[12.5px]">{pr.title}</span>
+						</div>
+						<div class="flex items-center gap-3">
+							{#if pr.branch}<BranchTag branch={pr.branch} />{/if}
+							{#if pr.checks}<ChecksBadge checks={pr.checks} />{/if}
+						</div>
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{/if}
+
+	<section class="mt-6 flex items-center gap-3 rounded-lg border px-3 py-2.5 {running ? 'border-ok/30 bg-ok-bg' : 'border-border'}">
+		{#if running && timer.running !== null}
+			<span class="size-[7px] rounded-full bg-ok" aria-hidden="true"></span>
+			<span class="text-[12.5px] text-ok">Cronometrando</span>
+			<span class="num text-[13px] font-medium text-ok">{formatClock(now - timer.running.startedAtEpochMs)}</span>
+		{:else}
+			<span class="text-[12.5px] text-text-2">Cronómetro parado</span>
+		{/if}
+		<button
+			type="button"
+			class="{button} {running ? 'border-transparent bg-ok/15 text-ok' : ''}"
+			onclick={() => act(() => toggleTaskTimer(t.id.value))}
+			data-testid="detail-timer"
+			data-running={running}
+			>{#if running}<Pause size={13} strokeWidth={2} aria-hidden="true" />Pausar{:else}<Play size={13} strokeWidth={2} aria-hidden="true" />Iniciar{/if}</button
+		>
+		<div class="flex-1"></div>
+		<span class="num text-xs text-text-3"
+			>{formatMinutes(time?.trackedMinutes ?? 0)}{t.estimate !== null ? ` de ${formatMinutes(t.estimate.minutes)} estimadas` : ''}</span
+		>
+	</section>
+
+	<section class="mt-6">
+		<h2 class="flex items-baseline gap-2 text-xs font-semibold text-text-2">
+			Tiempo imputado
+			<span class="num text-xs font-normal text-text" data-testid="detail-tracked">{formatMinutes(time?.trackedMinutes ?? 0)}</span>
+			<span class="font-normal text-text-3">total</span>
+		</h2>
+		<ul class="mt-2 overflow-hidden rounded-lg border border-border">
+			{#each time?.entries ?? [] as entry (entry.id.value)}
+				<li class="flex flex-wrap items-center gap-3 border-b border-border px-3 py-2 text-[12.5px] last:border-b-0" data-testid="time-entry">
+					{#if editing?.id === entry.id.value}
+						<form class="flex flex-wrap items-center gap-2" onsubmit={saveEdit}>
+							<input type="datetime-local" class={field} bind:value={editing.start} aria-label="Inicio" data-testid="entry-start" />
+							<input type="datetime-local" class={field} bind:value={editing.end} aria-label="Fin" data-testid="entry-end" />
+							<input placeholder="nota" class={field} bind:value={editing.note} aria-label="Nota" data-testid="entry-note" />
+							<button type="submit" class="{button} border-transparent bg-accent-solid text-on-accent hover:bg-accent-solid" data-testid="entry-save">Guardar</button>
+							<button type="button" class="text-text-3 hover:text-text" onclick={() => (editing = null)}>Cancelar</button>
+						</form>
+					{:else}
+						<span class="num w-36 text-text-2" data-testid="entry-range"
+							>{dayLabel(entry.startedAt.epochMs)} {formatTime(entry.startedAt.epochMs)} – {entry.endedAt === null ? 'en marcha' : formatTime(entry.endedAt.epochMs)}</span
+						>
+						<span class="rounded-sm border border-border px-1 text-[10.5px] text-text-3">{entry.source === 'timer' ? 'cronómetro' : 'manual'}</span>
+						<span class="min-w-0 flex-1 truncate text-text-3">{entry.note ?? ''}</span>
+						<span class="num w-16 text-right" data-testid="entry-duration">{entry.range === null ? '' : formatMinutes(entry.range.durationMs / 60_000)}</span>
+						{#if entry.endedAt !== null}
+							<button
+								type="button"
+								class="text-xs text-text-3 hover:text-text"
+								onclick={() =>
+									(editing = {
+										id: entry.id.value,
+										start: toLocalInput(entry.startedAt.epochMs),
+										end: toLocalInput(entry.endedAt!.epochMs),
+										note: entry.note ?? ''
+									})}
+								data-testid="entry-edit">Corregir</button
+							>
+							<button
+								type="button"
+								class="text-xs text-text-3 hover:text-err"
+								onclick={() =>
+									act(() =>
+										deleteBlock(entry.id.value, { taskId: t.id.value, start: entry.startedAt.epochMs, end: entry.endedAt!.epochMs, note: entry.note })
+									)}
+								data-testid="entry-delete">Borrar</button
+							>
+						{/if}
+					{/if}
+				</li>
+			{:else}
+				<li class="px-3 py-4 text-center text-xs text-text-3" data-testid="entries-empty">Sin tiempo imputado. Inicia el cronómetro o añade un bloque.</li>
+			{/each}
+		</ul>
+
+		<form class="mt-3 flex flex-wrap items-center gap-2 text-xs text-text-3" onsubmit={addBlock}>
+			<span>Añadir bloque manual</span>
+			<input type="datetime-local" class={field} bind:value={newBlock.start} aria-label="Inicio del bloque" data-testid="entry-new-start" />
+			<input type="datetime-local" class={field} bind:value={newBlock.end} aria-label="Fin del bloque" data-testid="entry-new-end" />
+			<input placeholder="nota" class={field} bind:value={newBlock.note} aria-label="Nota del bloque" data-testid="entry-new-note" />
+			<button type="submit" class={button} data-testid="entry-new-add">Añadir</button>
+		</form>
+	</section>
+
+	<div class="mt-6 flex gap-2">
+		<button
+			type="button"
+			class={button}
+			onclick={() => act(() => (t.isCompleted ? reopenTask(t.id.value) : completeTask(t.id.value, t.title.value)))}
+			data-testid="detail-complete">{t.isCompleted ? 'Reabrir' : 'Completar'}</button
+		>
+	</div>
+{/if}
+
+{#if error !== null}
+	<p class="mt-4 rounded-md bg-err-bg px-3 py-2 text-xs text-err" role="alert" data-testid="detail-error">{error}</p>
+{/if}

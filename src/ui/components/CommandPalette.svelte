@@ -6,6 +6,7 @@
 	import { errorMessage } from '../error-message';
 	import { createTask, planForDay, toggleTaskTimer } from '../task-actions';
 	import { syncAllProjects } from '../sync-status.svelte';
+	import { openTask } from '../drawer';
 	import { timer, toggleTimer } from '../timer.svelte';
 	import { setTheme, theme } from '../theme.svelte';
 
@@ -23,6 +24,7 @@
 	let query = $state('');
 	let tasks = $state<readonly Task[]>([]);
 	let selected = $state(0);
+	let searching = $state(false);
 	let error = $state<string | null>(null);
 	let input = $state<HTMLInputElement | null>(null);
 
@@ -68,7 +70,7 @@
 				run: async () => {
 					const created = await createTask(title);
 					if ('error' in created) return created.error;
-					await goto(`/tasks/${created.id}`);
+					await openTask(created.id);
 					return null;
 				}
 			});
@@ -83,7 +85,10 @@
 			label: task.title.value,
 			hint: task.github?.issue.toString() ?? 'local',
 			task,
-			run: nav(`/tasks/${task.id.value}`)
+			run: async () => {
+				await openTask(task.id.value);
+				return null;
+			}
 		})),
 		...commands
 	]);
@@ -94,8 +99,10 @@
 		void (async () => {
 			const app = await nexus();
 			if (app.isErr()) return;
+			searching = true;
 			const found = await app.value.tasks.search.execute(raw === '' ? 'is:open' : raw);
 			if (raw !== query.trim()) return;
+			searching = false;
 			tasks = found.isOk() ? found.value.slice(0, 8) : [];
 			selected = 0;
 		})();
@@ -160,6 +167,11 @@
 				data-testid="palette-input"
 			/>
 			<ul class="max-h-80 overflow-y-auto py-1">
+				{#if searching && tasks.length === 0}
+					{#each [0, 1, 2] as i (i)}
+						<li class="flex items-center gap-3 px-4 py-2" data-testid="palette-loading"><div class="nx-skeleton h-3.5 flex-1"></div><div class="nx-skeleton h-3 w-16"></div></li>
+					{/each}
+				{/if}
 				{#each items as item, i (item.id)}
 					<li>
 						<button

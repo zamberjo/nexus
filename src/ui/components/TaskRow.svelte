@@ -4,6 +4,7 @@
 	import type { Task } from '#core/domain/task/task';
 	import type { KanbanColumn } from '#core/domain/task/kanban-column';
 	import { formatMinutes } from '../format';
+	import { taskHref } from '../drawer';
 	import ColumnChip from './ColumnChip.svelte';
 	import PrBadge from './PrBadge.svelte';
 	import ChecksBadge from './ChecksBadge.svelte';
@@ -64,7 +65,7 @@
 	{@render leading?.()}
 	<div class="flex min-w-0 flex-1 items-center gap-2">
 		<a
-			href="/tasks/{task.id.value}"
+			href={taskHref(task.id.value)}
 			class="truncate hover:underline {compact ? 'text-[13px]' : 'text-[13.5px] font-medium'} {task.isCompleted ? 'line-through' : ''}"
 			data-testid="task-title">{task.title.value}</a
 		>

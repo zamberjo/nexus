@@ -38,8 +38,9 @@ describe('Command Palette y atajos', () => {
 		await expect(allByTestId('palette-command')).toBeElementsArrayOfSize(1);
 		await expectTextContent('palette-command', 'Crear tarea «Escribir informe»');
 		await browser.keys(KEY.enter);
+		await expect(byTestId('drawer')).toBeDisplayed();
 		await expect(byTestId('detail-title')).toHaveText('Escribir informe');
-		expect(await urlPath()).toMatch(/^\/tasks\//);
+		expect(new URL(await browser.getUrl()).searchParams.get('task')).not.toBeNull();
 	});
 
 	it('busca tareas por texto; Alt+Enter la planifica para hoy', async () => {

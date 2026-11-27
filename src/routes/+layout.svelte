@@ -10,7 +10,7 @@
 	import type { GitHubConnection } from '#core/application/github/github-connection';
 	import { startAutoSync } from '../ui/auto-sync';
 	import { syncAllProjects, syncStatus } from '../ui/sync-status.svelte';
-	import { actionFor } from '../ui/shortcuts';
+	import { actionFor, isTyping, shortcutOf } from '../ui/shortcuts';
 	import { formatTime } from '../ui/format';
 	import { toggleTimer } from '../ui/timer.svelte';
 	import { initTheme } from '../ui/theme.svelte';
@@ -19,6 +19,9 @@
 	import TimerBar from '../ui/components/TimerBar.svelte';
 	import CommandPalette from '../ui/components/CommandPalette.svelte';
 	import Kbd from '../ui/components/Kbd.svelte';
+	import TaskDrawer from '../ui/components/TaskDrawer.svelte';
+	import Toaster from '../ui/components/Toaster.svelte';
+	import { undoLast } from '../ui/toasts.svelte';
 
 	let { children }: LayoutProps = $props();
 	let paletteOpen = $state(false);
@@ -52,10 +55,13 @@
 		'alt+2': () => void goto('/kanban'),
 		'ctrl+,': () => void goto('/settings'),
 		'ctrl+.': () => void toggleTimer(),
-		'ctrl+b': () => (collapsed = !collapsed)
+		'ctrl+b': () => (collapsed = !collapsed),
+		'ctrl+z': () => void undoLast()
 	};
 
 	function onKeydown(event: KeyboardEvent) {
+		// En un campo, Ctrl+Z es el deshacer del propio texto.
+		if (shortcutOf(event) === 'ctrl+z' && isTyping(event.target)) return;
 		const action = actionFor(GLOBAL_SHORTCUTS, event);
 		if (action === null) return;
 		event.preventDefault();
@@ -63,6 +69,7 @@
 	}
 
 	const path = $derived(page.url.pathname);
+	const drawerTaskId = $derived(page.url.searchParams.get('task'));
 	const currentProject = $derived(page.url.searchParams.get('project'));
 	const crumb = $derived(
 		path === '/' ? ['Hoy'] : path.startsWith('/kanban') ? ['Projects', 'Kanban'] : path.startsWith('/settings') ? ['Ajustes'] : path.startsWith('/tasks') ? ['Tarea'] : []
@@ -194,3 +201,5 @@
 </div>
 
 <CommandPalette bind:open={paletteOpen} />
+{#if drawerTaskId !== null && !path.startsWith('/tasks')}<TaskDrawer taskId={drawerTaskId} />{/if}
+<Toaster />

@@ -1,6 +1,7 @@
 import { errorMessage } from './error-message';
 import { nexus } from './nexus';
 import { notifyDataChanged } from './data-version.svelte';
+import { showToast } from './toasts.svelte';
 
 /**
  * Estado de la sincronización con GitHub compartido por todas las pantallas.
@@ -51,8 +52,12 @@ async function syncOnce(): Promise<void> {
 	} else if (result.value.status === 'done') {
 		const failed = result.value.projects.filter((p) => p.status === 'failed');
 		syncStatus.lastRunAt = Date.now();
-		syncStatus.problem =
-			failed.length === 0 ? null : failed.map((p) => (p.status === 'failed' ? errorMessage(p.error) : '')).join(' · ');
+		const problem = failed.length === 0 ? null : failed.map((p) => (p.status === 'failed' ? errorMessage(p.error) : '')).join(' · ');
+		// Un problema nuevo se avisa una vez, con "Reintentar"; si se repite en el siguiente turno, no.
+		if (problem !== null && problem !== syncStatus.problem) {
+			showToast({ kind: 'error', message: problem, action: { label: 'Reintentar', run: syncAllProjects } });
+		}
+		syncStatus.problem = problem;
 	}
 	syncStatus.revision++;
 	notifyDataChanged();

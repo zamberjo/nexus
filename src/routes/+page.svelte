@@ -162,6 +162,18 @@
 		});
 	}
 
+	/** Quita del plan recordando la posición, para que "Deshacer" la deje donde estaba. */
+	const unplanTask = (task: Task) =>
+		unplan(task.id.value, date, view?.tasks.findIndex((t) => t.id.value === task.id.value) ?? null);
+
+	/** Mueve de columna con "Deshacer" a la columna de antes. */
+	const moveWithUndo = (task: Task, optionId: string) =>
+		moveTask(
+			task.id.value,
+			optionId,
+			task.kanbanColumn === null ? null : { fromOptionId: task.kanbanColumn.optionId, toName: columnsOf(task).find((c) => c.optionId === optionId)?.name ?? '' }
+		);
+
 	function focusEstimate() {
 		withSelected((task) =>
 			document.querySelector<HTMLInputElement>(`[data-task-id="${task.id.value}"] [data-testid="task-estimate"]`)?.focus()
@@ -174,8 +186,8 @@
 		k: () => move(-1),
 		arrowup: () => move(-1),
 		enter: () => withSelected((t) => void act(() => toggleTaskTimer(t.id.value))),
-		x: () => withSelected((t) => void act(() => (t.isCompleted ? reopenTask(t.id.value) : completeTask(t.id.value)))),
-		p: () => withSelected((t) => void act(() => (planIds.has(t.id.value) ? unplan(t.id.value, date) : planForDay([t.id.value], date)))),
+		x: () => withSelected((t) => void act(() => (t.isCompleted ? reopenTask(t.id.value) : completeTask(t.id.value, t.title.value)))),
+		p: () => withSelected((t) => void act(() => (planIds.has(t.id.value) ? unplanTask(t) : planForDay([t.id.value], date)))),
 		e: focusEstimate,
 		c: () => capacityInput?.focus(),
 		'alt+arrowup': () => reorderSelected(-1),
@@ -183,8 +195,8 @@
 	};
 
 	function onKeydown(event: KeyboardEvent) {
-		// Con la paleta abierta, las teclas son suyas.
-		if (document.querySelector('[data-testid="palette"]') !== null) return;
+		// Con la paleta o el drawer abiertos, las teclas son suyas.
+		if (document.querySelector('[data-testid="palette"], [data-testid="drawer"]') !== null) return;
 		// Enter sobre un enlace o botón con foco hace lo suyo.
 		if (event.key === 'Enter' && event.target instanceof HTMLElement && event.target.closest('a, button') !== null) return;
 		const action = actionFor(SHORTCUTS, event);
@@ -356,7 +368,7 @@
 							selected={selectedId === task.id.value}
 							testId="plan-row"
 							tracked={view.tracked.get(task.id.value) ?? { day: 0, total: 0 }}
-							onMove={(optionId) => act(() => moveTask(task.id.value, optionId))}
+							onMove={(optionId) => act(() => moveWithUndo(task, optionId))}
 							onEstimate={(raw) => act(() => setEstimate(task.id.value, raw))}
 							onLog={(minutes) => act(() => logMinutes(task.id.value, minutes))}
 							onToggleTimer={() => act(() => toggleTaskTimer(task.id.value))}
@@ -380,7 +392,7 @@
 									class="size-4 flex-none cursor-pointer rounded-sm accent-accent-solid"
 									checked={task.isCompleted}
 									aria-label="Completada (x)"
-									onchange={() => act(() => (task.isCompleted ? reopenTask(task.id.value) : completeTask(task.id.value)))}
+									onchange={() => act(() => (task.isCompleted ? reopenTask(task.id.value) : completeTask(task.id.value, task.title.value)))}
 									data-testid="task-complete"
 								/>
 							{/snippet}
@@ -389,7 +401,7 @@
 									type="button"
 									class="inline-flex size-6 flex-none items-center justify-center rounded-md text-text-3 opacity-60 group-hover:opacity-100 hover:bg-hover hover:text-err"
 									aria-label="Quitar del día (p)"
-									onclick={() => act(() => unplan(task.id.value, date))}
+									onclick={() => act(() => unplanTask(task))}
 									data-testid="plan-remove"><X size={13} strokeWidth={2} /></button
 								>
 							{/snippet}
@@ -437,7 +449,7 @@
 						selected={selectedId === task.id.value}
 						compact
 						testId="task-row"
-						onMove={(optionId) => act(() => moveTask(task.id.value, optionId))}
+						onMove={(optionId) => act(() => moveWithUndo(task, optionId))}
 						onEstimate={(raw) => act(() => setEstimate(task.id.value, raw))}
 						onLog={(minutes) => act(() => logMinutes(task.id.value, minutes))}
 						onToggleTimer={() => act(() => toggleTaskTimer(task.id.value))}

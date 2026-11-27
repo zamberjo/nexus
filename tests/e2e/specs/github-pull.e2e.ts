@@ -123,6 +123,11 @@ describe('Sincronizar las issues de un Project', () => {
 		await reloadApp();
 		await expect(byTestId('sync-problem')).toHaveText(expect.stringContaining('GitHub ha limitado las peticiones'));
 		await expect($$('[data-testid="task-row"]')).toBeElementsArrayOfSize(2);
+		// El aviso ofrece reintentar; con GitHub de vuelta, el problema desaparece.
+		await expect(byTestId('toast')).toHaveAttribute('data-kind', 'error');
+		await expect(byTestId('toast-action')).toHaveText('Reintentar');
 		fakeGitHub().rateLimitResetEpochSeconds = null;
+		await byTestId('toast-action').click();
+		await expect(byTestId('sync-problem')).not.toBeExisting();
 	});
 });

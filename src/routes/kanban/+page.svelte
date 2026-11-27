@@ -13,7 +13,8 @@
 	import { timer } from '../../ui/timer.svelte';
 	import { formatMinutes } from '../../ui/format';
 	import { columnTone } from '../../ui/tones';
-	import { moveTask, toggleTaskTimer } from '../../ui/task-actions';
+	import { moveTask } from '../../ui/task-actions';
+	import { openTask, taskHref } from '../../ui/drawer';
 	import PrBadge from '../../ui/components/PrBadge.svelte';
 	import ChecksBadge from '../../ui/components/ChecksBadge.svelte';
 	import LabelChip from '../../ui/components/LabelChip.svelte';
@@ -73,7 +74,8 @@
 		const target = columns[index === -1 ? (offset > 0 ? 0 : columns.length - 1) : index + offset];
 		if (target === undefined) return;
 		focusAfterMove = { taskId: task.id.value, optionId: target.optionId };
-		void act(() => moveTask(task.id.value, target.optionId));
+		const from = task.kanbanColumn;
+		void act(() => moveTask(task.id.value, target.optionId, from === null ? null : { fromOptionId: from.optionId, toName: target.name }));
 	}
 
 	function onCardKeydown(event: KeyboardEvent, task: Task) {
@@ -81,8 +83,9 @@
 			event.preventDefault();
 			shift(task, event.key === 'ArrowLeft' ? -1 : 1);
 		} else if (event.key === 'Enter') {
+			// Enter abre el detalle (en Hoy, Enter es el cronómetro).
 			event.preventDefault();
-			void act(() => toggleTaskTimer(task.id.value));
+			void openTask(task.id.value);
 		}
 	}
 
@@ -111,7 +114,7 @@
 			{#if timer.running?.taskId === task.id.value}<span class="size-[7px] rounded-full bg-ok" title="cronometrando"></span>{/if}
 			{#each task.details.assignees.slice(0, 2) as login (login)}<Avatar {login} />{/each}
 		</div>
-		<a href="/tasks/{task.id.value}" class="text-[13px] leading-snug font-medium hover:underline" data-testid="kanban-card-title">{task.title.value}</a>
+		<a href={taskHref(task.id.value)} class="text-[13px] leading-snug font-medium hover:underline" data-testid="kanban-card-title">{task.title.value}</a>
 		{#if task.details.labels.length > 0}
 			<div class="flex flex-wrap gap-1">
 				{#each task.details.labels as label (label.name)}<LabelChip {label} />{/each}
@@ -213,7 +216,7 @@
 				</section>
 			{/if}
 		</div>
-		<p class="text-[11.5px] text-text-3">Tab para elegir tarjeta · ←/→ moverla de columna · Enter cronómetro</p>
+		<p class="text-[11.5px] text-text-3">Tab para elegir tarjeta · ←/→ moverla de columna · Enter abrir detalle</p>
 	{/if}
 
 	{#if error !== null}

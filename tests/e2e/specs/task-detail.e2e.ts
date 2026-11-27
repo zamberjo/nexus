@@ -20,6 +20,7 @@ describe('Detalle de tarea y bloques de tiempo', () => {
 		await browser.keys(KEY.enter);
 		await expect(allByTestId('task-row')).toBeElementsArrayOfSize(1);
 		await byTestId('task-title').click();
+		await expect(byTestId('drawer')).toBeDisplayed();
 	});
 
 	it('muestra la tarea sin tiempo imputado', async () => {
@@ -60,7 +61,7 @@ describe('Detalle de tarea y bloques de tiempo', () => {
 
 	it('el cronómetro se arranca desde el detalle y abre un bloque en marcha', async () => {
 		await byTestId('detail-timer').click();
-		await expect(byTestId('detail-timer')).toHaveText('■ parar cronómetro');
+		await expect(byTestId('detail-timer')).toHaveAttribute('data-running', 'true');
 		await expectTextContent('timer-task', 'Preparar demo');
 		await expect(allByTestId('time-entry')).toBeElementsArrayOfSize(2);
 		// La lista va por hora de inicio: antes de las 09:00 el bloque fijo de las 09:00 queda delante del cronómetro.
@@ -71,7 +72,7 @@ describe('Detalle de tarea y bloques de tiempo', () => {
 
 	it('completar la tarea la saca de Pendientes', async () => {
 		await byTestId('detail-complete').click();
-		await expect(byTestId('detail-complete')).toHaveText('reabrir');
+		await expect(byTestId('detail-complete')).toHaveText('Reabrir');
 		await byTestId('nav-home').click();
 		await expect(byTestId('pending-empty')).toBeDisplayed();
 	});

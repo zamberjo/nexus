@@ -99,7 +99,10 @@
 		<h2 class="text-[13.5px] font-semibold">Cuenta de GitHub</h2>
 
 		{#if connection === null}
-			<p class="mt-4 text-xs text-text-3">comprobando la conexión…</p>
+			<div class="mt-4 flex items-center gap-3" data-testid="settings-loading">
+				<div class="nx-skeleton size-8 rounded-full"></div>
+				<div class="flex flex-1 flex-col gap-1.5"><div class="nx-skeleton h-3.5 w-40"></div><div class="nx-skeleton h-3 w-64"></div></div>
+			</div>
 		{:else if connection.status === 'connected'}
 			<p class="mt-4 text-sm" data-testid="github-account">
 				Conectado como <span class="text-text">@{connection.account.login}</span>

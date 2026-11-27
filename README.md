@@ -147,7 +147,7 @@ Para ver la ventana de `pnpm tauri dev` en tu escritorio, el contenedor usa el s
 
 - [x] **1 · Sistema visual.** Tokens claro y oscuro, tema elegible en Ajustes, barra lateral colapsable, Inter y JetBrains Mono, y las pantallas actuales con el aspecto nuevo. Hoy muestra el tiempo imputado ese día y en total.
 - [x] **2 · Más contexto de GitHub.** Labels con su color, personas asignadas, comentarios, rama de la PR y estado de sus checks/CI, descargados al sincronizar y visibles en filas y tarjetas.
-- [ ] **3 · Drawer de detalle,** toasts con deshacer y reintentar, y estados de carga en cada pantalla.
+- [x] **3 · Drawer de detalle** sobre la vista (`?task=`, j/k, Esc, pantalla completa) con prioridad y fecha límite editables, avisos con «Deshacer» (también Ctrl+Z) y «Reintentar», y skeletons mientras cargan Hoy, Kanban, el detalle, Ajustes y la paleta.
 - [ ] **4 · Bandeja con vistas** Lista, Tabla y Roadmap, filtros combinables con chips, agrupación y vistas guardadas.
 - [ ] **5 · Palette con submenús** (mover, asignar, estimar), selección múltiple y drag & drop optimista.
 

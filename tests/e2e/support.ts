@@ -96,6 +96,8 @@ export async function expectTextContent(testId: string, expected: string): Promi
  * regional de WebKit.
  */
 export async function fillInput(testId: string, value: string): Promise<void> {
+	// Como los comandos de WebDriver, espera a que el campo exista (p. ej. mientras el drawer carga).
+	await byTestId(testId).waitForExist();
 	await browser.execute(
 		(id, v) => {
 			const el = document.querySelector<HTMLInputElement>(`[data-testid="${id}"]`);
