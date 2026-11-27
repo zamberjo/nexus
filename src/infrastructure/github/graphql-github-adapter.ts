@@ -116,6 +116,18 @@ const CLEAR_ITEM_FIELD_MUTATION = `mutation ClearItemField($project: ID!, $item:
   }
 }`;
 
+const USER_ID_QUERY = `query UserId($login: String!) {
+  user(login: $login) { id }
+}`;
+
+const ADD_ASSIGNEES_MUTATION = `mutation AddAssignees($id: ID!, $ids: [ID!]!) {
+  addAssigneesToAssignable(input: { assignableId: $id, assigneeIds: $ids }) { clientMutationId }
+}`;
+
+const REMOVE_ASSIGNEES_MUTATION = `mutation RemoveAssignees($id: ID!, $ids: [ID!]!) {
+  removeAssigneesFromAssignable(input: { assignableId: $id, assigneeIds: $ids }) { clientMutationId }
+}`;
+
 const PROJECT_FIELDS_QUERY = `query ProjectFields($id: ID!) {
   node(id: $id) {
     ... on ProjectV2 {
@@ -235,6 +247,29 @@ export class GraphQLGitHubAdapter implements GitHubPort {
 
 	clearItemField(projectNodeId: string, itemId: string, fieldId: string): AsyncResult<void, GitHubError> {
 		return this.mutateItem(CLEAR_ITEM_FIELD_MUTATION, 'clearProjectV2ItemFieldValue', { project: projectNodeId, item: itemId, field: fieldId });
+	}
+
+	addAssignees(issueNodeId: string, logins: readonly string[]): AsyncResult<void, GitHubError> {
+		return this.changeAssignees(ADD_ASSIGNEES_MUTATION, issueNodeId, logins);
+	}
+
+	removeAssignees(issueNodeId: string, logins: readonly string[]): AsyncResult<void, GitHubError> {
+		return this.changeAssignees(REMOVE_ASSIGNEES_MUTATION, issueNodeId, logins);
+	}
+
+	/** Las mutaciones de asignados piden ids de usuario: se resuelve cada login antes. */
+	private async changeAssignees(mutation: string, issueNodeId: string, logins: readonly string[]): AsyncResult<void, GitHubError> {
+		if (logins.length === 0) return ok(undefined);
+		const ids: string[] = [];
+		for (const login of logins) {
+			const body = await this.transport.request(USER_ID_QUERY, { login });
+			const id = body.andThen(dataOf).map((data) => field(field(data, 'user'), 'id'));
+			if (id.isErr()) return err(id.error);
+			if (typeof id.value !== 'string') return err(new GitHubApiError(`unknown GitHub user ${login}`));
+			ids.push(id.value);
+		}
+		const body = await this.transport.request(mutation, { id: issueNodeId, ids });
+		return body.andThen(dataOf).map(() => undefined);
 	}
 
 	/** Mutación sobre un item de Project que responde con `{ <payload>: { projectV2Item { id } } }`. */

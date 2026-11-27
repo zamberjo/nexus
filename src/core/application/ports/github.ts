@@ -110,6 +110,10 @@ export interface GitHubPort {
 	setItemNumberField(projectNodeId: string, itemId: string, fieldId: string, value: number): AsyncResult<void, GitHubError>;
 	/** Elige una opción de un Custom Field single-select de un item (p. ej. mover de columna). */
 	setItemSingleSelectField(projectNodeId: string, itemId: string, fieldId: string, optionId: string): AsyncResult<void, GitHubError>;
+	/** Asigna la issue a esas personas (logins), además de las que ya tenga. */
+	addAssignees(issueNodeId: string, logins: readonly string[]): AsyncResult<void, GitHubError>;
+	/** Quita esas personas de la issue. */
+	removeAssignees(issueNodeId: string, logins: readonly string[]): AsyncResult<void, GitHubError>;
 	/** Vacía un Custom Field de un item (p. ej. quitar la estimación). */
 	clearItemField(projectNodeId: string, itemId: string, fieldId: string): AsyncResult<void, GitHubError>;
 	/** `null` si el Project no existe o el token no puede verlo. */

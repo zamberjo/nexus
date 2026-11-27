@@ -14,6 +14,8 @@
 	import { formatMinutes } from '../../ui/format';
 	import { columnTone } from '../../ui/tones';
 	import { moveTask } from '../../ui/task-actions';
+	import { showToast } from '../../ui/toasts.svelte';
+	import { Instant } from '#core/shared/time';
 	import { openTask, taskHref } from '../../ui/drawer';
 	import PrBadge from '../../ui/components/PrBadge.svelte';
 	import ChecksBadge from '../../ui/components/ChecksBadge.svelte';
@@ -89,6 +91,39 @@
 		}
 	}
 
+	let dragging = $state<string | null>(null);
+	let dropTarget = $state<string | null>(null);
+
+	/**
+	 * Soltar una tarjeta en otra columna: se mueve en pantalla en el mismo
+	 * frame (optimista) y después se guarda. Si falla, el tablero vuelve a lo
+	 * guardado y un aviso ofrece reintentar.
+	 */
+	async function dropOn(taskId: string, target: KanbanColumn) {
+		if (board === null) return;
+		const task = [...board.columns.flatMap((c) => c.tasks), ...board.withoutColumn].find((t) => t.id.value === taskId);
+		if (task === undefined || task.kanbanColumn?.equals(target)) return;
+		const moved = task.moveToColumn(target, Instant.fromEpochMs(Date.now()).unwrapOr(task.updatedAt)).unwrapOr(task);
+		board = {
+			...board,
+			columns: board.columns.map((c) => ({
+				column: c.column,
+				tasks: c.column.equals(target) ? [...c.tasks, moved] : c.tasks.filter((t) => t.id.value !== taskId)
+			})),
+			withoutColumn: board.withoutColumn.filter((t) => t.id.value !== taskId)
+		};
+		const from = task.kanbanColumn;
+		const failure = await moveTask(taskId, target.optionId, from === null ? null : { fromOptionId: from.optionId, toName: target.name });
+		if (failure !== null) {
+			await load(configId);
+			showToast({
+				kind: 'error',
+				message: `No se pudo mover «${task.title.value}» a ${target.name}: ${errorMessage(failure)}`,
+				action: { label: 'Reintentar', run: () => dropOn(taskId, target) }
+			});
+		}
+	}
+
 	const isExcluded = (column: KanbanColumn) => board?.project.importFilter.excludedColumnOptionIds.includes(column.optionId) ?? false;
 </script>
 
@@ -101,8 +136,19 @@
 		tabindex="0"
 		role="option"
 		aria-selected="false"
+		draggable="true"
+		ondragstart={(e) => {
+			e.dataTransfer?.setData('text/plain', task.id.value);
+			if (e.dataTransfer !== null) e.dataTransfer.effectAllowed = 'move';
+			dragging = task.id.value;
+		}}
+		ondragend={() => {
+			dragging = null;
+			dropTarget = null;
+		}}
 		onkeydown={(e) => onCardKeydown(e, task)}
 		data-testid="kanban-card"
+		data-dragging={dragging === task.id.value}
 		data-task-id={task.id.value}
 	>
 		<div class="flex items-center gap-1.5">
@@ -192,7 +238,26 @@
 	{#if board !== null}
 		<div class="mt-5 flex min-h-0 flex-1 gap-4 overflow-x-auto pb-2">
 			{#each board.columns as { column, tasks }, columnIndex (column.optionId)}
-				<section class="flex w-[272px] flex-none flex-col" data-testid="kanban-column" data-option-id={column.optionId}>
+				<section
+					class="flex w-[272px] flex-none flex-col rounded-lg {dropTarget === column.optionId ? 'bg-accent-bg outline outline-1 outline-accent/40' : ''}"
+					role="group"
+					aria-label="Columna {column.name}"
+					ondragover={(e) => {
+						e.preventDefault();
+						dropTarget = column.optionId;
+					}}
+					ondragleave={() => {
+						if (dropTarget === column.optionId) dropTarget = null;
+					}}
+					ondrop={(e) => {
+						e.preventDefault();
+						dropTarget = null;
+						const taskId = e.dataTransfer?.getData('text/plain') || dragging;
+						if (taskId) void dropOn(taskId, column);
+					}}
+					data-testid="kanban-column"
+					data-option-id={column.optionId}
+				>
 					<h2 class="mb-2 flex h-7 items-center gap-2 px-1 text-[12.5px] font-semibold text-text-2">
 						<span class="size-[7px] rounded-full" style="background: {columnTone(column.name)}" aria-hidden="true"></span>
 						<span data-testid="kanban-column-name">{column.name}</span>

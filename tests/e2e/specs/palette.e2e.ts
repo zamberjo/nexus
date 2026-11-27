@@ -36,7 +36,7 @@ describe('Command Palette y atajos', () => {
 		await openPalette();
 		await browser.keys('Escribir informe');
 		await expect(allByTestId('palette-command')).toBeElementsArrayOfSize(1);
-		await expectTextContent('palette-command', 'Crear tarea «Escribir informe»');
+		await expect(byTestId('palette-command')).toHaveAttribute('data-value', 'Crear tarea «Escribir informe»');
 		await browser.keys(KEY.enter);
 		await expect(byTestId('drawer')).toBeDisplayed();
 		await expect(byTestId('detail-title')).toHaveText('Escribir informe');

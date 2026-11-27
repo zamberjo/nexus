@@ -174,6 +174,19 @@
 			task.kanbanColumn === null ? null : { fromOptionId: task.kanbanColumn.optionId, toName: columnsOf(task).find((c) => c.optionId === optionId)?.name ?? '' }
 		);
 
+	/**
+	 * Soltar una fila del plan sobre otra: el plan se reordena en pantalla al
+	 * momento y después se guarda; si falla, se vuelve a leer lo guardado.
+	 */
+	async function dropInPlan(draggedId: string, toIndex: number) {
+		if (view === null) return;
+		const dragged = view.tasks.find((t) => t.id.value === draggedId);
+		if (dragged === undefined) return;
+		const rest = view.tasks.filter((t) => t.id.value !== draggedId);
+		view = { ...view, tasks: [...rest.slice(0, toIndex), dragged, ...rest.slice(toIndex)] };
+		if (!(await act(() => reorder(draggedId, toIndex, date)))) await load(date);
+	}
+
 	function focusEstimate() {
 		withSelected((task) =>
 			document.querySelector<HTMLInputElement>(`[data-task-id="${task.id.value}"] [data-testid="task-estimate"]`)?.focus()
@@ -368,6 +381,7 @@
 							selected={selectedId === task.id.value}
 							testId="plan-row"
 							tracked={view.tracked.get(task.id.value) ?? { day: 0, total: 0 }}
+							onDropRow={(dragged) => dropInPlan(dragged, index)}
 							onMove={(optionId) => act(() => moveWithUndo(task, optionId))}
 							onEstimate={(raw) => act(() => setEstimate(task.id.value, raw))}
 							onLog={(minutes) => act(() => logMinutes(task.id.value, minutes))}

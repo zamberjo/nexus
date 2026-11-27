@@ -149,7 +149,7 @@ Para ver la ventana de `pnpm tauri dev` en tu escritorio, el contenedor usa el s
 - [x] **2 · Más contexto de GitHub.** Labels con su color, personas asignadas, comentarios, rama de la PR y estado de sus checks/CI, descargados al sincronizar y visibles en filas y tarjetas.
 - [x] **3 · Drawer de detalle** sobre la vista (`?task=`, j/k, Esc, pantalla completa) con prioridad y fecha límite editables, avisos con «Deshacer» (también Ctrl+Z) y «Reintentar», y skeletons mientras cargan Hoy, Kanban, el detalle, Ajustes y la paleta.
 - [x] **4 · Bandeja** (Alt+2) con vistas Lista, Tabla y Roadmap (V L / V T; V K al Kanban), filtros combinables con chips (repo, label, assignee, columna, estado de PR, planificadas hoy, sin estimar, completadas), búsqueda, agrupación, orden por columna y vistas guardadas en la barra lateral con su número de tareas.
-- [ ] **5 · Palette con submenús** (mover, asignar, estimar), selección múltiple y drag & drop optimista.
+- [x] **5 · Palette con submenús** (mover de columna, asignar y estimar la primera tarea encontrada), selección múltiple en la Bandeja con acciones en lote (mover, planificar hoy, completar con un solo «Deshacer») y drag & drop optimista en el Kanban y en el plan de Hoy.
 
 **Después del MVP**
 

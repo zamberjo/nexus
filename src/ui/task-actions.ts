@@ -109,3 +109,34 @@ export async function deleteBlock(entryId: string, restore: { taskId: string; st
 /** Cambia prioridad, fecha límite o título (los campos que no se pasan no cambian). */
 export const editTask = (taskId: string, changes: { priority?: string; dueDate?: string | null; title?: string }) =>
 	run(async (app) => errorOf(await app.tasks.edit.execute({ taskId, ...changes })), false);
+
+/** Cambia a quién está asignada la issue (se escribe en GitHub en el momento). */
+export const assignTask = (taskId: string, logins: readonly string[]) =>
+	run(async (app) => errorOf(await app.tasks.assign.execute({ taskId, logins })), false);
+
+/** Completa varias tareas; un solo «Deshacer» las reabre todas. */
+export async function completeMany(taskIds: readonly string[]) {
+	const failure = await run(async (app) => {
+		for (const taskId of taskIds) {
+			const failed = errorOf(await app.tasks.complete.execute(taskId));
+			if (failed !== null) return failed;
+		}
+		return null;
+	}, true);
+	if (failure === null) {
+		showUndo(`${taskIds.length} tareas completadas`, async () => {
+			for (const taskId of taskIds) await reopenTask(taskId);
+		});
+	}
+	return failure;
+}
+
+/** Mueve varias tareas del mismo Project a una columna. */
+export const moveMany = (taskIds: readonly string[], optionId: string) =>
+	run(async (app) => {
+		for (const taskId of taskIds) {
+			const failed = errorOf(await app.tasks.moveToColumn.execute({ taskId, optionId }));
+			if (failed !== null) return failed;
+		}
+		return null;
+	}, true);

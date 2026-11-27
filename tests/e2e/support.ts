@@ -139,6 +139,32 @@ export function todayAt(hhmm: string): string {
 	return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${hhmm}`;
 }
 
+/**
+ * Arrastra el elemento `source` sobre `target` (selectores CSS) con eventos
+ * DragEvent y un DataTransfer reales. Las acciones de WebDriver no generan el
+ * drag & drop nativo de HTML5 en WebKitGTK.
+ */
+export async function dragTo(source: string, target: string): Promise<void> {
+	await browser.$(source).waitForExist();
+	await browser.$(target).waitForExist();
+	await browser.execute(
+		(from, to) => {
+			const src = document.querySelector(from);
+			const dst = document.querySelector(to);
+			if (src === null || dst === null) throw new Error(`drag: missing ${src === null ? from : to}`);
+			const dataTransfer = new DataTransfer();
+			const fire = (el: Element, type: string) => el.dispatchEvent(new DragEvent(type, { dataTransfer, bubbles: true, cancelable: true }));
+			fire(src, 'dragstart');
+			fire(dst, 'dragenter');
+			fire(dst, 'dragover');
+			fire(dst, 'drop');
+			fire(src, 'dragend');
+		},
+		source,
+		target
+	);
+}
+
 /** Quita el foco de cualquier campo o botón, para que las teclas sueltas lleguen como atajos. */
 export async function blur(): Promise<void> {
 	await browser.execute(() => (document.activeElement as HTMLElement | null)?.blur());

@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import { tick } from 'svelte';
 	import { Bookmark, ChevronDown, ChevronUp, Inbox as InboxIcon, KanbanSquare, List, MessageSquare, Plus, Search, Table2, X } from '@lucide/svelte';
+	import type { AppError } from '#core/shared/errors';
 	import type { Task } from '#core/domain/task/task';
 	import type { Inbox } from '#core/application/tasks/inbox';
 	import type { InboxLayout } from '#core/application/ports/saved-views';
@@ -14,6 +15,7 @@
 	import { PR_STATE_LABEL } from '../../ui/tones';
 	import { openTask, taskHref } from '../../ui/drawer';
 	import { showToast } from '../../ui/toasts.svelte';
+	import { completeMany, moveMany, planForDay } from '../../ui/task-actions';
 	import {
 		applyQuery,
 		chipsOf,
@@ -47,6 +49,8 @@
 	let selectedId = $state<string | null>(null);
 	let searchInput = $state<HTMLInputElement | null>(null);
 	let pendingV = false;
+	/** Tareas marcadas para acciones en lote. */
+	let selection = $state<ReadonlySet<string>>(new Set());
 
 	const layout = $derived<InboxLayout>(((['list', 'table', 'roadmap'] as const).find((l) => l === page.url.searchParams.get('view')) ?? 'list') as InboxLayout);
 	const query = $derived(parseQuery(page.url.search));
@@ -99,6 +103,31 @@
 	}
 
 	const visible = $derived(groups.flatMap((g) => g.tasks));
+	const selectedTasks = $derived(visible.filter((t) => selection.has(t.id.value)));
+	/** Columnas comunes de la selección: solo si todas son del mismo Project. */
+	const batchColumns = $derived.by(() => {
+		const configs = new Set(selectedTasks.map((t) => t.github?.projectConfigId ?? null));
+		const only = [...configs][0];
+		return configs.size === 1 && only !== null && only !== undefined ? (columnsByConfig[only] ?? []) : [];
+	});
+
+	function toggleSelected(taskId: string) {
+		const next = new Set(selection);
+		if (next.has(taskId)) next.delete(taskId);
+		else next.add(taskId);
+		selection = next;
+	}
+
+	async function batch(action: (ids: string[]) => Promise<AppError | null>, message: string | null) {
+		const ids = selectedTasks.map((t) => t.id.value);
+		const failure = await action(ids);
+		if (failure !== null) {
+			error = errorMessage(failure);
+			return;
+		}
+		selection = new Set();
+		if (message !== null) showToast({ kind: 'info', message, action: null });
+	}
 	function move(offset: number) {
 		if (visible.length === 0) return;
 		const index = visible.findIndex((t) => t.id.value === selectedId);
@@ -116,6 +145,10 @@
 			if (selectedId !== null) void openTask(selectedId);
 		},
 		'/': () => searchInput?.focus(),
+		' ': () => {
+			if (selectedId !== null) toggleSelected(selectedId);
+		},
+		escape: () => (selection = new Set()),
 		v: () => {
 			pendingV = true;
 			setTimeout(() => (pendingV = false), 1200);
@@ -201,7 +234,7 @@
 	{#if mainPr?.branch}<BranchTag branch={mainPr.branch} />{/if}
 {/snippet}
 
-<main class="flex h-full flex-col">
+<main class="relative flex h-full flex-col">
 	<div class="flex flex-none flex-wrap items-center gap-2 border-b border-border px-5 py-2.5">
 		<h1 class="mr-2 flex items-center gap-2 text-[15px] font-semibold"><InboxIcon size={16} strokeWidth={1.75} aria-hidden="true" />Bandeja</h1>
 		<div class="inline-flex rounded-md border border-border-strong p-0.5" role="group" aria-label="Vista">
@@ -356,6 +389,14 @@
 								data-task-id={task.id.value}
 								data-selected={selectedId === task.id.value}
 							>
+								<input
+									type="checkbox"
+									class="size-4 flex-none cursor-pointer accent-accent-solid"
+									aria-label="Seleccionar {task.title.value}"
+									checked={selection.has(task.id.value)}
+									onchange={() => toggleSelected(task.id.value)}
+									data-testid="row-select"
+								/>
 								{#if task.priority.level === 'urgent' || task.priority.level === 'high'}<span class="w-2 text-xs font-semibold text-err" title={PRIORITY_LABEL[task.priority.level]}>!</span>{:else}<span class="w-2"></span>{/if}
 								<div class="flex min-w-0 flex-1 flex-col gap-0.5">
 									<div class="flex min-w-0 items-center gap-2">
@@ -443,4 +484,28 @@
 			<p class="mt-4 rounded-md bg-err-bg px-3 py-2 text-xs text-err" role="alert" data-testid="inbox-error">{error}</p>
 		{/if}
 	</div>
+
+	{#if selectedTasks.length > 0}
+		<div class="nx-toast-in absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-lg bg-inv-bg px-3 py-2 text-[12.5px] text-inv-text shadow-2" data-testid="selection-bar">
+			<span class="num font-medium" data-testid="selection-count">{selectedTasks.length} seleccionadas</span>
+			<span class="h-4 w-px bg-inv-text/20"></span>
+			{#if batchColumns.length > 0}
+				<select
+					class="h-7 rounded-md bg-inv-text/10 px-2 text-[12.5px] text-inv-text"
+					aria-label="Mover a columna"
+					onchange={(e) => {
+						const optionId = e.currentTarget.value;
+						if (optionId !== '') void batch((ids) => moveMany(ids, optionId), `${selectedTasks.length} tareas movidas`);
+					}}
+					data-testid="batch-move"
+				>
+					<option value="">Mover a…</option>
+					{#each batchColumns as column (column.optionId)}<option value={column.optionId}>{column.name}</option>{/each}
+				</select>
+			{/if}
+			<button type="button" class="inline-flex h-7 items-center gap-1.5 rounded-md px-2 hover:bg-inv-text/10" onclick={() => batch((ids) => planForDay(ids, null), `${selectedTasks.length} tareas planificadas hoy`)} data-testid="batch-plan">Planificar hoy</button>
+			<button type="button" class="inline-flex h-7 items-center gap-1.5 rounded-md px-2 hover:bg-inv-text/10" onclick={() => batch((ids) => completeMany(ids), null)} data-testid="batch-complete">Completar</button>
+			<button type="button" class="inline-flex h-7 items-center rounded-md px-2 opacity-70 hover:opacity-100" aria-label="Quitar selección (Esc)" onclick={() => (selection = new Set())} data-testid="batch-clear"><X size={13} strokeWidth={2} /></button>
+		</div>
+	{/if}
 </main>

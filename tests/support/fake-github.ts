@@ -130,6 +130,15 @@ export class FakeGitHub {
 		return undefined;
 	}
 
+	/** Asignados actuales de la issue con ese node id (lo que mostraría GitHub). */
+	issueAssignees(issueNodeId: string): readonly string[] | undefined {
+		for (const list of this.items.values()) {
+			const item = list.find((i) => i.content?.type === 'Issue' && i.content.id === issueNodeId);
+			if (item?.content?.type === 'Issue') return item.content.assignees ?? [];
+		}
+		return undefined;
+	}
+
 	/** Sustituye un item ya añadido, p. ej. para moverlo de columna o cerrar su issue. */
 	updateItem(itemId: string, change: (item: FakeProjectItem) => FakeProjectItem): void {
 		for (const [projectId, list] of this.items) {
@@ -276,6 +285,32 @@ export class FakeGitHub {
 					return { ...i, values };
 				});
 				return send(res, 200, { data: { [payload]: { projectV2Item: { id: target.id } } } });
+			}
+			case 'UserId': {
+				const login = (body.variables as { login?: string } | null)?.login ?? '';
+				return send(res, 200, { data: { user: login === 'ghost' ? null : { id: `U_${login}` } } });
+			}
+			case 'AddAssignees':
+			case 'RemoveAssignees': {
+				const { id, ids } = (body.variables ?? {}) as { id?: string; ids?: string[] };
+				const logins = (ids ?? []).map((u) => u.replace(/^U_/, ''));
+				let found = false;
+				for (const [projectId, list] of this.items) {
+					this.items.set(
+						projectId,
+						list.map((item) => {
+							if (item.content?.type !== 'Issue' || item.content.id !== id) return item;
+							found = true;
+							const current = item.content.assignees ?? [];
+							const assignees = operation === 'AddAssignees' ? [...new Set([...current, ...logins])] : current.filter((l) => !logins.includes(l));
+							return { ...item, content: { ...item.content, assignees } };
+						})
+					);
+				}
+				const payload = operation === 'AddAssignees' ? 'addAssigneesToAssignable' : 'removeAssigneesFromAssignable';
+				return found
+					? send(res, 200, { data: { [payload]: { clientMutationId: null } } })
+					: send(res, 200, { data: { [payload]: null }, errors: [{ type: 'NOT_FOUND', message: `Could not resolve to a node with the global id of '${id}'` }] });
 			}
 			case 'ProjectFields': {
 				const id = (body.variables as { id?: unknown } | null)?.id;

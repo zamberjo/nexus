@@ -20,6 +20,7 @@ import { MoveTaskToColumn } from '#core/application/tasks/move-task-to-column';
 import { GetTask } from '#core/application/tasks/get-task';
 import { GetKanbanBoard } from '#core/application/tasks/kanban-board';
 import { GetInbox } from '#core/application/tasks/inbox';
+import { AssignTask } from '#core/application/tasks/assign-task';
 import { DeleteSavedView, ListSavedViews, SaveView } from '#core/application/settings/saved-views';
 import { SqliteSavedViews } from '../settings/sqlite-saved-views';
 import { AdjustTimeEntry, DeleteTimeEntry, ListTimeEntries } from '#core/application/timetracking/time-blocks';
@@ -106,6 +107,7 @@ function wire({ db, clock, ids, credentials, graphql }: NexusDeps, deviceId: str
 			get: new GetTask(tasks),
 			kanban: new GetKanbanBoard(projectConfigs, tasks),
 			inbox: new GetInbox(tasks, plans, timeEntries, projectConfigs, clock),
+			assign: new AssignTask(tasks, github, clock),
 			complete: new CompleteTask(tasks, timeEntries, clock),
 			reopen: new ReopenTask(tasks, clock),
 			search: new SearchTasks(tasks)

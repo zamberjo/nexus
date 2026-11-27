@@ -23,7 +23,8 @@
 		onLog,
 		onToggleTimer,
 		leading,
-		trailing
+		trailing,
+		onDropRow = null
 	}: {
 		task: Task;
 		/** Columnas de su Project; vacío si es local. */
@@ -43,7 +44,10 @@
 		leading?: Snippet;
 		/** Acciones al final de la fila (planificar, quitar). */
 		trailing?: Snippet;
+		/** Arrastrar para reordenar: lo que hacer al soltar otra fila encima de esta. */
+		onDropRow?: ((draggedTaskId: string) => void) | null;
 	} = $props();
+	let dropOver = $state(false);
 
 	let minutes = $state<number | null>(null);
 	/** PR que da rama y checks: la primera activa, o la primera. */
@@ -55,12 +59,31 @@
 </script>
 
 <li
-	class="group flex items-center gap-2.5 border-b border-border pr-3 last:border-b-0 {compact ? 'h-[38px] pl-3' : 'h-11 pl-2'} {selected
+	class="group flex items-center gap-2.5 border-b border-border pr-3 last:border-b-0 {dropOver ? 'shadow-[inset_0_2px_0_var(--nx-accent)]' : ''} {compact ? 'h-[38px] pl-3' : 'h-11 pl-2'} {selected
 		? 'bg-active'
 		: 'hover:bg-hover/60'} {task.isCompleted ? 'opacity-60' : ''}"
 	data-testid={testId}
 	data-task-id={task.id.value}
 	data-selected={selected}
+	data-drop-over={dropOver}
+	draggable={onDropRow !== null}
+	ondragstart={(e) => {
+		if (onDropRow === null) return;
+		e.dataTransfer?.setData('text/plain', task.id.value);
+	}}
+	ondragover={(e) => {
+		if (onDropRow === null) return;
+		e.preventDefault();
+		dropOver = true;
+	}}
+	ondragleave={() => (dropOver = false)}
+	ondrop={(e) => {
+		if (onDropRow === null) return;
+		e.preventDefault();
+		dropOver = false;
+		const dragged = e.dataTransfer?.getData('text/plain');
+		if (dragged && dragged !== task.id.value) onDropRow(dragged);
+	}}
 >
 	{@render leading?.()}
 	<div class="flex min-w-0 flex-1 items-center gap-2">
