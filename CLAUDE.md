@@ -52,7 +52,7 @@ Es hexagonal con DDD táctico, y la regla de dependencia se comprueba automátic
     - barra lateral (Hoy, Projects, Ajustes, cuenta; Ctrl+B la colapsa);
     - barra superior con la ruta, el cronómetro (`TimerBar`) y el estado de la sincronización;
     - `CommandPalette`;
-    - atajos globales: Ctrl+K, Alt+1 Hoy, Alt+2 Bandeja, Alt+3 Kanban, Ctrl+, Ajustes, Ctrl+. pausar o reanudar, Ctrl+B barra lateral y Ctrl+Z deshacer.
+    - atajos globales: Ctrl+K, Alt+1 Hoy, Alt+2 Bandeja, Alt+3 Kanban, Ctrl+, Ajustes, Ctrl+. pausar o reanudar, Ctrl+B barra lateral, Ctrl+Z deshacer y ? la ayuda de atajos (`ShortcutsHelp`, con los atajos de `src/ui/shortcut-help.ts`: si añades un atajo, añádelo también ahí).
   - El aspecto sale de los tokens `--nx-*` de `src/routes/layout.css`, expuestos a Tailwind 4 con `@theme` (`bg-surface`, `text-text-2`, `border-border`, `text-pr-merged`…). No uses colores fijos de Tailwind (`neutral-*`, `red-*`).
   - El tema oscuro es `data-theme="dark"` en `<html>`. La preferencia (sistema, claro u oscuro) se guarda en `app_settings` (`ui.theme`). Hay una copia en localStorage para que `app.html` pinte el tema antes de cargar.
   - Fuentes Inter y JetBrains Mono empaquetadas con `@fontsource-variable` (la app funciona sin red) e iconos de `@lucide/svelte`. Cifras e IDs llevan la clase `num` (monoespaciada con números tabulares).

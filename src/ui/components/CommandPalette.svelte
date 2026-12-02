@@ -17,7 +17,7 @@
 	import Kbd from './Kbd.svelte';
 
 	// Ctrl+K: buscar tareas (#42, repo:, status:, is:open), actuar sobre ellas sin ratón y navegar.
-	let { open = $bindable() }: { open: boolean } = $props();
+	let { open = $bindable(), onHelp = null }: { open: boolean; onHelp?: (() => void) | null } = $props();
 
 	type ItemKind = 'task' | 'action' | 'command' | 'option';
 	interface Item {
@@ -68,7 +68,18 @@
 				run: done(() => setTheme(theme.resolved === 'dark' ? 'light' : 'dark'))
 			},
 			{ id: 'sync', kind: 'command', label: 'Sincronizar con GitHub', hint: '', task: null, run: done(syncAllProjects) },
-			{ id: 'timer', kind: 'command', label: timer.running === null ? 'Reanudar cronómetro' : 'Pausar cronómetro', hint: 'Ctrl+.', task: null, run: toggleTimer }
+			{ id: 'timer', kind: 'command', label: timer.running === null ? 'Reanudar cronómetro' : 'Pausar cronómetro', hint: 'Ctrl+.', task: null, run: toggleTimer },
+			{
+				id: 'help',
+				kind: 'command',
+				label: 'Atajos de teclado',
+				hint: '?',
+				task: null,
+				run: async () => {
+					onHelp?.();
+					return null;
+				}
+			}
 		];
 		const title = query.trim();
 		if (title.length > 0 && !title.includes(':') && !title.startsWith('#')) {

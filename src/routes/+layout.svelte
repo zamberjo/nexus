@@ -19,6 +19,7 @@
 	import { nexus } from '../ui/nexus';
 	import TimerBar from '../ui/components/TimerBar.svelte';
 	import CommandPalette from '../ui/components/CommandPalette.svelte';
+	import ShortcutsHelp from '../ui/components/ShortcutsHelp.svelte';
 	import Kbd from '../ui/components/Kbd.svelte';
 	import TaskDrawer from '../ui/components/TaskDrawer.svelte';
 	import Toaster from '../ui/components/Toaster.svelte';
@@ -30,6 +31,7 @@
 
 	let { children }: LayoutProps = $props();
 	let paletteOpen = $state(false);
+	let helpOpen = $state(false);
 	let collapsed = $state(false);
 	let projects = $state<readonly GitHubProjectConfig[]>([]);
 	let connection = $state<GitHubConnection | null>(null);
@@ -69,7 +71,8 @@
 		'ctrl+,': () => void goto('/settings'),
 		'ctrl+.': () => void toggleTimer(),
 		'ctrl+b': () => (collapsed = !collapsed),
-		'ctrl+z': () => void undoLast()
+		'ctrl+z': () => void undoLast(),
+		'?': () => (helpOpen = !helpOpen)
 	};
 
 	function onKeydown(event: KeyboardEvent) {
@@ -265,6 +268,7 @@
 	</div>
 </div>
 
-<CommandPalette bind:open={paletteOpen} />
+<CommandPalette bind:open={paletteOpen} onHelp={() => (helpOpen = true)} />
+<ShortcutsHelp bind:open={helpOpen} />
 {#if drawerTaskId !== null && !path.startsWith('/tasks')}<TaskDrawer taskId={drawerTaskId} />{/if}
 <Toaster />

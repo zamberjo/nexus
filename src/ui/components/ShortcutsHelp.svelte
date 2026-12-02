@@ -1,0 +1,57 @@
+<script lang="ts">
+	import { X } from '@lucide/svelte';
+	import { SHORTCUT_HELP } from '../shortcut-help';
+	import Kbd from './Kbd.svelte';
+
+	// Ayuda de atajos de teclado: se abre con `?` y se cierra con Esc, `?` o fuera del panel.
+	let { open = $bindable() }: { open: boolean } = $props();
+	let panel = $state<HTMLElement | null>(null);
+
+	$effect(() => {
+		if (open) panel?.focus();
+	});
+</script>
+
+{#if open}
+	<div class="nx-scrim-in fixed inset-0 z-50 grid place-items-center bg-scrim p-6" onpointerdown={(e) => e.target === e.currentTarget && (open = false)} role="presentation">
+		<div
+			bind:this={panel}
+			class="nx-palette-in max-h-[80vh] w-[720px] max-w-full overflow-y-auto rounded-xl border border-border bg-surface p-5 shadow-2 outline-none"
+			role="dialog"
+			aria-modal="true"
+			aria-labelledby="shortcuts-title"
+			tabindex="-1"
+			onkeydown={(e) => {
+				if (e.key === 'Escape') {
+					e.preventDefault();
+					e.stopPropagation();
+					open = false;
+				}
+			}}
+			data-testid="shortcuts-help"
+		>
+			<div class="flex items-center justify-between">
+				<h2 id="shortcuts-title" class="text-[15px] font-semibold">Atajos de teclado</h2>
+				<button type="button" class="grid size-7 place-items-center rounded-md text-text-3 hover:bg-hover hover:text-text" onclick={() => (open = false)} aria-label="Cerrar" data-testid="shortcuts-close"
+					><X size={15} aria-hidden="true" /></button
+				>
+			</div>
+			<p class="mt-1 text-[12.5px] text-text-3">Las teclas sueltas no cuentan mientras escribes en un campo.</p>
+			<div class="mt-4 grid gap-x-8 gap-y-5 sm:grid-cols-2">
+				{#each SHORTCUT_HELP as group (group.title)}
+					<section data-testid="shortcuts-group">
+						<h3 class="text-xs font-semibold text-text-2" data-testid="shortcuts-group-title">{group.title}</h3>
+						<ul class="mt-1.5">
+							{#each group.items as item (item.label)}
+								<li class="flex items-center justify-between gap-3 border-b border-border py-1.5 text-[12.5px] last:border-b-0">
+									<span class="text-text-2">{item.label}</span>
+									<Kbd keys={item.keys} />
+								</li>
+							{/each}
+						</ul>
+					</section>
+				{/each}
+			</div>
+		</div>
+	</div>
+{/if}
