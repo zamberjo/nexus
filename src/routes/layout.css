@@ -159,6 +159,42 @@
 }
 
 @layer base {
+	/*
+	 * Cursores. Tailwind 4 ya no pone `pointer` en los botones: aquí se dice qué
+	 * se puede pulsar, qué se arrastra, qué está deshabilitado y qué solo informa.
+	 */
+	a[href],
+	button,
+	select,
+	summary,
+	label[for],
+	label:has(> input[type='checkbox']),
+	input[type='checkbox'],
+	input[type='radio'],
+	[role='button'],
+	[role='option'] {
+		cursor: pointer;
+	}
+	input:not([type='checkbox'], [type='radio']),
+	textarea,
+	[contenteditable='true'] {
+		cursor: text;
+	}
+	[draggable='true'] {
+		cursor: grab;
+	}
+	[draggable='true']:active {
+		cursor: grabbing;
+	}
+	/* Elementos que solo informan, con su tooltip (no son enlaces ni botones). */
+	[data-tip]:not(a, button, input, select, label, [role='button']) {
+		cursor: help;
+	}
+	:disabled,
+	[aria-disabled='true'] {
+		cursor: not-allowed;
+	}
+
 	html,
 	body {
 		background: var(--nx-bg);

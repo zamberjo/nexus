@@ -34,14 +34,14 @@
 		<div class="flex h-7 items-center gap-2 rounded-full bg-ok-bg pr-1 pl-2.5 text-ok">
 			<span class="size-[7px] flex-none rounded-full bg-ok" aria-hidden="true"></span>
 			<span class="num text-[12.5px] font-medium" data-testid="timer-elapsed">{formatClock(now - timer.running.startedAtEpochMs)}</span>
-			<a href={taskHref(timer.running.taskId)} class="max-w-[180px] truncate text-xs text-text-2 hover:underline" data-testid="timer-task"
+			<a href={taskHref(timer.running.taskId)} class="max-w-[180px] truncate text-xs text-text-2 hover:underline" data-tip="Abrir la tarea cronometrada" data-testid="timer-task"
 				>{timer.running.title}</a
 			>
 			<button
 				type="button"
 				class="inline-flex size-[22px] items-center justify-center rounded-full bg-ok/18 text-ok hover:bg-ok/28"
 				aria-label="Pausar cronómetro (Ctrl .)"
-				title="Ctrl ."
+				data-tip="Ctrl ."
 				onclick={() => act(pauseTimer)}
 				data-testid="timer-pause"><Pause size={12} strokeWidth={2} /></button
 			>
@@ -50,7 +50,7 @@
 		<button
 			type="button"
 			class="inline-flex h-7 items-center gap-1.5 rounded-full border border-border px-2.5 text-xs text-text-2 hover:bg-hover"
-			title="Ctrl ."
+			data-tip="Ctrl ."
 			onclick={() => act(resumeTimer)}
 			data-testid="timer-resume"><Play size={12} strokeWidth={2} aria-hidden="true" />Reanudar</button
 		>

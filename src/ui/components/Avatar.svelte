@@ -16,7 +16,7 @@
 <span
 	class="inline-flex flex-none items-center justify-center rounded-full border font-semibold"
 	style="width: {size}px; height: {size}px; font-size: {Math.round(size * 0.42)}px; background: color-mix(in srgb, {tone} 20%, var(--nx-surface)); color: {tone}; border-color: color-mix(in srgb, {tone} 35%, transparent)"
-	title="@{login}"
+	data-tip="@{login}"
 	data-testid="avatar"
 	data-login={login}>{initials}</span
 >

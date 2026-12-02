@@ -7,7 +7,7 @@
 	import { formatMinutes } from '../format';
 	import { taskHref } from '../drawer';
 	import ColumnChip from './ColumnChip.svelte';
-	import PrBadge from './PrBadge.svelte';
+	import PrStack from './PrStack.svelte';
 	import ChecksBadge from './ChecksBadge.svelte';
 
 	// Fila de una tarea: lo que se ve de ella y lo que se puede hacer sin abrirla.
@@ -91,16 +91,13 @@
 		<a
 			href={taskHref(task.id.value)}
 			class="truncate hover:underline {compact ? 'text-[13px]' : 'text-[13.5px] font-medium'} {task.isCompleted ? 'line-through' : ''}"
+			data-tip="{task.title.value} · abrir el detalle"
 			data-testid="task-title">{task.title.value}</a
 		>
 		<span class="num flex-none text-[11.5px] text-text-3" data-testid="task-issue">{task.github?.issue.toString() ?? 'local'}</span>
 	</div>
 	<ColumnChip current={task.kanbanColumn} {columns} onMove={columns.length > 0 ? onMove : null} />
-	<div class="flex w-[84px] flex-none gap-1">
-		{#each task.linkedPullRequests as pr (pr.nodeId)}
-			<PrBadge {pr} taskId={task.id.value} />
-		{/each}
-	</div>
+	<PrStack prs={task.linkedPullRequests} taskId={task.id.value} />
 	<div class="flex w-[44px] flex-none">
 		{#if mainPr?.checks}<ChecksBadge checks={mainPr.checks} showCount={false} />{/if}
 	</div>
@@ -108,7 +105,7 @@
 		<EstimatePicker value={task.estimate?.minutes ?? null} testId="task-estimate" compact onpick={(m) => onEstimate(m === null ? '' : String(m))} />
 	</div>
 	{#if tracked !== null}
-		<div class="num flex w-[122px] flex-none justify-end gap-1.5 text-xs" data-testid="task-tracked" title="imputado ese día / en total">
+		<div class="num flex w-[122px] flex-none justify-end gap-1.5 text-xs" data-testid="task-tracked" data-tip="imputado ese día / en total">
 			{#if tracked.total === 0}
 				<span class="text-text-3">—</span>
 			{:else}
@@ -135,7 +132,7 @@
 			type="button"
 			class="inline-flex size-6 items-center justify-center rounded-md text-text-2 hover:bg-hover"
 			aria-label="Imputar minutos"
-			title="imputar"
+			data-tip="imputar"
 			onclick={log}
 			data-testid="task-log"><Plus size={13} strokeWidth={2} /></button
 		>

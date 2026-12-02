@@ -12,7 +12,7 @@
 <span
 	class="inline-flex flex-none items-center gap-1 text-[11px]"
 	style="color: {TONE[checks.state]}"
-	title="{checks.passed}/{checks.total} {LABEL[checks.state]}"
+	data-tip="{checks.passed}/{checks.total} {LABEL[checks.state]}"
 	data-testid="checks"
 	data-state={checks.state}
 	><Icon size={13} strokeWidth={2} aria-hidden="true" />{#if showCount}<span class="num">{checks.passed}/{checks.total}</span>{/if}<span class="sr-only">{LABEL[checks.state]}</span></span

@@ -75,7 +75,7 @@
 		aria-haspopup="dialog"
 		aria-expanded={open}
 		aria-label="Estimación: {value === null ? 'sin estimar' : formatMinutes(value)}"
-		title="estimación (e)"
+		data-tip="estimación (e)"
 		data-testid={testId}
 		data-minutes={value ?? ''}>{value === null ? 'sin estimar' : formatMinutes(value)}</button
 	>

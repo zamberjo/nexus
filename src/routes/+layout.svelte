@@ -22,6 +22,7 @@
 	import CommandPalette from '../ui/components/CommandPalette.svelte';
 	import ShortcutsHelp from '../ui/components/ShortcutsHelp.svelte';
 	import IdlePrompt from '../ui/components/IdlePrompt.svelte';
+	import Tooltip from '../ui/components/Tooltip.svelte';
 	import { startIdleWatch } from '../ui/idle-watch.svelte';
 	import Kbd from '../ui/components/Kbd.svelte';
 	import TaskDrawer from '../ui/components/TaskDrawer.svelte';
@@ -156,7 +157,7 @@
 				type="button"
 				class="inline-flex size-6 flex-none items-center justify-center rounded-md text-text-2 hover:bg-hover"
 				aria-label={collapsed ? 'Expandir barra lateral (Ctrl B)' : 'Colapsar barra lateral (Ctrl B)'}
-				title="Ctrl B"
+				data-tip="Ctrl B"
 				onclick={() => (collapsed = !collapsed)}
 				data-testid="sidebar-toggle"
 			>
@@ -178,18 +179,18 @@
 			{/if}
 		</button>
 
-		<a href="/" class={navItem(path === '/')} data-testid="nav-home" title="Hoy (Alt 1)">
+		<a href="/" class={navItem(path === '/')} data-testid="nav-home" data-tip="Hoy (Alt 1)">
 			<CalendarDays size={15} strokeWidth={1.75} class="flex-none" aria-hidden="true" />
 			{#if !collapsed}<span class="flex-1 truncate">Hoy</span><Kbd keys={['Alt', '1']} />{/if}
 		</a>
 
-		<a href="/inbox" class={navItem(path.startsWith('/inbox') && currentSaved === null)} data-testid="nav-inbox" title="Bandeja (Alt 2)">
+		<a href="/inbox" class={navItem(path.startsWith('/inbox') && currentSaved === null)} data-testid="nav-inbox" data-tip="Bandeja (Alt 2)">
 			<InboxIcon size={15} strokeWidth={1.75} class="flex-none" aria-hidden="true" />
 			{#if !collapsed}<span class="flex-1 truncate">Bandeja</span><Kbd keys={['Alt', '2']} />{/if}
 		</a>
 
 		{#if !collapsed}<div class="px-2 pt-3.5 pb-1 text-[11px] font-medium text-text-3">Projects</div>{/if}
-		<a href="/kanban" class={navItem(path.startsWith('/kanban') && currentProject === null)} data-testid="nav-kanban" title="Kanban (Alt 3)">
+		<a href="/kanban" class={navItem(path.startsWith('/kanban') && currentProject === null)} data-testid="nav-kanban" data-tip="Kanban (Alt 3)">
 			<KanbanSquare size={15} strokeWidth={1.75} class="flex-none" aria-hidden="true" />
 			{#if !collapsed}<span class="flex-1 truncate">Kanban</span><Kbd keys={['Alt', '3']} />{/if}
 		</a>
@@ -198,6 +199,7 @@
 				<a
 					href="/kanban?project={project.id.value}"
 					class={navItem(currentProject === project.id.value)}
+					data-tip="Kanban de {project.project.ownerLogin} · {project.project.title}"
 					data-testid="nav-project"
 				>
 					<span class="ml-0.5 size-2 flex-none rounded-full bg-lb-blue" aria-hidden="true"></span>
@@ -210,7 +212,7 @@
 			<div class="px-2 pt-3.5 pb-1 text-[11px] font-medium text-text-3">Vistas guardadas</div>
 			{#each savedViews as view (view.id)}
 				<div class="group relative">
-					<a href={savedHref(view)} class="{navItem(currentSaved?.id === view.id)} pr-7" data-testid="nav-saved-view">
+					<a href={savedHref(view)} class="{navItem(currentSaved?.id === view.id)} pr-7" data-tip="Vista guardada «{view.name}»" data-testid="nav-saved-view">
 						<Bookmark size={14} strokeWidth={1.75} class="flex-none" aria-hidden="true" />
 						<span class="flex-1 truncate" data-testid="saved-view-name">{view.name}</span>
 						<span class="num text-[11px] text-text-3 group-hover:invisible" data-testid="saved-view-count">{savedCount(view) ?? ''}</span>
@@ -228,7 +230,7 @@
 
 		<div class="flex-1"></div>
 
-		<a href="/settings" class={navItem(path.startsWith('/settings'))} data-testid="nav-settings" title="Ajustes (Ctrl ,)">
+		<a href="/settings" class={navItem(path.startsWith('/settings'))} data-testid="nav-settings" data-tip="Ajustes (Ctrl ,)">
 			<Settings size={15} strokeWidth={1.75} class="flex-none" aria-hidden="true" />
 			{#if !collapsed}<span class="flex-1 truncate">Ajustes</span><Kbd keys={['Ctrl', ',']} />{/if}
 		</a>
@@ -262,7 +264,7 @@
 			{#if syncStatus.problem !== null}
 				<span
 					class="inline-flex h-[26px] max-w-[360px] items-center gap-1.5 truncate rounded-full bg-warn-bg px-2.5 text-xs text-warn"
-					title={syncStatus.problem}
+					data-tip={syncStatus.problem}
 					data-testid="sync-problem"><TriangleAlert size={13} strokeWidth={1.75} class="flex-none" aria-hidden="true" />{syncStatus.problem}</span
 				>
 			{/if}
@@ -285,5 +287,6 @@
 <CommandPalette bind:open={paletteOpen} onHelp={() => (helpOpen = true)} />
 <ShortcutsHelp bind:open={helpOpen} />
 <IdlePrompt />
+<Tooltip />
 {#if drawerTaskId !== null && !path.startsWith('/tasks')}<TaskDrawer taskId={drawerTaskId} />{/if}
 <Toaster />

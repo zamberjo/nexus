@@ -160,7 +160,7 @@
 				type="button"
 				class="inline-flex h-6 items-center gap-1.5 rounded-md border border-border px-2 text-[12px] text-text-2 hover:border-border-strong hover:text-text"
 				onclick={() => act(() => openOnGitHub(t.id.value))}
-				title="Abrir la issue en el navegador (o)"
+				data-tip="Abrir la issue en el navegador (o)"
 				data-testid="detail-open-github"><ExternalLink size={12} aria-hidden="true" />Abrir en GitHub <Kbd keys={['o']} /></button
 			>
 		{:else}

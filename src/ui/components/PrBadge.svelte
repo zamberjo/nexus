@@ -19,7 +19,7 @@
 		e.stopPropagation();
 		void openOnGitHub(taskId, pr.ref.number.value);
 	}}
-	title="PR #{pr.ref.number.value} · {PR_STATE_LABEL[pr.state]} · {pr.title}"
+	data-tip="PR #{pr.ref.number.value} · {PR_STATE_LABEL[pr.state]} · {pr.title}"
 	class="inline-flex h-5 flex-none items-center gap-1 rounded-sm px-1.5 text-[11px] font-medium whitespace-nowrap hover:underline"
 	style="background: color-mix(in srgb, {PR_STATE_TONE[pr.state]} 13%, transparent); color: {PR_STATE_TONE[pr.state]}"
 	data-testid={testId}><Icon size={12} strokeWidth={2} aria-hidden="true" /><span class="num">#{pr.ref.number.value}</span> <span class="sr-only">{PR_STATE_LABEL[pr.state]}</span></button

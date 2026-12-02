@@ -35,7 +35,7 @@
 	} from '../../ui/inbox-query';
 	import Kbd from '../../ui/components/Kbd.svelte';
 	import ColumnChip from '../../ui/components/ColumnChip.svelte';
-	import PrBadge from '../../ui/components/PrBadge.svelte';
+	import PrStack from '../../ui/components/PrStack.svelte';
 	import ChecksBadge from '../../ui/components/ChecksBadge.svelte';
 	import LabelChip from '../../ui/components/LabelChip.svelte';
 	import BranchTag from '../../ui/components/BranchTag.svelte';
@@ -241,7 +241,7 @@
 	<div class="flex flex-none flex-wrap items-center gap-2 border-b border-border px-5 py-2.5">
 		<h1 class="mr-2 flex items-center gap-2 text-[15px] font-semibold"><InboxIcon size={16} strokeWidth={1.75} aria-hidden="true" />Bandeja</h1>
 		<div class="inline-flex rounded-md border border-border-strong p-0.5" role="group" aria-label="Vista">
-			<a href="/kanban" class={segment(false)} data-testid="layout-kanban"><KanbanSquare size={13} strokeWidth={1.75} aria-hidden="true" />Kanban <Kbd keys={['V', 'K']} /></a>
+			<a href="/kanban" class={segment(false)} data-tip="Ver el Kanban" data-testid="layout-kanban"><KanbanSquare size={13} strokeWidth={1.75} aria-hidden="true" />Kanban <Kbd keys={['V', 'K']} /></a>
 			<button type="button" class={segment(layout === 'list')} aria-pressed={layout === 'list'} onclick={() => navigate({ layout: 'list' })} data-testid="layout-list"
 				><List size={13} strokeWidth={1.75} aria-hidden="true" />Lista <Kbd keys={['V', 'L']} /></button
 			>
@@ -374,7 +374,7 @@
 				{#if chips.length > 0 || query.text !== ''}
 					<button type="button" class="{chipButton} mt-1" onclick={() => navigate({ query: clearFilters(query) })} data-testid="inbox-clear">Quitar filtros</button>
 				{:else}
-					<a href="/" class="{chipButton} mt-1">Crear una tarea en Hoy</a>
+					<a href="/" class="{chipButton} mt-1" data-tip="Ir a Hoy (Alt 1)">Crear una tarea en Hoy</a>
 				{/if}
 			</div>
 		{:else if layout === 'list'}
@@ -400,17 +400,17 @@
 									onchange={() => toggleSelected(task.id.value)}
 									data-testid="row-select"
 								/>
-								{#if task.priority.level === 'urgent' || task.priority.level === 'high'}<span class="w-2 text-xs font-semibold text-err" title={PRIORITY_LABEL[task.priority.level]}>!</span>{:else}<span class="w-2"></span>{/if}
+								{#if task.priority.level === 'urgent' || task.priority.level === 'high'}<span class="w-2 text-xs font-semibold text-err" data-tip={PRIORITY_LABEL[task.priority.level]}>!</span>{:else}<span class="w-2"></span>{/if}
 								<div class="flex min-w-0 flex-1 flex-col gap-0.5">
 									<div class="flex min-w-0 items-center gap-2">
 										<span class="num flex-none text-[11.5px] text-text-3">{task.github?.issue.toString() ?? 'local'}</span>
-										<a href={taskHref(task.id.value)} class="truncate text-[13px] font-medium hover:underline {task.isCompleted ? 'line-through' : ''}" data-testid="inbox-title">{task.title.value}</a>
+										<a href={taskHref(task.id.value)} class="truncate text-[13px] font-medium hover:underline {task.isCompleted ? 'line-through' : ''}" data-tip="{task.title.value} · abrir el detalle" data-testid="inbox-title">{task.title.value}</a>
 									</div>
 									{#if task.details.labels.length > 0 || mainPr?.branch}
 										<div class="flex min-w-0 items-center gap-1.5">{@render details(task)}</div>
 									{/if}
 								</div>
-								<div class="flex w-[84px] flex-none gap-1">{#each task.linkedPullRequests as pr (pr.nodeId)}<PrBadge {pr} taskId={task.id.value} />{/each}</div>
+								<PrStack prs={task.linkedPullRequests} taskId={task.id.value} />
 								<div class="w-[44px] flex-none">{#if mainPr?.checks}<ChecksBadge checks={mainPr.checks} />{/if}</div>
 								<div class="w-[32px] flex-none text-[11px] text-text-3">
 									{#if task.details.commentCount > 0}<span class="inline-flex items-center gap-1"><MessageSquare size={12} strokeWidth={1.75} aria-hidden="true" /><span class="num">{task.details.commentCount}</span></span>{/if}
@@ -441,13 +441,13 @@
 				<tbody>
 					{#each filtered as task (task.id.value)}
 						<tr class="{selectedId === task.id.value ? 'bg-active' : 'hover:bg-hover/60'}" data-testid="table-row" data-task-id={task.id.value} data-selected={selectedId === task.id.value}>
-							<td class="max-w-0 truncate border-b border-border py-2 pr-3"><a href={taskHref(task.id.value)} class="font-medium hover:underline" data-testid="table-title">{task.title.value}</a></td>
+							<td class="max-w-0 truncate border-b border-border py-2 pr-3"><a href={taskHref(task.id.value)} class="font-medium hover:underline" data-tip="{task.title.value} · abrir el detalle" data-testid="table-title">{task.title.value}</a></td>
 							<td class="num border-b border-border pr-3 text-[11.5px] text-text-3">{task.github?.issue.toString() ?? 'local'}</td>
 							<td class="border-b border-border pr-3"><ColumnChip current={task.kanbanColumn} columns={task.github?.projectConfigId ? (columnsByConfig[task.github.projectConfigId] ?? []) : []} /></td>
 							<td class="border-b border-border pr-3 {task.priority.level === 'urgent' ? 'font-medium text-err' : 'text-text-2'}">{PRIORITY_LABEL[task.priority.level]}</td>
 							<td class="num border-b border-border pr-3 {task.estimate === null ? 'text-text-3' : ''}" data-testid="table-estimate">{task.estimate === null ? 'sin estimar' : formatMinutes(task.estimate.minutes)}</td>
 							<td class="num border-b border-border pr-3 text-text-2">{ctx.trackedMinutes.get(task.id.value) ? formatMinutes(ctx.trackedMinutes.get(task.id.value) ?? 0) : '—'}</td>
-							<td class="border-b border-border pr-3">{#each task.linkedPullRequests.slice(0, 1) as pr (pr.nodeId)}<PrBadge {pr} taskId={task.id.value} />{/each}</td>
+							<td class="border-b border-border pr-3"><PrStack prs={task.linkedPullRequests} taskId={task.id.value} /></td>
 							<td class="border-b border-border pr-3 text-text-2">{task.dueDate === null ? '—' : dueLabel(task.dueDate.iso)}</td>
 							<td class="border-b border-border">{#each task.details.assignees.slice(0, 2) as login (login)}<Avatar {login} />{/each}</td>
 						</tr>
@@ -467,12 +467,12 @@
 				{#each dated as task (task.id.value)}
 					{@const b = bar(task)}
 					<div class="grid grid-cols-[260px_1fr] items-center border-b border-border py-1.5" data-testid="roadmap-row" data-task-id={task.id.value}>
-						<a href={taskHref(task.id.value)} class="truncate pr-3 text-[12.5px] hover:underline">{task.title.value}</a>
+						<a href={taskHref(task.id.value)} class="truncate pr-3 text-[12.5px] hover:underline" data-tip="{task.title.value} · abrir el detalle">{task.title.value}</a>
 						<div class="relative h-5">
 							<div
 								class="absolute top-0.5 h-4 rounded-sm {task.isCompleted ? 'bg-ok/40' : 'bg-accent-solid/80'}"
 								style="left: {b.left}%; width: {b.width}%"
-								title="{task.title.value} · vence {dueLabel(task.dueDate!.iso)}"
+								data-tip="{task.title.value} · vence {dueLabel(task.dueDate!.iso)}"
 								data-testid="roadmap-bar"
 							></div>
 						</div>

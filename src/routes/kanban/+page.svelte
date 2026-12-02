@@ -157,26 +157,26 @@
 		<div class="flex items-center gap-1.5">
 			<span class="num truncate text-[11px] text-text-3">{task.github?.issue.toString() ?? 'local'}</span>
 			{#if task.priority.level === 'urgent' || task.priority.level === 'high'}
-				<span class="text-[11px] font-semibold text-err" title="prioridad {task.priority.level}">!</span>
+				<span class="text-[11px] font-semibold text-err" data-tip="prioridad {task.priority.level}">!</span>
 			{/if}
 			<div class="flex-1"></div>
-			{#if timer.running?.taskId === task.id.value}<span class="size-[7px] rounded-full bg-ok" title="cronometrando"></span>{/if}
+			{#if timer.running?.taskId === task.id.value}<span class="size-[7px] rounded-full bg-ok" data-tip="cronometrando"></span>{/if}
 			{#each task.details.assignees.slice(0, 2) as login (login)}<Avatar {login} />{/each}
 		</div>
-		<a href={taskHref(task.id.value)} class="text-[13px] leading-snug font-medium hover:underline" data-testid="kanban-card-title">{task.title.value}</a>
+		<a href={taskHref(task.id.value)} class="text-[13px] leading-snug font-medium hover:underline" data-tip="{task.title.value} · abrir el detalle" data-testid="kanban-card-title">{task.title.value}</a>
 		{#if task.details.labels.length > 0}
 			<div class="flex flex-wrap gap-1">
 				{#each task.details.labels as label (label.name)}<LabelChip {label} />{/each}
 			</div>
 		{/if}
 		{#if mainPr?.branch}<BranchTag branch={mainPr.branch} />{/if}
-		<div class="flex items-center gap-1.5">
+		<div class="flex flex-wrap items-center gap-1.5">
 			{#each task.linkedPullRequests as pr (pr.nodeId)}
 				<PrBadge {pr} taskId={task.id.value} testId="card-pr" />
 			{/each}
 			{#if mainPr?.checks}<ChecksBadge checks={mainPr.checks} />{/if}
 			{#if task.details.commentCount > 0}
-				<span class="inline-flex items-center gap-1 text-[11px] text-text-3" title="{task.details.commentCount} comentarios" data-testid="comments"
+				<span class="inline-flex items-center gap-1 text-[11px] text-text-3" data-tip="{task.details.commentCount} comentarios" data-testid="comments"
 					><MessageSquare size={12} strokeWidth={1.75} aria-hidden="true" /><span class="num">{task.details.commentCount}</span></span
 				>
 			{/if}
@@ -199,8 +199,8 @@
 		<h1 class="text-[15px] font-semibold">Kanban</h1>
 		<div class="inline-flex rounded-md border border-border-strong p-0.5" role="group" aria-label="Vista">
 			<span class="inline-flex h-6 items-center rounded-[5px] bg-active px-2.5 text-[12.5px] font-medium">Kanban</span>
-			<a href="/inbox?view=list" class="inline-flex h-6 items-center rounded-[5px] px-2.5 text-[12.5px] text-text-2 hover:text-text" data-testid="layout-list">Lista</a>
-			<a href="/inbox?view=table" class="inline-flex h-6 items-center rounded-[5px] px-2.5 text-[12.5px] text-text-2 hover:text-text" data-testid="layout-table">Tabla</a>
+			<a href="/inbox?view=list" class="inline-flex h-6 items-center rounded-[5px] px-2.5 text-[12.5px] text-text-2 hover:text-text" data-tip="Bandeja en lista" data-testid="layout-list">Lista</a>
+			<a href="/inbox?view=table" class="inline-flex h-6 items-center rounded-[5px] px-2.5 text-[12.5px] text-text-2 hover:text-text" data-tip="Bandeja en tabla" data-testid="layout-table">Tabla</a>
 		</div>
 		{#if board !== null && board.projects.length > 1}
 			<select
@@ -234,7 +234,7 @@
 			<KanbanSquare size={28} strokeWidth={1.5} class="text-text-3" aria-hidden="true" />
 			<p class="text-[13px] text-text-2">Todavía no sigues ningún Project de GitHub.</p>
 			<p class="text-xs text-text-3">Añade uno y sus columnas aparecerán aquí.</p>
-			<a href="/settings" class="mt-1 inline-flex h-7 items-center rounded-md bg-accent-solid px-3 text-[13px] font-medium text-on-accent hover:opacity-90">Añadir Project en Ajustes</a>
+			<a href="/settings" class="mt-1 inline-flex h-7 items-center rounded-md bg-accent-solid px-3 text-[13px] font-medium text-on-accent hover:opacity-90" data-tip="Ir a Ajustes (Ctrl ,)">Añadir Project en Ajustes</a>
 		</div>
 	{/if}
 

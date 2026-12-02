@@ -459,7 +459,7 @@
 							<button
 								type="button"
 								class="inline-flex h-6 flex-none items-center gap-1.5 rounded-md px-1.5 text-xs text-text-2 hover:bg-hover hover:text-text"
-								title="Planificar para este día (p)"
+								data-tip="Planificar para este día (p)"
 								onclick={() => act(() => planForDay([task.id.value], date))}
 								data-testid="task-plan">+ día <Kbd keys={['p']} /></button
 							>
