@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
 import { join } from 'node:path';
 import { $, browser, expect } from '@wdio/globals';
 import type { FakeGitHub } from '../support/fake-github';
@@ -208,4 +209,38 @@ export async function estimateWith(testId: string, minutes: number, scope: Webdr
 /** Quita el foco de cualquier campo o botón, para que las teclas sueltas lleguen como atajos. */
 export async function blur(): Promise<void> {
 	await browser.execute(() => (document.activeElement as HTMLElement | null)?.blur());
+}
+
+/** Consulta de solo lectura a la base de datos SQLite de la app de este spec (`NEXUS_DATA_DIR/nexus.db`). */
+export function queryAppDatabase(sql: string): Record<string, unknown>[] {
+	const dir = process.env['NEXUS_DATA_DIR'];
+	if (dir === undefined) throw new Error('NEXUS_DATA_DIR not set: run the spec through wdio.conf.ts');
+	const db = new DatabaseSync(join(dir, 'nexus.db'), { readOnly: true });
+	try {
+		return db.prepare(sql).all() as Record<string, unknown>[];
+	} finally {
+		db.close();
+	}
+}
+
+/**
+ * Cierra la ventana como el botón de cerrar del gestor de ventanas: Tauri
+ * emite el aviso de cierre, la app hace lo suyo y la ventana se destruye. La
+ * sesión de WebDriver muere con ella, así que esto va al final del spec.
+ */
+export async function closeAppWindow(): Promise<void> {
+	await browser.execute(() => {
+		const internals = (window as unknown as { __TAURI_INTERNALS__: { invoke: (cmd: string, args: unknown) => Promise<unknown> } }).__TAURI_INTERNALS__;
+		void internals.invoke('plugin:window|close', { label: 'main' });
+	});
+}
+
+/** Espera (sin WebDriver, que muere al cerrar la app) a que `condition` se cumpla. */
+export async function eventually(condition: () => boolean, message: string, timeoutMs = 10_000): Promise<void> {
+	const deadline = Date.now() + timeoutMs;
+	while (Date.now() < deadline) {
+		if (condition()) return;
+		await new Promise((r) => setTimeout(r, 100));
+	}
+	throw new Error(message);
 }

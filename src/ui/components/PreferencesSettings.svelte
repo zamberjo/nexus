@@ -3,7 +3,7 @@
 	import { errorMessage } from '../error-message';
 	import { preferences, updatePreferences } from '../preferences.svelte';
 
-	// Preferencias de uso en Ajustes: estimaciones de un clic.
+	// Preferencias de uso en Ajustes: estimaciones de un clic y cronómetro.
 	let error = $state<string | null>(null);
 	let saved = $state(false);
 
@@ -21,6 +21,13 @@
 		const failure = await updatePreferences({ estimatePresetsMinutes: minutes as number[] });
 		error = failure === null ? null : errorMessage(failure);
 		saved = failure === null;
+	}
+
+	let timerError = $state<string | null>(null);
+
+	async function setStopOnClose(value: boolean) {
+		const failure = await updatePreferences({ stopTimerOnClose: value });
+		timerError = failure === null ? null : errorMessage(failure);
 	}
 </script>
 
@@ -43,4 +50,22 @@
 		{#each preferences.value.estimatePresetsMinutes as m (m)}<span class="num rounded-full border border-border px-2.5 py-0.5 text-[12px] text-text-2" data-testid="estimate-preset-chip">{formatMinutes(m)}</span>{/each}
 	</div>
 	{#if error !== null}<p class="mt-2 text-[12px] text-err" role="alert" data-testid="estimate-presets-error">{error}</p>{/if}
+</section>
+
+<section class="mt-4 rounded-lg border border-border bg-surface p-5" data-testid="timer-settings">
+	<h2 class="text-[13.5px] font-semibold">Cronómetro</h2>
+	<label class="mt-3 flex items-start gap-2.5 text-[13px]">
+		<input
+			type="checkbox"
+			class="mt-0.5 size-4 accent-accent-solid"
+			checked={preferences.value.stopTimerOnClose}
+			onchange={(e) => setStopOnClose(e.currentTarget.checked)}
+			data-testid="pref-stop-on-close"
+		/>
+		<span>
+			Parar el cronómetro al cerrar Nexus
+			<span class="block text-[12px] text-text-3">Si lo desactivas, el tiempo sigue contando con la app cerrada hasta que lo pares.</span>
+		</span>
+	</label>
+	{#if timerError !== null}<p class="mt-2 text-[12px] text-err" role="alert">{timerError}</p>{/if}
 </section>

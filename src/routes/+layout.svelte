@@ -11,6 +11,7 @@
 	import { startAutoSync } from '../ui/auto-sync';
 	import { syncAllProjects, syncStatus } from '../ui/sync-status.svelte';
 	import { loadPreferences } from '../ui/preferences.svelte';
+	import { onWindowClose } from '#infrastructure/desktop/app-window';
 	import { actionFor, isTyping, shortcutOf } from '../ui/shortcuts';
 	import { formatTime } from '../ui/format';
 	import { toggleTimer } from '../ui/timer.svelte';
@@ -42,7 +43,16 @@
 	onMount(() => {
 		void initTheme();
 		void loadPreferences();
-		return startAutoSync(syncAllProjects);
+		// Al cerrar la ventana: parar el cronómetro si la preferencia lo pide.
+		const unlisten = onWindowClose(async () => {
+			const app = await nexus();
+			if (app.isOk()) await app.value.timer.onAppClose.execute();
+		});
+		const stopSync = startAutoSync(syncAllProjects);
+		return () => {
+			stopSync();
+			void unlisten.then((f) => f());
+		};
 	});
 
 	// Projects y cuenta de la barra lateral; se releen cuando cambian datos.

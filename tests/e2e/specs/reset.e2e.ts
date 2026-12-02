@@ -3,6 +3,18 @@ import type { FakeProjectItem } from '../../support/fake-github';
 import { sprintBoard } from '../../support/fake-projects';
 import { KEY, allByTestId, appReady, byTestId, connectGitHub, fakeGitHub, openSettings } from '../support';
 
+/**
+ * Abre «Borrar todos los datos…» cuando Ajustes ya ha cargado: la lista de
+ * Projects, que va encima, cambia de alto al cargar y movería el botón.
+ */
+async function openResetDialog(): Promise<void> {
+	await openSettings();
+	await expect(byTestId('project-sync')).toBeDisplayed();
+	await byTestId('reset-open').scrollIntoView();
+	await byTestId('reset-open').click();
+	await expect(byTestId('reset-dialog')).toBeDisplayed();
+}
+
 const issue: FakeProjectItem = {
 	id: 'PVTI_1',
 	content: { type: 'Issue', id: 'I_1', number: 1, title: 'Arreglar login', repository: 'acme/api', assignees: ['octo-nexus'] },
@@ -40,8 +52,7 @@ describe('Borrar todos los datos', () => {
 	});
 
 	it('el botón no borra nada hasta escribir BORRAR, y Cancelar lo deja como estaba', async () => {
-		await openSettings();
-		await byTestId('reset-open').click();
+		await openResetDialog();
 		await expect(byTestId('reset-confirm')).toBeDisabled();
 		await byTestId('reset-confirm-input').setValue('borrar');
 		await expect(byTestId('reset-confirm')).toBeDisabled();
@@ -52,8 +63,7 @@ describe('Borrar todos los datos', () => {
 	});
 
 	it('con BORRAR, la app vuelve a arrancar vacía y sin cuenta de GitHub', async () => {
-		await openSettings();
-		await byTestId('reset-open').click();
+		await openResetDialog();
 		await byTestId('reset-confirm-input').setValue('BORRAR');
 		await byTestId('reset-confirm').click();
 

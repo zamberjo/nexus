@@ -1,3 +1,4 @@
+import { OnAppClose } from '#core/application/timetracking/on-app-close';
 import { ResetAllData } from '#core/application/settings/reset';
 import { SqliteLocalData } from '../settings/sqlite-local-data';
 import type { ExternalBrowserPort } from '#core/application/ports/external-browser';
@@ -100,6 +101,7 @@ function wire({ db, clock, ids, credentials, graphql, browser }: NexusDeps, devi
 	const savedViews = new SqliteSavedViews(db, clock);
 	const preferences = new SqliteUserPreferences(db, clock);
 	const startTimer = new StartTimer(tasks, timeEntries, ids, clock);
+	const stopTimer = new StopTimer(timeEntries, clock);
 	const remoteFields = new SqliteRemoteFields(db);
 	const syncProject = new SyncGitHubProject(
 		new PullGitHubProject(github, projectConfigs, tasks, timeEntries, factory, timeSync, remoteFields, githubAccount, clock),
@@ -128,7 +130,8 @@ function wire({ db, clock, ids, credentials, graphql, browser }: NexusDeps, devi
 			entries: new ListTimeEntries(tasks, timeEntries, clock),
 			adjust: new AdjustTimeEntry(timeEntries, clock),
 			remove: new DeleteTimeEntry(timeEntries, clock),
-			stop: new StopTimer(timeEntries, clock),
+			stop: stopTimer,
+			onAppClose: new OnAppClose(preferences, stopTimer),
 			logManual: new LogManualTime(tasks, timeEntries, ids, clock)
 		},
 		planning: {
