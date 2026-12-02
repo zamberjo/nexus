@@ -1,0 +1,62 @@
+## v0.2.0-alpha.0 (2026-12-02)
+
+### Feat
+
+- **timetracking**: ask what happened after a stretch of inactivity
+- **timetracking**: stop the running timer when the app closes
+- **settings**: wipe all local data from settings
+- **github**: open issues and pull requests in the system browser
+- **ui**: show keyboard shortcuts with ?
+- **ui**: pick estimates from configurable one-click presets
+- **planning**: add to today's plan by issue number or title
+- **ui**: edit time blocks with a day picker and typed hours
+- **ui**: add palette submenus, multi-select and drag and drop
+- **ui**: add the inbox with list, table and roadmap views, filters and saved views
+- **ui**: open tasks in a drawer and undo actions from toasts
+- **github**: show labels, assignees, comments, branch and CI checks
+- **ui**: apply the new visual system with themes and a sidebar shell
+- **settings**: remember the light, dark or system theme preference
+- **core**: count the time tracked on each planned task per day
+- **ui**: add the task detail screen with editable time blocks
+- **ui**: add the Kanban board for each GitHub Project
+- **ui**: add the app shell, the running timer bar and the Today view
+- **core**: add the use cases behind the milestone 4 screens
+- **ui**: change a task's column and estimate from the home task list
+- **github**: push column and estimate changes with three-way reconciliation
+- **github**: sync every Project on startup and every 10 minutes
+- **github**: pull the pull requests that will close each issue
+- **ui**: log time and run the timer from the home task list
+- **github**: push time spent to the Project's time field when syncing
+- **github**: remove tasks whose issue no longer passes the Project filter
+- **ui**: sync a Project from settings and list open tasks on the home screen
+- **github**: pull a Project's issues into tasks
+- **core**: tie a task to the Nexus Project it was imported from
+- **github**: choose which Project items are imported as tasks
+- **github**: add a Project v2 by pasting its URL
+- **ui**: pick Projects v2 and map their fields from the settings screen
+- **github**: list Projects v2 and add one with its field mapping
+- **core**: add the GitHubProjectConfig aggregate and its SQLite repository
+- **ui**: connect a GitHub account from the settings screen
+- **github**: connect a GitHub account with token validation
+- **tauri**: keep the GitHub token in the system keychain and call GraphQL from Rust
+- **di**: add composition root wired to the Tauri SQLite adapter
+- **tauri**: run migrations and expose SQLite to the webview
+- **application**: add daily planning use cases and the Today view query
+- **application**: add task and timer use cases
+- **task**: add ByTaskIdsSpec to load the tasks of a plan in one query
+- **persistence**: add SQLite repositories for time entries and daily plans
+- **persistence**: add SQLite task repository with spec-to-SQL translation
+- **persistence**: add SqlDatabase port with a node:sqlite driver for tests
+- **persistence**: add initial SQLite schema with sync outbox
+- **planning**: add daily plan with capacity budget and auto-schedule
+- **task**: add search query syntax for instant search
+- **timetracking**: add time entries and GitHub time sync policy
+- **task**: add Task aggregate linked to GitHub issues and PRs
+- **timetracking**: add duration and time range value objects
+- **core**: add shared kernel for the hexagonal core
+
+### Fix
+
+- **github**: survive heavy projects and pick up new status columns
+- **tauri**: serialize keychain access and keep it off the async runtime
+- **github**: list the readable Projects when the token cannot see some owners
