@@ -55,17 +55,7 @@ export class SqliteGitHubProjectConfigRepository implements GitHubProjectConfigR
 					config.updatedAt.epochMs
 				]
 			},
-			...config.columns.map((column, position) => ({
-				sql: `INSERT INTO project_status_options (config_id, option_id, name, color, position, excluded_from_import)
-				      VALUES (?, ?, ?, NULL, ?, ?)`,
-				params: [
-					config.id.value,
-					column.optionId,
-					column.name,
-					position,
-					config.importFilter.excludedColumnOptionIds.includes(column.optionId) ? 1 : 0
-				]
-			})),
+			...statusOptionRows(config),
 			...this.events.statements(config.domainEvents)
 		]);
 		return result.mapErr((e) => (e.kind === 'StorageError' ? e : new StorageError(e.message)));
@@ -83,12 +73,9 @@ export class SqliteGitHubProjectConfigRepository implements GitHubProjectConfigR
 				],
 				expectChanges: 1
 			},
-			{
-				sql: `UPDATE project_status_options
-				      SET excluded_from_import = (option_id IN (SELECT value FROM json_each(?)))
-				      WHERE config_id = ?`,
-				params: [JSON.stringify(config.importFilter.excludedColumnOptionIds), config.id.value]
-			},
+			// Las columnas pueden cambiar en cada descarga (GitHub añade o renombra opciones): se reescriben.
+			{ sql: 'DELETE FROM project_status_options WHERE config_id = ?', params: [config.id.value] },
+			...statusOptionRows(config),
 			...this.events.statements(config.domainEvents)
 		]);
 		return result.mapErr((e) => (e.kind === 'StorageError' ? e : new NotFoundError('GitHubProjectConfig', config.id.value)));
@@ -209,4 +196,19 @@ function toConfig(row: SqlRow, options: readonly SqlRow[]): Result<GitHubProject
 			)
 			.mapErr((e) => new StorageError(`corrupt project config ${raw.id}: ${e.message}`))
 	);
+}
+
+/** Filas de `project_status_options`: una por columna, en orden. */
+function statusOptionRows(config: GitHubProjectConfig) {
+	return config.columns.map((column, position) => ({
+		sql: `INSERT INTO project_status_options (config_id, option_id, name, color, position, excluded_from_import)
+		      VALUES (?, ?, ?, NULL, ?, ?)`,
+		params: [
+			config.id.value,
+			column.optionId,
+			column.name,
+			position,
+			config.importFilter.excludedColumnOptionIds.includes(column.optionId) ? 1 : 0
+		]
+	}));
 }

@@ -160,7 +160,8 @@ export class Task extends Entity<TaskId> {
 
 	moveToColumn(column: KanbanColumn, at: Instant): Result<Task, TaskNotInProjectError> {
 		if (this.github?.isInProject !== true) return err(new TaskNotInProjectError(this.id.value));
-		if (column.equals(this.kanbanColumn)) return ok(this);
+		// Misma opción con otro nombre (renombrada en GitHub): se guarda el nombre nuevo.
+		if (column.equals(this.kanbanColumn) && column.name === this.kanbanColumn?.name) return ok(this);
 		return ok(
 			this.next({ kanbanColumn: column }, at, 'TaskMovedToColumn', {
 				fromOptionId: this.kanbanColumn?.optionId ?? null,

@@ -78,8 +78,13 @@ export class FakeGitHub {
 	private readonly forbiddenOwners = new Set<string>();
 	private readonly hiddenOrganizations = new Set<string>();
 	private readonly items = new Map<string, FakeProjectItem[]>();
-	/** Items por página en `ProjectItems` (GitHub usa el `first` de la consulta, 100). */
+	/** Máximo de items por página en `ProjectItems`, además del `first` que pida la consulta. */
 	itemsPageSize = 100;
+	/**
+	 * Si no es null, una página de `ProjectItems` con más items que este
+	 * número responde 200 sin cuerpo, como GitHub cuando la consulta le pesa.
+	 */
+	emptyResponseAbovePageSize: number | null = null;
 	/** Si no es null, toda petición responde 403 de rate limit hasta esa fecha (epoch s). */
 	rateLimitResetEpochSeconds: number | null = null;
 
@@ -140,6 +145,14 @@ export class FakeGitHub {
 	}
 
 	/** Sustituye un item ya añadido, p. ej. para moverlo de columna o cerrar su issue. */
+	/** Cambia las opciones de un campo single-select (añadir, renombrar o quitar columnas en GitHub). */
+	setFieldOptions(projectId: string, fieldId: string, options: readonly { id: string; name: string }[]): void {
+		const index = this.projects.findIndex((p) => p.id === projectId);
+		const project = this.projects[index];
+		if (project === undefined) throw new Error(`no project ${projectId}`);
+		this.projects[index] = { ...project, fields: project.fields.map((f) => (f.id === fieldId ? { ...f, options } : f)) };
+	}
+
 	updateItem(itemId: string, change: (item: FakeProjectItem) => FakeProjectItem): void {
 		for (const [projectId, list] of this.items) {
 			this.items.set(projectId, list.map((item) => (item.id === itemId ? change(item) : item)));
@@ -241,12 +254,18 @@ export class FakeGitHub {
 			case 'UserProject':
 				return send(res, 200, this.ownerProject(operation === 'OrganizationProject' ? 'Organization' : 'User', body.variables));
 			case 'ProjectItems': {
-				const { id, after } = (body.variables ?? {}) as { id?: string; after?: string | null };
+				const { id, after, first } = (body.variables ?? {}) as { id?: string; after?: string | null; first?: number };
+				if (typeof first !== 'number') return send(res, 200, { errors: [{ message: 'Variable $first of type Int! was provided invalid value' }] });
+				if (this.emptyResponseAbovePageSize !== null && first > this.emptyResponseAbovePageSize) {
+					res.writeHead(200, { 'content-type': 'application/json', 'content-length': '0' });
+					res.end();
+					return;
+				}
 				const project = this.projects.find((p) => p.id === id);
 				if (project === undefined) return send(res, 200, { data: { node: null } });
 				const all = this.items.get(project.id) ?? [];
 				const offset = after === null || after === undefined ? 0 : Number(after);
-				const page = all.slice(offset, offset + this.itemsPageSize);
+				const page = all.slice(offset, offset + Math.min(first, this.itemsPageSize));
 				const next = offset + page.length;
 				return send(res, 200, {
 					data: {
@@ -381,11 +400,13 @@ function itemNode(item: FakeProjectItem): unknown {
 
 /** `statusCheckRollup` con `passed` CheckRun en éxito y el resto fallidos (o en curso si está pendiente). */
 function rollup(checks: NonNullable<FakePullRequest['checks']>): unknown {
-	const failing = checks.state === 'PENDING' ? { __typename: 'CheckRun', conclusion: null, status: 'IN_PROGRESS' } : { __typename: 'CheckRun', conclusion: 'FAILURE', status: 'COMPLETED' };
-	const contexts = Array.from({ length: checks.total }, (_, i) =>
-		i < checks.passed ? { __typename: 'CheckRun', conclusion: 'SUCCESS', status: 'COMPLETED' } : failing
-	);
-	return { state: checks.state, contexts: { nodes: contexts } };
+	const failing = checks.total - checks.passed;
+	const counts = [{ state: 'SUCCESS', count: checks.passed }];
+	if (failing > 0) counts.push({ state: checks.state === 'PENDING' ? 'IN_PROGRESS' : 'FAILURE', count: failing });
+	return {
+		state: checks.state,
+		contexts: { checkRunCount: checks.total, checkRunCountsByState: counts, statusContextCount: 0, statusContextCountsByState: [] }
+	};
 }
 
 function send(res: ServerResponse, status: number, body: unknown, headers: Record<string, string> = {}): void {

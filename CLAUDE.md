@@ -93,6 +93,7 @@ Otras reglas del esquema:
 - La tabla `tasks_fts` es FTS5 contentless con `contentless_delete`, lo que exige SQLite 3.43 o superior.
 - La sincronización con GitHub no usa `sync_outbox` (la tabla existe desde la migración inicial, sin usar). Todo lo que se sube se recalcula en cada sincronización: el tiempo como total absoluto (`PushTimeSpent`) y columna y estimación por reconciliación en tres vías contra `task_remote_fields`, lo último en lo que coincidían GitHub y Nexus (`PushTaskFields`). Ver `docs/architecture.md`.
 - Lo que se sube a Time Spent es base + tiempo de Nexus. La base (`task_time_sync.baseline_minutes`) es lo que tenía el campo en GitHub la primera vez que la descarga vio la tarea, y no se vuelve a tocar: así no se borra el tiempo apuntado fuera de Nexus.
+- Cada descarga relee el campo Status del Project (`refreshColumns`): las columnas guardadas al configurarlo se quedan viejas si en GitHub se añaden o renombran opciones. Los items se piden en páginas de 50 que bajan a la mitad (hasta 10) si GitHub corta la consulta por pesada, y Rust reintenta tres veces un 502/503/504 o un 200 sin cuerpo. `FakeGitHub.emptyResponseAbovePageSize` simula ese corte.
 - `syncAllProjects` (`src/ui/sync-status.svelte.ts`) nunca ejecuta dos sincronizaciones a la vez: la reconciliación en tres vías necesita que descarga y subida no se intercalen.
 - Quitar una tarea es un tombstone (`deleted_at`): conserva sus `time_entries`, y la descarga la restaura si su issue vuelve a pasar el filtro.
 - `PRAGMA foreign_keys = ON` lo activa el adaptador en cada conexión.

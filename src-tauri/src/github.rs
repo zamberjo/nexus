@@ -80,7 +80,7 @@ pub fn graphql(
     match status {
         200..=299 => body.map_err(|e| GitHubError::Http {
             status,
-            message: format!("invalid JSON response: {e}"),
+            message: format!("GitHub returned an empty or invalid response ({e})"),
         }),
         401 => Err(GitHubError::Auth { message }),
         403 | 429 if rate_remaining.as_deref() == Some("0") || retry_after.is_some() => {
@@ -105,6 +105,42 @@ fn now_ms() -> u64 {
         .unwrap_or(0)
 }
 
+/// Intentos ante un fallo pasajero de GitHub.
+const ATTEMPTS: u32 = 3;
+
+/// ¿Merece la pena repetir la petición? GitHub responde 502/503/504 o un 200
+/// sin cuerpo cuando una consulta pesada se le corta por tiempo.
+fn is_transient(error: &GitHubError) -> bool {
+    match error {
+        GitHubError::Http { status, .. } => matches!(status, 200..=299 | 502..=504),
+        GitHubError::Network { .. } => true,
+        _ => false,
+    }
+}
+
+/// `graphql` con hasta `ATTEMPTS` intentos ante fallos pasajeros, esperando
+/// `backoff`, el doble la segunda vez, y así.
+pub fn graphql_with_retry(
+    endpoint: &str,
+    token: &str,
+    query: &str,
+    variables: &Value,
+    backoff: Duration,
+) -> Result<Value, GitHubError> {
+    let mut wait = backoff;
+    let mut attempt = 1;
+    loop {
+        match graphql(endpoint, token, query, variables) {
+            Err(error) if attempt < ATTEMPTS && is_transient(&error) => {
+                std::thread::sleep(wait);
+                wait *= 2;
+                attempt += 1;
+            }
+            result => return result,
+        }
+    }
+}
+
 #[tauri::command]
 pub async fn github_graphql(query: String, variables: Value) -> Result<Value, GitHubError> {
     // El token se lee en el hilo de bloqueo, igual que la petición: el llavero es bloqueante.
@@ -114,7 +150,13 @@ pub async fn github_graphql(query: String, variables: Value) -> Result<Value, Gi
                 message: format!("{e:?}"),
             })?
             .ok_or(GitHubError::NotConnected)?;
-        graphql(&endpoint(), &token, &query, &variables)
+        graphql_with_retry(
+            &endpoint(),
+            &token,
+            &query,
+            &variables,
+            Duration::from_millis(500),
+        )
     })
     .await
         .map_err(|e| GitHubError::Network {
@@ -212,6 +254,64 @@ mod tests {
         let (url, _) = serve_once("HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nhello");
         let error = graphql(&url, "t", "q", &json!({})).unwrap_err();
         assert!(matches!(error, GitHubError::Http { status: 200, .. }));
+    }
+
+    /// Servidor que responde cada petición con la siguiente de `responses`.
+    fn serve_sequence(responses: Vec<&'static str>) -> (String, mpsc::Receiver<()>) {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/graphql", listener.local_addr().unwrap());
+        let (tx, rx) = mpsc::channel();
+        thread::spawn(move || {
+            for response in responses {
+                let (stream, _) = listener.accept().unwrap();
+                let mut reader = BufReader::new(stream);
+                let mut length = 0;
+                loop {
+                    let mut line = String::new();
+                    reader.read_line(&mut line).unwrap();
+                    if let Some(v) = line.to_ascii_lowercase().strip_prefix("content-length:") {
+                        length = v.trim().parse().unwrap();
+                    }
+                    if line == "\r\n" {
+                        break;
+                    }
+                }
+                let mut body = vec![0; length];
+                reader.read_exact(&mut body).unwrap();
+                reader.get_mut().write_all(response.as_bytes()).unwrap();
+                let _ = tx.send(());
+            }
+        });
+        (url, rx)
+    }
+
+    const EMPTY_200: &str = "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
+    const OK_200: &str = "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 11\r\nConnection: close\r\n\r\n{\"data\":{}}";
+
+    #[test]
+    fn un_200_vacio_se_reintenta_y_vale_la_siguiente_respuesta() {
+        let (url, served) = serve_sequence(vec![EMPTY_200, EMPTY_200, OK_200]);
+        let body = graphql_with_retry(&url, "t", "q", &json!({}), Duration::from_millis(1)).unwrap();
+        assert_eq!(body, json!({ "data": {} }));
+        assert_eq!(served.try_iter().count(), 3);
+    }
+
+    #[test]
+    fn tras_tres_intentos_vacios_devuelve_el_error() {
+        let (url, _) = serve_sequence(vec![EMPTY_200, EMPTY_200, EMPTY_200]);
+        let error = graphql_with_retry(&url, "t", "q", &json!({}), Duration::from_millis(1)).unwrap_err();
+        assert!(matches!(error, GitHubError::Http { status: 200, .. }), "{error:?}");
+    }
+
+    #[test]
+    fn un_401_no_se_reintenta() {
+        let (url, served) = serve_sequence(vec![
+            "HTTP/1.1 401 Unauthorized\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}",
+            OK_200,
+        ]);
+        let error = graphql_with_retry(&url, "t", "q", &json!({}), Duration::from_millis(1)).unwrap_err();
+        assert!(matches!(error, GitHubError::Auth { .. }));
+        assert_eq!(served.try_iter().count(), 1);
     }
 
     #[test]

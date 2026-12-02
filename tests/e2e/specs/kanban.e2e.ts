@@ -90,6 +90,11 @@ describe('Kanban', () => {
 		await browser.keys(KEY.arrowRight);
 		await browser.waitUntil(async () => (await board())['In Progress']?.includes('Issue 3') === true);
 		await expectInGitHub('PVTI_3', 'opt_doing');
+		// La sincronización que sube el cambio repinta el tablero: se vuelve a poner el foco antes de la siguiente tecla.
+		await browser.execute(() => {
+			const cards = [...document.querySelectorAll<HTMLElement>('[data-testid="kanban-card"]')];
+			cards.find((c) => c.textContent?.includes('Issue 3'))?.focus();
+		});
 		await browser.keys(KEY.arrowLeft);
 		await browser.waitUntil(async () => (await board()).Todo?.includes('Issue 3') === true);
 		await expectInGitHub('PVTI_3', 'opt_todo');

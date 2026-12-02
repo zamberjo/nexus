@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AddGitHubProject, ChangeProjectImportFilter } from '#core/application/github/github-projects';
 import { PullGitHubProject } from '#core/application/github/pull-github-project';
+import { ProjectConfigId } from '#core/domain/project/project-config-id';
 import { GitHubIssueId, GitHubLink } from '#core/domain/task/github-refs';
 import type { Task } from '#core/domain/task/task';
 import { GraphQLGitHubAdapter } from '#infrastructure/github/graphql-github-adapter';
@@ -107,6 +108,21 @@ describe('Descargar las issues de un Project', () => {
 		for (const n of [1, 2, 3, 4, 5]) github.addItem('PVT_sprint', issue(n));
 		expect(unwrap(await pull.execute(configId)).created).toBe(5);
 		expect(github.requests.filter((r) => r.operation === 'ProjectItems')).toHaveLength(3);
+	});
+
+	it('si GitHub corta una página por pesada (200 sin cuerpo), la pide con menos items', async () => {
+		github.emptyResponseAbovePageSize = 12;
+		for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]) github.addItem('PVT_sprint', issue(n));
+		expect(unwrap(await pull.execute(configId)).created).toBe(15);
+		const sizes = github.requests.filter((r) => r.operation === 'ProjectItems').map((r) => (r.variables as { first: number }).first);
+		expect(sizes).toEqual([50, 25, 12, 12]);
+	});
+
+	it('si ni con la página mínima responde, la descarga falla sin tocar nada', async () => {
+		github.emptyResponseAbovePageSize = 5;
+		github.addItem('PVT_sprint', issue(1));
+		expect(unwrapErr(await pull.execute(configId)).kind).toBe('GitHubApiError');
+		expect(unwrap(await app.tasks.findMatching(new OpenTaskSpec()))).toHaveLength(0);
 	});
 
 	it('sin "solo asignadas a mí" importa también las de otros', async () => {
@@ -220,6 +236,46 @@ describe('Descargar otra vez', () => {
 		expect(task.id.equals(local.id)).toBe(true);
 		expect(task.github).toMatchObject({ projectItemId: 'PVTI_1', projectConfigId: configId });
 		expect(task.kanbanColumn?.name).toBe('Todo');
+	});
+});
+
+describe('Columnas que cambian en GitHub', () => {
+	const options = [
+		{ id: 'opt_todo', name: 'Todo' },
+		{ id: 'opt_doing', name: 'In Progress' },
+		{ id: 'opt_review', name: 'In Review' },
+		{ id: 'opt_done', name: 'Done' }
+	];
+
+	it('una opción de Status creada después de configurar el Project se convierte en columna y la tarea se mueve a ella', async () => {
+		github.addItem('PVT_sprint', issue(1));
+		unwrap(await pull.execute(configId));
+		github.setFieldOptions('PVT_sprint', 'PVTSSF_status', options);
+		github.updateItem('PVTI_1', (i) => ({ ...i, values: { ...i.values, PVTSSF_status: 'opt_review' } }));
+
+		expect(unwrap(await pull.execute(configId)).updated).toBe(1);
+		expect((await taskOf(1))?.kanbanColumn?.name).toBe('In Review');
+		const config = unwrap(await app.projectConfigs.findById(unwrap(ProjectConfigId.of(configId))));
+		expect(config?.columns.map((c) => c.name)).toEqual(['Todo', 'In Progress', 'In Review', 'Done']);
+	});
+
+	it('renombrar una opción en GitHub cambia el nombre de la columna en sus tareas', async () => {
+		github.addItem('PVT_sprint', issue(1));
+		unwrap(await pull.execute(configId));
+		github.setFieldOptions('PVT_sprint', 'PVTSSF_status', [{ id: 'opt_todo', name: 'Pendiente' }, ...options.slice(1)]);
+
+		unwrap(await pull.execute(configId));
+		expect((await taskOf(1))?.kanbanColumn?.name).toBe('Pendiente');
+	});
+
+	it('una columna excluida que desaparece de GitHub sale del filtro de importación', async () => {
+		unwrap(await new ChangeProjectImportFilter(app.projectConfigs, app.clock).execute(configId, { onlyAssignedToMe: true, excludedColumnOptionIds: ['opt_done'] }));
+		github.setFieldOptions('PVT_sprint', 'PVTSSF_status', options.slice(0, 2));
+
+		unwrap(await pull.execute(configId));
+		const config = unwrap(await app.projectConfigs.findById(unwrap(ProjectConfigId.of(configId))));
+		expect(config?.importFilter.excludedColumnOptionIds).toEqual([]);
+		expect(config?.columns.map((c) => c.optionId)).toEqual(['opt_todo', 'opt_doing']);
 	});
 });
 

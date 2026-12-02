@@ -43,10 +43,10 @@ const USER_PROJECT_QUERY = `query UserProject($login: String!, $number: Int!) {
 }
 ${PROJECT_SUMMARY}`;
 
-const PROJECT_ITEMS_QUERY = `query ProjectItems($id: ID!, $after: String) {
+const PROJECT_ITEMS_QUERY = `query ProjectItems($id: ID!, $first: Int!, $after: String) {
   node(id: $id) {
     ... on ProjectV2 {
-      items(first: 100, after: $after) {
+      items(first: $first, after: $after) {
         pageInfo { hasNextPage endCursor }
         nodes {
           id
@@ -58,7 +58,7 @@ const PROJECT_ITEMS_QUERY = `query ProjectItems($id: ID!, $after: String) {
               assignees(first: 20) { nodes { login } }
               labels(first: 20) { nodes { name color } }
               comments { totalCount }
-              closedByPullRequestsReferences(first: 10, includeClosedPrs: true) {
+              closedByPullRequestsReferences(first: 5, includeClosedPrs: true) {
                 nodes {
                   id number title url state isDraft reviewDecision updatedAt headRefName
                   repository { nameWithOwner }
@@ -67,12 +67,11 @@ const PROJECT_ITEMS_QUERY = `query ProjectItems($id: ID!, $after: String) {
                       commit {
                         statusCheckRollup {
                           state
-                          contexts(first: 100) {
-                            nodes {
-                              __typename
-                              ... on CheckRun { conclusion status }
-                              ... on StatusContext { state }
-                            }
+                          contexts {
+                            checkRunCount
+                            checkRunCountsByState { state count }
+                            statusContextCount
+                            statusContextCountsByState { state count }
                           }
                         }
                       }
@@ -95,8 +94,21 @@ const PROJECT_ITEMS_QUERY = `query ProjectItems($id: ID!, $after: String) {
   }
 }`;
 
-/** Tope de páginas de 100 items: un Project de más de 10 000 items se corta aquí. */
-const MAX_ITEM_PAGES = 100;
+/**
+ * Items por página. Cada item trae sus PRs y los checks de cada una: con
+ * páginas de 100, un Project grande hace que GitHub corte la consulta por
+ * tiempo (502 o un 200 sin cuerpo). Si una página falla así, se pide otra vez
+ * con la mitad de items, hasta `MIN_ITEMS_PAGE`.
+ */
+const ITEMS_PAGE = 50;
+const MIN_ITEMS_PAGE = 10;
+/** Tope de páginas: un Project con más items se corta aquí. */
+const MAX_ITEM_PAGES = 1000;
+
+/** Fallo de GitHub al servir una consulta pesada (lo que Rust ya reintentó). */
+function isOverloaded(error: GitHubError): boolean {
+	return error.kind === 'GitHubApiError' && /^HTTP (2\d\d|50[234])\b/.test(error.message);
+}
 
 const SET_ITEM_NUMBER_MUTATION = `mutation SetItemNumber($project: ID!, $item: ID!, $field: ID!, $value: Float!) {
   updateProjectV2ItemFieldValue(input: { projectId: $project, itemId: $item, fieldId: $field, value: { number: $value } }) {
@@ -213,10 +225,17 @@ export class GraphQLGitHubAdapter implements GitHubPort {
 	async projectItems(projectNodeId: string): AsyncResult<readonly GitHubProjectItem[] | null, GitHubError> {
 		const items: GitHubProjectItem[] = [];
 		let after: string | null = null;
+		let first = ITEMS_PAGE;
 		for (let page = 0; page < MAX_ITEM_PAGES; page++) {
-			const body = await this.transport.request(PROJECT_ITEMS_QUERY, { id: projectNodeId, after });
+			const body = await this.transport.request(PROJECT_ITEMS_QUERY, { id: projectNodeId, first, after });
 			const data = body.andThen(dataOf);
-			if (data.isErr()) return err(data.error);
+			if (data.isErr()) {
+				if (isOverloaded(data.error) && first > MIN_ITEMS_PAGE) {
+					first = Math.max(MIN_ITEMS_PAGE, Math.floor(first / 2));
+					continue;
+				}
+				return err(data.error);
+			}
 			const connection = field(field(data.value, 'node'), 'items');
 			if (connection === undefined || connection === null) return page === 0 ? ok(null) : err(new GitHubApiError('project disappeared while paging'));
 			for (const node of nodes(connection)) {
@@ -434,21 +453,30 @@ function toPullRequest(node: unknown): GitHubPullRequest | null {
 }
 
 /**
- * Resumen de checks del último commit. GitHub da un estado global y la lista
- * de checks (CheckRun) y estados (StatusContext): cuentan como pasados los
- * que acaban en éxito, neutros o saltados.
+ * Resumen de checks del último commit. GitHub da un estado global y los
+ * recuentos por estado de los CheckRun y de los StatusContext: cuentan como
+ * pasados los que acaban en éxito, neutros o saltados.
  */
 function toChecks(rollup: unknown): GitHubPullRequest['checks'] {
 	const state = field(rollup, 'state');
 	if (typeof state !== 'string') return null;
-	const contexts = nodes(field(rollup, 'contexts'));
-	const passed = contexts.filter((c) => {
-		const conclusion = field(c, 'conclusion');
-		const contextState = field(c, 'state');
-		return conclusion === 'SUCCESS' || conclusion === 'NEUTRAL' || conclusion === 'SKIPPED' || contextState === 'SUCCESS';
-	}).length;
+	const contexts = field(rollup, 'contexts');
+	const count = (key: string, passing: readonly string[]) => {
+		const list = field(contexts, key);
+		return Array.isArray(list)
+			? list.reduce((sum: number, c) => {
+					const n = field(c, 'count');
+					return passing.includes(String(field(c, 'state'))) && typeof n === 'number' ? sum + n : sum;
+				}, 0)
+			: 0;
+	};
+	const number = (key: string) => {
+		const n = field(contexts, key);
+		return typeof n === 'number' ? n : 0;
+	};
+	const passed = count('checkRunCountsByState', ['SUCCESS', 'NEUTRAL', 'SKIPPED']) + count('statusContextCountsByState', ['SUCCESS']);
 	const mapped = state === 'SUCCESS' ? 'success' : state === 'FAILURE' || state === 'ERROR' ? 'failure' : 'pending';
-	return { state: mapped, passed, total: contexts.length };
+	return { state: mapped, passed, total: number('checkRunCount') + number('statusContextCount') };
 }
 
 function toOptions(value: unknown): Result<GitHubSelectOption[], GitHubError> {

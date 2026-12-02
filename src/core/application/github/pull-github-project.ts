@@ -1,4 +1,4 @@
-import { combine, err, ok, type AsyncResult, type Result } from '../../shared/result';
+import { combine, combineAll, err, ok, type AsyncResult, type Result } from '../../shared/result';
 import { Instant } from '../../shared/time';
 import { GitHubNotConnectedError, NotFoundError, type StorageError, type ValidationError } from '../../shared/errors';
 import type { ClockPort } from '../../shared/clock';
@@ -8,6 +8,7 @@ import { GitHubIssueId, GitHubLink, PullRequestRef } from '../../domain/task/git
 import { LinkedPullRequest } from '../../domain/task/linked-pull-request';
 import { IssueDetails } from '../../domain/task/issue-details';
 import type { Task } from '../../domain/task/task';
+import { KanbanColumn } from '../../domain/task/kanban-column';
 import type { TaskFactory } from '../../domain/task/task-factory';
 import type { TaskRepository } from '../../domain/task/task-repository';
 import { ByProjectConfigSpec } from '../../domain/task/task-specifications';
@@ -71,6 +72,9 @@ export class PullGitHubProject {
 		if (account.isErr()) return err(account.error);
 		if (account.value === null) return err(new GitHubNotConnectedError());
 
+		const refreshed = await this.refreshColumns(config.value);
+		if (refreshed.isErr()) return err(refreshed.error);
+
 		const items = await this.github.projectItems(config.value.project.nodeId);
 		if (items.isErr()) return err(items.error);
 		if (items.value === null) return err(new NotFoundError('GitHubProject', config.value.project.nodeId));
@@ -78,7 +82,7 @@ export class PullGitHubProject {
 		const running = await this.timeEntries.findRunning();
 		if (running.isErr()) return err(running.error);
 		const context: PullContext = {
-			config: config.value,
+			config: refreshed.value,
 			viewerLogin: account.value.login,
 			runningTaskId: running.value?.taskId.value ?? null
 		};
@@ -106,9 +110,24 @@ export class PullGitHubProject {
 
 		const { created, updated, removed, skipped } = counts;
 		const pulledAt = this.clock.now();
-		const saved = await this.configs.update(config.value.markPulled(pulledAt, { created, updated, removed }));
+		const saved = await this.configs.update(refreshed.value.markPulled(pulledAt, { created, updated, removed }));
 		if (saved.isErr()) return err(saved.error);
 		return ok({ created, updated, removed, skipped, pulledAt });
+	}
+
+	/**
+	 * Las columnas se guardaron al configurar el Project. Si después alguien
+	 * añade, renombra o quita opciones del campo Status, se ponen las de ahora:
+	 * si no, una issue movida a una opción nueva no cambiaría de columna aquí.
+	 */
+	private async refreshColumns(config: GitHubProjectConfig): AsyncResult<GitHubProjectConfig, PullError> {
+		const fields = await this.github.projectFields(config.project.nodeId);
+		if (fields.isErr()) return err(fields.error);
+		const status = fields.value?.singleSelectFields.find((f) => f.id === config.fieldMapping.statusFieldId);
+		if (status === undefined || status.options.length === 0) return ok(config);
+		const columns = combineAll(status.options.map((o) => KanbanColumn.of(o.id, o.name)));
+		if (columns.isErr()) return ok(config);
+		return ok(config.refreshColumns(columns.value, this.clock.now()).unwrapOr(config));
 	}
 
 	private async pullItem(
@@ -313,6 +332,9 @@ function applyRemote(
 	const estimateChangedInGitHub = reference === null || reference.estimateMinutes !== remoteEstimateMinutes;
 	const column = config.columnFor(remote.statusOptionId);
 	if (column !== null && columnChangedInGitHub) next = next.moveToColumn(column, at).unwrapOr(next);
+	// La columna local sigue existiendo pero GitHub la ha renombrado.
+	const renamed = next.kanbanColumn === null ? null : config.columnFor(next.kanbanColumn.optionId);
+	if (renamed !== null && renamed.name !== next.kanbanColumn?.name) next = next.moveToColumn(renamed, at).unwrapOr(next);
 	if (remote.estimateMapped && estimateChangedInGitHub) next = next.estimateAs(remote.estimate, at);
 	next = next.withIssueDetails(remote.details, at);
 	for (const pr of remote.pullRequests) next = next.linkPullRequest(pr, at).unwrapOr(next);

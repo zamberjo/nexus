@@ -192,6 +192,36 @@ export class GitHubProjectConfig extends Entity<ProjectConfigId> {
 		);
 	}
 
+	/**
+	 * Pone las columnas que tiene ahora el campo Status en GitHub: opciones
+	 * nuevas, renombradas, quitadas o reordenadas. Las columnas excluidas de la
+	 * importación que ya no existen salen del filtro.
+	 */
+	refreshColumns(columns: readonly KanbanColumn[], at: Instant): Result<GitHubProjectConfig, ValidationError> {
+		const same =
+			columns.length === this.columns.length &&
+			columns.every((c, i) => c.optionId === this.columns[i]?.optionId && c.name === this.columns[i]?.name);
+		if (same) return ok(this);
+		const optionIds = columns.map((c) => c.optionId);
+		const importFilter = {
+			...this.importFilter,
+			excludedColumnOptionIds: this.importFilter.excludedColumnOptionIds.filter((id) => optionIds.includes(id))
+		};
+		return validate({ ...this.props, columns, importFilter }).map(
+			(valid) =>
+				new GitHubProjectConfig({ ...valid, updatedAt: at }, [
+					...this.domainEvents,
+					{
+						type: 'GitHubProjectColumnsChanged',
+						aggregateType: PROJECT_CONFIG_AGGREGATE,
+						aggregateId: this.id.value,
+						occurredAt: at,
+						payload: { columnOptionIds: columns.map((c) => c.optionId), columnNames: columns.map((c) => c.name) }
+					}
+				])
+		);
+	}
+
 	/** Anota una descarga completa desde GitHub. */
 	markPulled(at: Instant, stats: { created: number; updated: number; removed: number }): GitHubProjectConfig {
 		return new GitHubProjectConfig({ ...this.props, lastPulledAt: at, updatedAt: at }, [

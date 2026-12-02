@@ -21,11 +21,16 @@ export type GitHubProjectImportFilterChanged = DomainEvent<
 	'GitHubProjectImportFilterChanged',
 	{ onlyAssignedToMe: boolean; excludedColumnOptionIds: readonly string[] }
 >;
+export type GitHubProjectColumnsChanged = DomainEvent<
+	'GitHubProjectColumnsChanged',
+	{ columnOptionIds: readonly string[]; columnNames: readonly string[] }
+>;
 export type GitHubProjectPulled = DomainEvent<'GitHubProjectPulled', { created: number; updated: number; removed: number }>;
 export type GitHubProjectRemoved = DomainEvent<'GitHubProjectRemoved', { projectNodeId: string }>;
 
 export type GitHubProjectConfigEvent =
 	| GitHubProjectConfigured
 	| GitHubProjectImportFilterChanged
+	| GitHubProjectColumnsChanged
 	| GitHubProjectPulled
 	| GitHubProjectRemoved;

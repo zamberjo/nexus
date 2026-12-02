@@ -139,9 +139,14 @@ describe('Task: columna del Kanban', () => {
 		});
 	});
 
-	it('mover a la misma opción (aunque se haya renombrado) no es un cambio', () => {
-		const task = aTask({ github: GITHUB_IN_PROJECT, kanbanColumn: { optionId: 'opt-todo', name: 'To do' } });
+	it('mover a la misma columna no es un cambio', () => {
+		const task = aTask({ github: GITHUB_IN_PROJECT, kanbanColumn: { optionId: 'opt-todo', name: 'Todo' } });
 		expect(unwrap(task.moveToColumn(todo, T1))).toBe(task);
+	});
+
+	it('la misma opción con otro nombre (renombrada en GitHub) guarda el nombre nuevo', () => {
+		const task = aTask({ github: GITHUB_IN_PROJECT, kanbanColumn: { optionId: 'opt-todo', name: 'To do' } });
+		expect(unwrap(task.moveToColumn(todo, T1)).kanbanColumn?.name).toBe('Todo');
 	});
 
 	it('falla si la tarea es local o su issue no está en un Project', () => {

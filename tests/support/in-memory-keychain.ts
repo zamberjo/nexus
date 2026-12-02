@@ -52,7 +52,7 @@ export class FetchGraphQLTransport implements GraphQLTransport {
 		}
 		const body = (await res.json().catch(() => null)) as { message?: string } | null;
 		const message = body?.message ?? '';
-		if (res.ok) return body === null ? err(new GitHubApiError('invalid JSON response')) : ok(body);
+		if (res.ok) return body === null ? err(new GitHubApiError(`HTTP ${res.status}: GitHub returned an empty or invalid response`)) : ok(body);
 		if (res.status === 401) return err(new GitHubAuthError(message));
 		if (res.headers.get('x-ratelimit-remaining') === '0') {
 			return err(new GitHubRateLimitError(message, Number(res.headers.get('x-ratelimit-reset')) * 1000));
