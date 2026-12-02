@@ -73,3 +73,17 @@ export function formatLongDate(iso: string): string {
 	const [y, m, d] = iso.split('-').map(Number) as [number, number, number];
 	return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
 }
+
+/**
+ * Duración escrita a mano, en minutos: `90`, `90m`, `2h`, `1h30`, `1h 30m`,
+ * `1,5h` o `1.5h`. `null` si no se entiende o es 0.
+ */
+export function parseDuration(text: string): number | null {
+	const t = text.trim().toLowerCase().replace(',', '.');
+	let m: RegExpExecArray | null;
+	let minutes: number | null = null;
+	if ((m = /^(\d+)\s*(?:m|min)?$/.exec(t))) minutes = Number(m[1]);
+	else if ((m = /^(\d+(?:\.\d+)?)\s*h$/.exec(t))) minutes = Math.round(Number(m[1]) * 60);
+	else if ((m = /^(\d+)\s*h\s*(\d{1,2})\s*(?:m|min)?$/.exec(t))) minutes = Number(m[1]) * 60 + Number(m[2]);
+	return minutes === null || minutes <= 0 ? null : minutes;
+}

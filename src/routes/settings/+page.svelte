@@ -6,6 +6,7 @@
 	import { errorMessage } from '../../ui/error-message';
 	import GitHubProjects from '../../ui/components/GitHubProjects.svelte';
 	import Kbd from '../../ui/components/Kbd.svelte';
+	import PreferencesSettings from '../../ui/components/PreferencesSettings.svelte';
 	import { setTheme, theme } from '../../ui/theme.svelte';
 	import type { ThemePreference } from '#core/application/ports/appearance-settings';
 
@@ -94,6 +95,8 @@
 			{/each}
 		</div>
 	</section>
+
+	<PreferencesSettings />
 
 	<section class="mt-4 rounded-lg border border-border bg-surface p-5" data-testid="github-settings">
 		<h2 class="text-[13.5px] font-semibold">Cuenta de GitHub</h2>

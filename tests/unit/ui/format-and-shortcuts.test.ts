@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blockRange, formatClock, formatMinutes, parseClock, shiftDate } from '../../../src/ui/format';
+import { blockRange, formatClock, formatMinutes, parseClock, parseDuration, shiftDate } from '../../../src/ui/format';
 import { actionFor, shortcutOf } from '../../../src/ui/shortcuts';
 
 const key = (k: string, mods: Partial<{ ctrlKey: boolean; metaKey: boolean; altKey: boolean; shiftKey: boolean }> = {}, target: unknown = null) => ({
@@ -40,6 +40,11 @@ describe('Formato de tiempos', () => {
 		});
 		expect(blockRange('2026-11-30', '23:30', '0:15')?.end).toBe(new Date(2026, 10, 30, 0, 15).getTime());
 		expect(blockRange('2026-11-30', '9', 'luego')).toBeNull();
+	});
+
+	it('entiende duraciones escritas en minutos, horas o las dos', () => {
+		expect(['90', '90m', '2h', '1h30', '1h 30m', '1,5h', '1.5h', '45 min'].map(parseDuration)).toEqual([90, 90, 120, 90, 90, 90, 90, 45]);
+		expect(['', '0', 'h', 'dos horas', '-5'].map(parseDuration)).toEqual([null, null, null, null, null]);
 	});
 
 	it('desplaza fechas civiles cruzando meses y años', () => {

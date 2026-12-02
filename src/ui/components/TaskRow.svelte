@@ -1,4 +1,5 @@
 <script lang="ts">
+	import EstimatePicker from './EstimatePicker.svelte';
 	import type { Snippet } from 'svelte';
 	import { Pause, Play, Plus } from '@lucide/svelte';
 	import type { Task } from '#core/domain/task/task';
@@ -104,21 +105,7 @@
 		{#if mainPr?.checks}<ChecksBadge checks={mainPr.checks} showCount={false} />{/if}
 	</div>
 	<div class="flex w-[78px] flex-none justify-end">
-		<!-- Se recrea al cambiar la estimación: WebKit restaura lo tecleado al recargar y taparía el valor sincronizado. -->
-		{#key task.estimate?.minutes}
-			<input
-				type="number"
-				min="0"
-				placeholder={task.estimate === null ? 'sin estimar' : ''}
-				title="estimación en minutos (e)"
-				aria-label="Estimación en minutos"
-				autocomplete="off"
-				class="num w-[76px] rounded-sm border border-transparent bg-transparent px-1 text-right text-xs text-text-2 placeholder:text-text-3 hover:border-border focus:border-border-strong focus:bg-elevated"
-				value={task.estimate?.minutes ?? ''}
-				onchange={(e) => onEstimate(e.currentTarget.value)}
-				data-testid="task-estimate"
-			/>
-		{/key}
+		<EstimatePicker value={task.estimate?.minutes ?? null} testId="task-estimate" compact onpick={(m) => onEstimate(m === null ? '' : String(m))} />
 	</div>
 	{#if tracked !== null}
 		<div class="num flex w-[122px] flex-none justify-end gap-1.5 text-xs" data-testid="task-tracked" title="imputado ese día / en total">

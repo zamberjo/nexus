@@ -1,5 +1,5 @@
 import { browser, expect } from '@wdio/globals';
-import { KEY, allByTestId, blur, byTestId, commitInput, expectTextContent, reloadApp, textsOf, appReady } from '../support';
+import { KEY, allByTestId, blur, byTestId, commitInput, estimateWith, expectTextContent, reloadApp, textsOf, appReady } from '../support';
 
 /** Crea una tarea local desde Pendientes y le pone estimación (minutos, o nada si es ''). */
 async function createTask(title: string, estimate: string): Promise<void> {
@@ -8,11 +8,7 @@ async function createTask(title: string, estimate: string): Promise<void> {
 	await browser.keys(KEY.enter);
 	await expect(allByTestId('task-row')).toBeElementsArrayOfSize(before + 1);
 	if (estimate === '') return;
-	await commitInput('task-estimate', estimate, (await allByTestId('task-row'))[before]!);
-	await browser.waitUntil(async () => {
-		const row = (await allByTestId('task-row'))[before]!;
-		return (await row.$('[data-testid="task-estimate"]').getValue()) === estimate;
-	});
+	await estimateWith('task-estimate', Number(estimate), (await allByTestId('task-row'))[before]!);
 }
 
 /** Planificado, capacidad (horas, en su campo) y restante de la tarjeta de capacidad. */

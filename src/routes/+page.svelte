@@ -184,7 +184,7 @@
 
 	function focusEstimate() {
 		withSelected((task) =>
-			document.querySelector<HTMLInputElement>(`[data-task-id="${task.id.value}"] [data-testid="task-estimate"]`)?.focus()
+			document.querySelector<HTMLButtonElement>(`[data-task-id="${task.id.value}"] [data-testid="task-estimate"]`)?.click()
 		);
 	}
 

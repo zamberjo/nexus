@@ -6,7 +6,8 @@
 	import type { KanbanColumn } from '#core/domain/task/kanban-column';
 	import { nexus } from '../nexus';
 	import { errorMessage } from '../error-message';
-	import { formatMinutes } from '../format';
+	import { formatMinutes, parseDuration } from '../format';
+	import { preferences } from '../preferences.svelte';
 	import { columnTone } from '../tones';
 	import { assignTask, createTask, moveTask, planForDay, setEstimate, toggleTaskTimer } from '../task-actions';
 	import { syncAllProjects } from '../sync-status.svelte';
@@ -139,16 +140,9 @@
 					run: () => assignTask(task.id.value, current.includes(login) ? current.filter((l) => l !== login) : [...current, login])
 				}));
 		}
-		const typed = Number(query.trim());
-		const presets: [string, number | null][] = [
-			['15m', 15],
-			['30m', 30],
-			['1h', 60],
-			['2h', 120],
-			['4h', 240],
-			['1 día (6h)', 360],
-			['Sin estimar', null]
-		];
+		// Lo escrito: minutos (`90`) u horas (`1h30`, `1,5h`).
+		const typed = parseDuration(query);
+		const presets: [string, number | null][] = [...preferences.value.estimatePresetsMinutes.map((m): [string, number] => [formatMinutes(m), m]), ['Sin estimar', null]];
 		const list: Item[] = presets.map(([label, minutes]) => ({
 			id: `est-${label}`,
 			kind: 'option',
@@ -158,7 +152,7 @@
 			checked: (task.estimate?.minutes ?? null) === minutes,
 			run: () => setEstimate(task.id.value, minutes === null ? '' : String(minutes))
 		}));
-		if (query.trim() !== '' && Number.isInteger(typed) && typed > 0) {
+		if (typed !== null) {
 			list.unshift({ id: 'est-typed', kind: 'option', label: `${typed} minutos (${formatMinutes(typed)})`, hint: '↵', task, run: () => setEstimate(task.id.value, String(typed)) });
 		}
 		return list;

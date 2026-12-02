@@ -10,6 +10,7 @@
 	import type { GitHubConnection } from '#core/application/github/github-connection';
 	import { startAutoSync } from '../ui/auto-sync';
 	import { syncAllProjects, syncStatus } from '../ui/sync-status.svelte';
+	import { loadPreferences } from '../ui/preferences.svelte';
 	import { actionFor, isTyping, shortcutOf } from '../ui/shortcuts';
 	import { formatTime } from '../ui/format';
 	import { toggleTimer } from '../ui/timer.svelte';
@@ -38,6 +39,7 @@
 	// La raíz no se desmonta al navegar: un único planificador para toda la app.
 	onMount(() => {
 		void initTheme();
+		void loadPreferences();
 		return startAutoSync(syncAllProjects);
 	});
 

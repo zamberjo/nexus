@@ -179,6 +179,22 @@ export async function pickDayFromToday(testId: string, days: number): Promise<vo
 	}
 }
 
+/**
+ * Pone una estimación con el selector (`EstimatePicker`) cuyo botón tiene
+ * `testId`, dentro de `scope` si se pasa: abre el selector y teclea horas y
+ * minutos. Espera a que el botón enseñe el valor guardado.
+ */
+export async function estimateWith(testId: string, minutes: number, scope: WebdriverIO.Element | null = null): Promise<void> {
+	const find = (id: string) => (scope === null ? byTestId(id) : scope.$(`[data-testid="${id}"]`));
+	await find(testId).click();
+	await find(`${testId}-hours`).setValue(String(Math.floor(minutes / 60)));
+	await find(`${testId}-minutes`).setValue(String(minutes % 60));
+	await find(`${testId}-apply`).click();
+	await browser.waitUntil(async () => (await find(testId).getAttribute('data-minutes')) === String(minutes), {
+		timeoutMsg: `${testId} never showed ${minutes} minutes`
+	});
+}
+
 /** Quita el foco de cualquier campo o botón, para que las teclas sueltas lleguen como atajos. */
 export async function blur(): Promise<void> {
 	await browser.execute(() => (document.activeElement as HTMLElement | null)?.blur());

@@ -1,7 +1,7 @@
 import { $$, browser, expect } from '@wdio/globals';
 import type { FakeProjectItem } from '../../support/fake-github';
 import { sprintBoard } from '../../support/fake-projects';
-import { byTestId, commitInput, connectGitHub, fakeGitHub, reloadApp } from '../support';
+import { byTestId, connectGitHub, estimateWith, fakeGitHub, reloadApp } from '../support';
 
 function issue(status: string, estimate: number): FakeProjectItem {
 	return {
@@ -43,7 +43,7 @@ describe('Columna y estimación sincronizadas con GitHub', () => {
 
 	it('la tarea muestra su columna y su estimación de GitHub', async () => {
 		await expect(byTestId('task-column-select')).toHaveValue('opt_todo');
-		await expect(byTestId('task-estimate')).toHaveValue('120');
+		await expect(byTestId('task-estimate')).toHaveAttribute('data-minutes', '120');
 	});
 
 	it('mover la tarea de columna la mueve en GitHub', async () => {
@@ -56,7 +56,7 @@ describe('Columna y estimación sincronizadas con GitHub', () => {
 	});
 
 	it('cambiar la estimación la escribe en GitHub en horas', async () => {
-		await commitInput('task-estimate', '90');
+		await estimateWith('task-estimate', 90);
 		await expectInGitHub('PVTF_estimate', 1.5);
 	});
 
@@ -65,6 +65,6 @@ describe('Columna y estimación sincronizadas con GitHub', () => {
 		await reloadApp();
 		await expect(byTestId('sync-status')).toHaveText(expect.stringContaining('sincronizado a las'));
 		await expect(byTestId('task-column-select')).toHaveValue('opt_todo');
-		await expect(byTestId('task-estimate')).toHaveValue('180');
+		await expect(byTestId('task-estimate')).toHaveAttribute('data-minutes', '180');
 	});
 });

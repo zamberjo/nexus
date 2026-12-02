@@ -30,6 +30,7 @@
 	import LabelChip from './LabelChip.svelte';
 	import Avatar from './Avatar.svelte';
 	import DatePicker from './DatePicker.svelte';
+	import EstimatePicker from './EstimatePicker.svelte';
 
 	// Detalle de una tarea (drawer o pantalla completa): propiedades, PRs, cronómetro y bloques de tiempo.
 	let { taskId }: { taskId: string } = $props();
@@ -182,22 +183,9 @@
 				{#each PRIORITY_LEVELS as level (level)}<option value={level}>{PRIORITY_LABEL[level]}</option>{/each}
 			</select>
 		</dd>
-		<dt class="text-text-3"><label for="detail-estimate">Estimación</label></dt>
-		<dd class="flex items-center gap-1.5">
-			{#key t.estimate?.minutes}
-				<input
-					id="detail-estimate"
-					type="number"
-					min="0"
-					autocomplete="off"
-					placeholder="sin estimar"
-					class="num w-24 {field}"
-					value={t.estimate?.minutes ?? ''}
-					onchange={(e) => act(() => setEstimate(t.id.value, e.currentTarget.value))}
-					data-testid="detail-estimate"
-				/>
-			{/key}
-			<span class="text-text-3">min{t.estimate !== null ? ` · ${formatMinutes(t.estimate.minutes)}` : ''}</span>
+		<dt class="text-text-3">Estimación</dt>
+		<dd>
+			<EstimatePicker value={t.estimate?.minutes ?? null} testId="detail-estimate" onpick={(m) => act(() => setEstimate(t.id.value, m === null ? '' : String(m)))} />
 		</dd>
 		<dt class="text-text-3">Fecha límite</dt>
 		<dd>

@@ -48,6 +48,8 @@ import type { SqlDatabase } from '../persistence/sqlite/sql-database';
 import { SqlitePlanningSettings } from '../settings/sqlite-planning-settings';
 import { SqliteAppearanceSettings } from '../settings/sqlite-appearance-settings';
 import { GetThemePreference, SetThemePreference } from '#core/application/settings/appearance';
+import { GetPreferences, UpdatePreferences } from '#core/application/settings/preferences';
+import { SqliteUserPreferences } from '../settings/sqlite-user-preferences';
 import { SqliteTimeSyncState } from '../persistence/sqlite/sqlite-time-sync-state';
 import { SqliteRemoteFields } from '../persistence/sqlite/sqlite-remote-fields';
 import { SqliteGitHubConnectionStore } from '../settings/sqlite-github-connection-store';
@@ -90,6 +92,7 @@ function wire({ db, clock, ids, credentials, graphql }: NexusDeps, deviceId: str
 	const timeSync = new SqliteTimeSyncState(db);
 	const appearance = new SqliteAppearanceSettings(db, clock);
 	const savedViews = new SqliteSavedViews(db, clock);
+	const preferences = new SqliteUserPreferences(db, clock);
 	const startTimer = new StartTimer(tasks, timeEntries, ids, clock);
 	const remoteFields = new SqliteRemoteFields(db);
 	const syncProject = new SyncGitHubProject(
@@ -137,6 +140,10 @@ function wire({ db, clock, ids, credentials, graphql }: NexusDeps, deviceId: str
 		appearance: {
 			theme: new GetThemePreference(appearance),
 			setTheme: new SetThemePreference(appearance)
+		},
+		preferences: {
+			get: new GetPreferences(preferences),
+			update: new UpdatePreferences(preferences)
 		},
 		github: {
 			connection: new GetGitHubConnection(credentials, githubAccount),
