@@ -1,5 +1,5 @@
 import { browser, expect } from '@wdio/globals';
-import { KEY, allByTestId, appReady, blur, byTestId, commitInput, fillInput, reloadApp, textsOf, todayAt } from '../support';
+import { KEY, allByTestId, appReady, blur, byTestId, commitInput, pickDayFromToday, reloadApp, textsOf } from '../support';
 
 const taskParam = async () => new URL(await browser.getUrl()).searchParams.get('task');
 /** Ruta de la URL; en Tauri (`tauri://localhost?…`) la raíz llega como `''`. */
@@ -50,16 +50,25 @@ describe('Drawer de detalle y deshacer', () => {
 
 	it('prioridad y fecha límite se guardan y el drawer sigue abierto al recargar', async () => {
 		await byTestId('detail-priority').selectByAttribute('value', 'high');
-		// Se marca el campo: se vuelve a pintar (sin la marca) cuando la tarea recargada trae la fecha nueva, es decir, ya está guardada.
-		await browser.execute(() => document.querySelector('[data-testid="detail-due"]')?.setAttribute('data-before-save', ''));
-		await commitInput('detail-due', '2026-12-01');
-		await browser.waitUntil(async () => !(await browser.$('[data-before-save]').isExisting()), { timeoutMsg: 'the due date was never saved' });
+		await expect(byTestId('detail-due-toggle')).toHaveText('Sin fecha');
+		await pickDayFromToday('detail-due', 1);
 		await expect(byTestId('detail-priority')).toHaveValue('high');
 		await reloadApp();
 		await expect(byTestId('drawer')).toBeDisplayed();
 		await expect(byTestId('detail-title')).toHaveText('Dos');
 		await expect(byTestId('detail-priority')).toHaveValue('high');
-		await expect(byTestId('detail-due')).toHaveValue('2026-12-01');
+		const tomorrow = new Date();
+		tomorrow.setDate(tomorrow.getDate() + 1);
+		const iso = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, '0')}-${String(tomorrow.getDate()).padStart(2, '0')}`;
+		await expect(byTestId('detail-due')).toHaveAttribute('data-value', iso);
+	});
+
+	it('«Quitar» deja la tarea sin fecha límite', async () => {
+		await byTestId('detail-due-toggle').click();
+		await byTestId('detail-due-clear').click();
+		await expect(byTestId('detail-due-toggle')).toHaveText('Sin fecha');
+		await reloadApp();
+		await expect(byTestId('detail-due-toggle')).toHaveText('Sin fecha');
 	});
 
 	it('Esc lo cierra', async () => {
@@ -100,8 +109,8 @@ describe('Drawer de detalle y deshacer', () => {
 
 	it('borrar un bloque de tiempo se puede deshacer', async () => {
 		await (await rowOf('Dos')).$('[data-testid="task-title"]').click();
-		await fillInput('entry-new-start', todayAt('09:00'));
-		await fillInput('entry-new-end', todayAt('10:00'));
+		await byTestId('entry-new-start').setValue('9:00');
+		await byTestId('entry-new-end').setValue('10:00');
 		await byTestId('entry-new-add').click();
 		await expect(byTestId('detail-tracked')).toHaveText('1h');
 		await byTestId('entry-delete').click();

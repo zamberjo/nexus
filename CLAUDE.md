@@ -63,6 +63,7 @@ Es hexagonal con DDD táctico, y la regla de dependencia se comprueba automátic
   - Las pantallas son `/` (Hoy), `/kanban`, `/tasks/[id]` y `/settings`.
   - La paleta tiene modos (`root`, `move`, `assign`, `estimate`): con texto escrito ofrece acciones sobre la primera tarea encontrada, y las que abren submenú devuelven `'keep-open'`. Esc o Backspace con el campo vacío vuelven al modo raíz. Asignar (`AssignTask`) escribe en GitHub al momento (`addAssigneesToAssignable`), no en la sincronización.
   - Arrastrar (tarjetas del Kanban, filas del plan de Hoy con `onDropRow` de `TaskRow`) es optimista: la pantalla cambia antes de guardar y, si falla, vuelve a leer lo guardado. En los e2e se simula con `dragTo` de `tests/e2e/support.ts`, porque WebDriver no genera el drag & drop nativo de HTML5 en WebKitGTK.
+  - No se usan `<input type="date">` ni `datetime-local`: en WebKitGTK apenas se dejan editar. El día se elige con `DatePicker` (‹ ›, calendario) y las horas se escriben en texto (`parseClock` acepta `9`, `930`, `9:30`).
   - Las acciones sobre tareas que comparten las pantallas están en `src/ui/task-actions.ts`. Cada una llama al caso de uso, avisa con `notifyDataChanged()` y, si hay que subirlo, lanza `syncAllProjects()`.
   - Las pantallas releen sus datos en un `$effect` que lee `dataVersion.value` (`src/ui/data-version.svelte.ts`).
   - El cronómetro en marcha se comparte en `timer` (`src/ui/timer.svelte.ts`).
@@ -110,7 +111,6 @@ Regla del mantenedor: todo debe estar testeado y los tests deben ser e2e.
 - En los e2e, los elementos se localizan por `data-testid`, no por clases de Tailwind ni por textos que puedan cambiar. `getText` de WebKitWebDriver devuelve `""` en elementos con `truncate` (overflow + nowrap) aunque se vean: en esos, lee `textContent` y comprueba aparte que se ven con `toBeDisplayed`. Antes de dar por bueno un e2e nuevo, comprueba que falla si rompes lo que prueba.
 - Particularidades de WebDriver y WebKit, con su helper en `tests/e2e/support.ts`:
   - `setValue` vacía el campo antes de escribir y dispara un `change` intermedio con el campo vacío. Para los campos que se guardan al salir (estimación, capacidad), usa `commitInput`.
-  - El formato al teclear en un `datetime-local` depende de la configuración regional. Usa `fillInput` con `todayAt('hh:mm')`.
   - Un clic nada más arrancar la app se pierde mientras SvelteKit monta su enrutador. `openSettings` y `connectGitHub` esperan a que cargue Hoy.
   - WebKitWebDriver no acepta `setValue('')`, y `clearValue()` no dispara `input`: para vaciar un campo que reacciona a `input`, usa `fillInput(id, '')`.
   - Un elemento de WebdriverIO obtenido por selector se vuelve a buscar en cada consulta: para esperar a que un elemento concreto se repinte, márcalo con un atributo desde `browser.execute` y espera a que no quede ninguno con esa marca.

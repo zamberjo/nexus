@@ -1,7 +1,7 @@
 import { browser, expect } from '@wdio/globals';
 import type { FakeProjectItem } from '../../support/fake-github';
 import { sprintBoard } from '../../support/fake-projects';
-import { KEY, allByTestId, appReady, blur, byTestId, commitInput, connectGitHub, fakeGitHub, fillInput, reloadApp, textsOf } from '../support';
+import { KEY, allByTestId, appReady, blur, byTestId, commitInput, connectGitHub, fakeGitHub, fillInput, pickDayFromToday, reloadApp, textsOf } from '../support';
 
 function issue(number: number, title: string, status: string, labels: string[], estimateHours: number | null, inReview = false): FakeProjectItem {
 	const values: Record<string, string | number> = { PVTSSF_status: status };
@@ -63,8 +63,7 @@ describe('Bandeja con vistas, filtros y vistas guardadas', () => {
 		await expect(allByTestId('task-row')).toBeElementsArrayOfSize(4);
 		const demo = (await allByTestId('task-row'))[3]!;
 		await demo.$('[data-testid="task-title"]').click();
-		await commitInput('detail-due', inDays(3));
-		await browser.waitUntil(async () => (await byTestId('detail-due').getValue()) === inDays(3));
+		await pickDayFromToday('detail-due', 3);
 		await byTestId('drawer-close').click();
 	});
 

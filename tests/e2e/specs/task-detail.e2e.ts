@@ -1,10 +1,10 @@
 import { browser, expect } from '@wdio/globals';
-import { KEY, allByTestId, byTestId, expectTextContent, fillInput, textsOf, todayAt, appReady } from '../support';
+import { KEY, allByTestId, byTestId, expectTextContent, fillInput, textsOf, appReady } from '../support';
 
 /** Añade un bloque desde el formulario del detalle. */
 async function addBlock(from: string, to: string, note = ''): Promise<void> {
-	await fillInput('entry-new-start', todayAt(from));
-	await fillInput('entry-new-end', todayAt(to));
+	await byTestId('entry-new-start').setValue(from);
+	await byTestId('entry-new-end').setValue(to);
 	await fillInput('entry-new-note', note);
 	await byTestId('entry-new-add').click();
 }
@@ -47,7 +47,7 @@ describe('Detalle de tarea y bloques de tiempo', () => {
 
 	it('corregir un bloque cambia su duración y el total', async () => {
 		await (await allByTestId('time-entry'))[1]!.$('[data-testid="entry-edit"]').click();
-		await fillInput('entry-end', todayAt('10:00'));
+		await byTestId('entry-end').setValue('10');
 		await byTestId('entry-save').click();
 		await expect(byTestId('detail-tracked')).toHaveText('1h 15m');
 		expect(await textsOf('entry-duration')).toEqual(['15m', '1h']);

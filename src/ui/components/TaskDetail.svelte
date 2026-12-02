@@ -10,7 +10,7 @@
 	import { errorMessage } from '../error-message';
 	import { dataVersion } from '../data-version.svelte';
 	import { timer } from '../timer.svelte';
-	import { formatClock, formatMinutes, formatTime, fromLocalInput, toLocalInput } from '../format';
+	import { blockRange, formatClock, formatMinutes, formatTime, parseClock, toClockInput, toLocalDate } from '../format';
 	import {
 		adjustBlock,
 		completeTask,
@@ -29,6 +29,7 @@
 	import BranchTag from './BranchTag.svelte';
 	import LabelChip from './LabelChip.svelte';
 	import Avatar from './Avatar.svelte';
+	import DatePicker from './DatePicker.svelte';
 
 	// Detalle de una tarea (drawer o pantalla completa): propiedades, PRs, cronómetro y bloques de tiempo.
 	let { taskId }: { taskId: string } = $props();
@@ -41,8 +42,8 @@
 	let notFound = $state(false);
 	let now = $state(Date.now());
 	/** Bloque en edición, con los valores del formulario. */
-	let editing = $state<{ id: string; start: string; end: string; note: string } | null>(null);
-	let newBlock = $state({ start: '', end: '', note: '' });
+	let editing = $state<{ id: string; date: string; start: string; end: string; note: string } | null>(null);
+	let newBlock = $state({ date: toLocalDate(Date.now()), start: '', end: '', note: '' });
 
 	const PRIORITY_LABEL: Record<string, string> = { none: 'Sin prioridad', low: 'Baja', medium: 'Media', high: 'Alta', urgent: 'Urgente' };
 
@@ -86,29 +87,38 @@
 		return failure === null;
 	}
 
-	/** Pasa las horas del formulario a epoch ms, o devuelve el error de validación. */
-	function range(start: string, end: string): { start: number; end: number } | AppError {
-		const from = fromLocalInput(start);
-		const to = fromLocalInput(end);
-		if (from === null || to === null) return new ValidationError('timeEntry', 'indica inicio y fin');
-		return { start: from, end: to };
+	/** Pasa el día y las horas del formulario a epoch ms, o devuelve el error de validación. */
+	function range(date: string, start: string, end: string): { start: number; end: number } | AppError {
+		return blockRange(date, start, end) ?? new ValidationError('timeEntry', 'indica la hora de inicio y de fin, p. ej. 9:00 y 10:30');
+	}
+
+	/** Duración que tendrá el bloque, mientras se escribe. */
+	function preview(date: string, start: string, end: string): string {
+		const r = blockRange(date, start, end);
+		return r === null || r.end <= r.start ? '' : formatMinutes((r.end - r.start) / 60_000);
+	}
+
+	/** Deja la hora escrita como `hh:mm` al salir del campo (`930` → `09:30`). */
+	function normalizeClock(text: string): string {
+		const minutes = parseClock(text);
+		return minutes === null ? text : `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 	}
 
 	async function saveEdit(event: SubmitEvent) {
 		event.preventDefault();
 		if (editing === null) return;
 		const { id, note } = editing;
-		const r = range(editing.start, editing.end);
+		const r = range(editing.date, editing.start, editing.end);
 		if ('kind' in r) return act(async () => r);
 		if (await act(() => adjustBlock(id, r.start, r.end, note))) editing = null;
 	}
 
 	async function addBlock(event: SubmitEvent) {
 		event.preventDefault();
-		const r = range(newBlock.start, newBlock.end);
+		const r = range(newBlock.date, newBlock.start, newBlock.end);
 		if ('kind' in r) return act(async () => r);
 		if (await act(() => logBlock(taskId, r.start, r.end, newBlock.note.trim() === '' ? null : newBlock.note))) {
-			newBlock = { start: '', end: '', note: '' };
+			newBlock = { date: newBlock.date, start: '', end: '', note: '' };
 		}
 	}
 
@@ -189,16 +199,15 @@
 			{/key}
 			<span class="text-text-3">min{t.estimate !== null ? ` · ${formatMinutes(t.estimate.minutes)}` : ''}</span>
 		</dd>
-		<dt class="text-text-3"><label for="detail-due">Fecha límite</label></dt>
+		<dt class="text-text-3">Fecha límite</dt>
 		<dd>
 			{#key t.dueDate?.iso}
-				<input
-					id="detail-due"
-					type="date"
-					class={field}
-					value={t.dueDate?.iso ?? ''}
-					onchange={(e) => act(() => editTask(t.id.value, { dueDate: e.currentTarget.value === '' ? null : e.currentTarget.value }))}
-					data-testid="detail-due"
+				<DatePicker
+					value={t.dueDate?.iso ?? null}
+					testId="detail-due"
+					label="Fecha límite"
+					clearable
+					onpick={(day) => act(() => editTask(t.id.value, { dueDate: day }))}
 				/>
 			{/key}
 		</dd>
@@ -271,8 +280,11 @@
 				<li class="flex flex-wrap items-center gap-3 border-b border-border px-3 py-2 text-[12.5px] last:border-b-0" data-testid="time-entry">
 					{#if editing?.id === entry.id.value}
 						<form class="flex flex-wrap items-center gap-2" onsubmit={saveEdit}>
-							<input type="datetime-local" class={field} bind:value={editing.start} aria-label="Inicio" data-testid="entry-start" />
-							<input type="datetime-local" class={field} bind:value={editing.end} aria-label="Fin" data-testid="entry-end" />
+							<DatePicker bind:value={editing.date} testId="entry-date" />
+							<input class="{field} num w-16 text-center" inputmode="numeric" placeholder="9:00" bind:value={editing.start} onblur={() => editing && (editing.start = normalizeClock(editing.start))} aria-label="Hora de inicio" data-testid="entry-start" />
+							<span class="text-text-3">–</span>
+							<input class="{field} num w-16 text-center" inputmode="numeric" placeholder="10:30" bind:value={editing.end} onblur={() => editing && (editing.end = normalizeClock(editing.end))} aria-label="Hora de fin" data-testid="entry-end" />
+							<span class="num w-14 text-text-3" data-testid="entry-preview">{preview(editing.date, editing.start, editing.end)}</span>
 							<input placeholder="nota" class={field} bind:value={editing.note} aria-label="Nota" data-testid="entry-note" />
 							<button type="submit" class="{button} border-transparent bg-accent-solid text-on-accent hover:bg-accent-solid" data-testid="entry-save">Guardar</button>
 							<button type="button" class="text-text-3 hover:text-text" onclick={() => (editing = null)}>Cancelar</button>
@@ -291,8 +303,9 @@
 								onclick={() =>
 									(editing = {
 										id: entry.id.value,
-										start: toLocalInput(entry.startedAt.epochMs),
-										end: toLocalInput(entry.endedAt!.epochMs),
+										date: toLocalDate(entry.startedAt.epochMs),
+										start: toClockInput(entry.startedAt.epochMs),
+										end: toClockInput(entry.endedAt!.epochMs),
 										note: entry.note ?? ''
 									})}
 								data-testid="entry-edit">Corregir</button
@@ -316,8 +329,11 @@
 
 		<form class="mt-3 flex flex-wrap items-center gap-2 text-xs text-text-3" onsubmit={addBlock}>
 			<span>Añadir bloque manual</span>
-			<input type="datetime-local" class={field} bind:value={newBlock.start} aria-label="Inicio del bloque" data-testid="entry-new-start" />
-			<input type="datetime-local" class={field} bind:value={newBlock.end} aria-label="Fin del bloque" data-testid="entry-new-end" />
+			<DatePicker bind:value={newBlock.date} testId="entry-new-date" label="Día del bloque" />
+			<input class="{field} num w-16 text-center" inputmode="numeric" placeholder="9:00" bind:value={newBlock.start} onblur={() => (newBlock.start = normalizeClock(newBlock.start))} aria-label="Hora de inicio del bloque" data-testid="entry-new-start" />
+			<span>–</span>
+			<input class="{field} num w-16 text-center" inputmode="numeric" placeholder="10:30" bind:value={newBlock.end} onblur={() => (newBlock.end = normalizeClock(newBlock.end))} aria-label="Hora de fin del bloque" data-testid="entry-new-end" />
+			<span class="num w-14 text-text-3" data-testid="entry-new-preview">{preview(newBlock.date, newBlock.start, newBlock.end)}</span>
 			<input placeholder="nota" class={field} bind:value={newBlock.note} aria-label="Nota del bloque" data-testid="entry-new-note" />
 			<button type="submit" class={button} data-testid="entry-new-add">Añadir</button>
 		</form>

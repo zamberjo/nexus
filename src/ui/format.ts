@@ -16,18 +16,44 @@ export function formatClock(ms: number): string {
 	return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
-/** Valor para `<input type="datetime-local">` en la hora local del usuario. */
-export function toLocalInput(epochMs: number): string {
+/** Fecha civil local `YYYY-MM-DD` de un instante. */
+export function toLocalDate(epochMs: number): string {
 	const d = new Date(epochMs);
 	const pad = (n: number) => String(n).padStart(2, '0');
-	return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+	return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-/** Inverso de `toLocalInput`; `null` si el texto no es una fecha y hora válida. */
-export function fromLocalInput(value: string): number | null {
-	if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(value)) return null;
-	const ms = new Date(value).getTime();
-	return Number.isNaN(ms) ? null : ms;
+/** Hora local `hh:mm` de un instante, para los campos de hora de un bloque. */
+export function toClockInput(epochMs: number): string {
+	const d = new Date(epochMs);
+	return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+/**
+ * Hora escrita a mano: `9`, `09`, `930`, `0930`, `9:30`, `9.30` o `9h30`.
+ * Devuelve minutos desde medianoche, o `null` si no es una hora válida.
+ */
+export function parseClock(text: string): number | null {
+	const t = text.trim().toLowerCase();
+	const match = /^(\d{1,2})$/.exec(t) ?? /^(\d{1,2})[:.h](\d{2})?$/.exec(t) ?? /^(\d{1,2})(\d{2})$/.exec(t);
+	if (match === null) return null;
+	const h = Number(match[1]);
+	const m = match[2] === undefined ? 0 : Number(match[2]);
+	return h > 23 || m > 59 ? null : h * 60 + m;
+}
+
+/**
+ * Inicio y fin (epoch ms) de un bloque el día `date` (`YYYY-MM-DD`, hora
+ * local). `null` si alguna hora no es válida. Un fin anterior al inicio no se
+ * corrige aquí (no cruza la medianoche): lo rechaza el dominio.
+ */
+export function blockRange(date: string, start: string, end: string): { start: number; end: number } | null {
+	const from = parseClock(start);
+	const to = parseClock(end);
+	const [y, m, d] = date.split('-').map(Number) as [number, number, number];
+	if (from === null || to === null || !y || !m || !d) return null;
+	const at = (minutes: number, dayOffset: number) => new Date(y, m - 1, d + dayOffset, Math.floor(minutes / 60), minutes % 60).getTime();
+	return { start: at(from, 0), end: at(to, 0) };
 }
 
 /** Hora `hh:mm` local. */

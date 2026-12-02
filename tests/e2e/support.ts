@@ -91,9 +91,8 @@ export async function expectTextContent(testId: string, expected: string): Promi
 }
 
 /**
- * Escribe `value` en un campo y lanza `input` como haría el usuario. Para
- * `datetime-local`, cuyo formato al teclear depende de la configuración
- * regional de WebKit.
+ * Escribe `value` en un campo y lanza `input` como haría el usuario, sin
+ * teclear: para vaciar un campo (WebKitWebDriver no acepta `setValue('')`).
  */
 export async function fillInput(testId: string, value: string): Promise<void> {
 	// Como los comandos de WebDriver, espera a que el campo exista (p. ej. mientras el drawer carga).
@@ -132,13 +131,6 @@ export async function commitInput(testId: string, value: string, scope: Webdrive
 	);
 }
 
-/** `YYYY-MM-DDThh:mm` de hoy a la hora local indicada, para `datetime-local`. */
-export function todayAt(hhmm: string): string {
-	const d = new Date();
-	const pad = (n: number) => String(n).padStart(2, '0');
-	return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${hhmm}`;
-}
-
 /**
  * Arrastra el elemento `source` sobre `target` (selectores CSS) con eventos
  * DragEvent y un DataTransfer reales. Las acciones de WebDriver no generan el
@@ -163,6 +155,28 @@ export async function dragTo(source: string, target: string): Promise<void> {
 		source,
 		target
 	);
+}
+
+/**
+ * Elige en un `DatePicker` (por su `testId`) el día que está `days` días
+ * después de hoy: «Hoy» en el calendario y luego › las veces que haga falta,
+ * esperando a que cada cambio se vea antes del siguiente.
+ */
+export async function pickDayFromToday(testId: string, days: number): Promise<void> {
+	const expectValue = async (offset: number) => {
+		const d = new Date();
+		d.setDate(d.getDate() + offset);
+		const pad = (n: number) => String(n).padStart(2, '0');
+		const iso = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+		await browser.waitUntil(async () => (await byTestId(testId).getAttribute('data-value')) === iso, { timeoutMsg: `${testId} never showed ${iso}` });
+	};
+	await byTestId(`${testId}-toggle`).click();
+	await byTestId(`${testId}-today`).click();
+	await expectValue(0);
+	for (let i = 1; i <= days; i++) {
+		await byTestId(`${testId}-next`).click();
+		await expectValue(i);
+	}
 }
 
 /** Quita el foco de cualquier campo o botón, para que las teclas sueltas lleguen como atajos. */

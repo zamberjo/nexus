@@ -13,16 +13,20 @@ function issue(number: number, status: string): FakeProjectItem {
 
 const text = async (el: WebdriverIO.Element) => String(await el.getProperty('textContent')).trim();
 
-/** Títulos de las tarjetas de cada columna, por nombre de columna. */
+/**
+ * Títulos de las tarjetas de cada columna, por nombre de columna. Se lee en
+ * una sola llamada: el tablero se repinta cuando acaba una sincronización, y
+ * leerlo elemento a elemento puede encontrarse tarjetas que ya no existen.
+ */
 async function board(): Promise<Record<string, string[]>> {
-	const result: Record<string, string[]> = {};
-	for (const column of await allByTestId('kanban-column')) {
-		const name = await text(await column.$('[data-testid="kanban-column-name"]'));
-		const titles: string[] = [];
-		for (const title of await column.$$('[data-testid="kanban-card-title"]')) titles.push(await text(title));
-		result[name] = titles;
-	}
-	return result;
+	return browser.execute(() => {
+		const result: Record<string, string[]> = {};
+		for (const column of document.querySelectorAll('[data-testid="kanban-column"]')) {
+			const name = column.querySelector('[data-testid="kanban-column-name"]')?.textContent?.trim() ?? '';
+			result[name] = [...column.querySelectorAll('[data-testid="kanban-card-title"]')].map((t) => t.textContent?.trim() ?? '');
+		}
+		return result;
+	});
 }
 
 async function cardOf(number: number) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatClock, formatMinutes, fromLocalInput, shiftDate, toLocalInput } from '../../../src/ui/format';
+import { blockRange, formatClock, formatMinutes, parseClock, shiftDate } from '../../../src/ui/format';
 import { actionFor, shortcutOf } from '../../../src/ui/shortcuts';
 
 const key = (k: string, mods: Partial<{ ctrlKey: boolean; metaKey: boolean; altKey: boolean; shiftKey: boolean }> = {}, target: unknown = null) => ({
@@ -27,11 +27,19 @@ describe('Formato de tiempos', () => {
 		expect(formatClock(-5)).toBe('0:00:00');
 	});
 
-	it('datetime-local ida y vuelta en hora local, y texto inválido es null', () => {
-		const ms = new Date(2026, 10, 26, 9, 5).getTime();
-		expect(toLocalInput(ms)).toBe('2026-11-26T09:05');
-		expect(fromLocalInput('2026-11-26T09:05')).toBe(ms);
-		expect(fromLocalInput('ayer')).toBeNull();
+	it('acepta horas escritas de varias formas y rechaza las imposibles', () => {
+		expect(['9', '09', '930', '0930', '9:30', '9.30', '9h30', '9h'].map(parseClock)).toEqual([540, 540, 570, 570, 570, 570, 570, 540]);
+		expect(parseClock('17:05')).toBe(17 * 60 + 5);
+		expect(['24:00', '9:60', '9:5', 'nueve', '', '12345'].map(parseClock)).toEqual([null, null, null, null, null, null]);
+	});
+
+	it('un bloque va del inicio al fin del día elegido, en hora local', () => {
+		expect(blockRange('2026-11-30', '9:00', '10:30')).toEqual({
+			start: new Date(2026, 10, 30, 9, 0).getTime(),
+			end: new Date(2026, 10, 30, 10, 30).getTime()
+		});
+		expect(blockRange('2026-11-30', '23:30', '0:15')?.end).toBe(new Date(2026, 10, 30, 0, 15).getTime());
+		expect(blockRange('2026-11-30', '9', 'luego')).toBeNull();
 	});
 
 	it('desplaza fechas civiles cruzando meses y años', () => {
