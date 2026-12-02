@@ -1,3 +1,4 @@
+import { FixedIdle } from '../support/fixed-idle';
 import { RecordingBrowser } from '../support/recording-browser';
 import { describe, expect, it } from 'vitest';
 import { createNexus } from '#infrastructure/di/container';
@@ -8,7 +9,7 @@ import { at, day, SequentialIds, TestClock, unwrap } from '../support/fixtures';
 /** Llavero vacío y un GitHub inalcanzable: estos tests no hablan con GitHub. */
 function offlineGitHub() {
 	const credentials = new InMemoryKeychain();
-	return { credentials, graphql: new FetchGraphQLTransport('http://127.0.0.1:9/graphql', credentials), browser: new RecordingBrowser() };
+	return { credentials, graphql: new FetchGraphQLTransport('http://127.0.0.1:9/graphql', credentials), browser: new RecordingBrowser(), idle: new FixedIdle() };
 }
 
 describe('Composition Root', () => {

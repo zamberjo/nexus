@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { join } from 'node:path';
 import { $, browser, expect } from '@wdio/globals';
@@ -243,4 +243,11 @@ export async function eventually(condition: () => boolean, message: string, time
 		await new Promise((r) => setTimeout(r, 100));
 	}
 	throw new Error(message);
+}
+
+/** Lo que el sistema dirá a la app que lleva sin ratón ni teclado (Rust lo lee de `NEXUS_IDLE_FILE`). */
+export function setSystemIdle(ms: number): void {
+	const dir = process.env['NEXUS_DATA_DIR'];
+	if (dir === undefined) throw new Error('NEXUS_DATA_DIR not set: run the spec through wdio.conf.ts');
+	writeFileSync(join(dir, 'idle-ms'), String(ms));
 }

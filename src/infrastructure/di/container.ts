@@ -1,3 +1,5 @@
+import type { SystemIdlePort } from '#core/application/ports/system-idle';
+import { ReadSystemIdle, ResolveIdlePeriod } from '#core/application/timetracking/idle';
 import { OnAppClose } from '#core/application/timetracking/on-app-close';
 import { ResetAllData } from '#core/application/settings/reset';
 import { SqliteLocalData } from '../settings/sqlite-local-data';
@@ -69,6 +71,8 @@ export interface NexusDeps {
 	readonly graphql: GraphQLTransport;
 	/** Navegador del sistema (abrir issues y PRs en GitHub). */
 	readonly browser: ExternalBrowserPort;
+	/** Inactividad del escritorio (preguntar qué hacer con un rato sin actividad). */
+	readonly idle: SystemIdlePort;
 }
 
 /** Lo único que ven la UI y las rutas: casos de uso, nunca repositorios ni SQL. */
@@ -86,7 +90,7 @@ export async function createNexus(deps: NexusDeps): AsyncResult<Nexus, StorageEr
 	return deviceId.map((id) => wire(deps, id));
 }
 
-function wire({ db, clock, ids, credentials, graphql, browser }: NexusDeps, deviceId: string) {
+function wire({ db, clock, ids, credentials, graphql, browser, idle }: NexusDeps, deviceId: string) {
 	const events = new DomainEventLog(ids, deviceId);
 	const factory = new TaskFactory(ids, clock);
 	const tasks = new SqliteTaskRepository(db, factory, events);
@@ -102,6 +106,7 @@ function wire({ db, clock, ids, credentials, graphql, browser }: NexusDeps, devi
 	const preferences = new SqliteUserPreferences(db, clock);
 	const startTimer = new StartTimer(tasks, timeEntries, ids, clock);
 	const stopTimer = new StopTimer(timeEntries, clock);
+	const logManual = new LogManualTime(tasks, timeEntries, ids, clock);
 	const remoteFields = new SqliteRemoteFields(db);
 	const syncProject = new SyncGitHubProject(
 		new PullGitHubProject(github, projectConfigs, tasks, timeEntries, factory, timeSync, remoteFields, githubAccount, clock),
@@ -132,7 +137,9 @@ function wire({ db, clock, ids, credentials, graphql, browser }: NexusDeps, devi
 			remove: new DeleteTimeEntry(timeEntries, clock),
 			stop: stopTimer,
 			onAppClose: new OnAppClose(preferences, stopTimer),
-			logManual: new LogManualTime(tasks, timeEntries, ids, clock)
+			logManual,
+			idle: new ReadSystemIdle(idle),
+			resolveIdle: new ResolveIdlePeriod(timeEntries, startTimer, logManual)
 		},
 		planning: {
 			dayView: new GetDayView(tasks, plans, timeEntries, settings, clock),

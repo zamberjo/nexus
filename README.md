@@ -151,6 +151,18 @@ Para ver la ventana de `pnpm tauri dev` en tu escritorio, el contenedor usa el s
 - [x] **4 · Bandeja** (Alt+2) con vistas Lista, Tabla y Roadmap (V L / V T; V K al Kanban), filtros combinables con chips (repo, label, assignee, columna, estado de PR, planificadas hoy, sin estimar, completadas), búsqueda, agrupación, orden por columna y vistas guardadas en la barra lateral con su número de tareas.
 - [x] **5 · Palette con submenús** (mover de columna, asignar y estimar la primera tarea encontrada), selección múltiple en la Bandeja con acciones en lote (mover, planificar hoy, completar con un solo «Deshacer») y drag & drop optimista en el Kanban y en el plan de Hoy.
 
+**Comentarios de la primera prueba de uso**
+
+- [x] Sincronización de Projects grandes: consulta más ligera, páginas que se adaptan y reintentos cuando GitHub corta la respuesta; las columnas nuevas o renombradas de Status se releen en cada descarga.
+- [x] Bloques de tiempo con selector de día (también días anteriores) y horas tecleadas (`930`, `9:30`).
+- [x] Añadir al plan de Hoy por `#773` o por título: planifica la existente o crea una local.
+- [x] Estimación con píldoras configurables en Ajustes, horas y minutos a mano.
+- [x] `?` abre la ayuda de atajos.
+- [x] Abrir la issue o la PR en el navegador (botón, tecla `o` y paleta).
+- [x] Borrar todos los datos desde Ajustes.
+- [x] Parar el cronómetro al cerrar la app (configurable).
+- [x] Al volver tras un rato sin actividad, preguntar si fue un descanso o a qué tarea imputarlo (GNOME y KDE, por D-Bus).
+
 **Después del MVP**
 
 - **Fase 2 · Productividad avanzada.** Bloques fijos de calendario, reglas de arrastre de tareas, modo *Deep Work* con webhooks y scripts locales, y desglose de tareas en subtareas con un LLM (local o vía API).

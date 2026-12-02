@@ -21,6 +21,8 @@
 	import TimerBar from '../ui/components/TimerBar.svelte';
 	import CommandPalette from '../ui/components/CommandPalette.svelte';
 	import ShortcutsHelp from '../ui/components/ShortcutsHelp.svelte';
+	import IdlePrompt from '../ui/components/IdlePrompt.svelte';
+	import { startIdleWatch } from '../ui/idle-watch.svelte';
 	import Kbd from '../ui/components/Kbd.svelte';
 	import TaskDrawer from '../ui/components/TaskDrawer.svelte';
 	import Toaster from '../ui/components/Toaster.svelte';
@@ -49,8 +51,10 @@
 			if (app.isOk()) await app.value.timer.onAppClose.execute();
 		});
 		const stopSync = startAutoSync(syncAllProjects);
+		const stopIdle = startIdleWatch();
 		return () => {
 			stopSync();
+			stopIdle();
 			void unlisten.then((f) => f());
 		};
 	});
@@ -280,5 +284,6 @@
 
 <CommandPalette bind:open={paletteOpen} onHelp={() => (helpOpen = true)} />
 <ShortcutsHelp bind:open={helpOpen} />
+<IdlePrompt />
 {#if drawerTaskId !== null && !path.startsWith('/tasks')}<TaskDrawer taskId={drawerTaskId} />{/if}
 <Toaster />

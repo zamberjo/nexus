@@ -7,6 +7,7 @@ import { CryptoIds } from '../system/crypto-ids';
 import { SystemClock } from '../system/system-clock';
 import { createNexus, type Nexus } from './container';
 import { TauriExternalBrowser } from '../desktop/tauri-external-browser';
+import { TauriSystemIdle } from '../desktop/tauri-system-idle';
 
 /** Nexus de escritorio: SQLite, llavero y GitHub a través del shell de Tauri; reloj del sistema y UUIDs. */
 export function createDesktopNexus(): AsyncResult<Nexus, StorageError> {
@@ -16,6 +17,7 @@ export function createDesktopNexus(): AsyncResult<Nexus, StorageError> {
 		ids: new CryptoIds(),
 		credentials: new TauriSecureCredentials(),
 		graphql: new TauriGraphQLTransport(),
-		browser: new TauriExternalBrowser()
+		browser: new TauriExternalBrowser(),
+		idle: new TauriSystemIdle()
 	});
 }

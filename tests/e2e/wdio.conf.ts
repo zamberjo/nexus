@@ -55,7 +55,9 @@ export const config: WebdriverIO.Config = {
 				NEXUS_GITHUB_API_URL: github.url,
 				NEXUS_KEYRING_SERVICE: `dev.nexus.e2e.${process.pid}`,
 				// Las URLs que la app abriría en el navegador se apuntan aquí (ver `openedInBrowser`).
-				NEXUS_BROWSER_LOG: join(dataDir, 'browser.log')
+				NEXUS_BROWSER_LOG: join(dataDir, 'browser.log'),
+				// Inactividad del sistema que ve la app: la escribe el spec con `setSystemIdle` (sin fichero, 0).
+				NEXUS_IDLE_FILE: join(dataDir, 'idle-ms')
 			},
 			stdio: ['ignore', 'inherit', 'inherit']
 		});

@@ -63,7 +63,9 @@ mod tests {
     #[test]
     fn solo_admite_enlaces_de_github() {
         assert!(is_allowed("https://github.com/acme/api/issues/773"));
-        assert!(is_allowed("https://github.com/acme/api/pull/12?tab=checks#x"));
+        assert!(is_allowed(
+            "https://github.com/acme/api/pull/12?tab=checks#x"
+        ));
         assert!(!is_allowed("http://github.com/acme/api"));
         assert!(!is_allowed("https://github.com.evil.example/x"));
         assert!(!is_allowed("https://example.com/https://github.com/"));

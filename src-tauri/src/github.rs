@@ -159,9 +159,9 @@ pub async fn github_graphql(query: String, variables: Value) -> Result<Value, Gi
         )
     })
     .await
-        .map_err(|e| GitHubError::Network {
-            message: e.to_string(),
-        })?
+    .map_err(|e| GitHubError::Network {
+        message: e.to_string(),
+    })?
 }
 
 #[cfg(test)]
@@ -291,7 +291,8 @@ mod tests {
     #[test]
     fn un_200_vacio_se_reintenta_y_vale_la_siguiente_respuesta() {
         let (url, served) = serve_sequence(vec![EMPTY_200, EMPTY_200, OK_200]);
-        let body = graphql_with_retry(&url, "t", "q", &json!({}), Duration::from_millis(1)).unwrap();
+        let body =
+            graphql_with_retry(&url, "t", "q", &json!({}), Duration::from_millis(1)).unwrap();
         assert_eq!(body, json!({ "data": {} }));
         assert_eq!(served.try_iter().count(), 3);
     }
@@ -299,8 +300,12 @@ mod tests {
     #[test]
     fn tras_tres_intentos_vacios_devuelve_el_error() {
         let (url, _) = serve_sequence(vec![EMPTY_200, EMPTY_200, EMPTY_200]);
-        let error = graphql_with_retry(&url, "t", "q", &json!({}), Duration::from_millis(1)).unwrap_err();
-        assert!(matches!(error, GitHubError::Http { status: 200, .. }), "{error:?}");
+        let error =
+            graphql_with_retry(&url, "t", "q", &json!({}), Duration::from_millis(1)).unwrap_err();
+        assert!(
+            matches!(error, GitHubError::Http { status: 200, .. }),
+            "{error:?}"
+        );
     }
 
     #[test]
@@ -309,7 +314,8 @@ mod tests {
             "HTTP/1.1 401 Unauthorized\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}",
             OK_200,
         ]);
-        let error = graphql_with_retry(&url, "t", "q", &json!({}), Duration::from_millis(1)).unwrap_err();
+        let error =
+            graphql_with_retry(&url, "t", "q", &json!({}), Duration::from_millis(1)).unwrap_err();
         assert!(matches!(error, GitHubError::Auth { .. }));
         assert_eq!(served.try_iter().count(), 1);
     }

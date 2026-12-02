@@ -1,6 +1,7 @@
 mod browser;
 mod db;
 mod github;
+mod idle;
 mod secrets;
 
 use tauri::Manager;
@@ -36,7 +37,8 @@ pub fn run() {
             secrets::secrets_clear_github_token,
             secrets::secrets_has_github_token,
             github::github_graphql,
-            browser::open_in_browser
+            browser::open_in_browser,
+            idle::system_idle_ms
         ])
         .run(tauri::generate_context!())
         .expect("error while building tauri application");

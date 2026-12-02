@@ -28,7 +28,9 @@ impl From<keyring::Error> for SecretError {
 static KEYCHAIN: Mutex<()> = Mutex::new(());
 
 fn with_keychain<T>(operation: impl FnOnce() -> Result<T, SecretError>) -> Result<T, SecretError> {
-    let _guard = KEYCHAIN.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    let _guard = KEYCHAIN
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
     operation()
 }
 
