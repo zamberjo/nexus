@@ -7,6 +7,7 @@
 	import GitHubProjects from '../../ui/components/GitHubProjects.svelte';
 	import Kbd from '../../ui/components/Kbd.svelte';
 	import PreferencesSettings from '../../ui/components/PreferencesSettings.svelte';
+	import ResetData from '../../ui/components/ResetData.svelte';
 	import { setTheme, theme } from '../../ui/theme.svelte';
 	import type { ThemePreference } from '#core/application/ports/appearance-settings';
 
@@ -146,4 +147,6 @@
 			<p class="mt-4 text-xs text-err" role="alert" data-testid="github-error">{error}</p>
 		{/if}
 	</section>
+
+	<ResetData />
 </main>

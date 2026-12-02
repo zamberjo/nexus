@@ -1,3 +1,5 @@
+import { ResetAllData } from '#core/application/settings/reset';
+import { SqliteLocalData } from '../settings/sqlite-local-data';
 import type { ExternalBrowserPort } from '#core/application/ports/external-browser';
 import { OpenOnGitHub } from '#core/application/tasks/open-on-github';
 import { err, ok, type AsyncResult } from '#core/shared/result';
@@ -150,6 +152,7 @@ function wire({ db, clock, ids, credentials, graphql, browser }: NexusDeps, devi
 			get: new GetPreferences(preferences),
 			update: new UpdatePreferences(preferences)
 		},
+		resetAllData: new ResetAllData(new SqliteLocalData(db), credentials),
 		github: {
 			connection: new GetGitHubConnection(credentials, githubAccount),
 			connect: new ConnectGitHub(credentials, github, githubAccount, clock),

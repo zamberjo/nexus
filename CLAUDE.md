@@ -100,6 +100,7 @@ Otras reglas del esquema:
 - Cada descarga relee el campo Status del Project (`refreshColumns`): las columnas guardadas al configurarlo se quedan viejas si en GitHub se añaden o renombran opciones. Los items se piden en páginas de 50 que bajan a la mitad (hasta 10) si GitHub corta la consulta por pesada, y Rust reintenta tres veces un 502/503/504 o un 200 sin cuerpo. `FakeGitHub.emptyResponseAbovePageSize` simula ese corte.
 - `syncAllProjects` (`src/ui/sync-status.svelte.ts`) nunca ejecuta dos sincronizaciones a la vez: la reconciliación en tres vías necesita que descarga y subida no se intercalen.
 - Quitar una tarea es un tombstone (`deleted_at`): conserva sus `time_entries`, y la descarga la restaura si su issue vuelve a pasar el filtro.
+- Borrar todos los datos (`ResetAllData`, en Ajustes) vacía las tablas de `WIPED_TABLES` (`src/infrastructure/settings/sqlite-local-data.ts`), deja `app_settings` como la deja la migración inicial y quita el token del llavero. Una tabla nueva hay que añadirla a `WIPED_TABLES`: `tests/integration/application/reset.test.ts` compara la lista con el esquema.
 - `PRAGMA foreign_keys = ON` lo activa el adaptador en cada conexión.
 - Las credenciales de GitHub van al keychain del sistema y nunca a SQLite. El token lo guarda y lo lee Rust (`src-tauri/src/secrets.rs`), y las llamadas a GitHub también salen de Rust (`github_graphql` en `src-tauri/src/github.rs`): la webview nunca ve el token. TypeScript construye las consultas e interpreta las respuestas (`src/infrastructure/github/`).
 
