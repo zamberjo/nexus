@@ -25,6 +25,7 @@
 		unplan
 	} from '../ui/task-actions';
 	import TaskRow from '../ui/components/TaskRow.svelte';
+	import PlanAdd from '../ui/components/PlanAdd.svelte';
 	import Kbd from '../ui/components/Kbd.svelte';
 
 	// Vista Hoy: el plan del día con su capacidad, la propuesta automática y lo pendiente.
@@ -40,7 +41,6 @@
 	let status = $state('abriendo la base de datos…');
 	let error = $state<string | null>(null);
 	let newTitle = $state('');
-	let newPlanTitle = $state('');
 	let selectedId = $state<string | null>(null);
 	let capacityInput = $state<HTMLInputElement | null>(null);
 
@@ -122,23 +122,18 @@
 		if (await act(() => planForDay(ids, date))) proposal = null;
 	}
 
-	/** Alta rápida: Enter crea la tarea; en el plan, además la planifica para este día. */
-	async function addTask(event: SubmitEvent, plan: boolean) {
+	/** Alta rápida en Pendientes: Enter crea la tarea (al plan se añade con `PlanAdd`). */
+	async function addTask(event: SubmitEvent) {
 		event.preventDefault();
-		const title = (plan ? newPlanTitle : newTitle).trim();
+		const title = newTitle.trim();
 		if (title === '') return;
 		const created = await createTask(title);
 		if ('error' in created) {
 			error = errorMessage(created.error);
 			return;
 		}
-		if (plan) {
-			newPlanTitle = '';
-			await act(() => planForDay([created.id], date));
-		} else {
-			newTitle = '';
-			error = null;
-		}
+		newTitle = '';
+		error = null;
 	}
 
 	const columnsOf = (task: Task) => (task.github?.projectConfigId ? (columnsByConfig[task.github.projectConfigId] ?? []) : []);
@@ -423,17 +418,7 @@
 					{/each}
 				</ul>
 			{/if}
-			<form class="flex h-[34px] items-center gap-2 border-t border-border px-3 text-text-3" onsubmit={(e) => addTask(e, true)}>
-				<Plus size={14} strokeWidth={1.75} aria-hidden="true" />
-				<input
-					bind:value={newPlanTitle}
-					placeholder="Añadir al plan… escribe el título y pulsa Enter"
-					aria-label="Nueva tarea para el plan"
-					class="min-w-0 flex-1 bg-transparent text-[13px] text-text outline-none placeholder:text-text-3"
-					data-testid="plan-new-title"
-				/>
-				<Kbd keys={['↵']} />
-			</form>
+			<PlanAdd {date} plannedIds={new Set(view.tasks.map((t) => t.id.value))} onError={(e) => (error = e === null ? null : typeof e === 'string' ? e : errorMessage(e))} />
 		</div>
 	{/if}
 
@@ -442,7 +427,7 @@
 		<span class="num text-[11.5px] text-text-3">{pending.length} abiertas sin planificar</span>
 	</div>
 	<div class="overflow-hidden rounded-lg border border-border bg-surface">
-		<form class="flex h-[34px] items-center gap-2 border-b border-border px-3 text-text-3" onsubmit={(e) => addTask(e, false)}>
+		<form class="flex h-[34px] items-center gap-2 border-b border-border px-3 text-text-3" onsubmit={addTask}>
 			<Plus size={14} strokeWidth={1.75} aria-hidden="true" />
 			<input
 				bind:value={newTitle}
