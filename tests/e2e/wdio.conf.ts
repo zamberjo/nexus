@@ -53,7 +53,9 @@ export const config: WebdriverIO.Config = {
 				...process.env,
 				NEXUS_DATA_DIR: dataDir,
 				NEXUS_GITHUB_API_URL: github.url,
-				NEXUS_KEYRING_SERVICE: `dev.nexus.e2e.${process.pid}`
+				NEXUS_KEYRING_SERVICE: `dev.nexus.e2e.${process.pid}`,
+				// Las URLs que la app abriría en el navegador se apuntan aquí (ver `openedInBrowser`).
+				NEXUS_BROWSER_LOG: join(dataDir, 'browser.log')
 			},
 			stdio: ['ignore', 'inherit', 'inherit']
 		});

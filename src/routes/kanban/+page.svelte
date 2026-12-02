@@ -13,7 +13,7 @@
 	import { timer } from '../../ui/timer.svelte';
 	import { formatMinutes } from '../../ui/format';
 	import { columnTone } from '../../ui/tones';
-	import { moveTask } from '../../ui/task-actions';
+	import { moveTask, openOnGitHub } from '../../ui/task-actions';
 	import { showToast } from '../../ui/toasts.svelte';
 	import { Instant } from '#core/shared/time';
 	import { openTask, taskHref } from '../../ui/drawer';
@@ -88,6 +88,9 @@
 			// Enter abre el detalle (en Hoy, Enter es el cronómetro).
 			event.preventDefault();
 			void openTask(task.id.value);
+		} else if (event.key === 'o') {
+			event.preventDefault();
+			void act(() => openOnGitHub(task.id.value));
 		}
 	}
 
@@ -169,7 +172,7 @@
 		{#if mainPr?.branch}<BranchTag branch={mainPr.branch} />{/if}
 		<div class="flex items-center gap-1.5">
 			{#each task.linkedPullRequests as pr (pr.nodeId)}
-				<PrBadge {pr} testId="card-pr" />
+				<PrBadge {pr} taskId={task.id.value} testId="card-pr" />
 			{/each}
 			{#if mainPr?.checks}<ChecksBadge checks={mainPr.checks} />{/if}
 			{#if task.details.commentCount > 0}

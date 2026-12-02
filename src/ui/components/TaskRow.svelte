@@ -98,7 +98,7 @@
 	<ColumnChip current={task.kanbanColumn} {columns} onMove={columns.length > 0 ? onMove : null} />
 	<div class="flex w-[84px] flex-none gap-1">
 		{#each task.linkedPullRequests as pr (pr.nodeId)}
-			<PrBadge {pr} />
+			<PrBadge {pr} taskId={task.id.value} />
 		{/each}
 	</div>
 	<div class="flex w-[44px] flex-none">

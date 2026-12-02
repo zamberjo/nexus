@@ -28,6 +28,7 @@ export const SHORTCUT_HELP: readonly ShortcutGroup[] = [
 			{ keys: ['X'], label: 'Completar o reabrir' },
 			{ keys: ['P'], label: 'Planificar o quitar del día' },
 			{ keys: ['E'], label: 'Estimar' },
+			{ keys: ['O'], label: 'Abrir la issue en GitHub' },
 			{ keys: ['C'], label: 'Editar la capacidad del día' },
 			{ keys: ['Alt', '↑'], label: 'Subir en el plan (Alt+↓ baja)' }
 		]
@@ -37,6 +38,7 @@ export const SHORTCUT_HELP: readonly ShortcutGroup[] = [
 		items: [
 			{ keys: ['J'], label: 'Siguiente (K, anterior)' },
 			{ keys: ['↵'], label: 'Abrir en el drawer' },
+			{ keys: ['O'], label: 'Abrir la issue en GitHub' },
 			{ keys: ['Espacio'], label: 'Seleccionar para acciones en lote' },
 			{ keys: ['/'], label: 'Buscar' },
 			{ keys: ['V', 'L'], label: 'Lista (V T tabla, V K Kanban)' },
@@ -47,13 +49,15 @@ export const SHORTCUT_HELP: readonly ShortcutGroup[] = [
 		title: 'Kanban',
 		items: [
 			{ keys: ['←'], label: 'Mover la tarjeta con foco a la columna anterior (→ siguiente)' },
-			{ keys: ['↵'], label: 'Abrir la tarjeta' }
+			{ keys: ['↵'], label: 'Abrir la tarjeta' },
+			{ keys: ['O'], label: 'Abrir la issue en GitHub' }
 		]
 	},
 	{
 		title: 'Detalle de una tarea',
 		items: [
 			{ keys: ['J'], label: 'Tarea siguiente (K, anterior)' },
+			{ keys: ['O'], label: 'Abrir la issue en GitHub' },
 			{ keys: ['Esc'], label: 'Cerrar' }
 		]
 	},

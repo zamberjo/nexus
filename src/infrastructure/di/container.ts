@@ -1,3 +1,5 @@
+import type { ExternalBrowserPort } from '#core/application/ports/external-browser';
+import { OpenOnGitHub } from '#core/application/tasks/open-on-github';
 import { err, ok, type AsyncResult } from '#core/shared/result';
 import { StorageError } from '#core/shared/errors';
 import type { ClockPort } from '#core/shared/clock';
@@ -62,6 +64,8 @@ export interface NexusDeps {
 	readonly credentials: SecureCredentialPort;
 	/** Transporte hacia la API GraphQL de GitHub, que añade el token del llavero. */
 	readonly graphql: GraphQLTransport;
+	/** Navegador del sistema (abrir issues y PRs en GitHub). */
+	readonly browser: ExternalBrowserPort;
 }
 
 /** Lo único que ven la UI y las rutas: casos de uso, nunca repositorios ni SQL. */
@@ -79,7 +83,7 @@ export async function createNexus(deps: NexusDeps): AsyncResult<Nexus, StorageEr
 	return deviceId.map((id) => wire(deps, id));
 }
 
-function wire({ db, clock, ids, credentials, graphql }: NexusDeps, deviceId: string) {
+function wire({ db, clock, ids, credentials, graphql, browser }: NexusDeps, deviceId: string) {
 	const events = new DomainEventLog(ids, deviceId);
 	const factory = new TaskFactory(ids, clock);
 	const tasks = new SqliteTaskRepository(db, factory, events);
@@ -111,6 +115,7 @@ function wire({ db, clock, ids, credentials, graphql }: NexusDeps, deviceId: str
 			kanban: new GetKanbanBoard(projectConfigs, tasks),
 			inbox: new GetInbox(tasks, plans, timeEntries, projectConfigs, clock),
 			assign: new AssignTask(tasks, github, clock),
+			openOnGitHub: new OpenOnGitHub(tasks, browser),
 			complete: new CompleteTask(tasks, timeEntries, clock),
 			reopen: new ReopenTask(tasks, clock),
 			search: new SearchTasks(tasks)

@@ -2,20 +2,25 @@
 	import { GitMerge, GitPullRequest, GitPullRequestClosed, GitPullRequestDraft } from '@lucide/svelte';
 	import type { LinkedPullRequest } from '#core/domain/task/linked-pull-request';
 	import { PR_STATE_LABEL, PR_STATE_TONE } from '../tones';
+	import { openOnGitHub } from '../task-actions';
 
 	// PR vinculada: icono y número con el tinte de su estado; el estado en texto para lectores de pantalla.
-	let { pr, testId = 'task-pr' }: { pr: LinkedPullRequest; testId?: string } = $props();
+	let { pr, taskId, testId = 'task-pr' }: { pr: LinkedPullRequest; taskId: string; testId?: string } = $props();
 	const Icon = $derived(
 		pr.state === 'merged' ? GitMerge : pr.state === 'closed' ? GitPullRequestClosed : pr.state === 'draft' ? GitPullRequestDraft : GitPullRequest
 	);
 </script>
 
-<a
-	href={pr.url}
-	target="_blank"
-	rel="noreferrer"
+<!-- Un enlace no saldría de la webview: la PR se abre en el navegador del sistema. -->
+<button
+	type="button"
+	onclick={(e) => {
+		e.preventDefault();
+		e.stopPropagation();
+		void openOnGitHub(taskId, pr.ref.number.value);
+	}}
 	title="PR #{pr.ref.number.value} · {PR_STATE_LABEL[pr.state]} · {pr.title}"
 	class="inline-flex h-5 flex-none items-center gap-1 rounded-sm px-1.5 text-[11px] font-medium whitespace-nowrap hover:underline"
 	style="background: color-mix(in srgb, {PR_STATE_TONE[pr.state]} 13%, transparent); color: {PR_STATE_TONE[pr.state]}"
-	data-testid={testId}><Icon size={12} strokeWidth={2} aria-hidden="true" /><span class="num">#{pr.ref.number.value}</span> <span class="sr-only">{PR_STATE_LABEL[pr.state]}</span></a
+	data-testid={testId}><Icon size={12} strokeWidth={2} aria-hidden="true" /><span class="num">#{pr.ref.number.value}</span> <span class="sr-only">{PR_STATE_LABEL[pr.state]}</span></button
 >

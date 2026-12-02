@@ -1,3 +1,4 @@
+mod browser;
 mod db;
 mod github;
 mod secrets;
@@ -34,7 +35,8 @@ pub fn run() {
             secrets::secrets_set_github_token,
             secrets::secrets_clear_github_token,
             secrets::secrets_has_github_token,
-            github::github_graphql
+            github::github_graphql,
+            browser::open_in_browser
         ])
         .run(tauri::generate_context!())
         .expect("error while building tauri application");

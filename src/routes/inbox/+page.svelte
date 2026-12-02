@@ -15,7 +15,7 @@
 	import { PR_STATE_LABEL } from '../../ui/tones';
 	import { openTask, taskHref } from '../../ui/drawer';
 	import { showToast } from '../../ui/toasts.svelte';
-	import { completeMany, moveMany, planForDay } from '../../ui/task-actions';
+	import { completeMany, moveMany, openOnGitHub, planForDay } from '../../ui/task-actions';
 	import {
 		applyQuery,
 		chipsOf,
@@ -149,6 +149,9 @@
 			if (selectedId !== null) toggleSelected(selectedId);
 		},
 		escape: () => (selection = new Set()),
+		o: () => {
+			if (selectedId !== null) void openOnGitHub(selectedId).then((failure) => failure !== null && showToast({ kind: 'error', message: errorMessage(failure), action: null }));
+		},
 		v: () => {
 			pendingV = true;
 			setTimeout(() => (pendingV = false), 1200);
@@ -407,7 +410,7 @@
 										<div class="flex min-w-0 items-center gap-1.5">{@render details(task)}</div>
 									{/if}
 								</div>
-								<div class="flex w-[84px] flex-none gap-1">{#each task.linkedPullRequests as pr (pr.nodeId)}<PrBadge {pr} />{/each}</div>
+								<div class="flex w-[84px] flex-none gap-1">{#each task.linkedPullRequests as pr (pr.nodeId)}<PrBadge {pr} taskId={task.id.value} />{/each}</div>
 								<div class="w-[44px] flex-none">{#if mainPr?.checks}<ChecksBadge checks={mainPr.checks} />{/if}</div>
 								<div class="w-[32px] flex-none text-[11px] text-text-3">
 									{#if task.details.commentCount > 0}<span class="inline-flex items-center gap-1"><MessageSquare size={12} strokeWidth={1.75} aria-hidden="true" /><span class="num">{task.details.commentCount}</span></span>{/if}
@@ -444,7 +447,7 @@
 							<td class="border-b border-border pr-3 {task.priority.level === 'urgent' ? 'font-medium text-err' : 'text-text-2'}">{PRIORITY_LABEL[task.priority.level]}</td>
 							<td class="num border-b border-border pr-3 {task.estimate === null ? 'text-text-3' : ''}" data-testid="table-estimate">{task.estimate === null ? 'sin estimar' : formatMinutes(task.estimate.minutes)}</td>
 							<td class="num border-b border-border pr-3 text-text-2">{ctx.trackedMinutes.get(task.id.value) ? formatMinutes(ctx.trackedMinutes.get(task.id.value) ?? 0) : '—'}</td>
-							<td class="border-b border-border pr-3">{#each task.linkedPullRequests.slice(0, 1) as pr (pr.nodeId)}<PrBadge {pr} />{/each}</td>
+							<td class="border-b border-border pr-3">{#each task.linkedPullRequests.slice(0, 1) as pr (pr.nodeId)}<PrBadge {pr} taskId={task.id.value} />{/each}</td>
 							<td class="border-b border-border pr-3 text-text-2">{task.dueDate === null ? '—' : dueLabel(task.dueDate.iso)}</td>
 							<td class="border-b border-border">{#each task.details.assignees.slice(0, 2) as login (login)}<Avatar {login} />{/each}</td>
 						</tr>

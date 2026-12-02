@@ -54,6 +54,7 @@ describe('Acciones de la Command Palette', () => {
 			'Planificar para hoy',
 			'Mover a columna…',
 			'Asignar a…',
+			'Abrir en GitHub',
 			'Estimar…'
 		]);
 	});

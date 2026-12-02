@@ -1,3 +1,5 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { $, browser, expect } from '@wdio/globals';
 import type { FakeGitHub } from '../support/fake-github';
 
@@ -6,6 +8,14 @@ export function fakeGitHub(): FakeGitHub {
 	const github = (globalThis as { nexusFakeGitHub?: FakeGitHub }).nexusFakeGitHub;
 	if (github === undefined) throw new Error('fake GitHub not started: run the spec through wdio.conf.ts');
 	return github;
+}
+
+/** URLs que la app ha pedido abrir en el navegador del sistema (Rust las apunta en `NEXUS_BROWSER_LOG`). */
+export function openedInBrowser(): string[] {
+	const dir = process.env['NEXUS_DATA_DIR'];
+	if (dir === undefined) throw new Error('NEXUS_DATA_DIR not set: run the spec through wdio.conf.ts');
+	const log = join(dir, 'browser.log');
+	return existsSync(log) ? readFileSync(log, 'utf8').split('\n').filter((l) => l !== '') : [];
 }
 
 /** Elemento por `data-testid`. */

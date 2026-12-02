@@ -86,3 +86,8 @@ export class GitHubNotConnectedError extends AppError {
 export class GitHubApiError extends AppError {
 	readonly kind = 'GitHubApiError' as const;
 }
+
+/** No se pudo abrir un enlace en el navegador del sistema (o no es de GitHub). */
+export class BrowserOpenError extends AppError {
+	readonly kind = 'BrowserOpenError' as const;
+}

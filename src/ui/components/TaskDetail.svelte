@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { Pause, Play, Plus } from '@lucide/svelte';
+	import { ExternalLink, Pause, Play, Plus } from '@lucide/svelte';
+	import Kbd from './Kbd.svelte';
 	import { ValidationError, type AppError } from '#core/shared/errors';
 	import type { Task } from '#core/domain/task/task';
 	import type { KanbanColumn } from '#core/domain/task/kanban-column';
@@ -18,6 +19,7 @@
 		editTask,
 		logBlock,
 		moveTask,
+		openOnGitHub,
 		planForDay,
 		reopenTask,
 		setEstimate,
@@ -123,8 +125,6 @@
 		}
 	}
 
-	const issueUrl = (t: Task) =>
-		t.github === null ? null : `https://github.com/${t.github.issue.repository.slug}/issues/${t.github.issue.number.value}`;
 	const dayLabel = (epochMs: number) => {
 		const d = new Date(epochMs);
 		const today = new Date();
@@ -154,8 +154,15 @@
 		{t.title.value}
 	</h1>
 	<p class="mt-1.5 flex flex-wrap items-center gap-3 text-xs text-text-3">
-		{#if issueUrl(t) !== null}
-			<a href={issueUrl(t)} target="_blank" rel="noreferrer" class="num hover:underline" data-testid="detail-issue">{t.github?.issue.toString()}</a>
+		{#if t.github !== null}
+			<span class="num" data-testid="detail-issue">{t.github.issue.toString()}</span>
+			<button
+				type="button"
+				class="inline-flex h-6 items-center gap-1.5 rounded-md border border-border px-2 text-[12px] text-text-2 hover:border-border-strong hover:text-text"
+				onclick={() => act(() => openOnGitHub(t.id.value))}
+				title="Abrir la issue en el navegador (o)"
+				data-testid="detail-open-github"><ExternalLink size={12} aria-hidden="true" />Abrir en GitHub <Kbd keys={['o']} /></button
+			>
 		{:else}
 			<span data-testid="detail-issue">tarea local</span>
 		{/if}
@@ -222,7 +229,7 @@
 				{#each t.linkedPullRequests as pr (pr.nodeId)}
 					<li class="flex flex-col gap-1 border-b border-border px-3 py-2 last:border-b-0">
 						<div class="flex items-center gap-2">
-							<PrBadge {pr} testId="detail-pr" />
+							<PrBadge {pr} taskId={t.id.value} testId="detail-pr" />
 							<span class="truncate text-[12.5px]">{pr.title}</span>
 						</div>
 						<div class="flex items-center gap-3">

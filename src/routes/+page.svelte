@@ -15,6 +15,7 @@
 		changeCapacity,
 		completeTask,
 		createTask,
+		openOnGitHub,
 		logMinutes,
 		moveTask,
 		planForDay,
@@ -197,6 +198,7 @@
 		x: () => withSelected((t) => void act(() => (t.isCompleted ? reopenTask(t.id.value) : completeTask(t.id.value, t.title.value)))),
 		p: () => withSelected((t) => void act(() => (planIds.has(t.id.value) ? unplanTask(t) : planForDay([t.id.value], date)))),
 		e: focusEstimate,
+		o: () => withSelected((t) => void act(() => openOnGitHub(t.id.value))),
 		c: () => capacityInput?.focus(),
 		'alt+arrowup': () => reorderSelected(-1),
 		'alt+arrowdown': () => reorderSelected(1)

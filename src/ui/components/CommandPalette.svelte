@@ -9,7 +9,7 @@
 	import { formatMinutes, parseDuration } from '../format';
 	import { preferences } from '../preferences.svelte';
 	import { columnTone } from '../tones';
-	import { assignTask, createTask, moveTask, planForDay, setEstimate, toggleTaskTimer } from '../task-actions';
+	import { assignTask, createTask, moveTask, openOnGitHub, planForDay, setEstimate, toggleTaskTimer } from '../task-actions';
 	import { syncAllProjects } from '../sync-status.svelte';
 	import { openTask } from '../drawer';
 	import { timer, toggleTimer } from '../timer.svelte';
@@ -112,6 +112,7 @@
 		];
 		if (task.github?.projectConfigId) list.push({ id: 'a-move', kind: 'action', label: 'Mover a columna…', hint: '', task, run: enter('move', task) });
 		if (task.github !== null) list.push({ id: 'a-assign', kind: 'action', label: 'Asignar a…', hint: '', task, run: enter('assign', task) });
+		if (task.github !== null) list.push({ id: 'a-github', kind: 'action', label: 'Abrir en GitHub', hint: 'o', task, run: () => openOnGitHub(task.id.value) });
 		list.push({ id: 'a-estimate', kind: 'action', label: 'Estimar…', hint: 'e', task, run: enter('estimate', task) });
 		return list;
 	});

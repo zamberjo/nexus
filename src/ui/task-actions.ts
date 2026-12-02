@@ -140,3 +140,7 @@ export const moveMany = (taskIds: readonly string[], optionId: string) =>
 		}
 		return null;
 	}, true);
+
+/** Abre en el navegador la issue de la tarea o, con `pullRequestNumber`, una de sus PRs. */
+export const openOnGitHub = (taskId: string, pullRequestNumber: number | null = null) =>
+	run(async (app) => errorOf(await app.tasks.openOnGitHub.execute({ taskId, pullRequestNumber })), false);

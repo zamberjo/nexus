@@ -1,3 +1,4 @@
+import { RecordingBrowser } from '../support/recording-browser';
 import { describe, expect, it } from 'vitest';
 import { createNexus } from '#infrastructure/di/container';
 import { NodeSqliteDatabase } from '../support/node-sqlite';
@@ -7,7 +8,7 @@ import { at, day, SequentialIds, TestClock, unwrap } from '../support/fixtures';
 /** Llavero vacío y un GitHub inalcanzable: estos tests no hablan con GitHub. */
 function offlineGitHub() {
 	const credentials = new InMemoryKeychain();
-	return { credentials, graphql: new FetchGraphQLTransport('http://127.0.0.1:9/graphql', credentials) };
+	return { credentials, graphql: new FetchGraphQLTransport('http://127.0.0.1:9/graphql', credentials), browser: new RecordingBrowser() };
 }
 
 describe('Composition Root', () => {

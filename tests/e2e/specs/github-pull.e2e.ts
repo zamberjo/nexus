@@ -1,7 +1,7 @@
 import { $$, expect } from '@wdio/globals';
 import type { FakeProjectItem, FakePullRequest } from '../../support/fake-github';
 import { sprintBoard } from '../../support/fake-projects';
-import { byTestId, connectGitHub, fakeGitHub, nonSyncRequestsSince, openSettings, reloadApp } from '../support';
+import { byTestId, connectGitHub, fakeGitHub, nonSyncRequestsSince, openSettings, openedInBrowser, reloadApp } from '../support';
 
 function issue(
 	number: number,
@@ -68,7 +68,8 @@ describe('Sincronizar las issues de un Project', () => {
 		expect(await texts('task-title')).toEqual(['Arreglar login', 'Revisar API']);
 		expect(await texts('task-column')).toEqual(['Todo', 'In Progress']);
 		expect(await texts('task-pr')).toEqual(['#7 en revisión']);
-		await expect(byTestId('task-pr')).toHaveAttribute('href', 'https://github.com/acme/api/pull/7');
+		await byTestId('task-pr').click();
+		await browser.waitUntil(async () => openedInBrowser().includes('https://github.com/acme/api/pull/7'), { timeoutMsg: 'the PR was never opened in the browser' });
 	});
 
 	it('al volver a sincronizar, la que pasa a Done desaparece y la renombrada se actualiza', async () => {

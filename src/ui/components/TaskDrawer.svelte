@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { openOnGitHub } from '../task-actions';
+	import { showToast } from '../toasts.svelte';
+	import { errorMessage } from '../error-message';
 	import { goto } from '$app/navigation';
 	import { Maximize2, X } from '@lucide/svelte';
 	import { actionFor } from '../shortcuts';
@@ -26,7 +29,8 @@
 	const SHORTCUTS: Record<string, () => void> = {
 		escape: () => void closeTask(),
 		j: () => step(1),
-		k: () => step(-1)
+		k: () => step(-1),
+		o: () => void openWithToast(taskId)
 	};
 
 	function onKeydown(event: KeyboardEvent) {
@@ -36,6 +40,11 @@
 		event.preventDefault();
 		event.stopImmediatePropagation();
 		action();
+	}
+
+	async function openWithToast(id: string) {
+		const failure = await openOnGitHub(id);
+		if (failure !== null) showToast({ kind: 'error', message: errorMessage(failure), action: null });
 	}
 </script>
 
