@@ -11,7 +11,8 @@
 	import { errorMessage } from '../error-message';
 	import { dataVersion } from '../data-version.svelte';
 	import { timer } from '../timer.svelte';
-	import { blockRange, formatClock, formatMinutes, formatTime, parseClock, toClockInput, toLocalDate } from '../format';
+	import { blockRange, formatClock, formatMinutes, formatTime, parseClock, parseDuration, toClockInput, toLocalDate } from '../format';
+	import { quickBlock } from '../quick-log';
 	import {
 		adjustBlock,
 		completeTask,
@@ -47,6 +48,22 @@
 	/** Bloque en edición, con los valores del formulario. */
 	let editing = $state<{ id: string; date: string; start: string; end: string; note: string } | null>(null);
 	let newBlock = $state({ date: toLocalDate(Date.now()), start: '', end: '', note: '' });
+	/** «Imputar» rápido: día y duración (`45`, `1h30`); el bloque lo coloca `quickBlock`. */
+	let quick = $state({ date: toLocalDate(Date.now()), duration: '' });
+	const QUICK_MINUTES = [15, 30, 60, 120];
+	const quickRange = $derived.by(() => {
+		const minutes = parseDuration(quick.duration);
+		if (minutes === null) return null;
+		const entries = (time?.entries ?? []).flatMap((e) => (e.endedAt === null ? [] : [{ start: e.startedAt.epochMs, end: e.endedAt.epochMs }]));
+		return quickBlock({ date: quick.date, minutes, nowEpochMs: now, entries });
+	});
+
+	async function logQuick(event: SubmitEvent) {
+		event.preventDefault();
+		const r = quickRange;
+		if (r === null) return act(async () => new ValidationError('duration', 'escribe cuánto tiempo, p. ej. 45, 1h o 1h30'));
+		if (await act(() => logBlock(taskId, r.start, r.end, null))) quick = { date: quick.date, duration: '' };
+	}
 
 	const PRIORITY_LABEL: Record<string, string> = { none: 'Sin prioridad', low: 'Baja', medium: 'Media', high: 'Alta', urgent: 'Urgente' };
 
@@ -270,6 +287,37 @@
 			<span class="num text-xs font-normal text-text" data-testid="detail-tracked">{formatMinutes(time?.trackedMinutes ?? 0)}</span>
 			<span class="font-normal text-text-3">total</span>
 		</h2>
+		<form class="mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2.5 text-[12.5px]" onsubmit={logQuick} data-testid="quick-log">
+			<span class="font-medium text-text-2">Imputar</span>
+			{#each QUICK_MINUTES as m (m)}
+				<button
+					type="button"
+					data-tip="Poner {formatMinutes(m)}; luego «Imputar» lo guarda"
+					class="num inline-flex h-7 items-center rounded-full border px-2.5 {parseDuration(quick.duration) === m ? 'border-accent bg-accent-bg text-accent' : 'border-border text-text-2 hover:border-border-strong hover:text-text'}"
+					onclick={() => (quick.duration = formatMinutes(m))}
+					data-testid="quick-log-preset"
+					data-minutes={m}>{formatMinutes(m)}</button
+				>
+			{/each}
+			<input
+				class="{field} num w-20"
+				placeholder="1h30"
+				bind:value={quick.duration}
+				aria-label="Tiempo a imputar"
+				data-testid="quick-log-duration"
+			/>
+			<DatePicker bind:value={quick.date} testId="quick-log-date" label="Día" />
+			<button
+				type="submit"
+				data-tip="Guarda un bloque con ese tiempo: hoy termina ahora; otro día empieza donde acaba lo ya imputado ese día (o a las 09:00)"
+				class="{button} border-transparent bg-accent-solid text-on-accent hover:bg-accent-solid disabled:opacity-40"
+				disabled={quickRange === null}
+				data-testid="quick-log-add">Imputar</button
+			>
+			{#if quickRange !== null}
+				<span class="num text-text-3" data-testid="quick-log-preview">{formatTime(quickRange.start)} – {formatTime(quickRange.end)}</span>
+			{/if}
+		</form>
 		<ul class="mt-2 overflow-hidden rounded-lg border border-border">
 			{#each time?.entries ?? [] as entry (entry.id.value)}
 				<li class="flex flex-wrap items-center gap-3 border-b border-border px-3 py-2 text-[12.5px] last:border-b-0" data-testid="time-entry">
@@ -323,7 +371,7 @@
 		</ul>
 
 		<form class="mt-3 flex flex-wrap items-center gap-2 text-xs text-text-3" onsubmit={addBlock}>
-			<span>Añadir bloque manual</span>
+			<span>Con horas exactas</span>
 			<DatePicker bind:value={newBlock.date} testId="entry-new-date" label="Día del bloque" />
 			<input class="{field} num w-16 text-center" inputmode="numeric" placeholder="9:00" bind:value={newBlock.start} onblur={() => (newBlock.start = normalizeClock(newBlock.start))} aria-label="Hora de inicio del bloque" data-testid="entry-new-start" />
 			<span>–</span>
