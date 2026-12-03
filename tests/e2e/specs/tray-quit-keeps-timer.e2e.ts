@@ -1,9 +1,9 @@
 import { browser, expect } from '@wdio/globals';
-import { KEY, allByTestId, appReady, byTestId, closeAppWindow, expectTextContent, queryAppDatabase } from '../support';
+import { KEY, allByTestId, appReady, byTestId, expectTextContent, queryAppDatabase, trayMenu } from '../support';
 
 const running = () => queryAppDatabase('SELECT id FROM time_entries WHERE ended_at IS NULL AND deleted_at IS NULL');
-/** La ventana ya no responde a WebDriver: Tauri la destruye después de atender el aviso de cierre. */
-const windowGone = async () => {
+/** La app ya no responde a WebDriver: ha salido. */
+const appGone = async () => {
 	try {
 		await browser.getTitle();
 		return false;
@@ -12,8 +12,8 @@ const windowGone = async () => {
 	}
 };
 
-/** Con «Parar el cronómetro al cerrar» desactivado, el tiempo sigue contando con la app cerrada. */
-describe('Cerrar la app sin parar el cronómetro', () => {
+/** Con «Parar el cronómetro al salir» desactivado, el tiempo sigue contando con la app cerrada. */
+describe('Salir sin parar el cronómetro', () => {
 	before(async () => {
 		await appReady();
 		await byTestId('task-new-title').setValue('Guardia');
@@ -31,13 +31,13 @@ describe('Cerrar la app sin parar el cronómetro', () => {
 		await appReady();
 	});
 
-	it('al cerrar la ventana, el bloque sigue en marcha', async () => {
+	it('al salir desde la bandeja, el bloque sigue en marcha', async () => {
 		await byTestId('task-timer-start').click();
 		await expectTextContent('timer-task', 'Guardia');
-		await closeAppWindow();
+		await trayMenu('quit');
 		let gone = false;
-		const deadline = Date.now() + 10_000;
-		while (!gone && Date.now() < deadline) gone = await windowGone();
+		const deadline = Date.now() + 15_000;
+		while (!gone && Date.now() < deadline) gone = await appGone();
 		expect(gone).toBe(true);
 		expect(running()).toHaveLength(1);
 	});

@@ -69,8 +69,11 @@
 			data-testid="pref-stop-on-close"
 		/>
 		<span>
-			Parar el cronómetro al cerrar Nexus
-			<span class="block text-[12px] text-text-3">Si lo desactivas, el tiempo sigue contando con la app cerrada hasta que lo pares.</span>
+			Parar el cronómetro al salir de Nexus
+			<span class="block text-[12px] text-text-3"
+				>Con el icono en la bandeja del sistema, cerrar la ventana solo la esconde: se sale con «Salir» en su menú. Si lo desactivas, el tiempo sigue contando
+				con la app cerrada hasta que lo pares.</span
+			>
 		</span>
 	</label>
 	<div class="mt-3 flex items-start gap-2.5 text-[13px]">

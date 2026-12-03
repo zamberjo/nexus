@@ -1,0 +1,42 @@
+import { invoke, isTauri } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
+
+/** Lo que la bandeja del sistema enseña (ver `src-tauri/src/tray.rs`). */
+export interface TrayState {
+	readonly running: { readonly taskId: string; readonly reference: string; readonly title: string; readonly startedAtEpochMs: number } | null;
+	readonly canResume: boolean;
+	readonly plan: readonly { readonly taskId: string; readonly reference: string; readonly title: string }[];
+}
+
+/** Opción del menú elegida: pausar, reanudar, completar la tarea en marcha o arrancar una del plan. */
+export interface TrayAction {
+	readonly kind: 'pause' | 'resume' | 'complete' | 'start';
+	readonly taskId: string | null;
+}
+
+/** ¿Hay icono en la bandeja? Fuera de Tauri o sin bandeja en el escritorio, no. */
+export async function trayAvailable(): Promise<boolean> {
+	if (!isTauri()) return false;
+	try {
+		return await invoke<boolean>('tray_available');
+	} catch {
+		return false;
+	}
+}
+
+export async function updateTray(state: TrayState): Promise<void> {
+	await invoke('tray_update', { state }).catch(() => undefined);
+}
+
+export async function onTrayAction(handler: (action: TrayAction) => void): Promise<() => void> {
+	return listen<TrayAction>('tray://action', (event) => handler(event.payload));
+}
+
+/** «Salir» en el menú: hacer lo de cerrar y llamar a `quitApp`. */
+export async function onTrayQuit(handler: () => void): Promise<() => void> {
+	return listen('tray://quit', () => handler());
+}
+
+export async function quitApp(): Promise<void> {
+	await invoke('quit_app');
+}

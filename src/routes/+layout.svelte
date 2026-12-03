@@ -24,6 +24,7 @@
 	import IdlePrompt from '../ui/components/IdlePrompt.svelte';
 	import Tooltip from '../ui/components/Tooltip.svelte';
 	import { startIdleWatch } from '../ui/idle-watch.svelte';
+	import { startTray } from '../ui/tray.svelte';
 	import Kbd from '../ui/components/Kbd.svelte';
 	import TaskDrawer from '../ui/components/TaskDrawer.svelte';
 	import Toaster from '../ui/components/Toaster.svelte';
@@ -46,12 +47,18 @@
 	onMount(() => {
 		void initTheme();
 		void loadPreferences();
-		// Al cerrar la ventana: parar el cronómetro si la preferencia lo pide.
-		const unlisten = onWindowClose(async () => {
+		// Salir de la app: parar el cronómetro si la preferencia lo pide y subir lo que quede (máximo 4 s).
+		const leaveApp = async () => {
 			const app = await nexus();
 			if (app.isOk()) await app.value.timer.onAppClose.execute();
-			// Subir lo que quede (el bloque recién cerrado) sin retrasar el cierre más de 4 s.
 			await Promise.race([syncAllProjects(), new Promise((resolve) => setTimeout(resolve, 4_000))]);
+		};
+		// Con icono en la bandeja, cerrar la ventana solo la esconde (lo hace Rust) y se sale desde «Salir».
+		const tray = startTray(leaveApp);
+		const unlisten = onWindowClose(async () => {
+			if ((await tray).available) return 'keep';
+			await leaveApp();
+			return 'close';
 		});
 		const stopSync = startAutoSync(syncAllProjects);
 		const stopIdle = startIdleWatch();
@@ -59,6 +66,7 @@
 			stopSync();
 			stopIdle();
 			void unlisten.then((f) => f());
+			void tray.then((t) => t.stop());
 		};
 	});
 

@@ -170,6 +170,10 @@ Para ver la ventana de `pnpm tauri dev` en tu escritorio, el contenedor usa el s
 - [x] Imputar desde el detalle solo con la duración (15m, 30m, 1h, 2h o lo que se escriba) y el día.
 - [x] Flujo de trabajo por Project: al iniciar el cronómetro pasa a «en curso», al completar a la columna elegida (p. ej. Tech validation), el tiempo se sube al pausar y al completar con el redondeo elegido, y completar ya no se deshace al sincronizar.
 
+**Bandeja del sistema**
+
+- [x] Icono en la bandeja con la tarea en marcha y su tiempo (`#773 · 0:42`), y un menú para pausar, reanudar, completar o arrancar una tarea del plan de hoy. Cerrar la ventana la deja en la bandeja; «Salir» cierra la app. En Linux necesita `libayatana-appindicator3-1` (dependencia del `.deb`) y, en GNOME, la extensión «AppIndicator and KStatusNotifierItem Support»; sin bandeja, cerrar la ventana sale como antes.
+
 **Después del MVP**
 
 - **Fase 2 · Productividad avanzada.** Bloques fijos de calendario, reglas de arrastre de tareas, modo *Deep Work* con webhooks y scripts locales, y desglose de tareas en subtareas con un LLM (local o vía API).

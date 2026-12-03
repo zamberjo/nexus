@@ -32,7 +32,7 @@ import { AssignTask } from '#core/application/tasks/assign-task';
 import { DeleteSavedView, ListSavedViews, SaveView } from '#core/application/settings/saved-views';
 import { SqliteSavedViews } from '../settings/sqlite-saved-views';
 import { AdjustTimeEntry, DeleteTimeEntry, ListTimeEntries } from '#core/application/timetracking/time-blocks';
-import { ResumeTimer } from '#core/application/timetracking/resume-timer';
+import { GetLastTimedTask, ResumeTimer } from '#core/application/timetracking/resume-timer';
 import { SyncGitHubProject } from '#core/application/github/sync-github-project';
 import { SyncAllGitHubProjects } from '#core/application/github/sync-all-github-projects';
 import {
@@ -133,6 +133,7 @@ function wire({ db, clock, ids, credentials, graphql, browser, idle }: NexusDeps
 		timer: {
 			start: startTimer,
 			resume: new ResumeTimer(timeEntries, startTimer),
+			lastTask: new GetLastTimedTask(timeEntries, tasks),
 			entries: new ListTimeEntries(tasks, timeEntries, clock),
 			adjust: new AdjustTimeEntry(timeEntries, clock),
 			remove: new DeleteTimeEntry(timeEntries, clock),

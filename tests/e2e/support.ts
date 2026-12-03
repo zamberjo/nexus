@@ -217,16 +217,32 @@ export function queryAppDatabase(sql: string): Record<string, unknown>[] {
 	}
 }
 
-/**
- * Cierra la ventana como el botón de cerrar del gestor de ventanas: Tauri
- * emite el aviso de cierre, la app hace lo suyo y la ventana se destruye. La
- * sesión de WebDriver muere con ella, así que esto va al final del spec.
- */
-export async function closeAppWindow(): Promise<void> {
-	await browser.execute(() => {
-		const internals = (window as unknown as { __TAURI_INTERNALS__: { invoke: (cmd: string, args: unknown) => Promise<unknown> } }).__TAURI_INTERNALS__;
-		void internals.invoke('plugin:window|close', { label: 'main' });
-	});
+
+/** Llama a un comando de Rust desde la webview (para lo que no tiene botón: la bandeja del sistema). */
+export async function invokeTauri<T>(command: string, args: Record<string, unknown> = {}): Promise<T> {
+	return browser.execute(
+		(cmd, a) => (window as unknown as { __TAURI_INTERNALS__: { invoke: (c: string, a: unknown) => Promise<unknown> } }).__TAURI_INTERNALS__.invoke(cmd, a),
+		command,
+		args
+	) as Promise<T>;
+}
+
+/** Lo que enseña la bandeja del sistema: el texto junto al icono y las líneas del menú. */
+export interface TraySnapshot {
+	readonly title: string | null;
+	readonly entries: readonly { readonly id: string | null; readonly label: string; readonly enabled: boolean }[];
+}
+
+export const traySnapshot = () => invokeTauri<TraySnapshot>('tray_snapshot');
+
+/** Elige una opción del menú de la bandeja, como si se pulsara (el menú nativo no se puede pulsar con WebDriver). */
+export async function trayMenu(id: string): Promise<void> {
+	await browser.execute(
+		(item) => {
+			void (window as unknown as { __TAURI_INTERNALS__: { invoke: (c: string, a: unknown) => Promise<unknown> } }).__TAURI_INTERNALS__.invoke('tray_activate', { id: item });
+		},
+		id
+	);
 }
 
 /** Espera (sin WebDriver, que muere al cerrar la app) a que `condition` se cumpla. */

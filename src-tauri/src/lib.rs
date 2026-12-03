@@ -3,8 +3,17 @@ mod db;
 mod github;
 mod idle;
 mod secrets;
+mod tray;
 
-use tauri::Manager;
+use tauri::{Manager, WindowEvent};
+
+/// ¿Se ve el icono de la bandeja? Si no, cerrar la ventana sale de la app.
+pub struct TrayAvailable(pub bool);
+
+#[tauri::command]
+fn tray_available(state: tauri::State<TrayAvailable>) -> bool {
+    state.0
+}
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -28,7 +37,22 @@ pub fn run() {
                 .map_err(|e| format!("cannot open {}: {e:?}", path.display()))?;
             log::info!("database ready at {}", path.display());
             app.manage(database);
+            // Sin bandeja (p. ej. GNOME sin la extensión AppIndicator) la app funciona igual, sin icono.
+            let shown = tray::available()
+                && tray::setup(app.handle())
+                    .map_err(|e| log::warn!("no tray icon: {e}"))
+                    .is_ok();
+            app.manage(TrayAvailable(shown));
             Ok(())
+        })
+        .on_window_event(|window, event| {
+            // Con icono en la bandeja, cerrar la ventana la esconde: el cronómetro sigue y se sale desde el menú.
+            if let WindowEvent::CloseRequested { api, .. } = event
+                && window.state::<TrayAvailable>().0
+            {
+                api.prevent_close();
+                let _ = window.hide();
+            }
         })
         .invoke_handler(tauri::generate_handler![
             db::db_select,
@@ -38,6 +62,11 @@ pub fn run() {
             secrets::secrets_has_github_token,
             github::github_graphql,
             browser::open_in_browser,
+            tray_available,
+            tray::tray_update,
+            tray::tray_snapshot,
+            tray::tray_activate,
+            tray::quit_app,
             idle::system_idle_ms
         ])
         .run(tauri::generate_context!())

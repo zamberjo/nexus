@@ -57,7 +57,9 @@ export const config: WebdriverIO.Config = {
 				// Las URLs que la app abriría en el navegador se apuntan aquí (ver `openedInBrowser`).
 				NEXUS_BROWSER_LOG: join(dataDir, 'browser.log'),
 				// Inactividad del sistema que ve la app: la escribe el spec con `setSystemIdle` (sin fichero, 0).
-				NEXUS_IDLE_FILE: join(dataDir, 'idle-ms')
+				NEXUS_IDLE_FILE: join(dataDir, 'idle-ms'),
+				// Xvfb no tiene StatusNotifierWatcher: se hace como si el escritorio enseñara la bandeja.
+				NEXUS_TRAY_AVAILABLE: '1'
 			},
 			stdio: ['ignore', 'inherit', 'inherit']
 		});
