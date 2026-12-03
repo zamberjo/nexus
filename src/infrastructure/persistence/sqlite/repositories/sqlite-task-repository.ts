@@ -1,6 +1,7 @@
 import { combineAll, err, ok, type AsyncResult, type Result } from '#core/shared/result';
 import { NotFoundError, StorageError } from '#core/shared/errors';
 import type { Specification } from '#core/shared/specification';
+import type { Instant } from '#core/shared/time';
 import type { GitHubIssueId } from '#core/domain/task/github-refs';
 import type { Task } from '#core/domain/task/task';
 import type { TaskFactory } from '#core/domain/task/task-factory';
@@ -54,6 +55,12 @@ export class SqliteTaskRepository implements TaskRepository {
 		return this.write(task, 'update');
 	}
 
+	async updateIfUnchanged(task: Task, readAt: Instant): AsyncResult<boolean, StorageError> {
+		const written = await this.write(task, 'update', readAt);
+		if (written.isOk()) return ok(true);
+		return written.error.kind === 'NotFoundError' ? ok(false) : err(written.error);
+	}
+
 	restore(task: Task): AsyncResult<void, StorageError | NotFoundError> {
 		return this.write(task, 'restore');
 	}
@@ -71,7 +78,7 @@ export class SqliteTaskRepository implements TaskRepository {
 	}
 
 	/** `update` escribe sobre una tarea viva; `restore`, sobre un tombstone, que deja de serlo. */
-	private async write(task: Task, mode: 'update' | 'restore'): AsyncResult<void, StorageError | NotFoundError> {
+	private async write(task: Task, mode: 'update' | 'restore', readAt: Instant | null = null): AsyncResult<void, StorageError | NotFoundError> {
 		const s = toTaskSnapshot(task);
 		const result = await this.db.transaction([
 			{
@@ -80,8 +87,8 @@ export class SqliteTaskRepository implements TaskRepository {
 				        gh_project_config_id = ?, kanban_option_id = ?, kanban_column_name = ?, gh_labels = ?, gh_assignees = ?,
 				        gh_comment_count = ?, updated_at = ?, version = version + 1,
 				        deleted_at = NULL
-				      WHERE id = ? AND deleted_at IS ${mode === 'update' ? 'NULL' : 'NOT NULL'}`,
-				params: [...mutableColumns(s), s.updatedAt, s.id],
+				      WHERE id = ? AND deleted_at IS ${mode === 'update' ? 'NULL' : 'NOT NULL'}${readAt === null ? '' : ' AND updated_at = ?'}`,
+				params: [...mutableColumns(s), s.updatedAt, s.id, ...(readAt === null ? [] : [readAt.epochMs])],
 				expectChanges: 1
 			},
 			{ sql: 'DELETE FROM linked_pull_requests WHERE task_id = ?', params: [s.id] },

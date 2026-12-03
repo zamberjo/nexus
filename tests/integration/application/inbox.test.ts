@@ -26,11 +26,11 @@ describe('Bandeja', () => {
 		const a = await create('A');
 		const b = await create('B');
 		const c = await create('C');
-		unwrap(await new CompleteTask(app.tasks, app.timeEntries, app.clock).execute(c.id.value));
+		unwrap(await new CompleteTask(app.tasks, app.timeEntries, app.clock, app.projectConfigs).execute(c.id.value));
 		unwrap(await new ScheduleTasks(app.tasks, app.plans, app.settings, app.clock).execute({ date: null, taskIds: [b.id.value] }));
 		const log = new LogManualTime(app.tasks, app.timeEntries, app.ids, app.clock);
 		unwrap(await log.execute({ taskId: a.id.value, startedAtEpochMs: Date.parse('2026-11-02T10:00:00Z'), endedAtEpochMs: Date.parse('2026-11-02T10:45:00Z'), note: null }));
-		unwrap(await new StartTimer(app.tasks, app.timeEntries, app.ids, app.clock).execute({ taskId: a.id.value, note: null }));
+		unwrap(await new StartTimer(app.tasks, app.timeEntries, app.ids, app.clock, app.projectConfigs).execute({ taskId: a.id.value, note: null }));
 		app.clock.set('2026-11-03T09:15:00Z');
 
 		const view = unwrap(await inbox.execute());

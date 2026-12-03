@@ -47,9 +47,8 @@ export const logMinutes = (taskId: string, minutes: number) =>
 
 /** Inicia el cronómetro de la tarea, o lo para si ya era el suyo. */
 export async function toggleTaskTimer(taskId: string): Promise<AppError | null> {
-	const failure = timer.running?.taskId === taskId ? await pauseTimer() : await startTimer(taskId);
-	if (failure === null) void syncAllProjects();
-	return failure;
+	// pauseTimer y startTimer ya sincronizan.
+	return timer.running?.taskId === taskId ? pauseTimer() : startTimer(taskId);
 }
 
 export const planForDay = (taskIds: readonly string[], date: string | null) =>

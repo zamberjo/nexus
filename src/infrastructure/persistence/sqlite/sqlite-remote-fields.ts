@@ -13,7 +13,7 @@ export class SqliteRemoteFields implements RemoteFieldsStore {
 	async load(taskIds: readonly TaskId[]): AsyncResult<ReadonlyMap<string, RemoteFields>, StorageError> {
 		if (taskIds.length === 0) return ok(new Map());
 		const rows = await this.db.select(
-			`SELECT task_id, status_option_id, estimate_minutes FROM task_remote_fields
+			`SELECT task_id, status_option_id, estimate_minutes, issue_closed FROM task_remote_fields
 			 WHERE task_id IN (SELECT value FROM json_each(?))`,
 			[JSON.stringify(taskIds.map((id) => id.value))]
 		);
@@ -22,7 +22,11 @@ export class SqliteRemoteFields implements RemoteFieldsStore {
 			rows.value.map((row) =>
 				readRow('task_remote_fields', row, (r) => [
 					r.text('task_id'),
-					{ statusOptionId: r.textOrNull('status_option_id'), estimateMinutes: r.intOrNull('estimate_minutes') }
+					{
+						statusOptionId: r.textOrNull('status_option_id'),
+						estimateMinutes: r.intOrNull('estimate_minutes'),
+						issueClosed: r.intOrNull('issue_closed') === null ? null : r.intOrNull('issue_closed') === 1
+					}
 				] as const)
 			)
 		).map((entries) => new Map(entries));
@@ -31,10 +35,10 @@ export class SqliteRemoteFields implements RemoteFieldsStore {
 	async save(taskId: TaskId, fields: RemoteFields, at: Instant): AsyncResult<void, StorageError> {
 		const result = await this.db.transaction([
 			{
-				sql: `INSERT INTO task_remote_fields (task_id, status_option_id, estimate_minutes, synced_at) VALUES (?, ?, ?, ?)
+				sql: `INSERT INTO task_remote_fields (task_id, status_option_id, estimate_minutes, issue_closed, synced_at) VALUES (?, ?, ?, ?, ?)
 				      ON CONFLICT (task_id) DO UPDATE SET status_option_id = excluded.status_option_id,
-				        estimate_minutes = excluded.estimate_minutes, synced_at = excluded.synced_at`,
-				params: [taskId.value, fields.statusOptionId, fields.estimateMinutes, at.epochMs]
+				        estimate_minutes = excluded.estimate_minutes, issue_closed = excluded.issue_closed, synced_at = excluded.synced_at`,
+				params: [taskId.value, fields.statusOptionId, fields.estimateMinutes, fields.issueClosed === null ? null : fields.issueClosed ? 1 : 0, at.epochMs]
 			}
 		]);
 		return result.mapErr((e) => (e.kind === 'StorageError' ? e : new StorageError(e.message)));

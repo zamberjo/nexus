@@ -57,10 +57,10 @@ describe('Crear y editar tareas', () => {
 describe('Completar y reabrir', () => {
 	it('completar para el cronómetro de esa tarea en el mismo instante', async () => {
 		const task = await newTask('Revisar PR');
-		unwrap(await new StartTimer(app.tasks, app.timeEntries, app.ids, app.clock).execute({ taskId: task.id.value, note: null }));
+		unwrap(await new StartTimer(app.tasks, app.timeEntries, app.ids, app.clock, app.projectConfigs).execute({ taskId: task.id.value, note: null }));
 		app.clock.set('2026-11-03T09:40:00Z');
 
-		const done = unwrap(await new CompleteTask(app.tasks, app.timeEntries, app.clock).execute(task.id.value));
+		const done = unwrap(await new CompleteTask(app.tasks, app.timeEntries, app.clock, app.projectConfigs).execute(task.id.value));
 		expect(done.isCompleted).toBe(true);
 		expect(unwrap(await app.timeEntries.findRunning())).toBeNull();
 		const [entry] = unwrap(await app.timeEntries.findByTask(task.id));
@@ -70,14 +70,14 @@ describe('Completar y reabrir', () => {
 	it('completar no toca el cronómetro de otra tarea', async () => {
 		const a = await newTask('A');
 		const b = await newTask('B');
-		unwrap(await new StartTimer(app.tasks, app.timeEntries, app.ids, app.clock).execute({ taskId: b.id.value, note: null }));
-		unwrap(await new CompleteTask(app.tasks, app.timeEntries, app.clock).execute(a.id.value));
+		unwrap(await new StartTimer(app.tasks, app.timeEntries, app.ids, app.clock, app.projectConfigs).execute({ taskId: b.id.value, note: null }));
+		unwrap(await new CompleteTask(app.tasks, app.timeEntries, app.clock, app.projectConfigs).execute(a.id.value));
 		expect(unwrap(await app.timeEntries.findRunning())?.taskId.value).toBe(b.id.value);
 	});
 
 	it('completar dos veces falla con el error del dominio y reabrir la devuelve a abierta', async () => {
 		const task = await newTask('A');
-		const complete = new CompleteTask(app.tasks, app.timeEntries, app.clock);
+		const complete = new CompleteTask(app.tasks, app.timeEntries, app.clock, app.projectConfigs);
 		unwrap(await complete.execute(task.id.value));
 		expect(unwrapErr(await complete.execute(task.id.value)).kind).toBe('TaskAlreadyCompletedError');
 
@@ -91,7 +91,7 @@ describe('Búsqueda', () => {
 		await newTask('Configuración del Kanban');
 		const done = await newTask('Configurar CI');
 		await newTask('Otra cosa');
-		unwrap(await new CompleteTask(app.tasks, app.timeEntries, app.clock).execute(done.id.value));
+		unwrap(await new CompleteTask(app.tasks, app.timeEntries, app.clock, app.projectConfigs).execute(done.id.value));
 
 		const found = unwrap(await new SearchTasks(app.tasks).execute('configur is:open'));
 		expect(found.map((t) => t.title.value)).toEqual(['Configuración del Kanban']);

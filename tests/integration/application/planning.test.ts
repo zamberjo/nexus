@@ -38,7 +38,7 @@ describe('Vista Hoy', () => {
 		const a = await newTask('A', 120);
 		const b = await newTask('B', null);
 		unwrap(await schedule.execute({ date: null, taskIds: [a.id.value, b.id.value] }));
-		const running = unwrap(await new StartTimer(app.tasks, app.timeEntries, app.ids, app.clock).execute({ taskId: b.id.value, note: null }));
+		const running = unwrap(await new StartTimer(app.tasks, app.timeEntries, app.ids, app.clock, app.projectConfigs).execute({ taskId: b.id.value, note: null }));
 
 		const view = unwrap(await dayView.execute(null));
 		expect(view.persisted).toBe(true);
@@ -77,7 +77,7 @@ describe('Vista Hoy', () => {
 		unwrap(await log.execute({ taskId: a.id.value, startedAtEpochMs: ms('2026-11-02T10:00:00Z'), endedAtEpochMs: ms('2026-11-02T10:30:00Z'), note: null }));
 		unwrap(await log.execute({ taskId: a.id.value, startedAtEpochMs: ms('2026-11-02T23:40:00Z'), endedAtEpochMs: ms('2026-11-03T00:15:00Z'), note: null }));
 		unwrap(await log.execute({ taskId: a.id.value, startedAtEpochMs: ms('2026-11-03T07:00:00Z'), endedAtEpochMs: ms('2026-11-03T07:45:00Z'), note: null }));
-		unwrap(await new StartTimer(app.tasks, app.timeEntries, app.ids, app.clock).execute({ taskId: b.id.value, note: null }));
+		unwrap(await new StartTimer(app.tasks, app.timeEntries, app.ids, app.clock, app.projectConfigs).execute({ taskId: b.id.value, note: null }));
 		app.clock.set('2026-11-03T09:20:00Z');
 
 		const view = unwrap(await dayView.execute(null));
@@ -102,7 +102,7 @@ describe('Auto-planificación', () => {
 		const urgent = await newTask('Urgente', 120, { priority: 'urgent' });
 		const unestimated = await newTask('Sin estimar', null);
 		unwrap(await schedule.execute({ date: '2026-11-02', taskIds: [carried.id.value, doneYesterday.id.value] }));
-		unwrap(await new CompleteTask(app.tasks, app.timeEntries, app.clock).execute(doneYesterday.id.value));
+		unwrap(await new CompleteTask(app.tasks, app.timeEntries, app.clock, app.projectConfigs).execute(doneYesterday.id.value));
 
 		const proposal = unwrap(await new ProposeAutoSchedule(app.tasks, app.plans, app.settings, app.clock).execute(null));
 		const ids = proposal.toSchedule.map((id) => id.value);

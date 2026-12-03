@@ -1,3 +1,4 @@
+import { ConfigureProjectWorkflow } from '#core/application/tasks/workflow';
 import type { SystemIdlePort } from '#core/application/ports/system-idle';
 import { ReadSystemIdle, ResolveIdlePeriod } from '#core/application/timetracking/idle';
 import { OnAppClose } from '#core/application/timetracking/on-app-close';
@@ -104,7 +105,7 @@ function wire({ db, clock, ids, credentials, graphql, browser, idle }: NexusDeps
 	const appearance = new SqliteAppearanceSettings(db, clock);
 	const savedViews = new SqliteSavedViews(db, clock);
 	const preferences = new SqliteUserPreferences(db, clock);
-	const startTimer = new StartTimer(tasks, timeEntries, ids, clock);
+	const startTimer = new StartTimer(tasks, timeEntries, ids, clock, projectConfigs);
 	const stopTimer = new StopTimer(timeEntries, clock);
 	const logManual = new LogManualTime(tasks, timeEntries, ids, clock);
 	const remoteFields = new SqliteRemoteFields(db);
@@ -125,7 +126,7 @@ function wire({ db, clock, ids, credentials, graphql, browser, idle }: NexusDeps
 			inbox: new GetInbox(tasks, plans, timeEntries, projectConfigs, clock),
 			assign: new AssignTask(tasks, github, clock),
 			openOnGitHub: new OpenOnGitHub(tasks, browser),
-			complete: new CompleteTask(tasks, timeEntries, clock),
+			complete: new CompleteTask(tasks, timeEntries, clock, projectConfigs),
 			reopen: new ReopenTask(tasks, clock),
 			search: new SearchTasks(tasks)
 		},
@@ -175,6 +176,7 @@ function wire({ db, clock, ids, credentials, graphql, browser, idle }: NexusDeps
 				configured: new ListConfiguredProjects(projectConfigs),
 				changeImportFilter: new ChangeProjectImportFilter(projectConfigs, clock),
 				remove: new RemoveGitHubProject(projectConfigs, clock),
+				configureWorkflow: new ConfigureProjectWorkflow(projectConfigs, clock),
 				sync: syncProject,
 				syncAll: new SyncAllGitHubProjects(
 					new GetGitHubConnection(credentials, githubAccount),

@@ -9,6 +9,7 @@
 	import { nexus } from '../nexus';
 	import { errorMessage } from '../error-message';
 	import ProjectImportFilter from './ProjectImportFilter.svelte';
+	import ProjectWorkflow from './ProjectWorkflow.svelte';
 	import { notifyDataChanged } from '../data-version.svelte';
 
 	// Projects que Nexus sigue y formulario para añadir otro con su mapeo de Custom Fields.
@@ -226,6 +227,7 @@
 							· <span class="text-text-2" data-testid="project-sync-result">{syncResults[config.id.value]}</span>
 						{/if}
 					</p>
+					<ProjectWorkflow {config} onSaved={() => withApp(refreshConfigured)} />
 					{#if editing?.configId === config.id.value}
 						<div class="mt-3 space-y-2 rounded border border-border p-3">
 							<ProjectImportFilter

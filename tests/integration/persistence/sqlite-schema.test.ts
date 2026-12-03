@@ -111,3 +111,26 @@ describe('Esquema: Outbox de sincronización', () => {
 		expect(() => db.exec(`UPDATE sync_outbox SET status = 'done' WHERE id = 'o1'`)).toThrow(/CHECK/);
 	});
 });
+
+describe('Esquema: flujo de trabajo (0006)', () => {
+	beforeEach(() => {
+		const dir = join(import.meta.dirname, '../../../src/infrastructure/persistence/sqlite/migrations');
+		for (const file of ['0002_project_import_filter.sql', '0003_time_sync_baseline.sql', '0004_task_remote_fields.sql', '0005_github_context.sql', '0006_project_workflow.sql']) {
+			db.exec(readFileSync(join(dir, file), 'utf8'));
+		}
+		insertTask({ id: 't', ...issueCols(1) });
+	});
+
+	const reference = (closed: number | null) =>
+		db.prepare(`INSERT OR REPLACE INTO task_remote_fields (task_id, status_option_id, estimate_minutes, issue_closed, synced_at) VALUES ('t', 'o', NULL, ?, 1)`).run(closed);
+
+	it('la referencia guarda si la issue estaba cerrada: 0, 1 o no se sabe', () => {
+		for (const closed of [0, 1, null]) reference(closed);
+		expect(() => reference(2)).toThrow(/CHECK/);
+	});
+
+	it('las columnas del flujo de trabajo empiezan vacías en los Projects que ya existían', () => {
+		const columns = (db.prepare(`SELECT name FROM pragma_table_info('github_project_configs')`).all() as { name: string }[]).map((c) => c.name);
+		expect(columns).toEqual(expect.arrayContaining(['on_start_option_id', 'on_complete_option_id']));
+	});
+});

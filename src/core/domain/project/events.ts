@@ -25,6 +25,10 @@ export type GitHubProjectColumnsChanged = DomainEvent<
 	'GitHubProjectColumnsChanged',
 	{ columnOptionIds: readonly string[]; columnNames: readonly string[] }
 >;
+export type GitHubProjectWorkflowChanged = DomainEvent<
+	'GitHubProjectWorkflowChanged',
+	{ onStartTimerOptionId: string | null; onCompleteOptionId: string | null; roundingIncrementMinutes: number; minimumDeltaMinutes: number }
+>;
 export type GitHubProjectPulled = DomainEvent<'GitHubProjectPulled', { created: number; updated: number; removed: number }>;
 export type GitHubProjectRemoved = DomainEvent<'GitHubProjectRemoved', { projectNodeId: string }>;
 
@@ -32,5 +36,6 @@ export type GitHubProjectConfigEvent =
 	| GitHubProjectConfigured
 	| GitHubProjectImportFilterChanged
 	| GitHubProjectColumnsChanged
+	| GitHubProjectWorkflowChanged
 	| GitHubProjectPulled
 	| GitHubProjectRemoved;

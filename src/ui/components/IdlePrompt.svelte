@@ -8,6 +8,7 @@
 	import { formatMinutes, formatTime } from '../format';
 	import { idle } from '../idle-watch.svelte';
 	import { refreshTimer, timer } from '../timer.svelte';
+	import { syncAllProjects } from '../sync-status.svelte';
 
 	/**
 	 * Al volver tras un rato sin actividad: ¿qué hacías? Seguir con lo que
@@ -59,6 +60,7 @@
 		error = null;
 		await refreshTimer();
 		notifyDataChanged();
+		void syncAllProjects();
 	}
 </script>
 

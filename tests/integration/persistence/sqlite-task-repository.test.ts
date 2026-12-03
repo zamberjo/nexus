@@ -8,6 +8,7 @@ import { DomainEventLog } from '#infrastructure/persistence/sqlite/domain-event-
 import { SqliteTaskRepository } from '#infrastructure/persistence/sqlite/repositories/sqlite-task-repository';
 import { translateTaskSpec } from '#infrastructure/persistence/sqlite/task-spec-sql';
 import { NodeSqliteDatabase } from '../../support/node-sqlite';
+import { testApp } from '../../support/app';
 import { aTask, at, day, FixedClock, GITHUB_IN_PROJECT, SequentialIds, taskId, unwrap, unwrapErr } from '../../support/fixtures';
 
 let db: NodeSqliteDatabase;
@@ -246,5 +247,31 @@ describe('Traducción de specs a SQL', () => {
 	it('la negación de una spec inexacta no filtra nada en SQL', () => {
 		const filter = translateTaskSpec(new TitleContainsSpec(['x']).not());
 		expect(filter).toEqual({ sql: '1 = 1', params: [], exact: false });
+	});
+});
+
+describe('Escribir sin pisar un cambio hecho mientras tanto', () => {
+	it('updateIfUnchanged escribe si nadie la ha tocado desde que se leyó', async () => {
+		const app = testApp();
+		const task = aTask({ id: 'u1' });
+		unwrap(await app.tasks.create(task));
+		const read = unwrap(await app.tasks.findById(task.id))!;
+		const renamed = read.rename(unwrap(TaskTitle.of('Nuevo')), at('2026-11-05T10:00:00Z'));
+		expect(unwrap(await app.tasks.updateIfUnchanged(renamed, read.updatedAt))).toBe(true);
+		expect(unwrap(await app.tasks.findById(task.id))?.title.value).toBe('Nuevo');
+	});
+
+	it('y no escribe nada si otro la cambió después de leerla', async () => {
+		const app = testApp();
+		const task = aTask({ id: 'u2' });
+		unwrap(await app.tasks.create(task));
+		const read = unwrap(await app.tasks.findById(task.id))!;
+		// Mientras tanto, el usuario la completa.
+		unwrap(await app.tasks.update(unwrap(read.complete(at('2026-11-05T09:00:00Z')))));
+		const stale = read.rename(unwrap(TaskTitle.of('De la sincronización')), at('2026-11-05T10:00:00Z'));
+		expect(unwrap(await app.tasks.updateIfUnchanged(stale, read.updatedAt))).toBe(false);
+		const now = unwrap(await app.tasks.findById(task.id))!;
+		expect(now.isCompleted).toBe(true);
+		expect(now.title.value).not.toBe('De la sincronización');
 	});
 });

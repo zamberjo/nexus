@@ -19,7 +19,7 @@ beforeEach(async () => {
 	const create = new CreateTask(app.factory, app.tasks);
 	a = unwrap(await create.execute({ title: 'A', priority: null, estimateMinutes: null, dueDate: null }));
 	b = unwrap(await create.execute({ title: 'B', priority: null, estimateMinutes: null, dueDate: null }));
-	start = new StartTimer(app.tasks, app.timeEntries, app.ids, app.clock);
+	start = new StartTimer(app.tasks, app.timeEntries, app.ids, app.clock, app.projectConfigs);
 	stop = new StopTimer(app.timeEntries, app.clock);
 });
 
@@ -42,7 +42,7 @@ describe('Cronómetro único', () => {
 	});
 
 	it('no se puede cronometrar una tarea completada', async () => {
-		unwrap(await new CompleteTask(app.tasks, app.timeEntries, app.clock).execute(a.id.value));
+		unwrap(await new CompleteTask(app.tasks, app.timeEntries, app.clock, app.projectConfigs).execute(a.id.value));
 		expect(unwrapErr(await start.execute({ taskId: a.id.value, note: null })).kind).toBe('TaskAlreadyCompletedError');
 	});
 

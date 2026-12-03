@@ -25,6 +25,7 @@ const MIGRATIONS: &[&str] = &[
         "../../src/infrastructure/persistence/sqlite/migrations/0004_task_remote_fields.sql"
     ),
     include_str!("../../src/infrastructure/persistence/sqlite/migrations/0005_github_context.sql"),
+    include_str!("../../src/infrastructure/persistence/sqlite/migrations/0006_project_workflow.sql"),
 ];
 
 pub struct Db(Mutex<Connection>);

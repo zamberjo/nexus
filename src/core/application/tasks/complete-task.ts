@@ -7,16 +7,21 @@ import type { TaskRepository } from '../../domain/task/task-repository';
 import type { TimeEntryRepository } from '../../domain/timetracking/time-entry-repository';
 import type { TimeEntryAlreadyStoppedError } from '../../domain/timetracking/errors';
 import { loadTask } from '../loaders';
+import type { GitHubProjectConfigRepository } from '../../domain/project/github-project-config-repository';
+import { moveByWorkflow } from './workflow';
 
 /**
  * Marca la tarea como hecha. Si su cronómetro estaba en marcha lo para antes,
- * para que el tiempo imputado no siga corriendo sobre una tarea cerrada.
+ * para que el tiempo imputado no siga corriendo sobre una tarea cerrada. Si
+ * el flujo de trabajo de su Project lo pide, la pasa a esa columna; la
+ * siguiente sincronización lo sube a GitHub.
  */
 export class CompleteTask {
 	constructor(
 		private readonly tasks: TaskRepository,
 		private readonly timeEntries: TimeEntryRepository,
-		private readonly clock: ClockPort
+		private readonly clock: ClockPort,
+		private readonly configs: GitHubProjectConfigRepository
 	) {}
 
 	async execute(
@@ -25,7 +30,10 @@ export class CompleteTask {
 		const loaded = await loadTask(this.tasks, taskId);
 		if (loaded.isErr()) return err(loaded.error);
 		const now = this.clock.now();
-		const completed = loaded.value.complete(now);
+		// Flujo de trabajo del Project: completar la pasa a su columna (p. ej. «Tech validation»).
+		const moved = await moveByWorkflow(loaded.value, 'complete', this.configs, now);
+		if (moved.isErr()) return err(moved.error);
+		const completed = moved.value.complete(now);
 		if (completed.isErr()) return err(completed.error);
 
 		const running = await this.timeEntries.findRunning();

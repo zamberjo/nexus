@@ -3,10 +3,12 @@ import type { StorageError } from '../../shared/errors';
 import type { Instant } from '../../shared/time';
 import type { TaskId } from '../../domain/task/task-id';
 
-/** Columna y estimación en las que GitHub y Nexus coincidían por última vez para una tarea. */
+/** Columna, estimación y estado de la issue en los que GitHub y Nexus coincidían por última vez para una tarea. */
 export interface RemoteFields {
 	readonly statusOptionId: string | null;
 	readonly estimateMinutes: number | null;
+	/** ¿Estaba cerrada la issue? `null`: no se sabe (referencias de antes de guardarlo). */
+	readonly issueClosed: boolean | null;
 }
 
 export interface RemoteFieldsStore {

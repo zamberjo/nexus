@@ -10,6 +10,8 @@ import { TimeEntryId } from '../../domain/timetracking/time-entry-id';
 import type { TimeEntryRepository } from '../../domain/timetracking/time-entry-repository';
 import { TimerAlreadyRunningError } from '../errors';
 import { loadTask } from '../loaders';
+import type { GitHubProjectConfigRepository } from '../../domain/project/github-project-config-repository';
+import { moveByWorkflow } from '../tasks/workflow';
 
 export interface StartTimerInput {
 	readonly taskId: string;
@@ -32,7 +34,8 @@ export type StartTimerError =
 
 /**
  * Arranca el cronómetro de una tarea. Solo puede haber uno en marcha en toda
- * la app: si corría el de otra tarea, se para en el mismo instante.
+ * la app: si corría el de otra tarea, se para en el mismo instante. Si el
+ * flujo de trabajo de su Project lo pide, la tarea pasa a la columna «en curso».
  *
  * Son dos escrituras sobre agregados distintos. Si la segunda fallara, el
  * estado que queda (el cronómetro anterior parado y ninguno en marcha) es
@@ -43,7 +46,8 @@ export class StartTimer {
 		private readonly tasks: TaskRepository,
 		private readonly timeEntries: TimeEntryRepository,
 		private readonly ids: IdGeneratorPort,
-		private readonly clock: ClockPort
+		private readonly clock: ClockPort,
+		private readonly configs: GitHubProjectConfigRepository
 	) {}
 
 	async execute(input: StartTimerInput): AsyncResult<StartTimerOutput, StartTimerError> {
@@ -69,6 +73,15 @@ export class StartTimer {
 		if (id.isErr()) return err(id.error);
 		const started = TimeEntry.start({ id: id.value, taskId: task.value.id, at: now, note: input.note });
 		const saved = await this.timeEntries.create(started);
-		return saved.isErr() ? err(saved.error) : ok({ started: started.clearEvents(), stopped });
+		if (saved.isErr()) return err(saved.error);
+
+		// Flujo de trabajo del Project: empezar a trabajar la pasa a «en curso».
+		const moved = await moveByWorkflow(task.value, 'start', this.configs, now);
+		if (moved.isErr()) return err(moved.error);
+		if (moved.value !== task.value) {
+			const savedTask = await this.tasks.update(moved.value);
+			if (savedTask.isErr()) return err(savedTask.error);
+		}
+		return ok({ started: started.clearEvents(), stopped });
 	}
 }

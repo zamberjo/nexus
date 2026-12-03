@@ -41,6 +41,17 @@ export interface ProjectImportFilter {
 	readonly excludedColumnOptionIds: readonly string[];
 }
 
+/**
+ * Flujo de trabajo del Project: a qué columna (opción de Status) pasa una
+ * tarea en cada paso. `null`: ese paso no la mueve.
+ */
+export interface ProjectWorkflow {
+	/** Al iniciar su cronómetro, si está en una columna anterior a esta. */
+	readonly onStartTimerOptionId: string | null;
+	/** Al completarla en Nexus. */
+	readonly onCompleteOptionId: string | null;
+}
+
 /** Lo que el filtro necesita saber de un item del Project. */
 export interface ImportCandidate {
 	readonly assignees: readonly string[];
@@ -55,6 +66,7 @@ export interface GitHubProjectConfigProps {
 	readonly columns: readonly KanbanColumn[];
 	readonly importFilter: ProjectImportFilter;
 	readonly timeSync: TimeSyncPolicyConfig;
+	readonly workflow: ProjectWorkflow;
 	readonly postSummaryComment: boolean;
 	/** Última descarga completa desde GitHub; `null`: nunca sincronizado. */
 	readonly lastPulledAt: Instant | null;
@@ -94,6 +106,7 @@ export class GitHubProjectConfig extends Entity<ProjectConfigId> {
 			columns: input.columns,
 			importFilter: input.importFilter,
 			timeSync: { ...TimeSyncPolicy.DEFAULT_CONFIG, fieldUnit: input.timeFieldUnit },
+			workflow: { onStartTimerOptionId: inProgressColumn(input.columns), onCompleteOptionId: null },
 			postSummaryComment: false,
 			lastPulledAt: null,
 			createdAt: input.at,
@@ -146,6 +159,9 @@ export class GitHubProjectConfig extends Entity<ProjectConfigId> {
 	get timeSync(): TimeSyncPolicyConfig {
 		return this.props.timeSync;
 	}
+	get workflow(): ProjectWorkflow {
+		return this.props.workflow;
+	}
 	get postSummaryComment(): boolean {
 		return this.props.postSummaryComment;
 	}
@@ -157,6 +173,47 @@ export class GitHubProjectConfig extends Entity<ProjectConfigId> {
 	}
 	get updatedAt(): Instant {
 		return this.props.updatedAt;
+	}
+
+	/** Posición de una columna en el tablero; `-1` si no es de este Project. */
+	columnIndex(optionId: string | null): number {
+		return optionId === null ? -1 : this.columns.findIndex((c) => c.optionId === optionId);
+	}
+
+	/**
+	 * Cambia el flujo de trabajo y cómo se sube el tiempo (redondeo y cambio
+	 * mínimo). Las columnas del flujo tienen que ser del Project.
+	 */
+	configureWorkflow(
+		change: { readonly workflow: ProjectWorkflow; readonly roundingIncrementMinutes: number; readonly minimumDeltaMinutes: number },
+		at: Instant
+	): Result<GitHubProjectConfig, ValidationError> {
+		const timeSync = { ...this.timeSync, roundingIncrementMinutes: change.roundingIncrementMinutes, minimumDeltaMinutes: change.minimumDeltaMinutes };
+		const w = change.workflow;
+		const same =
+			w.onStartTimerOptionId === this.workflow.onStartTimerOptionId &&
+			w.onCompleteOptionId === this.workflow.onCompleteOptionId &&
+			timeSync.roundingIncrementMinutes === this.timeSync.roundingIncrementMinutes &&
+			timeSync.minimumDeltaMinutes === this.timeSync.minimumDeltaMinutes;
+		if (same) return ok(this);
+		return validate({ ...this.props, workflow: w, timeSync }).map(
+			(valid) =>
+				new GitHubProjectConfig({ ...valid, updatedAt: at }, [
+					...this.domainEvents,
+					{
+						type: 'GitHubProjectWorkflowChanged',
+						aggregateType: PROJECT_CONFIG_AGGREGATE,
+						aggregateId: this.id.value,
+						occurredAt: at,
+						payload: {
+							onStartTimerOptionId: w.onStartTimerOptionId,
+							onCompleteOptionId: w.onCompleteOptionId,
+							roundingIncrementMinutes: timeSync.roundingIncrementMinutes,
+							minimumDeltaMinutes: timeSync.minimumDeltaMinutes
+						}
+					}
+				])
+		);
 	}
 
 	/** Columna de Kanban de una opción de Status; `null` si GitHub tiene una opción que aquí no está. */
@@ -207,7 +264,9 @@ export class GitHubProjectConfig extends Entity<ProjectConfigId> {
 			...this.importFilter,
 			excludedColumnOptionIds: this.importFilter.excludedColumnOptionIds.filter((id) => optionIds.includes(id))
 		};
-		return validate({ ...this.props, columns, importFilter }).map(
+		const keep = (id: string | null) => (id !== null && optionIds.includes(id) ? id : null);
+		const workflow = { onStartTimerOptionId: keep(this.workflow.onStartTimerOptionId), onCompleteOptionId: keep(this.workflow.onCompleteOptionId) };
+		return validate({ ...this.props, columns, importFilter, workflow }).map(
 			(valid) =>
 				new GitHubProjectConfig({ ...valid, updatedAt: at }, [
 					...this.domainEvents,
@@ -278,9 +337,20 @@ function validate(props: GitHubProjectConfigProps): Result<GitHubProjectConfigPr
 	const excluded = props.importFilter.excludedColumnOptionIds;
 	if (excluded.some((id) => !optionIds.includes(id))) return invalid('importFilter.excludedColumnOptionIds', 'contains an option that is not a column');
 	if (new Set(excluded).size !== excluded.length) return invalid('importFilter.excludedColumnOptionIds', 'contains duplicates');
+	for (const [field, id] of [
+		['workflow.onStartTimerOptionId', props.workflow.onStartTimerOptionId],
+		['workflow.onCompleteOptionId', props.workflow.onCompleteOptionId]
+	] as const) {
+		if (id !== null && !optionIds.includes(id)) return invalid(field, 'is not a column of this project');
+	}
 	return TimeSyncPolicy.create(props.timeSync).map(() => props);
 }
 
 function invalid(field: string, message: string): Result<never, ValidationError> {
 	return err(new ValidationError(field, message));
+}
+
+/** Columna «en curso» de un tablero recién configurado (In Progress, Doing, En curso…), si la hay. */
+function inProgressColumn(columns: readonly KanbanColumn[]): string | null {
+	return columns.find((c) => /in progress|doing|en curso|en progreso|wip/i.test(c.name))?.optionId ?? null;
 }

@@ -13,7 +13,7 @@ import type { SqlDatabase, SqlRow, SqlValue } from '../sql-database';
 const CONFIG_COLUMNS = `id, owner_login, owner_type, project_number, project_node_id, title,
 	status_field_id, estimate_field_id, time_spent_field_id, time_field_unit,
 	rounding_increment_min, rounding_mode, minimum_delta_min, push_while_running, post_summary_comment,
-	only_assigned_to_me, last_pulled_at, created_at, updated_at`;
+	only_assigned_to_me, last_pulled_at, created_at, updated_at, on_start_option_id, on_complete_option_id`;
 
 /**
  * `GitHubProjectConfigRepository` sobre `github_project_configs` +
@@ -32,7 +32,7 @@ export class SqliteGitHubProjectConfigRepository implements GitHubProjectConfigR
 		const result = await this.db.transaction([
 			{
 				sql: `INSERT INTO github_project_configs (${CONFIG_COLUMNS})
-				      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+				      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 				params: [
 					config.id.value,
 					p.ownerLogin,
@@ -52,7 +52,9 @@ export class SqliteGitHubProjectConfigRepository implements GitHubProjectConfigR
 					config.importFilter.onlyAssignedToMe ? 1 : 0,
 					config.lastPulledAt?.epochMs ?? null,
 					config.createdAt.epochMs,
-					config.updatedAt.epochMs
+					config.updatedAt.epochMs,
+					config.workflow.onStartTimerOptionId,
+					config.workflow.onCompleteOptionId
 				]
 			},
 			...statusOptionRows(config),
@@ -64,11 +66,17 @@ export class SqliteGitHubProjectConfigRepository implements GitHubProjectConfigR
 	async update(config: GitHubProjectConfig): AsyncResult<void, StorageError | NotFoundError> {
 		const result = await this.db.transaction([
 			{
-				sql: `UPDATE github_project_configs SET only_assigned_to_me = ?, last_pulled_at = ?, updated_at = ? WHERE id = ?`,
+				sql: `UPDATE github_project_configs SET only_assigned_to_me = ?, last_pulled_at = ?, updated_at = ?,
+				        rounding_increment_min = ?, minimum_delta_min = ?, on_start_option_id = ?, on_complete_option_id = ?
+				      WHERE id = ?`,
 				params: [
 					config.importFilter.onlyAssignedToMe ? 1 : 0,
 					config.lastPulledAt?.epochMs ?? null,
 					config.updatedAt.epochMs,
+					config.timeSync.roundingIncrementMinutes,
+					config.timeSync.minimumDeltaMinutes,
+					config.workflow.onStartTimerOptionId,
+					config.workflow.onCompleteOptionId,
 					config.id.value
 				],
 				expectChanges: 1
@@ -143,7 +151,9 @@ function toConfig(row: SqlRow, options: readonly SqlRow[]): Result<GitHubProject
 			onlyAssignedToMe: r.int('only_assigned_to_me'),
 			lastPulledAt: r.intOrNull('last_pulled_at'),
 			createdAt: r.int('created_at'),
-			updatedAt: r.int('updated_at')
+			updatedAt: r.int('updated_at'),
+			onStart: r.textOrNull('on_start_option_id'),
+			onComplete: r.textOrNull('on_complete_option_id')
 		})),
 		combineAll(
 			options.map((o) => readRow('project_status_options', o, (r) => ({
@@ -188,6 +198,7 @@ function toConfig(row: SqlRow, options: readonly SqlRow[]): Result<GitHubProject
 						minimumDeltaMinutes: raw.minimumDelta,
 						pushWhileRunning: raw.pushWhileRunning === 1
 					},
+					workflow: { onStartTimerOptionId: raw.onStart, onCompleteOptionId: raw.onComplete },
 					postSummaryComment: raw.postSummaryComment === 1,
 					lastPulledAt,
 					createdAt,

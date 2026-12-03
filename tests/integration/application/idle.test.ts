@@ -11,7 +11,7 @@ async function setup() {
 	const app = testApp('2026-11-03T09:00:00Z');
 	unwrap(await app.tasks.create(aTask({ id: 'informe', title: 'Informe' })));
 	unwrap(await app.tasks.create(aTask({ id: 'reunion', title: 'Reunión' })));
-	const start = new StartTimer(app.tasks, app.timeEntries, app.ids, app.clock);
+	const start = new StartTimer(app.tasks, app.timeEntries, app.ids, app.clock, app.projectConfigs);
 	const resolve = new ResolveIdlePeriod(app.timeEntries, start, new LogManualTime(app.tasks, app.timeEntries, app.ids, app.clock));
 	const entriesOf = async (taskId: string) =>
 		unwrap(await app.timeEntries.findByTask(aTask({ id: taskId }).id)).map((e) => [e.startedAt.epochMs, e.endedAt?.epochMs ?? null]);

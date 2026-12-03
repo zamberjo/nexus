@@ -163,6 +163,13 @@ Para ver la ventana de `pnpm tauri dev` en tu escritorio, el contenedor usa el s
 - [x] Parar el cronómetro al cerrar la app (configurable).
 - [x] Al volver tras un rato sin actividad, preguntar si fue un descanso o a qué tarea imputarlo (GNOME y KDE, por D-Bus).
 
+**Segunda ronda de comentarios**
+
+- [x] Todo botón y todo enlace explica en su tooltip qué hace.
+- [x] Arrastrar en el Kanban y en el plan de Hoy funciona en la app de escritorio (eventos de puntero; el drag & drop de HTML5 no llega a la página en Linux).
+- [x] Imputar desde el detalle solo con la duración (15m, 30m, 1h, 2h o lo que se escriba) y el día.
+- [x] Flujo de trabajo por Project: al iniciar el cronómetro pasa a «en curso», al completar a la columna elegida (p. ej. Tech validation), el tiempo se sube al pausar y al completar con el redondeo elegido, y completar ya no se deshace al sincronizar.
+
 **Después del MVP**
 
 - **Fase 2 · Productividad avanzada.** Bloques fijos de calendario, reglas de arrastre de tareas, modo *Deep Work* con webhooks y scripts locales, y desglose de tareas en subtareas con un LLM (local o vía API).

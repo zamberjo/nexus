@@ -50,6 +50,8 @@
 		const unlisten = onWindowClose(async () => {
 			const app = await nexus();
 			if (app.isOk()) await app.value.timer.onAppClose.execute();
+			// Subir lo que quede (el bloque recién cerrado) sin retrasar el cierre más de 4 s.
+			await Promise.race([syncAllProjects(), new Promise((resolve) => setTimeout(resolve, 4_000))]);
 		});
 		const stopSync = startAutoSync(syncAllProjects);
 		const stopIdle = startIdleWatch();

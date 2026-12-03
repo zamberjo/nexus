@@ -2,6 +2,7 @@ import type { AppError } from '#core/shared/errors';
 import type { Nexus } from '#infrastructure/di/container';
 import { nexus } from './nexus';
 import { notifyDataChanged } from './data-version.svelte';
+import { syncAllProjects } from './sync-status.svelte';
 
 export interface RunningTimer {
 	readonly taskId: string;
@@ -66,5 +67,7 @@ async function act(action: (app: Nexus) => Promise<AppError | null>): Promise<Ap
 	const failure = await action(app.value);
 	await refreshTimer();
 	notifyDataChanged();
+	// Al cerrar o abrir un bloque se sube a GitHub: el tiempo (cerrado ya) y la columna si el flujo la ha movido.
+	if (failure === null) void syncAllProjects();
 	return failure;
 }

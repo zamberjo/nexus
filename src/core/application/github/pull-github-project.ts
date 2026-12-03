@@ -186,8 +186,11 @@ export class PullGitHubProject {
 			this.clock.now()
 		);
 		if (next !== existing.value) {
-			const saved = await this.tasks.update(next);
+			// Si el usuario la ha cambiado mientras tanto (p. ej. la acaba de completar), no se pisa:
+			// la siguiente sincronización la reconcilia con lo que haya entonces.
+			const saved = await this.tasks.updateIfUnchanged(next, existing.value.updatedAt);
 			if (saved.isErr()) return err(saved.error);
+			if (!saved.value) return ok('skipped');
 		}
 		return this.afterSave(config, item, remote.value, next.id, next === existing.value ? 'unchanged' : 'updated');
 	}
@@ -205,7 +208,7 @@ export class PullGitHubProject {
 	): AsyncResult<Outcome, StorageError> {
 		const reference = await this.remoteFields.save(
 			taskId,
-			{ statusOptionId: remote.statusOptionId, estimateMinutes: remote.estimate?.minutes ?? null },
+			{ statusOptionId: remote.statusOptionId, estimateMinutes: remote.estimate?.minutes ?? null, issueClosed: item.issue.closed },
 			this.clock.now()
 		);
 		if (reference.isErr()) return err(reference.error);
@@ -342,6 +345,9 @@ function applyRemote(
 		if (!remote.pullRequests.some((r) => r.equals(pr))) next = next.unlinkPullRequest(pr.ref, at);
 	}
 	if (closed && !next.isCompleted) next = next.complete(at).unwrapOr(next);
-	if (!closed && next.isCompleted) next = next.reopen(at).unwrapOr(next);
+	// Completada en Nexus con la issue abierta: es lo normal (completar no cierra la issue). Solo se reabre
+	// si en GitHub se ha reabierto la issue o se ha movido de columna desde la última vez que coincidían.
+	const reopenedInGitHub = reference !== null && (reference.issueClosed === true || reference.statusOptionId !== remote.statusOptionId);
+	if (!closed && next.isCompleted && reopenedInGitHub) next = next.reopen(at).unwrapOr(next);
 	return next;
 }

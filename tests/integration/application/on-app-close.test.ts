@@ -14,7 +14,7 @@ async function setup() {
 	return {
 		app,
 		updatePreferences: new UpdatePreferences(preferences),
-		start: () => new StartTimer(app.tasks, app.timeEntries, app.ids, app.clock).execute({ taskId: 'informe', note: null }),
+		start: () => new StartTimer(app.tasks, app.timeEntries, app.ids, app.clock, app.projectConfigs).execute({ taskId: 'informe', note: null }),
 		onClose: new OnAppClose(preferences, new StopTimer(app.timeEntries, app.clock))
 	};
 }

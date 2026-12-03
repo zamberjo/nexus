@@ -123,7 +123,7 @@ describe('Subir el tiempo imputado', () => {
 		github.addItem('PVT_sprint', issue(1));
 		unwrap(await sync.execute(configId));
 		await log(1, 60);
-		unwrap(await new StartTimer(app.tasks, app.timeEntries, app.ids, app.clock).execute({ taskId: (await taskOf(1)).id.value, note: null }));
+		unwrap(await new StartTimer(app.tasks, app.timeEntries, app.ids, app.clock, app.projectConfigs).execute({ taskId: (await taskOf(1)).id.value, note: null }));
 		expect(unwrap(await sync.execute(configId)).push).toEqual({ pushed: 0, skipped: 1 });
 		expect(pushes()).toEqual([]);
 	});

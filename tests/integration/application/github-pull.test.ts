@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AddGitHubProject, ChangeProjectImportFilter } from '#core/application/github/github-projects';
 import { PullGitHubProject } from '#core/application/github/pull-github-project';
+import { CompleteTask } from '#core/application/tasks/complete-task';
 import { ProjectConfigId } from '#core/domain/project/project-config-id';
 import { GitHubIssueId, GitHubLink } from '#core/domain/task/github-refs';
 import type { Task } from '#core/domain/task/task';
@@ -208,7 +209,7 @@ describe('Descargar otra vez', () => {
 		github.addItem('PVT_sprint', issue(1));
 		unwrap(await pull.execute(configId));
 		const task = (await taskOf(1))!;
-		unwrap(await new StartTimer(app.tasks, app.timeEntries, app.ids, app.clock).execute({ taskId: task.id.value, note: null }));
+		unwrap(await new StartTimer(app.tasks, app.timeEntries, app.ids, app.clock, app.projectConfigs).execute({ taskId: task.id.value, note: null }));
 
 		github.updateItem('PVTI_1', () => issue(1, { status: 'opt_done' }));
 		expect(unwrap(await pull.execute(configId))).toMatchObject({ removed: 0, updated: 1 });
@@ -236,6 +237,40 @@ describe('Descargar otra vez', () => {
 		expect(task.id.equals(local.id)).toBe(true);
 		expect(task.github).toMatchObject({ projectItemId: 'PVTI_1', projectConfigId: configId });
 		expect(task.kanbanColumn?.name).toBe('Todo');
+	});
+});
+
+describe('Tareas completadas en Nexus', () => {
+	const complete = async (number: number) =>
+		unwrap(await new CompleteTask(app.tasks, app.timeEntries, app.clock, app.projectConfigs).execute((await taskOf(number))!.id.value));
+
+	it('siguen completadas aunque la issue siga abierta: completar no cierra la issue', async () => {
+		github.addItem('PVT_sprint', issue(1));
+		unwrap(await pull.execute(configId));
+		await complete(1);
+		unwrap(await pull.execute(configId));
+		expect((await taskOf(1))?.isCompleted).toBe(true);
+	});
+
+	it('se reabren si en GitHub alguien mueve la issue de columna', async () => {
+		github.addItem('PVT_sprint', issue(1));
+		unwrap(await pull.execute(configId));
+		await complete(1);
+		github.updateItem('PVTI_1', (i) => ({ ...i, values: { ...i.values, PVTSSF_status: 'opt_doing' } }));
+		unwrap(await pull.execute(configId));
+		expect((await taskOf(1))?.isCompleted).toBe(false);
+		expect((await taskOf(1))?.kanbanColumn?.name).toBe('In Progress');
+	});
+
+	it('una issue cerrada completa la tarea, y reabrirla en GitHub la reabre', async () => {
+		github.addItem('PVT_sprint', issue(1));
+		unwrap(await pull.execute(configId));
+		github.updateItem('PVTI_1', (i) => (i.content?.type === 'Issue' ? { ...i, content: { ...i.content, state: 'CLOSED' } } : i));
+		unwrap(await pull.execute(configId));
+		expect((await taskOf(1))?.isCompleted).toBe(true);
+		github.updateItem('PVTI_1', (i) => (i.content?.type === 'Issue' ? { ...i, content: { ...i.content, state: 'OPEN' } } : i));
+		unwrap(await pull.execute(configId));
+		expect((await taskOf(1))?.isCompleted).toBe(false);
 	});
 });
 

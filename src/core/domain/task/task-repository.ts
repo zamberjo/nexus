@@ -1,6 +1,7 @@
 import type { AsyncResult } from '../../shared/result';
 import type { NotFoundError, StorageError } from '../../shared/errors';
 import type { Specification } from '../../shared/specification';
+import type { Instant } from '../../shared/time';
 import type { GitHubIssueId } from './github-refs';
 import type { Task } from './task';
 import type { TaskId } from './task-id';
@@ -13,6 +14,13 @@ import type { TaskId } from './task-id';
 export interface TaskRepository {
 	create(task: Task): AsyncResult<void, StorageError>;
 	update(task: Task): AsyncResult<void, StorageError | NotFoundError>;
+	/**
+	 * `update` solo si nadie la ha cambiado desde que se leyó (su `updatedAt`
+	 * sigue siendo `readAt`). Devuelve `false`, sin escribir, si sí: lo usa la
+	 * sincronización, que corre en segundo plano, para no pisar un cambio que el
+	 * usuario hace mientras tanto.
+	 */
+	updateIfUnchanged(task: Task, readAt: Instant): AsyncResult<boolean, StorageError>;
 	/** `null` si no existe. */
 	findById(id: TaskId): AsyncResult<Task | null, StorageError>;
 	findByIssue(issue: GitHubIssueId): AsyncResult<Task | null, StorageError>;
