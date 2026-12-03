@@ -172,7 +172,7 @@ Para ver la ventana de `pnpm tauri dev` en tu escritorio, el contenedor usa el s
 
 **Bandeja del sistema**
 
-- [x] Icono en la bandeja con la tarea en marcha y su tiempo (`#773 · 0:42`), y un menú para pausar, reanudar, completar o arrancar una tarea del plan de hoy. Cerrar la ventana la deja en la bandeja; «Salir» cierra la app. En Linux necesita `libayatana-appindicator3-1` (dependencia del `.deb`) y, en GNOME, la extensión «AppIndicator and KStatusNotifierItem Support»; sin bandeja, cerrar la ventana sale como antes.
+- [x] Icono en la bandeja con la tarea en marcha y su tiempo (`#773 · 0:42`), y un menú para pausar, reanudar, completar o arrancar una tarea del plan de hoy. Cerrar la ventana la deja en la bandeja; «Salir» cierra la app. En Linux necesita `libayatana-appindicator3-1`, que el `.deb` instala (Tauri la declara al usar la bandeja) y, en GNOME, la extensión «AppIndicator and KStatusNotifierItem Support»; sin bandeja, cerrar la ventana sale como antes.
 
 **Después del MVP**
 

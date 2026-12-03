@@ -35,11 +35,6 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
-    "linux": {
-      "deb": {
-        "depends": ["libayatana-appindicator3-1"]
-      }
-    },
     "android": {
       "debugApplicationIdSuffix": ".debug"
     }
