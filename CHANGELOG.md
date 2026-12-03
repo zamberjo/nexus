@@ -1,3 +1,15 @@
+## v0.2.0-alpha.2 (2026-12-03)
+
+### Feat
+
+- **timetracking**: control the timer from the system tray
+- **github**: configure each project's workflow from timer to done
+- **timetracking**: log time from the task detail with just a duration
+
+### Fix
+
+- **ui**: drag with the pointer and explain every button in its tooltip
+
 ## v0.2.0-alpha.1 (2026-12-03)
 
 ### Feat
