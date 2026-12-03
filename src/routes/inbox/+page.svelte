@@ -242,10 +242,10 @@
 		<h1 class="mr-2 flex items-center gap-2 text-[15px] font-semibold"><InboxIcon size={16} strokeWidth={1.75} aria-hidden="true" />Bandeja</h1>
 		<div class="inline-flex rounded-md border border-border-strong p-0.5" role="group" aria-label="Vista">
 			<a href="/kanban" class={segment(false)} data-tip="Ver el Kanban" data-testid="layout-kanban"><KanbanSquare size={13} strokeWidth={1.75} aria-hidden="true" />Kanban <Kbd keys={['V', 'K']} /></a>
-			<button type="button" class={segment(layout === 'list')} aria-pressed={layout === 'list'} onclick={() => navigate({ layout: 'list' })} data-testid="layout-list"
+			<button data-tip="Ver la Bandeja como lista (V L)" type="button" class={segment(layout === 'list')} aria-pressed={layout === 'list'} onclick={() => navigate({ layout: 'list' })} data-testid="layout-list"
 				><List size={13} strokeWidth={1.75} aria-hidden="true" />Lista <Kbd keys={['V', 'L']} /></button
 			>
-			<button
+			<button data-tip="Ver la Bandeja como tabla (V T)"
 				type="button"
 				class={segment(layout === 'table' || layout === 'roadmap')}
 				aria-pressed={layout === 'table' || layout === 'roadmap'}
@@ -255,13 +255,13 @@
 		</div>
 		{#if layout === 'table' || layout === 'roadmap'}
 			<div class="inline-flex rounded-md border border-border p-0.5" role="group" aria-label="Tabla o roadmap">
-				<button type="button" class={segment(layout === 'table')} aria-pressed={layout === 'table'} onclick={() => navigate({ layout: 'table' })} data-testid="layout-table-grid">Tabla</button>
-				<button type="button" class={segment(layout === 'roadmap')} aria-pressed={layout === 'roadmap'} onclick={() => navigate({ layout: 'roadmap' })} data-testid="layout-roadmap">Roadmap</button>
+				<button data-tip="Ver la Bandeja como tabla (V T)" type="button" class={segment(layout === 'table')} aria-pressed={layout === 'table'} onclick={() => navigate({ layout: 'table' })} data-testid="layout-table-grid">Tabla</button>
+				<button data-tip="Ver las tareas con fecha límite sobre el calendario" type="button" class={segment(layout === 'roadmap')} aria-pressed={layout === 'roadmap'} onclick={() => navigate({ layout: 'roadmap' })} data-testid="layout-roadmap">Roadmap</button>
 			</div>
 		{/if}
 		<div class="flex-1"></div>
 		{#if savingName === null}
-			<button type="button" class={chipButton} onclick={() => (savingName = '')} data-testid="view-save"><Bookmark size={13} strokeWidth={1.75} aria-hidden="true" />Guardar vista</button>
+			<button data-tip="Guardar la búsqueda, los filtros y la vista con un nombre; aparece en la barra lateral" type="button" class={chipButton} onclick={() => (savingName = '')} data-testid="view-save"><Bookmark size={13} strokeWidth={1.75} aria-hidden="true" />Guardar vista</button>
 		{:else}
 			<form class="flex items-center gap-1.5" onsubmit={saveView}>
 				<!-- svelte-ignore a11y_autofocus -->
@@ -276,7 +276,7 @@
 					}}
 					data-testid="view-name"
 				/>
-				<button type="submit" class="{chipButton} border-transparent bg-accent-solid text-on-accent" data-testid="view-save-confirm">Guardar</button>
+				<button data-tip="Guardar la vista con este nombre" type="submit" class="{chipButton} border-transparent bg-accent-solid text-on-accent" data-testid="view-save-confirm">Guardar</button>
 			</form>
 		{/if}
 	</div>
@@ -285,7 +285,7 @@
 		{#each chips as chip (chip.id)}
 			<span class="inline-flex h-6 items-center gap-1.5 rounded-md border border-border bg-active pl-2 text-xs" data-testid="filter-chip" data-kind={chip.id}>
 				<span class="text-text-3">{chip.label}</span><span class="font-medium" data-testid="filter-chip-value">{chip.value}</span>
-				<button
+				<button data-tip="Quitar este filtro"
 					type="button"
 					class="inline-flex h-full items-center rounded-r-md px-1 text-text-3 hover:bg-hover hover:text-text"
 					aria-label="Quitar filtro {chip.label}"
@@ -295,7 +295,7 @@
 			</span>
 		{/each}
 		<div class="relative">
-			<button type="button" class={chipButton} onclick={() => (filterMenu = filterMenu === null ? 'root' : null)} aria-expanded={filterMenu !== null} data-testid="filter-add"
+			<button data-tip="Añadir un filtro: repositorio, label, persona, columna, estado de la PR…" type="button" class={chipButton} onclick={() => (filterMenu = filterMenu === null ? 'root' : null)} aria-expanded={filterMenu !== null} data-testid="filter-add"
 				><Plus size={13} strokeWidth={1.75} aria-hidden="true" />Filtro</button
 			>
 			{#if filterMenu !== null}
@@ -304,14 +304,14 @@
 						{#each Object.keys(FILTER_LABEL) as kind (kind)}
 							{@const k = kind as FilterKind}
 							{#if options[k].length > 0}
-								<button type="button" class="flex h-7 items-center rounded-md px-2 text-left hover:bg-hover" onclick={() => (filterMenu = k)} data-testid="filter-kind" data-kind={k}
+								<button data-tip="Filtrar por {FILTER_LABEL[k].toLowerCase()}" type="button" class="flex h-7 items-center rounded-md px-2 text-left hover:bg-hover" onclick={() => (filterMenu = k)} data-testid="filter-kind" data-kind={k}
 									>{FILTER_LABEL[k]}</button
 								>
 							{/if}
 						{/each}
 						<div class="my-1 border-t border-border"></div>
 						{#each OTHER_FILTERS as other (other.testId)}
-							<button
+							<button data-tip="Activar o quitar el filtro «{other.label}»"
 								type="button"
 								class="flex h-7 items-center rounded-md px-2 text-left hover:bg-hover"
 								onclick={() => {
@@ -323,7 +323,7 @@
 						{/each}
 					{:else if filterMenu !== 'other'}
 						{@const kind = filterMenu}
-						<button type="button" class="flex h-6 items-center px-2 text-left text-[11px] text-text-3 hover:text-text" onclick={() => (filterMenu = 'root')}>‹ {FILTER_LABEL[kind]}</button>
+						<button type="button" data-tip="Volver a los tipos de filtro" class="flex h-6 items-center px-2 text-left text-[11px] text-text-3 hover:text-text" onclick={() => (filterMenu = 'root')}>‹ {FILTER_LABEL[kind]}</button>
 						{#each options[kind] as value (value)}
 							{@const active = (kind === 'repo' ? query.repos : kind === 'label' ? query.labels : kind === 'assignee' ? query.assignees : kind === 'column' ? query.columns : query.prStates).includes(value as never)}
 							<label class="flex h-7 cursor-pointer items-center gap-2 rounded-md px-2 hover:bg-hover">
@@ -372,7 +372,7 @@
 				<Search size={26} strokeWidth={1.5} class="text-text-3" aria-hidden="true" />
 				<p class="text-[13px] text-text-2">{chips.length > 0 || query.text !== '' ? 'Ninguna tarea cumple estos filtros.' : 'No hay tareas abiertas.'}</p>
 				{#if chips.length > 0 || query.text !== ''}
-					<button type="button" class="{chipButton} mt-1" onclick={() => navigate({ query: clearFilters(query) })} data-testid="inbox-clear">Quitar filtros</button>
+					<button data-tip="Quitar todos los filtros y la búsqueda" type="button" class="{chipButton} mt-1" onclick={() => navigate({ query: clearFilters(query) })} data-testid="inbox-clear">Quitar filtros</button>
 				{:else}
 					<a href="/" class="{chipButton} mt-1" data-tip="Ir a Hoy (Alt 1)">Crear una tarea en Hoy</a>
 				{/if}
@@ -431,7 +431,7 @@
 								class="sticky top-0 border-b border-border-strong bg-surface py-2 text-left text-[11.5px] font-semibold text-text-3 {column.width}"
 								aria-sort={query.sort?.key === column.key ? (query.sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
 							>
-								<button type="button" class="inline-flex items-center gap-1 hover:text-text" onclick={() => toggleSort(column.key)} data-testid="sort-{column.key}"
+								<button data-tip="Ordenar por {column.label.toLowerCase()}; otro clic invierte el orden" type="button" class="inline-flex items-center gap-1 hover:text-text" onclick={() => toggleSort(column.key)} data-testid="sort-{column.key}"
 									>{column.label}{#if query.sort?.key === column.key}{#if query.sort.dir === 'asc'}<ChevronUp size={12} strokeWidth={2} />{:else}<ChevronDown size={12} strokeWidth={2} />{/if}{/if}</button
 								>
 							</th>
@@ -506,9 +506,9 @@
 					{#each batchColumns as column (column.optionId)}<option value={column.optionId}>{column.name}</option>{/each}
 				</select>
 			{/if}
-			<button type="button" class="inline-flex h-7 items-center gap-1.5 rounded-md px-2 hover:bg-inv-text/10" onclick={() => batch((ids) => planForDay(ids, null), `${selectedTasks.length} tareas planificadas hoy`)} data-testid="batch-plan">Planificar hoy</button>
-			<button type="button" class="inline-flex h-7 items-center gap-1.5 rounded-md px-2 hover:bg-inv-text/10" onclick={() => batch((ids) => completeMany(ids), null)} data-testid="batch-complete">Completar</button>
-			<button type="button" class="inline-flex h-7 items-center rounded-md px-2 opacity-70 hover:opacity-100" aria-label="Quitar selección (Esc)" onclick={() => (selection = new Set())} data-testid="batch-clear"><X size={13} strokeWidth={2} /></button>
+			<button data-tip="Planificar para hoy las tareas seleccionadas" type="button" class="inline-flex h-7 items-center gap-1.5 rounded-md px-2 hover:bg-inv-text/10" onclick={() => batch((ids) => planForDay(ids, null), `${selectedTasks.length} tareas planificadas hoy`)} data-testid="batch-plan">Planificar hoy</button>
+			<button data-tip="Marcar como hechas las tareas seleccionadas (se puede deshacer)" type="button" class="inline-flex h-7 items-center gap-1.5 rounded-md px-2 hover:bg-inv-text/10" onclick={() => batch((ids) => completeMany(ids), null)} data-testid="batch-complete">Completar</button>
+			<button data-tip="Quitar la selección (Esc)" type="button" class="inline-flex h-7 items-center rounded-md px-2 opacity-70 hover:opacity-100" aria-label="Quitar selección (Esc)" onclick={() => (selection = new Set())} data-testid="batch-clear"><X size={13} strokeWidth={2} /></button>
 		</div>
 	{/if}
 </main>

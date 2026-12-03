@@ -218,7 +218,7 @@
 		{/if}
 		<dt class="text-text-3">Plan</dt>
 		<dd>
-			<button type="button" class={button} onclick={() => act(() => planForDay([t.id.value], null))} data-testid="detail-plan"><Plus size={13} strokeWidth={2} aria-hidden="true" />Planificar para hoy</button>
+			<button data-tip="Añadir la tarea al plan de hoy" type="button" class={button} onclick={() => act(() => planForDay([t.id.value], null))} data-testid="detail-plan"><Plus size={13} strokeWidth={2} aria-hidden="true" />Planificar para hoy</button>
 		</dd>
 	</dl>
 
@@ -250,7 +250,7 @@
 		{:else}
 			<span class="text-[12.5px] text-text-2">Cronómetro parado</span>
 		{/if}
-		<button
+		<button data-tip={running ? 'Pausar: cierra el bloque de tiempo en curso (Ctrl .)' : 'Iniciar: abre un bloque de tiempo en esta tarea y para el cronómetro que hubiera'}
 			type="button"
 			class="{button} {running ? 'border-transparent bg-ok/15 text-ok' : ''}"
 			onclick={() => act(() => toggleTaskTimer(t.id.value))}
@@ -281,8 +281,8 @@
 							<input class="{field} num w-16 text-center" inputmode="numeric" placeholder="10:30" bind:value={editing.end} onblur={() => editing && (editing.end = normalizeClock(editing.end))} aria-label="Hora de fin" data-testid="entry-end" />
 							<span class="num w-14 text-text-3" data-testid="entry-preview">{preview(editing.date, editing.start, editing.end)}</span>
 							<input placeholder="nota" class={field} bind:value={editing.note} aria-label="Nota" data-testid="entry-note" />
-							<button type="submit" class="{button} border-transparent bg-accent-solid text-on-accent hover:bg-accent-solid" data-testid="entry-save">Guardar</button>
-							<button type="button" class="text-text-3 hover:text-text" onclick={() => (editing = null)}>Cancelar</button>
+							<button data-tip="Guardar el bloque corregido" type="submit" class="{button} border-transparent bg-accent-solid text-on-accent hover:bg-accent-solid" data-testid="entry-save">Guardar</button>
+							<button data-tip="Descartar los cambios del bloque" type="button" class="text-text-3 hover:text-text" onclick={() => (editing = null)}>Cancelar</button>
 						</form>
 					{:else}
 						<span class="num w-36 text-text-2" data-testid="entry-range"
@@ -292,7 +292,7 @@
 						<span class="min-w-0 flex-1 truncate text-text-3">{entry.note ?? ''}</span>
 						<span class="num w-16 text-right" data-testid="entry-duration">{entry.range === null ? '' : formatMinutes(entry.range.durationMs / 60_000)}</span>
 						{#if entry.endedAt !== null}
-							<button
+							<button data-tip="Corregir el día, las horas o la nota de este bloque"
 								type="button"
 								class="text-xs text-text-3 hover:text-text"
 								onclick={() =>
@@ -305,7 +305,7 @@
 									})}
 								data-testid="entry-edit">Corregir</button
 							>
-							<button
+							<button data-tip="Borrar este bloque de tiempo (se puede deshacer)"
 								type="button"
 								class="text-xs text-text-3 hover:text-err"
 								onclick={() =>
@@ -330,12 +330,12 @@
 			<input class="{field} num w-16 text-center" inputmode="numeric" placeholder="10:30" bind:value={newBlock.end} onblur={() => (newBlock.end = normalizeClock(newBlock.end))} aria-label="Hora de fin del bloque" data-testid="entry-new-end" />
 			<span class="num w-14 text-text-3" data-testid="entry-new-preview">{preview(newBlock.date, newBlock.start, newBlock.end)}</span>
 			<input placeholder="nota" class={field} bind:value={newBlock.note} aria-label="Nota del bloque" data-testid="entry-new-note" />
-			<button type="submit" class={button} data-testid="entry-new-add">Añadir</button>
+			<button data-tip="Añadir este bloque al tiempo imputado de la tarea" type="submit" class={button} data-testid="entry-new-add">Añadir</button>
 		</form>
 	</section>
 
 	<div class="mt-6 flex gap-2">
-		<button
+		<button data-tip={t.isCompleted ? 'Reabrir: la tarea vuelve a Pendientes' : 'Marca la tarea como hecha: sale de Pendientes, queda tachada en el plan y se para su cronómetro. No cierra la issue en GitHub'}
 			type="button"
 			class={button}
 			onclick={() => act(() => (t.isCompleted ? reopenTask(t.id.value) : completeTask(t.id.value, t.title.value)))}

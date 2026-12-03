@@ -86,7 +86,7 @@
 		<p class="mt-1 text-xs text-text-3">«Sistema» sigue el tema claro u oscuro del sistema operativo.</p>
 		<div class="mt-3 inline-flex rounded-md border border-border-strong p-0.5" role="group" aria-label="Tema">
 			{#each THEMES as option (option.value)}
-				<button
+				<button data-tip={option.value === 'system' ? 'Seguir el tema claro u oscuro del sistema' : option.value === 'light' ? 'Usar siempre el tema claro' : 'Usar siempre el tema oscuro'}
 					type="button"
 					class="h-6 rounded-[5px] px-3 text-[12.5px] {theme.preference === option.value ? 'bg-active font-medium text-text' : 'text-text-2 hover:text-text'}"
 					aria-pressed={theme.preference === option.value}
@@ -112,7 +112,7 @@
 				Conectado como <span class="text-text">@{connection.account.login}</span>
 				{#if connection.account.name !== null}<span class="text-text-3">({connection.account.name})</span>{/if}
 			</p>
-			<button
+			<button data-tip="Desconectar la cuenta: borra el token del llavero. Las tareas importadas se quedan"
 				type="button"
 				class="mt-4 rounded border border-border-strong px-3 py-1.5 text-xs hover:border-border-strong disabled:opacity-50"
 				onclick={disconnect}
@@ -134,7 +134,7 @@
 					bind:value={token}
 					data-testid="github-token-input"
 				/>
-				<button
+				<button data-tip="Comprobar el token con GitHub y guardarlo en el llavero del sistema"
 					type="submit"
 					class="rounded bg-accent-solid px-3 py-1.5 text-xs font-semibold text-on-accent disabled:opacity-50"
 					disabled={busy}

@@ -157,7 +157,7 @@
 				type="button"
 				class="inline-flex size-6 flex-none items-center justify-center rounded-md text-text-2 hover:bg-hover"
 				aria-label={collapsed ? 'Expandir barra lateral (Ctrl B)' : 'Colapsar barra lateral (Ctrl B)'}
-				data-tip="Ctrl B"
+				data-tip="Ocultar o mostrar la barra lateral (Ctrl B)"
 				onclick={() => (collapsed = !collapsed)}
 				data-testid="sidebar-toggle"
 			>
@@ -165,7 +165,7 @@
 			</button>
 		</div>
 
-		<button
+		<button data-tip="Buscar tareas o ejecutar comandos (Ctrl K)"
 			type="button"
 			class="mb-2 flex h-7 items-center gap-2 rounded-md border border-border bg-surface px-2 text-text-3 hover:border-border-strong"
 			onclick={() => (paletteOpen = true)}
@@ -217,7 +217,7 @@
 						<span class="flex-1 truncate" data-testid="saved-view-name">{view.name}</span>
 						<span class="num text-[11px] text-text-3 group-hover:invisible" data-testid="saved-view-count">{savedCount(view) ?? ''}</span>
 					</a>
-					<button
+					<button data-tip="Borrar esta vista guardada (las tareas no se tocan)"
 						type="button"
 						class="absolute top-1 right-1 hidden size-5 items-center justify-center rounded-sm text-text-3 group-hover:inline-flex hover:bg-hover hover:text-err"
 						aria-label="Borrar la vista {view.name}"

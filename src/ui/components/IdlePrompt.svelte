@@ -87,7 +87,7 @@
 
 			<div class="mt-4 flex flex-col gap-2">
 				{#if timer.running !== null}
-					<button
+					<button data-tip="El rato cuenta en la tarea del cronómetro (Esc)"
 						type="button"
 						class="flex items-center gap-2.5 rounded-lg border border-border px-3 py-2 text-left text-[13px] hover:border-border-strong hover:bg-hover"
 						onclick={() => resolve({ kind: 'keep' })}
@@ -95,7 +95,7 @@
 						><Play size={14} class="text-ok" aria-hidden="true" /><span>Seguía con «{timer.running.title}»<span class="block text-[11.5px] text-text-3">El rato cuenta en el cronómetro</span></span></button
 					>
 				{/if}
-				<button
+				<button data-tip="El rato no cuenta: se descuenta del cronómetro"
 					type="button"
 					class="flex items-center gap-2.5 rounded-lg border border-border px-3 py-2 text-left text-[13px] hover:border-border-strong hover:bg-hover"
 					onclick={() => resolve({ kind: 'break' })}
@@ -115,7 +115,7 @@
 				<ul class="mt-1.5 max-h-56 overflow-y-auto">
 					{#each tasks as task (task.id.value)}
 						<li>
-							<button
+							<button data-tip="Imputar el rato a esta tarea como un bloque manual"
 								type="button"
 								class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-text-2 hover:bg-hover hover:text-text"
 								onclick={() => resolve({ kind: 'assign', taskId: task.id.value })}

@@ -59,14 +59,14 @@
 	<header class="flex h-11 flex-none items-center gap-2 border-b border-border px-4 text-xs text-text-3">
 		{#if position !== -1}<span class="num" data-testid="drawer-position">{position + 1} de {ids.length}</span>{/if}
 		<div class="flex-1"></div>
-		<button
+		<button data-tip="Abrir el detalle a pantalla completa"
 			type="button"
 			class="inline-flex size-7 items-center justify-center rounded-md text-text-2 hover:bg-hover"
 			aria-label="Abrir a pantalla completa"
 			onclick={() => goto(`/tasks/${taskId}`)}
 			data-testid="drawer-expand"><Maximize2 size={14} strokeWidth={1.75} /></button
 		>
-		<button
+		<button data-tip="Cerrar el detalle (Esc)"
 			type="button"
 			class="inline-flex h-7 items-center gap-1.5 rounded-md px-1.5 text-text-2 hover:bg-hover"
 			aria-label="Cerrar (Esc)"

@@ -83,7 +83,7 @@ describe('Cursores, tooltips y filas con muchas PRs', () => {
 	it('enlaces y botones llevan tooltip: el título de una tarea, la barra lateral y los botones de solo icono', async () => {
 		expect(await hoverTip('[data-testid="plan-row"] [data-testid="task-title"]')).toBe('Refactor del cliente HTTP · abrir el detalle');
 		expect(await hoverTip('[data-testid="nav-home"]')).toBe('Hoy (Alt 1)');
-		expect(await hoverTip('[data-testid="plan-remove"]')).toBe('Quitar del día (p)');
+		expect(await hoverTip('[data-testid="plan-remove"]')).toBe('Quitar del plan de este día; la tarea sigue en Pendientes (p)');
 		expect(await hoverTip('[data-testid="plan-row"] [data-testid="task-pr"]')).toContain('PR #103');
 		// Al salir del elemento, se va.
 		await byTestId('day-title').moveTo();

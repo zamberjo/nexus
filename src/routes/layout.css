@@ -180,11 +180,16 @@
 	[contenteditable='true'] {
 		cursor: text;
 	}
-	[draggable='true'] {
+	[data-drag-source='true'] {
 		cursor: grab;
 	}
-	[draggable='true']:active {
-		cursor: grabbing;
+	/* Mientras se arrastra (`pointer-drag.ts`), en toda la ventana. */
+	html[data-dragging='true'],
+	html[data-dragging='true'] * {
+		cursor: grabbing !important;
+	}
+	[data-dragging='true'][data-drag-source] {
+		opacity: 0.4;
 	}
 	/* Elementos que solo informan, con su tooltip (no son enlaces ni botones). */
 	[data-tip]:not(a, button, input, select, label, [role='button']) {

@@ -13,6 +13,7 @@
 	import { timer } from '../../ui/timer.svelte';
 	import { formatMinutes } from '../../ui/format';
 	import { columnTone } from '../../ui/tones';
+	import { dragSource, dropZone } from '../../ui/pointer-drag';
 	import { moveTask, openOnGitHub } from '../../ui/task-actions';
 	import { showToast } from '../../ui/toasts.svelte';
 	import { Instant } from '#core/shared/time';
@@ -94,8 +95,6 @@
 		}
 	}
 
-	let dragging = $state<string | null>(null);
-	let dropTarget = $state<string | null>(null);
 
 	/**
 	 * Soltar una tarjeta en otra columna: se mueve en pantalla en el mismo
@@ -139,19 +138,9 @@
 		tabindex="0"
 		role="option"
 		aria-selected="false"
-		draggable="true"
-		ondragstart={(e) => {
-			e.dataTransfer?.setData('text/plain', task.id.value);
-			if (e.dataTransfer !== null) e.dataTransfer.effectAllowed = 'move';
-			dragging = task.id.value;
-		}}
-		ondragend={() => {
-			dragging = null;
-			dropTarget = null;
-		}}
+		use:dragSource={{ id: task.id.value }}
 		onkeydown={(e) => onCardKeydown(e, task)}
 		data-testid="kanban-card"
-		data-dragging={dragging === task.id.value}
 		data-task-id={task.id.value}
 	>
 		<div class="flex items-center gap-1.5">
@@ -183,10 +172,10 @@
 			<div class="flex-1"></div>
 			<span class="num text-[11.5px] {task.estimate === null ? 'text-text-3' : 'text-text-2'}">{task.estimate === null ? 'sin estimar' : formatMinutes(task.estimate.minutes)}</span>
 			<span class="flex gap-0.5 opacity-50 group-hover:opacity-100 group-focus:opacity-100">
-				<button type="button" class="rounded-sm text-text-3 hover:bg-hover hover:text-text disabled:opacity-30" aria-label="Mover a la columna anterior" disabled={first} onclick={() => shift(task, -1)} data-testid="card-left"
+				<button data-tip="Mover a la columna anterior; GitHub se actualiza al sincronizar (←)" type="button" class="rounded-sm text-text-3 hover:bg-hover hover:text-text disabled:opacity-30" aria-label="Mover a la columna anterior" disabled={first} onclick={() => shift(task, -1)} data-testid="card-left"
 					><ChevronLeft size={14} strokeWidth={2} /></button
 				>
-				<button type="button" class="rounded-sm text-text-3 hover:bg-hover hover:text-text disabled:opacity-30" aria-label="Mover a la columna siguiente" disabled={last} onclick={() => shift(task, 1)} data-testid="card-right"
+				<button data-tip="Mover a la columna siguiente; GitHub se actualiza al sincronizar (→)" type="button" class="rounded-sm text-text-3 hover:bg-hover hover:text-text disabled:opacity-30" aria-label="Mover a la columna siguiente" disabled={last} onclick={() => shift(task, 1)} data-testid="card-right"
 					><ChevronRight size={14} strokeWidth={2} /></button
 				>
 			</span>
@@ -242,22 +231,10 @@
 		<div class="mt-5 flex min-h-0 flex-1 gap-4 overflow-x-auto pb-2">
 			{#each board.columns as { column, tasks }, columnIndex (column.optionId)}
 				<section
-					class="flex w-[272px] flex-none flex-col rounded-lg {dropTarget === column.optionId ? 'bg-accent-bg outline outline-1 outline-accent/40' : ''}"
+					class="flex w-[272px] flex-none flex-col rounded-lg data-[drop-over=true]:bg-accent-bg data-[drop-over=true]:outline data-[drop-over=true]:outline-1 data-[drop-over=true]:outline-accent/40"
 					role="group"
 					aria-label="Columna {column.name}"
-					ondragover={(e) => {
-						e.preventDefault();
-						dropTarget = column.optionId;
-					}}
-					ondragleave={() => {
-						if (dropTarget === column.optionId) dropTarget = null;
-					}}
-					ondrop={(e) => {
-						e.preventDefault();
-						dropTarget = null;
-						const taskId = e.dataTransfer?.getData('text/plain') || dragging;
-						if (taskId) void dropOn(taskId, column);
-					}}
+					use:dropZone={{ onDrop: (taskId) => void dropOn(taskId, column) }}
 					data-testid="kanban-column"
 					data-option-id={column.optionId}
 				>

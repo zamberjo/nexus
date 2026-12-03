@@ -2,7 +2,7 @@
 	/**
 	 * Tooltips de toda la app, con el aspecto del diseño (los nativos de
 	 * WebKitGTK no lo siguen y tardan en salir). Un elemento lo pide con
-	 * `data-tip`; los botones y enlaces de solo icono usan su `aria-label`.
+	 * `data-tip`: todo botón y enlace lo lleva, explicando qué hace.
 	 * Sale al pasar el ratón y también al llegar con el teclado (Tab).
 	 */
 	const DELAY_MS = 350;
@@ -13,19 +13,18 @@
 	let target: Element | null = null;
 	let timer: ReturnType<typeof setTimeout> | null = null;
 	let bubble = $state<HTMLElement | null>(null);
+	/** ¿Lo último fue el teclado? Así el foco con Tab enseña el tooltip y el de un clic no. */
+	let keyboard = false;
 
 	/** Texto del tooltip de un elemento, o `null` si no tiene. */
 	function tipOf(el: Element): string | null {
 		const tip = el.getAttribute('data-tip');
-		if (tip !== null && tip.trim() !== '') return tip;
-		// Solo icono: el aria-label es lo único que dice qué hace.
-		if (el.matches('a[href], button') && (el.textContent ?? '').trim() === '') return el.getAttribute('aria-label');
-		return null;
+		return tip !== null && tip.trim() !== '' ? tip : null;
 	}
 
 	function holderOf(node: EventTarget | null): Element | null {
 		if (!(node instanceof Element)) return null;
-		const el = node.closest('[data-tip], a[href][aria-label], button[aria-label]');
+		const el = node.closest('[data-tip]');
 		return el !== null && tipOf(el) !== null ? el : null;
 	}
 
@@ -68,11 +67,15 @@
 	}}
 	onfocusin={(e) => {
 		const el = holderOf(e.target);
-		if (el !== null && (el as HTMLElement).matches(':focus-visible')) show(el, 0);
+		if (el !== null && keyboard) show(el, 0);
 	}}
 	onfocusout={hide}
-	onpointerdown={hide}
+	onpointerdown={() => {
+		keyboard = false;
+		hide();
+	}}
 	onkeydown={(e) => {
+		keyboard = true;
 		if (e.key !== 'Tab') hide();
 	}}
 	onscroll={hide}

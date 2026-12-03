@@ -75,7 +75,7 @@
 		aria-haspopup="dialog"
 		aria-expanded={open}
 		aria-label="Estimación: {value === null ? 'sin estimar' : formatMinutes(value)}"
-		data-tip="estimación (e)"
+		data-tip="Cambiar la estimación (e)"
 		data-testid={testId}
 		data-minutes={value ?? ''}>{value === null ? 'sin estimar' : formatMinutes(value)}</button
 	>
@@ -83,7 +83,7 @@
 		<div class="absolute top-7 right-0 z-30 w-[236px] rounded-lg border border-border bg-surface p-2.5 text-left shadow-2" role="dialog" aria-label="Elegir estimación" data-testid="{testId}-popover">
 			<div class="flex flex-wrap gap-1.5">
 				{#each preferences.value.estimatePresetsMinutes as preset (preset)}
-					<button
+					<button data-tip="Estimar en {formatMinutes(preset)} (las píldoras se cambian en Ajustes)"
 						type="button"
 						class="num inline-flex h-7 items-center gap-1 rounded-full border px-2.5 text-[12.5px] {preset === value
 							? 'border-accent bg-accent-bg text-accent'
@@ -107,9 +107,9 @@
 				<span>h</span>
 				<input class="num h-7 w-11 rounded-md border border-border bg-surface px-1.5 text-right text-text" inputmode="numeric" bind:value={minutes} aria-label="Minutos" data-testid="{testId}-minutes" />
 				<span>m</span>
-				<button type="submit" class="ml-auto h-7 rounded-md bg-accent-solid px-2.5 font-medium text-on-accent disabled:opacity-40" disabled={custom === null} data-testid="{testId}-apply">Poner</button>
+				<button data-tip="Poner la estimación con las horas y los minutos escritos" type="submit" class="ml-auto h-7 rounded-md bg-accent-solid px-2.5 font-medium text-on-accent disabled:opacity-40" disabled={custom === null} data-testid="{testId}-apply">Poner</button>
 			</form>
-			<button type="button" class="mt-2 w-full rounded-md px-2 py-1 text-left text-[12px] text-text-3 hover:bg-hover hover:text-text" onclick={() => pick(null)} data-testid="{testId}-clear">Sin estimar</button>
+			<button data-tip="Dejar la tarea sin estimar: no cuenta en la capacidad del día" type="button" class="mt-2 w-full rounded-md px-2 py-1 text-left text-[12px] text-text-3 hover:bg-hover hover:text-text" onclick={() => pick(null)} data-testid="{testId}-clear">Sin estimar</button>
 		</div>
 	{/if}
 </div>

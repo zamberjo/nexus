@@ -8,6 +8,7 @@
 	import { taskHref } from '../drawer';
 	import ColumnChip from './ColumnChip.svelte';
 	import PrStack from './PrStack.svelte';
+	import { dragSource, dropZone } from '../pointer-drag';
 	import ChecksBadge from './ChecksBadge.svelte';
 
 	// Fila de una tarea: lo que se ve de ella y lo que se puede hacer sin abrirla.
@@ -48,7 +49,6 @@
 		/** Arrastrar para reordenar: lo que hacer al soltar otra fila encima de esta. */
 		onDropRow?: ((draggedTaskId: string) => void) | null;
 	} = $props();
-	let dropOver = $state(false);
 
 	let minutes = $state<number | null>(null);
 	/** PR que da rama y checks: la primera activa, o la primera. */
@@ -60,31 +60,14 @@
 </script>
 
 <li
-	class="group flex items-center gap-2.5 border-b border-border pr-3 last:border-b-0 {dropOver ? 'shadow-[inset_0_2px_0_var(--nx-accent)]' : ''} {compact ? 'h-[38px] pl-3' : 'h-11 pl-2'} {selected
+	class="group flex items-center gap-2.5 border-b border-border pr-3 last:border-b-0 data-[drop-over=true]:shadow-[inset_0_2px_0_var(--nx-accent)] {compact ? 'h-[38px] pl-3' : 'h-11 pl-2'} {selected
 		? 'bg-active'
 		: 'hover:bg-hover/60'} {task.isCompleted ? 'opacity-60' : ''}"
 	data-testid={testId}
 	data-task-id={task.id.value}
 	data-selected={selected}
-	data-drop-over={dropOver}
-	draggable={onDropRow !== null}
-	ondragstart={(e) => {
-		if (onDropRow === null) return;
-		e.dataTransfer?.setData('text/plain', task.id.value);
-	}}
-	ondragover={(e) => {
-		if (onDropRow === null) return;
-		e.preventDefault();
-		dropOver = true;
-	}}
-	ondragleave={() => (dropOver = false)}
-	ondrop={(e) => {
-		if (onDropRow === null) return;
-		e.preventDefault();
-		dropOver = false;
-		const dragged = e.dataTransfer?.getData('text/plain');
-		if (dragged && dragged !== task.id.value) onDropRow(dragged);
-	}}
+	use:dragSource={{ id: task.id.value, enabled: onDropRow !== null }}
+	use:dropZone={{ onDrop: (dragged) => onDropRow?.(dragged), accepts: (dragged) => onDropRow !== null && dragged !== task.id.value }}
 >
 	{@render leading?.()}
 	<div class="flex min-w-0 flex-1 items-center gap-2">
@@ -105,7 +88,7 @@
 		<EstimatePicker value={task.estimate?.minutes ?? null} testId="task-estimate" compact onpick={(m) => onEstimate(m === null ? '' : String(m))} />
 	</div>
 	{#if tracked !== null}
-		<div class="num flex w-[122px] flex-none justify-end gap-1.5 text-xs" data-testid="task-tracked" data-tip="imputado ese día / en total">
+		<div class="num flex w-[122px] flex-none justify-end gap-1.5 text-xs" data-testid="task-tracked" data-tip="Tiempo imputado ese día / en total">
 			{#if tracked.total === 0}
 				<span class="text-text-3">—</span>
 			{:else}
@@ -132,13 +115,13 @@
 			type="button"
 			class="inline-flex size-6 items-center justify-center rounded-md text-text-2 hover:bg-hover"
 			aria-label="Imputar minutos"
-			data-tip="imputar"
+			data-tip="Imputar los minutos escritos, terminando ahora"
 			onclick={log}
 			data-testid="task-log"><Plus size={13} strokeWidth={2} /></button
 		>
 	</span>
 	{@render trailing?.()}
-	<button
+	<button data-tip={running ? 'Pausar el cronómetro de esta tarea (Ctrl .)' : 'Cronometrar esta tarea; para el que estuviera en marcha (↵)'}
 		type="button"
 		class="inline-flex size-7 flex-none items-center justify-center rounded-full border {running
 			? 'border-transparent bg-ok-bg text-ok'

@@ -194,14 +194,14 @@
 							>{config.project.ownerLogin}#{config.project.number} · {config.project.title}</span
 						>
 						<span class="flex gap-3">
-						<button
+						<button data-tip="Descargar ahora las issues del Project y subir la columna, la estimación y el tiempo cambiados en Nexus"
 							type="button"
 							class="text-text-2 hover:text-text disabled:opacity-50"
 							disabled={busy}
 							onclick={() => sync(config.id.value)}
 							data-testid="project-sync">Sincronizar</button
 						>
-						<button
+						<button data-tip="Dejar de seguir este Project en Nexus; en GitHub no cambia nada"
 							type="button"
 							class="text-text-3 hover:text-err disabled:opacity-50"
 							disabled={busy}
@@ -234,20 +234,20 @@
 								bind:excludedColumnOptionIds={editing.excludedColumnOptionIds}
 							/>
 							<div class="flex gap-2">
-								<button
+								<button data-tip="Guardar qué issues se importan de este Project"
 									type="button"
 									class="rounded bg-accent-solid px-3 py-1 font-semibold text-on-accent disabled:opacity-50"
 									disabled={busy}
 									onclick={saveFilter}
 									data-testid="filter-save">Guardar filtro</button
 								>
-								<button type="button" class="px-2 text-text-3 hover:text-text" onclick={() => (editing = null)}>Cancelar</button>
+								<button data-tip="Descartar los cambios del filtro" type="button" class="px-2 text-text-3 hover:text-text" onclick={() => (editing = null)}>Cancelar</button>
 							</div>
 						</div>
 					{:else}
 						<p class="mt-1 text-text-3">
 							<span data-testid="project-filter">{filterSummary(config)}</span>
-							<button
+							<button data-tip="Cambiar qué issues se importan: solo las asignadas a ti y qué columnas se excluyen"
 								type="button"
 								class="ml-2 text-text-3 underline hover:text-text"
 								onclick={() =>
@@ -266,7 +266,7 @@
 	{/if}
 
 	{#if available === null}
-		<button
+		<button data-tip="Elegir un Project de GitHub para importar sus issues como tareas"
 			type="button"
 			class="mt-4 rounded border border-border-strong px-3 py-1.5 text-xs hover:border-border-strong disabled:opacity-50"
 			disabled={busy}
@@ -304,7 +304,7 @@
 						}}
 						data-testid="project-url-input"
 					/>
-					<button
+					<button data-tip="Buscar el Project por su URL de GitHub"
 						type="button"
 						class="rounded border border-border-strong px-3 py-1.5 hover:border-border-strong disabled:opacity-50"
 						disabled={busy || projectUrl.trim() === ''}
@@ -362,13 +362,13 @@
 			{/if}
 
 			<div class="flex gap-2 pt-1">
-				<button
+				<button data-tip="Empezar a seguir el Project con este mapeo de campos"
 					type="submit"
 					class="rounded bg-accent-solid px-3 py-1.5 font-semibold text-on-accent disabled:opacity-50"
 					disabled={busy || view === null || statusFieldId === ''}
 					data-testid="project-save">Guardar</button
 				>
-				<button type="button" class="rounded px-3 py-1.5 text-text-3 hover:text-text" onclick={cancel} data-testid="project-cancel">Cancelar</button>
+				<button data-tip="No añadir el Project" type="button" class="rounded px-3 py-1.5 text-text-3 hover:text-text" onclick={cancel} data-testid="project-cancel">Cancelar</button>
 			</div>
 		</form>
 	{/if}

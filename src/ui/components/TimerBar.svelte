@@ -41,7 +41,7 @@
 				type="button"
 				class="inline-flex size-[22px] items-center justify-center rounded-full bg-ok/18 text-ok hover:bg-ok/28"
 				aria-label="Pausar cronómetro (Ctrl .)"
-				data-tip="Ctrl ."
+				data-tip="Pausar: cierra el bloque de tiempo en curso (Ctrl .)"
 				onclick={() => act(pauseTimer)}
 				data-testid="timer-pause"><Pause size={12} strokeWidth={2} /></button
 			>
@@ -50,7 +50,7 @@
 		<button
 			type="button"
 			class="inline-flex h-7 items-center gap-1.5 rounded-full border border-border px-2.5 text-xs text-text-2 hover:bg-hover"
-			data-tip="Ctrl ."
+			data-tip="Reanudar: abre otro bloque en la última tarea cronometrada (Ctrl .)"
 			onclick={() => act(resumeTimer)}
 			data-testid="timer-resume"><Play size={12} strokeWidth={2} aria-hidden="true" />Reanudar</button
 		>

@@ -328,7 +328,7 @@
 						</li>
 					{/if}
 					<li>
-						<button
+						<button data-tip={item.hint === '' ? item.label : `${item.label} (${item.hint})`}
 							type="button"
 							class="flex w-full items-center gap-3 px-4 py-2 text-left text-[13px] {i === selected ? 'bg-active text-text' : 'text-text-2'}"
 							onclick={() => choose(item, 'open')}

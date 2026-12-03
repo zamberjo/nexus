@@ -41,7 +41,7 @@
 		del llavero. Lo que ya está en GitHub no se toca. No se puede deshacer.
 	</p>
 	{#if !open}
-		<button
+		<button data-tip="Pide confirmación para borrar todos los datos de este equipo"
 			type="button"
 			class="mt-3 inline-flex h-8 items-center gap-1.5 rounded-md border border-err/40 px-3 text-[12.5px] font-medium text-err hover:bg-err-bg"
 			onclick={() => {
@@ -63,13 +63,13 @@
 				autofocus
 				data-testid="reset-confirm-input"
 			/>
-			<button
+			<button data-tip="Borrar todo y reiniciar la app; no se puede deshacer"
 				type="submit"
 				class="h-8 rounded-md bg-err px-3 font-medium text-on-accent disabled:opacity-40"
 				disabled={typed.trim() !== WORD || busy}
 				data-testid="reset-confirm">{busy ? 'Borrando…' : 'Borrar todo'}</button
 			>
-			<button type="button" class="h-8 rounded-md px-3 text-text-2 hover:text-text" onclick={() => (open = false)} data-testid="reset-cancel">Cancelar</button>
+			<button data-tip="No borrar nada" type="button" class="h-8 rounded-md px-3 text-text-2 hover:text-text" onclick={() => (open = false)} data-testid="reset-cancel">Cancelar</button>
 		</form>
 	{/if}
 	{#if error !== null}<p class="mt-2 text-[12px] text-err" role="alert" data-testid="reset-error">{error}</p>{/if}

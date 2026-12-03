@@ -117,7 +117,7 @@
 		<ul class="absolute top-full right-0 left-0 z-20 mt-1 overflow-hidden rounded-lg border border-border bg-surface py-1 shadow-2" role="listbox" data-testid="plan-suggestions">
 			{#each choice.options as option, i (option.kind === 'task' ? option.task.id.value : 'create')}
 				<li role="option" aria-selected={i === selected}>
-					<button
+					<button data-tip={option.kind === 'task' ? 'Planificar esta tarea para el día' : 'Crear una tarea local con este título y planificarla'}
 						type="button"
 						class="flex w-full items-center gap-2.5 px-3 py-1.5 text-left text-[13px] {i === selected ? 'bg-active text-text' : 'text-text-2 hover:bg-hover'}"
 						onpointerdown={(e) => e.preventDefault()}

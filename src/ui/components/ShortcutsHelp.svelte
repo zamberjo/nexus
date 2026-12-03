@@ -32,7 +32,7 @@
 		>
 			<div class="flex items-center justify-between">
 				<h2 id="shortcuts-title" class="text-[15px] font-semibold">Atajos de teclado</h2>
-				<button type="button" class="grid size-7 place-items-center rounded-md text-text-3 hover:bg-hover hover:text-text" onclick={() => (open = false)} aria-label="Cerrar" data-testid="shortcuts-close"
+				<button data-tip="Cerrar la ayuda (Esc)" type="button" class="grid size-7 place-items-center rounded-md text-text-3 hover:bg-hover hover:text-text" onclick={() => (open = false)} aria-label="Cerrar" data-testid="shortcuts-close"
 					><X size={15} aria-hidden="true" /></button
 				>
 			</div>

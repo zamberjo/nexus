@@ -233,21 +233,21 @@
 		</div>
 		<div class="flex-1"></div>
 		<div class="flex items-center gap-1">
-			<button type="button" class={iconButton} aria-label="Día anterior" onclick={() => (date = shiftDate(view?.date.iso ?? '', -1))} data-testid="day-prev"
+			<button data-tip="Ver el plan del día anterior" type="button" class={iconButton} aria-label="Día anterior" onclick={() => (date = shiftDate(view?.date.iso ?? '', -1))} data-testid="day-prev"
 				><ChevronLeft size={15} strokeWidth={1.75} /></button
 			>
-			<button
+			<button data-tip="Volver al plan de hoy"
 				type="button"
 				class="{button} {isToday ? 'text-text-3' : ''}"
 				disabled={isToday}
 				onclick={() => (date = null)}
 				data-testid="day-today">hoy</button
 			>
-			<button type="button" class={iconButton} aria-label="Día siguiente" onclick={() => (date = shiftDate(view?.date.iso ?? '', 1))} data-testid="day-next"
+			<button data-tip="Ver el plan del día siguiente" type="button" class={iconButton} aria-label="Día siguiente" onclick={() => (date = shiftDate(view?.date.iso ?? '', 1))} data-testid="day-next"
 				><ChevronRight size={15} strokeWidth={1.75} /></button
 			>
 		</div>
-		<button type="button" class={button} onclick={propose} data-testid="plan-propose"><Sparkles size={14} strokeWidth={1.75} aria-hidden="true" />Proponer plan</button>
+		<button data-tip="Propone qué tareas caben en la capacidad del día según su columna y su estimación; luego la aceptas o la descartas" type="button" class={button} onclick={propose} data-testid="plan-propose"><Sparkles size={14} strokeWidth={1.75} aria-hidden="true" />Proponer plan</button>
 	</div>
 
 	{#if view === null}
@@ -343,14 +343,14 @@
 				{/if}
 				<div class="mt-3 flex gap-2">
 					{#if proposal.toSchedule.length > 0}
-						<button
+						<button data-tip="Añadir las tareas propuestas al plan del día"
 							type="button"
 							class="inline-flex h-7 items-center rounded-md bg-accent-solid px-3 text-[13px] font-medium text-on-accent hover:opacity-90"
 							onclick={acceptProposal}
 							data-testid="plan-accept">Aceptar</button
 						>
 					{/if}
-					<button type="button" class={button} onclick={() => (proposal = null)} data-testid="plan-discard">Descartar</button>
+					<button data-tip="Descartar la propuesta sin cambiar el plan" type="button" class={button} onclick={() => (proposal = null)} data-testid="plan-discard">Descartar</button>
 				</div>
 			</section>
 		{/if}
@@ -366,7 +366,7 @@
 				<div class="flex flex-col items-center gap-2 px-6 py-8 text-center" data-testid="plan-empty">
 					<p class="text-[13px] text-text-2">Nada planificado para este día.</p>
 					<p class="text-xs text-text-3">Propón un plan con lo que cabe en tu capacidad, o añade tareas desde Pendientes.</p>
-					<button type="button" class="{button} mt-1" onclick={propose}><Sparkles size={14} strokeWidth={1.75} aria-hidden="true" />Proponer plan</button>
+					<button type="button" data-tip="Propone qué tareas caben en la capacidad del día según su columna y su estimación; luego la aceptas o la descartas" class="{button} mt-1" onclick={propose}><Sparkles size={14} strokeWidth={1.75} aria-hidden="true" />Proponer plan</button>
 				</div>
 			{:else}
 				<ul data-testid="day-plan">
@@ -386,10 +386,10 @@
 						>
 							{#snippet leading()}
 								<span class="flex w-4 flex-none flex-col items-center text-text-3 opacity-50 group-hover:opacity-100">
-									<button type="button" class="leading-none hover:text-text disabled:opacity-30" aria-label="Subir" disabled={index === 0} onclick={() => act(() => reorder(task.id.value, index - 1, date))} data-testid="plan-up"
+									<button data-tip="Subir en el orden del plan (Alt ↑)" type="button" class="leading-none hover:text-text disabled:opacity-30" aria-label="Subir" disabled={index === 0} onclick={() => act(() => reorder(task.id.value, index - 1, date))} data-testid="plan-up"
 										><ChevronUp size={12} strokeWidth={2} /></button
 									>
-									<button
+									<button data-tip="Bajar en el orden del plan (Alt ↓)"
 										type="button"
 										class="leading-none hover:text-text disabled:opacity-30"
 										aria-label="Bajar"
@@ -408,7 +408,7 @@
 								/>
 							{/snippet}
 							{#snippet trailing()}
-								<button
+								<button data-tip="Quitar del plan de este día; la tarea sigue en Pendientes (p)"
 									type="button"
 									class="inline-flex size-6 flex-none items-center justify-center rounded-md text-text-3 opacity-60 group-hover:opacity-100 hover:bg-hover hover:text-err"
 									aria-label="Quitar del día (p)"
