@@ -1,3 +1,9 @@
+## v0.2.0-alpha.1 (2026-12-03)
+
+### Feat
+
+- **ui**: keep estimates visible and add cursors and tooltips
+
 ## v0.2.0-alpha.0 (2026-12-02)
 
 ### Feat
