@@ -36,7 +36,7 @@ describe('Ayuda de atajos de teclado', () => {
 		expect(await groupTitles(true)).toEqual(['En cualquier pantalla', 'Hoy']);
 		expect(await groupTitles(false)).toEqual([]);
 		await byTestId('shortcuts-show-all').click();
-		expect(await groupTitles(false)).toEqual(['Bandeja', 'Sin estimar', 'Kanban', 'Detalle de una tarea', 'Command Palette']);
+		expect(await groupTitles(false)).toEqual(['Bandeja', 'Inbox de GitHub', 'Sin estimar', 'Kanban', 'Detalle de una tarea', 'Command Palette']);
 		await closeHelp();
 	});
 
@@ -91,12 +91,13 @@ describe('Ayuda de atajos de teclado', () => {
 		await expect(byTestId('drawer')).not.toBeExisting();
 	});
 
-	it('la barra lateral enseña el atajo de cada pantalla, también «Sin estimar»', async () => {
+	it('la barra lateral enseña el atajo de cada pantalla, también el Inbox y «Sin estimar»', async () => {
 		for (const [nav, keys] of [
 			['nav-home', 'Alt1'],
 			['nav-inbox', 'Alt2'],
 			['nav-kanban', 'Alt3'],
-			['nav-unestimated', 'Alt4'],
+			['nav-github', 'Alt4'],
+			['nav-unestimated', 'Alt5'],
 			['nav-settings', 'Ctrl,']
 		] as const) {
 			const text = await browser.execute((id) => [...document.querySelectorAll(`[data-testid="${id}"] kbd`)].map((k) => k.textContent?.trim() ?? '').join(''), nav);

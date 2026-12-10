@@ -9,6 +9,7 @@
 	import PreferencesSettings from '../../ui/components/PreferencesSettings.svelte';
 	import ResetData from '../../ui/components/ResetData.svelte';
 	import DensitySettings from '../../ui/components/DensitySettings.svelte';
+	import GitHubInboxSettings from '../../ui/components/GitHubInboxSettings.svelte';
 	import { setTheme, theme } from '../../ui/theme.svelte';
 	import type { ThemePreference } from '#core/application/ports/appearance-settings';
 
@@ -149,6 +150,12 @@
 			<p class="mt-4 text-xs text-err" role="alert" data-testid="github-error">{error}</p>
 		{/if}
 	</section>
+
+	{#if connection?.status === 'connected'}
+		<h2 class="mt-8 text-[15px] font-semibold">Inbox de GitHub</h2>
+		<p class="mt-0.5 text-[12.5px] text-text-3">Qué sigues y tus búsquedas guardadas.</p>
+		<GitHubInboxSettings />
+	{/if}
 
 	<ResetData />
 </main>

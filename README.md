@@ -184,7 +184,8 @@ Para ver la ventana de `pnpm tauri dev` en tu escritorio, el contenedor usa el s
 - [x] El Kanban oculta las columnas que no se sincronizan.
 - [x] Panel «Sin estimar» (Alt+4) con aviso en la barra lateral.
 - [x] Vincular una PR reciente a la issue («Development»).
-- [ ] Inbox de GitHub (menciones, reviews, PRs propias que piden acción, borradores, seguimiento de repos y búsquedas guardadas): ya diseñado en Claude Design, en marcha.
+- [x] Inbox de GitHub (Alt+4): menciones, reviews pedidas, asignaciones, tus PRs que piden acción, borradores y lo que sigues, con triaje desde el teclado (hecho, posponer, silenciar) que se refleja en GitHub, detalle con conversación y comentario, repos seguidos y búsquedas guardadas. «Sin estimar» pasa a Alt+5.
+- [ ] Inbox de GitHub: avisos del escritorio para lo urgente y contador en la bandeja del sistema.
 - [x] Densidad compacta o cómoda en Hoy y en la Bandeja: selector en la vista, V D y Ajustes › Apariencia; cada lista puede recordar la suya.
 
 **Cuarta ronda de comentarios**

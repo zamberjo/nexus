@@ -43,9 +43,9 @@ describe('Panel «Sin estimar»', () => {
 		await expect(byTestId('nav-unestimated-count')).toHaveText('2');
 	});
 
-	it('Alt+4 abre el panel con ellas, sin las ya estimadas', async () => {
+	it('Alt+5 abre el panel con ellas, sin las ya estimadas', async () => {
 		await blur();
-		await browser.keys([KEY.alt, '4']);
+		await browser.keys([KEY.alt, '5']);
 		await expect(allByTestId('unestimated-row')).toBeElementsArrayOfSize(2);
 		expect(await titles()).toEqual(['Migrar a Postgres', 'Escribir informe']);
 		await expect(byTestId('unestimated-count')).toHaveText('2');

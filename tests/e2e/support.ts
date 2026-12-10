@@ -24,12 +24,14 @@ export const byTestId = (id: string) => $(`[data-testid="${id}"]`);
 
 /** Operaciones que lanza una sincronización (automática o manual): relee las columnas, descarga y sube. */
 const SYNC_OPERATIONS = new Set(['ProjectFields', 'ProjectItems', 'ItemDetails', 'SetItemNumber', 'SetItemSingleSelect', 'ClearItemField']);
+/** El Inbox de GitHub también se refresca solo al arrancar: sus lecturas tampoco cuentan. */
+const INBOX_OPERATIONS = new Set(['InboxSearch', 'RepositoryReleases', 'GET /notifications']);
 
-/** Peticiones a GitHub desde `from` que no son de sincronización (p. ej. volver a pedir el viewer). */
+/** Peticiones a GitHub desde `from` que no son de sincronización ni del Inbox (p. ej. volver a pedir el viewer). */
 export function nonSyncRequestsSince(from: number) {
 	return fakeGitHub()
 		.requests.slice(from)
-		.filter((r) => !SYNC_OPERATIONS.has(r.operation ?? ''));
+		.filter((r) => !SYNC_OPERATIONS.has(r.operation ?? '') && !INBOX_OPERATIONS.has(r.operation ?? ''));
 }
 
 /**

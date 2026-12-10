@@ -5,7 +5,7 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { Gauge, Bookmark, Inbox as InboxIcon, X, CalendarDays, KanbanSquare, PanelLeftClose, PanelLeftOpen, Search, Settings, Hexagon, CircleCheck, RefreshCw, TriangleAlert } from '@lucide/svelte';
+	import { Bell, Plus, Gauge, Bookmark, Inbox as InboxIcon, X, CalendarDays, KanbanSquare, PanelLeftClose, PanelLeftOpen, Search, Settings, Hexagon, CircleCheck, RefreshCw, TriangleAlert } from '@lucide/svelte';
 	import type { GitHubProjectConfig } from '#core/domain/project/github-project-config';
 	import type { GitHubConnection } from '#core/application/github/github-connection';
 	import { startAutoSync } from '../ui/auto-sync';
@@ -34,6 +34,10 @@
 	import { applyQuery, parseQuery } from '../ui/inbox-query';
 	import type { SavedView } from '#core/application/ports/saved-views';
 	import type { Inbox } from '#core/application/tasks/inbox';
+	import type { SavedSearch } from '#core/application/ports/github-inbox';
+	import { INBOX_GROUPS } from '#core/application/github-inbox/inbox-items';
+	import { githubInbox, loadGitHubInbox, refreshGitHubInbox, INBOX_REFRESH_MS } from '../ui/github-inbox.svelte';
+	import { GROUP_INFO, badge } from '../ui/github-inbox-format';
 
 	let { children }: LayoutProps = $props();
 	let paletteOpen = $state(false);
@@ -43,6 +47,23 @@
 	let connection = $state<GitHubConnection | null>(null);
 	let savedViews = $state<readonly SavedView[]>([]);
 	let inbox = $state<Inbox | null>(null);
+	let savedSearches = $state<readonly SavedSearch[]>([]);
+	/**
+	 * Contador del Inbox: resaltado con lo urgente (menciones y reviews pedidas);
+	 * sin urgentes, en gris con lo que no has leído; a cero, sin contador.
+	 */
+	const inboxBadge = $derived.by(() => {
+		const view = githubInbox.value?.view;
+		if (view === undefined) return null;
+		if (view.urgent > 0) return { urgent: true, text: badge(view.urgent) };
+		return view.unread > 0 ? { urgent: false, text: badge(view.unread) } : null;
+	});
+	const inboxTip = $derived.by(() => {
+		const view = githubInbox.value?.view;
+		if (view === undefined || (view.urgent === 0 && view.unread === 0)) return 'Inbox de GitHub: lo que te piden, tus PRs y lo que sigues (Alt 4)';
+		return `Inbox · ${view.urgent} ${view.urgent === 1 ? 'urgente' : 'urgentes'} · ${view.unread} sin leer (Alt 4)`;
+	});
+	const inboxAria = $derived(githubInbox.value?.view.urgent ? `Inbox, ${githubInbox.value.view.urgent} urgentes` : 'Inbox');
 	/** Tareas tuyas sin estimar: el aviso de la barra lateral. */
 	const unestimatedCount = $derived(
 		inbox === null ? 0 : unestimatedTasks(inbox.tasks, connection?.status === 'connected' ? connection.account.login : null).length
@@ -66,9 +87,12 @@
 			return 'close';
 		});
 		const stopSync = startAutoSync(syncAllProjects);
+		void loadGitHubInbox();
+		const stopInbox = startAutoSync(refreshGitHubInbox, INBOX_REFRESH_MS);
 		const stopIdle = startIdleWatch();
 		return () => {
 			stopSync();
+			stopInbox();
 			stopIdle();
 			void unlisten.then((f) => f());
 			void tray.then((t) => t.stop());
@@ -85,6 +109,8 @@
 			if (configured.isOk()) projects = configured.value;
 			const state = await app.value.github.connection.execute();
 			if (state.isOk()) connection = state.value;
+			const searches = await app.value.inbox.searches.list.execute();
+			if (searches.isOk()) savedSearches = searches.value;
 			const views = await app.value.savedViews.list.execute();
 			if (views.isOk()) savedViews = views.value;
 			const all = await app.value.tasks.inbox.execute();
@@ -98,7 +124,8 @@
 		'alt+1': () => void goto('/'),
 		'alt+2': () => void goto('/inbox'),
 		'alt+3': () => void goto('/kanban'),
-		'alt+4': () => void goto('/estimate'),
+		'alt+4': () => void goto('/github'),
+		'alt+5': () => void goto('/estimate'),
 		'ctrl+,': () => void goto('/settings'),
 		'ctrl+.': () => void toggleTimer(),
 		'ctrl+b': () => (collapsed = !collapsed),
@@ -118,6 +145,8 @@
 	const path = $derived(page.url.pathname);
 	const drawerTaskId = $derived(page.url.searchParams.get('task'));
 	const currentProject = $derived(page.url.searchParams.get('project'));
+	const currentSearch = $derived(path.startsWith('/github') ? page.url.searchParams.get('search') : null);
+	const currentGroup = $derived(path.startsWith('/github') ? page.url.searchParams.get('group') : null);
 	const currentSaved = $derived(savedViews.find((v) => v.id === page.url.searchParams.get('saved')) ?? null);
 
 	/** Enlace de una vista guardada: su vista y su consulta, más `saved` para marcarla activa. */
@@ -142,6 +171,8 @@
 				? ['Bandeja', ...(currentSaved === null ? [] : [currentSaved.name])]
 				: path.startsWith('/kanban')
 					? ['Projects', 'Kanban']
+					: path.startsWith('/github')
+						? ['Inbox', ...(currentSearch === null ? [] : ['Búsquedas guardadas', savedSearches.find((s) => s.id === currentSearch)?.name ?? ''])]
 					: path.startsWith('/settings')
 						? ['Ajustes']
 						: path.startsWith('/tasks')
@@ -206,10 +237,43 @@
 		</a>
 
 		<a
+			href="/github"
+			class="{navItem(path.startsWith('/github') && currentSearch === null)} relative"
+			data-testid="nav-github"
+			data-tip={inboxTip}
+			aria-label={inboxAria}
+		>
+			<Bell size={15} strokeWidth={1.75} class="flex-none {inboxBadge?.urgent ? 'text-accent' : ''}" aria-hidden="true" />
+			{#if !collapsed}<span class="flex-1 truncate">Inbox</span>{/if}
+			{#if inboxBadge !== null}
+				{#if collapsed}
+					<span class="num absolute -top-0.5 right-0 inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold {inboxBadge.urgent ? 'bg-accent-solid text-on-accent' : 'bg-hover text-text-2'}" data-testid="nav-github-count" data-urgent={inboxBadge.urgent}>{inboxBadge.text}</span>
+				{:else}
+					<span class="num inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1.5 text-[11px] font-semibold {inboxBadge.urgent ? 'bg-accent-solid text-on-accent' : 'bg-hover text-text-2'}" data-testid="nav-github-count" data-urgent={inboxBadge.urgent}>{inboxBadge.text}</span>
+				{/if}
+			{/if}
+			{#if !collapsed}<Kbd keys={['Alt', '4']} />{/if}
+		</a>
+		{#if !collapsed && path.startsWith('/github') && githubInbox.value !== null}
+			{#each INBOX_GROUPS as group (group)}
+				<a
+					href="/github?group={group}"
+					class="{navItem(currentGroup === group)} pl-[30px] text-[12.5px]"
+					data-tip="Ver solo «{GROUP_INFO[group].title}» ({GROUP_INFO[group].number})"
+					data-testid="nav-github-group"
+					data-group={group}
+				>
+					<span class="flex-1 truncate">{GROUP_INFO[group].nav}</span>
+					{#if githubInbox.value.view.counts[group] > 0}<span class="num inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1.5 text-[11px] font-semibold {group === 'asks' && githubInbox.value.view.urgent > 0 ? 'bg-accent-solid text-on-accent' : 'bg-hover text-text-2'}">{badge(githubInbox.value.view.counts[group])}</span>{/if}
+				</a>
+			{/each}
+		{/if}
+
+		<a
 			href="/estimate"
 			class={navItem(path.startsWith('/estimate'))}
 			data-testid="nav-unestimated"
-			data-tip={unestimatedCount > 0 ? `${unestimatedCount} tareas tuyas sin estimar: no cuentan en la capacidad del día (Alt 4)` : 'Estimar tus tareas sin estimación (Alt 4)'}
+			data-tip={unestimatedCount > 0 ? `${unestimatedCount} tareas tuyas sin estimar: no cuentan en la capacidad del día (Alt 5)` : 'Estimar tus tareas sin estimación (Alt 5)'}
 		>
 			<Gauge size={15} strokeWidth={1.75} class="flex-none {unestimatedCount > 0 ? 'text-warn' : ''}" aria-hidden="true" />
 			{#if !collapsed}<span class="flex-1 truncate">Sin estimar</span>{/if}
@@ -218,7 +282,7 @@
 					>{unestimatedCount}</span
 				>
 			{/if}
-			{#if !collapsed}<Kbd keys={['Alt', '4']} />{/if}
+			{#if !collapsed}<Kbd keys={['Alt', '5']} />{/if}
 		</a>
 
 		{#if !collapsed}<div class="px-2 pt-3.5 pb-1 text-[11px] font-medium text-text-3">Projects</div>{/if}
@@ -236,6 +300,19 @@
 				>
 					<span class="ml-0.5 size-2 flex-none rounded-full bg-lb-blue" aria-hidden="true"></span>
 					<span class="flex-1 truncate">{project.project.ownerLogin} · {project.project.title}</span>
+				</a>
+			{/each}
+		{/if}
+
+		{#if !collapsed && savedSearches.length > 0}
+			<div class="flex items-center px-2 pt-3.5 pb-1 text-[11px] font-medium text-text-3">
+				<span class="flex-1">Búsquedas guardadas</span>
+				<a href="/settings#github-inbox" class="inline-flex size-5 items-center justify-center rounded-sm hover:bg-hover hover:text-text" aria-label="Nueva búsqueda guardada" data-tip="Nueva búsqueda guardada (en Ajustes)" data-testid="nav-search-new"><Plus size={12} strokeWidth={2} /></a>
+			</div>
+			{#each savedSearches as search (search.id)}
+				<a href="/github?search={search.id}" class={navItem(currentSearch === search.id)} data-tip="Búsqueda guardada «{search.name}»: {search.query}" data-testid="nav-saved-search">
+					<Search size={14} strokeWidth={1.75} class="flex-none" aria-hidden="true" />
+					<span class="flex-1 truncate">{search.name}</span>
 				</a>
 			{/each}
 		{/if}

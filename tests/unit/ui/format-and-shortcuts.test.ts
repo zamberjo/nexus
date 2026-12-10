@@ -77,7 +77,7 @@ describe('Ayuda de atajos según la pantalla', () => {
 	it('en Hoy resalta los globales y los de Hoy; el resto queda aparte', () => {
 		const help = helpFor('/', false);
 		expect(titles(help.active)).toEqual(['En cualquier pantalla', 'Hoy']);
-		expect(titles(help.others)).toEqual(['Bandeja', 'Sin estimar', 'Kanban', 'Detalle de una tarea', 'Command Palette']);
+		expect(titles(help.others)).toEqual(['Bandeja', 'Inbox de GitHub', 'Sin estimar', 'Kanban', 'Detalle de una tarea', 'Command Palette']);
 	});
 
 	it('con el detalle abierto sobre la Bandeja, los del detalle y los de la Bandeja', () => {
@@ -90,5 +90,6 @@ describe('Ayuda de atajos según la pantalla', () => {
 		expect(activeScreen('', false)).toBe('today');
 		expect(activeScreen('/kanban', false)).toBe('kanban');
 		expect(activeScreen('/estimate', false)).toBe('estimate');
+		expect(activeScreen('/github', false)).toBe('github');
 	});
 });

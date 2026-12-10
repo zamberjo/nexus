@@ -1,5 +1,5 @@
 /** Atajos de teclado para la ayuda de `?`, por pantalla. Las teclas son las de `Kbd`. */
-export type HelpScreen = 'global' | 'today' | 'inbox' | 'estimate' | 'kanban' | 'detail' | 'palette';
+export type HelpScreen = 'global' | 'today' | 'inbox' | 'github' | 'estimate' | 'kanban' | 'detail' | 'palette';
 export interface ShortcutGroup {
 	readonly title: string;
 	/** Pantalla a la que pertenece: la ayuda resalta las de la pantalla activa. `global`: siempre visibles. */
@@ -16,7 +16,8 @@ export const SHORTCUT_HELP: readonly ShortcutGroup[] = [
 			{ keys: ['Alt', '1'], label: 'Ir a Hoy' },
 			{ keys: ['Alt', '2'], label: 'Ir a la Bandeja' },
 			{ keys: ['Alt', '3'], label: 'Ir al Kanban' },
-			{ keys: ['Alt', '4'], label: 'Ir a «Sin estimar»' },
+			{ keys: ['Alt', '4'], label: 'Ir al Inbox de GitHub' },
+			{ keys: ['Alt', '5'], label: 'Ir a «Sin estimar»' },
 			{ keys: ['Ctrl', ','], label: 'Ajustes' },
 			{ keys: ['Ctrl', '.'], label: 'Pausar o reanudar el cronómetro' },
 			{ keys: ['Ctrl', 'B'], label: 'Ocultar o mostrar la barra lateral' },
@@ -52,6 +53,26 @@ export const SHORTCUT_HELP: readonly ShortcutGroup[] = [
 			{ keys: ['V', 'L'], label: 'Lista (V T tabla, V R roadmap, V K Kanban)' },
 			{ keys: ['V', 'D'], label: 'Alternar densidad compacta / cómoda' },
 			{ keys: ['Esc'], label: 'Quitar la selección' }
+		]
+	},
+	{
+		title: 'Inbox de GitHub',
+		screen: 'github',
+		items: [
+			{ keys: ['J'], label: 'Siguiente (K, anterior)' },
+			{ keys: ['↵'], label: 'Abrir el detalle' },
+			{ keys: ['O'], label: 'Abrir en GitHub' },
+			{ keys: ['E'], label: 'Marcar como hecho (Shift+E, todo el grupo)' },
+			{ keys: ['S'], label: 'Posponer (1 tarde · 2 mañana · 3 semana · 4 elegir)' },
+			{ keys: ['M'], label: 'Silenciar el hilo' },
+			{ keys: ['U'], label: 'Marcar como leído o no leído' },
+			{ keys: ['P'], label: 'Planificar hoy (si ya es tarea)' },
+			{ keys: ['Ctrl', '↵'], label: 'Cronometrar (si ya es tarea)' },
+			{ keys: ['1'], label: 'Filtrar por grupo (2, 3, 4; otra vez, todos)' },
+			{ keys: ['V', 'G'], label: 'Agrupada (V L, lista densa)' },
+			{ keys: ['/'], label: 'Buscar' },
+			{ keys: ['R'], label: 'Responder en el detalle o reintentar sin red' },
+			{ keys: ['Esc'], label: 'Cerrar el detalle' }
 		]
 	},
 	{
@@ -101,6 +122,7 @@ export function activeScreen(path: string, drawerOpen: boolean): HelpScreen | nu
 	if (drawerOpen || path.startsWith('/tasks/')) return 'detail';
 	if (path === '/' || path === '') return 'today';
 	if (path.startsWith('/inbox')) return 'inbox';
+	if (path.startsWith('/github')) return 'github';
 	if (path.startsWith('/estimate')) return 'estimate';
 	if (path.startsWith('/kanban')) return 'kanban';
 	return null;

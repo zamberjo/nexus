@@ -361,7 +361,9 @@ export class FakeGitHub {
 		for await (const chunk of req) chunks.push(chunk as Buffer);
 		const body = safeJson(Buffer.concat(chunks).toString('utf8')) as { query?: unknown; variables?: unknown } | null;
 		const token = /^bearer\s+(.+)$/i.exec(req.headers.authorization ?? '')?.[1] ?? null;
-		const operation = typeof body?.query === 'string' ? (/^\s*(?:query|mutation)\s+(\w+)/.exec(body.query)?.[1] ?? null) : null;
+		// Las llamadas REST se registran como «GET /notifications…».
+		const operation =
+			typeof body?.query === 'string' ? (/^\s*(?:query|mutation)\s+(\w+)/.exec(body.query)?.[1] ?? null) : req.url?.startsWith('/notifications') ? `${req.method} ${req.url.split('?')[0]}` : null;
 		this.requests.push({ token, operation, variables: body?.variables ?? null });
 
 		if (req.url?.startsWith('/notifications')) return this.handleRest(req, res, token);
