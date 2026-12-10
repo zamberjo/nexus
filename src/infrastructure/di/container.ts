@@ -1,3 +1,4 @@
+import { LinkPullRequestToTask, ListRecentPullRequests } from '#core/application/tasks/link-pull-request';
 import { OpenLink } from '#core/application/tasks/open-link';
 import { GetIssueConversation } from '#core/application/tasks/issue-conversation';
 import { ConfigureProjectWorkflow } from '#core/application/tasks/workflow';
@@ -130,6 +131,8 @@ function wire({ db, clock, ids, credentials, graphql, browser, idle }: NexusDeps
 			assign: new AssignTask(tasks, github, clock),
 			openOnGitHub: new OpenOnGitHub(tasks, browser),
 			conversation: new GetIssueConversation(tasks, github),
+			recentPullRequests: new ListRecentPullRequests(github),
+			linkPullRequest: new LinkPullRequestToTask(tasks, github),
 			complete: new CompleteTask(tasks, timeEntries, clock, projectConfigs),
 			reopen: new ReopenTask(tasks, clock),
 			search: new SearchTasks(tasks)

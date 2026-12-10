@@ -63,7 +63,12 @@ describe('Prioridades de las issues', () => {
 	it('en el detalle se elige entre P0, P1 y P2, y el cambio llega a GitHub', async () => {
 		await (await allByTestId('table-title'))[1]!.click();
 		await expect(byTestId('detail-title')).toHaveText('Menor');
-		expect(await browser.$$('[data-testid="detail-priority"] option').map((o) => o.getText())).toEqual(['Sin prioridad', 'P0', 'P1', 'P2']);
+		// Primero salen los niveles de Nexus y, al cargar el Project, sus opciones: se espera a las de GitHub.
+		const optionTexts = () =>
+			browser.execute(() => [...document.querySelectorAll('[data-testid="detail-priority"] option')].map((o) => o.textContent?.trim() ?? ''));
+		await browser.waitUntil(async () => JSON.stringify(await optionTexts()) === '["Sin prioridad","P0","P1","P2"]', {
+			timeoutMsg: 'the priority selector never offered P0, P1 and P2'
+		});
 		await expect(byTestId('detail-priority')).toHaveValue('medium');
 		await byTestId('detail-priority').selectByVisibleText('P1');
 		await browser.waitUntil(async () => fakeGitHub().itemValue('PVTI_1', 'F_prio') === 'p1', { timeoutMsg: 'GitHub never got P1' });

@@ -1,6 +1,6 @@
 import { combineAll, err, ok, type AsyncResult, type Result } from '#core/shared/result';
 import { GitHubApiError } from '#core/shared/errors';
-import type { GitHubComment, GitHubError, GitHubIssueConversation, GitHubPort, GitHubProjectFields, GitHubProjectItem, GitHubProjectListing, GitHubProjectSummary, GitHubPullRequest, GitHubSelectOption, GitHubViewer } from '#core/application/ports/github';
+import type { GitHubComment, GitHubError, GitHubIssueConversation, GitHubPort, GitHubProjectFields, GitHubProjectItem, GitHubProjectListing, GitHubProjectSummary, GitHubPullRequest, GitHubSelectOption, GitHubViewer, RecentPullRequest } from '#core/application/ports/github';
 import type { PullRequestState } from '#core/domain/task/linked-pull-request';
 import type { GraphQLTransport } from './graphql-transport';
 
@@ -32,6 +32,22 @@ const USER_PROJECT_QUERY = `query UserProject($login: String!, $number: Int!) {
   owner: user(login: $login) { projectV2(number: $number) { ...ProjectSummary } }
 }
 ${PROJECT_SUMMARY}`;
+
+const RECENT_PULL_REQUESTS_QUERY = `query RecentPullRequests {
+  search(query: "is:pr author:@me sort:updated-desc", type: ISSUE, first: 15) {
+    nodes {
+      ... on PullRequest { id number title url state isDraft reviewDecision updatedAt repository { nameWithOwner } }
+    }
+  }
+}`;
+
+const PULL_REQUEST_BODY_QUERY = `query PullRequestBody($id: ID!) {
+  node(id: $id) { ... on PullRequest { id body } }
+}`;
+
+const UPDATE_PULL_REQUEST_BODY_MUTATION = `mutation UpdatePullRequestBody($id: ID!, $body: String!) {
+  updatePullRequest(input: { pullRequestId: $id, body: $body }) { pullRequest { id } }
+}`;
 
 const ISSUE_CONVERSATION_QUERY = `query IssueConversation($id: ID!) {
   node(id: $id) {
@@ -366,6 +382,35 @@ export class GraphQLGitHubAdapter implements GitHubPort {
 			typeof field(field(field(data, payload), 'projectV2Item'), 'id') === 'string'
 				? ok(undefined)
 				: err(new GitHubApiError(`unexpected ${payload} shape`))
+		);
+	}
+
+	async recentPullRequests(): AsyncResult<readonly RecentPullRequest[], GitHubError> {
+		const body = await this.transport.request(RECENT_PULL_REQUESTS_QUERY, {});
+		return body.andThen(dataOf).map((data) =>
+			nodes(field(data, 'search')).flatMap((node) => {
+				const pr = toPullRequest({ ...(node as object), headRefName: null, commits: null });
+				return pr === null
+					? []
+					: [{ nodeId: pr.nodeId, repository: pr.repository, number: pr.number, title: pr.title, url: pr.url, state: pr.state, updatedAtEpochMs: pr.updatedAtEpochMs }];
+			})
+		);
+	}
+
+	async linkPullRequestToIssue(pullRequestNodeId: string, issueReference: string): AsyncResult<void, GitHubError> {
+		const read = await this.transport.request(PULL_REQUEST_BODY_QUERY, { id: pullRequestNodeId });
+		const node = read.andThen(dataOf).map((data) => field(data, 'node'));
+		if (node.isErr()) return err(node.error);
+		// Sin nodo, la PR no existe o el token no la ve. `body` puede venir vacío en una PR sin descripción.
+		if (typeof field(node.value, 'id') !== 'string') return err(new GitHubApiError('pull request not found'));
+		const body = field(node.value, 'body');
+		const text = typeof body === 'string' ? body : '';
+		const already = new RegExp(`\\b(close[sd]?|fix(e[sd])?|resolve[sd]?)\\s+${issueReference.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}\\b`, 'i');
+		if (already.test(text)) return ok(undefined);
+		const next = `${text.trimEnd()}${text.trim() === '' ? '' : '\n\n'}Closes ${issueReference}`;
+		const written = await this.transport.request(UPDATE_PULL_REQUEST_BODY_MUTATION, { id: pullRequestNodeId, body: next });
+		return written.andThen(dataOf).andThen((data) =>
+			typeof field(field(field(data, 'updatePullRequest'), 'pullRequest'), 'id') === 'string' ? ok(undefined) : err(new GitHubApiError('unexpected updatePullRequest shape'))
 		);
 	}
 

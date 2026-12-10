@@ -120,6 +120,18 @@ export interface GitHubIssueConversation {
 	readonly totalComments: number;
 }
 
+/** PR reciente del usuario (de cualquier repositorio), para vincularla a una issue. */
+export interface RecentPullRequest {
+	readonly nodeId: string;
+	/** `owner/name`. */
+	readonly repository: string;
+	readonly number: number;
+	readonly title: string;
+	readonly url: string;
+	readonly state: PullRequestState;
+	readonly updatedAtEpochMs: number;
+}
+
 /** Puerto hacia GitHub. Crecerá con issues, PRs y escritura de campos. */
 export interface GitHubPort {
 	viewer(): AsyncResult<GitHubViewer, GitHubError>;
@@ -142,6 +154,14 @@ export interface GitHubPort {
 	removeAssignees(issueNodeId: string, logins: readonly string[]): AsyncResult<void, GitHubError>;
 	/** Vacía un Custom Field de un item (p. ej. quitar la estimación). */
 	clearItemField(projectNodeId: string, itemId: string, fieldId: string): AsyncResult<void, GitHubError>;
+	/** Tus PRs más recientes (autor tú), de cualquier repositorio, de la más reciente a la más antigua. */
+	recentPullRequests(): AsyncResult<readonly RecentPullRequest[], GitHubError>;
+	/**
+	 * Vincula la PR a la issue `owner/repo#n` como hace GitHub: añadiendo
+	 * «Closes owner/repo#n» a su descripción (si no lo dice ya). Así aparece en
+	 * «Development» de la issue y la cierra al mergear.
+	 */
+	linkPullRequestToIssue(pullRequestNodeId: string, issueReference: string): AsyncResult<void, GitHubError>;
 	/** Descripción y últimos comentarios de una issue; `null` si no existe o el token no la ve. */
 	issueConversation(issueNodeId: string): AsyncResult<GitHubIssueConversation | null, GitHubError>;
 	/** `null` si el Project no existe o el token no puede verlo. */

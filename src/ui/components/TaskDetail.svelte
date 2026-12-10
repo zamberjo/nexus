@@ -35,7 +35,10 @@
 	import Avatar from './Avatar.svelte';
 	import DatePicker from './DatePicker.svelte';
 	import GitHubMarkdown from './GitHubMarkdown.svelte';
-	import type { GitHubIssueConversation } from '#core/application/ports/github';
+	import type { GitHubIssueConversation, RecentPullRequest } from '#core/application/ports/github';
+	import { PR_STATE_LABEL } from '../tones';
+	import { showToast } from '../toasts.svelte';
+	import { syncAllProjects } from '../sync-status.svelte';
 	import EstimatePicker from './EstimatePicker.svelte';
 
 	// Detalle de una tarea (drawer o pantalla completa): propiedades, PRs, cronómetro y bloques de tiempo.
@@ -46,6 +49,36 @@
 	let columns = $state<readonly KanbanColumn[]>([]);
 	/** Opciones del campo de prioridad del Project de la tarea (P0, P1…); vacío si no tiene. */
 	let priorityOptions = $state<readonly PriorityOption[]>([]);
+	/** PRs recientes para vincular: `null` mientras la lista está cerrada. */
+	let recentPrs = $state<{ state: 'loading' } | { state: 'error'; message: string } | { state: 'ready'; list: readonly RecentPullRequest[] } | null>(null);
+
+	async function toggleRecentPrs() {
+		if (recentPrs !== null) {
+			recentPrs = null;
+			return;
+		}
+		recentPrs = { state: 'loading' };
+		const app = await nexus();
+		if (app.isErr()) return;
+		const result = await app.value.tasks.recentPullRequests.execute();
+		if (recentPrs === null) return;
+		recentPrs = result.isErr() ? { state: 'error', message: errorMessage(result.error) } : { state: 'ready', list: result.value };
+	}
+
+	async function linkPr(prNodeId: string, label: string) {
+		recentPrs = null;
+		const app = await nexus();
+		if (app.isErr()) return;
+		const result = await app.value.tasks.linkPullRequest.execute(taskId, prNodeId);
+		if (result.isErr()) {
+			error = errorMessage(result.error);
+			return;
+		}
+		showToast({ kind: 'info', message: `${label} vinculada: aparece en «Development» de la issue`, action: null });
+		// La PR llega a la tarea con la descarga.
+		void syncAllProjects();
+	}
+
 	/** Descripción y comentarios de la issue: se piden a GitHub al abrir la tarea. */
 	let conversation = $state<{ state: 'loading' } | { state: 'none' } | { state: 'error'; message: string } | { state: 'ready'; value: GitHubIssueConversation }>({
 		state: 'loading'
@@ -274,23 +307,62 @@
 		</dd>
 	</dl>
 
-	{#if t.linkedPullRequests.length > 0}
-		<section class="mt-6">
-			<h2 class="mb-2 text-xs font-semibold text-text-2">Pull requests <span class="num font-normal text-text-3">{t.linkedPullRequests.length}</span></h2>
-			<ul class="overflow-hidden rounded-lg border border-border">
-				{#each t.linkedPullRequests as pr (pr.nodeId)}
-					<li class="flex flex-col gap-1 border-b border-border px-3 py-2 last:border-b-0">
-						<div class="flex items-center gap-2">
-							<PrBadge {pr} taskId={t.id.value} testId="detail-pr" />
-							<span class="truncate text-[12.5px]">{pr.title}</span>
+	{#if t.github !== null}
+		<section class="mt-6" data-testid="detail-prs">
+			<div class="mb-2 flex items-center gap-2">
+				<h2 class="text-xs font-semibold text-text-2">Pull requests <span class="num font-normal text-text-3">{t.linkedPullRequests.length}</span></h2>
+				<div class="relative ml-auto">
+					<button
+						data-tip="Elegir una de tus PRs recientes (de cualquier repo) para vincularla a esta issue: aparece en «Development» y la cierra al mergear"
+						type="button"
+						class="{button} h-6 px-2 text-[12px]"
+						onclick={toggleRecentPrs}
+						data-testid="detail-link-pr"><Plus size={12} aria-hidden="true" />Vincular PR</button
+					>
+					{#if recentPrs !== null}
+						<div class="absolute top-7 right-0 z-30 w-[380px] rounded-lg border border-border bg-surface p-1.5 shadow-2" role="dialog" aria-label="PRs recientes" data-testid="recent-prs">
+							{#if recentPrs.state === 'loading'}
+								<p class="px-2 py-1.5 text-[12.5px] text-text-3">Buscando tus PRs recientes…</p>
+							{:else if recentPrs.state === 'error'}
+								<p class="px-2 py-1.5 text-[12.5px] text-err">{recentPrs.message}</p>
+							{:else}
+								{@const candidates = recentPrs.list.filter((p) => !t.linkedPullRequests.some((l) => l.nodeId === p.nodeId))}
+								{#each candidates as pr (pr.nodeId)}
+									<button
+										type="button"
+										class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[12.5px] hover:bg-hover"
+										data-tip="Vincular {pr.repository}#{pr.number} a esta issue"
+										onclick={() => linkPr(pr.nodeId, `${pr.repository}#${pr.number}`)}
+										data-testid="recent-pr"
+										data-pr-id={pr.nodeId}
+										><span class="num flex-none text-text-3">{pr.repository}#{pr.number}</span><span class="min-w-0 flex-1 truncate" data-testid="recent-pr-title">{pr.title}</span><span
+											class="flex-none text-[11px] text-text-3">{PR_STATE_LABEL[pr.state]}</span
+										></button
+									>
+								{:else}
+									<p class="px-2 py-1.5 text-[12.5px] text-text-3" data-testid="recent-prs-empty">No tienes PRs recientes sin vincular.</p>
+								{/each}
+							{/if}
 						</div>
-						<div class="flex items-center gap-3">
-							{#if pr.branch}<BranchTag branch={pr.branch} />{/if}
-							{#if pr.checks}<ChecksBadge checks={pr.checks} />{/if}
-						</div>
-					</li>
-				{/each}
-			</ul>
+					{/if}
+				</div>
+			</div>
+			{#if t.linkedPullRequests.length > 0}
+				<ul class="overflow-hidden rounded-lg border border-border">
+					{#each t.linkedPullRequests as pr (pr.nodeId)}
+						<li class="flex flex-col gap-1 border-b border-border px-3 py-2 last:border-b-0">
+							<div class="flex items-center gap-2">
+								<PrBadge {pr} taskId={t.id.value} testId="detail-pr" />
+								<span class="truncate text-[12.5px]">{pr.title}</span>
+							</div>
+							<div class="flex items-center gap-3">
+								{#if pr.branch}<BranchTag branch={pr.branch} />{/if}
+								{#if pr.checks}<ChecksBadge checks={pr.checks} />{/if}
+							</div>
+						</li>
+					{/each}
+				</ul>
+			{/if}
 		</section>
 	{/if}
 

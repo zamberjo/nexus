@@ -82,6 +82,8 @@ export class FakeGitHub {
 	private readonly forbiddenOwners = new Set<string>();
 	private readonly hiddenOrganizations = new Set<string>();
 	private readonly items = new Map<string, FakeProjectItem[]>();
+	/** PRs del usuario que devuelve la búsqueda (las más recientes primero) y su descripción. */
+	readonly myPullRequests: (FakePullRequest & { body: string })[] = [];
 	/** Máximo de items por página en `ProjectItems`, además del `first` que pida la consulta. */
 	itemsPageSize = 100;
 	/**
@@ -306,6 +308,50 @@ export class FakeGitHub {
 						}
 					}
 				});
+			}
+			case 'RecentPullRequests':
+				return send(res, 200, {
+					data: {
+						search: {
+							nodes: this.myPullRequests.map((pr) => ({
+								id: pr.id,
+								number: pr.number,
+								title: pr.title,
+								url: `https://github.com/${pr.repository}/pull/${pr.number}`,
+								state: pr.state,
+								isDraft: pr.isDraft ?? false,
+								reviewDecision: pr.reviewDecision ?? null,
+								updatedAt: pr.updatedAt,
+								repository: { nameWithOwner: pr.repository }
+							}))
+						}
+					}
+				});
+			case 'PullRequestBody': {
+				const id = ((body.variables ?? {}) as { id?: string }).id;
+				const pr = this.myPullRequests.find((p) => p.id === id);
+				return send(res, 200, { data: { node: pr === undefined ? null : { id: pr.id, body: pr.body } } });
+			}
+			case 'UpdatePullRequestBody': {
+				const { id, body: text } = (body.variables ?? {}) as { id?: string; body?: string };
+				const pr = this.myPullRequests.find((p) => p.id === id);
+				if (pr === undefined || typeof text !== 'string') return send(res, 200, { data: { updatePullRequest: null }, errors: [{ type: 'NOT_FOUND', message: 'no such pull request' }] });
+				pr.body = text;
+				// Como GitHub: «Closes owner/repo#n» enlaza la PR con esa issue (Development).
+				for (const match of text.matchAll(/closes\s+([\w.-]+\/[\w.-]+)#(\d+)/gi)) {
+					for (const [projectId, list] of this.items) {
+						this.items.set(
+							projectId,
+							list.map((item) => {
+								const c = item.content;
+								if (c?.type !== 'Issue' || c.repository !== match[1] || c.number !== Number(match[2])) return item;
+								const current = c.pullRequests ?? [];
+								return current.some((p) => p.id === pr.id) ? item : { ...item, content: { ...c, pullRequests: [...current, pr] } };
+							})
+						);
+					}
+				}
+				return send(res, 200, { data: { updatePullRequest: { pullRequest: { id: pr.id } } } });
 			}
 			case 'ItemDetails': {
 				const ids = ((body.variables ?? {}) as { ids?: string[] }).ids ?? [];
