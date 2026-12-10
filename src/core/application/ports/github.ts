@@ -103,6 +103,23 @@ export interface GitHubProjectItem {
 	readonly detailed: boolean;
 }
 
+/** Un comentario (o la descripción) de una issue, ya convertido a HTML por GitHub. */
+export interface GitHubComment {
+	readonly author: string | null;
+	readonly createdAtEpochMs: number;
+	/** HTML que genera GitHub a partir del markdown. Sin sanear: lo sanea quien lo pinta. */
+	readonly bodyHtml: string;
+	readonly url: string;
+}
+
+/** Descripción y comentarios de una issue. */
+export interface GitHubIssueConversation {
+	readonly description: GitHubComment;
+	/** Los más recientes, del más antiguo al más nuevo. */
+	readonly comments: readonly GitHubComment[];
+	readonly totalComments: number;
+}
+
 /** Puerto hacia GitHub. Crecerá con issues, PRs y escritura de campos. */
 export interface GitHubPort {
 	viewer(): AsyncResult<GitHubViewer, GitHubError>;
@@ -125,6 +142,8 @@ export interface GitHubPort {
 	removeAssignees(issueNodeId: string, logins: readonly string[]): AsyncResult<void, GitHubError>;
 	/** Vacía un Custom Field de un item (p. ej. quitar la estimación). */
 	clearItemField(projectNodeId: string, itemId: string, fieldId: string): AsyncResult<void, GitHubError>;
+	/** Descripción y últimos comentarios de una issue; `null` si no existe o el token no la ve. */
+	issueConversation(issueNodeId: string): AsyncResult<GitHubIssueConversation | null, GitHubError>;
 	/** `null` si el Project no existe o el token no puede verlo. */
 	projectFields(projectNodeId: string): AsyncResult<GitHubProjectFields | null, GitHubError>;
 }

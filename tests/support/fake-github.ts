@@ -55,6 +55,10 @@ export interface FakeIssue {
 	readonly pullRequests?: readonly FakePullRequest[];
 	readonly labels?: readonly { readonly name: string; readonly color: string }[];
 	readonly comments?: number;
+	/** Descripción ya en HTML (como `bodyHTML` de GitHub). */
+	readonly bodyHtml?: string;
+	/** Hilo de comentarios, en HTML. */
+	readonly thread?: readonly { readonly author: string; readonly createdAt: string; readonly bodyHtml: string }[];
 }
 
 /** Item de un Project: una issue, un borrador, una PR o `null` (contenido que el token no ve). */
@@ -273,6 +277,31 @@ export class FakeGitHub {
 							items: {
 								pageInfo: { hasNextPage: next < all.length, endCursor: page.length === 0 ? null : String(next) },
 								nodes: page.map(itemNode)
+							}
+						}
+					}
+				});
+			}
+			case 'IssueConversation': {
+				const id = ((body.variables ?? {}) as { id?: string }).id;
+				const issue = [...this.items.values()].flat().map((i) => i.content).find((c) => c?.type === 'Issue' && c.id === id);
+				if (issue === undefined || issue === null || issue.type !== 'Issue') return send(res, 200, { data: { node: null } });
+				const thread = issue.thread ?? [];
+				return send(res, 200, {
+					data: {
+						node: {
+							url: `https://github.com/${issue.repository}/issues/${issue.number}`,
+							createdAt: '2026-11-20T09:00:00Z',
+							bodyHTML: issue.bodyHtml ?? '',
+							author: { login: 'octo-nexus' },
+							comments: {
+								totalCount: thread.length,
+								nodes: thread.map((c, i) => ({
+									url: `https://github.com/${issue.repository}/issues/${issue.number}#issuecomment-${i + 1}`,
+									createdAt: c.createdAt,
+									bodyHTML: c.bodyHtml,
+									author: { login: c.author }
+								}))
 							}
 						}
 					}

@@ -101,6 +101,8 @@ describe('Flujo de trabajo de una issue', () => {
 
 	it('completar pasa la issue a Tech validation, y sincronizar no la reabre', async () => {
 		await byTestId('task-title').click();
+		// Con la descripción y los comentarios, el botón queda abajo, donde salen los avisos: se centra antes.
+		await byTestId('detail-complete').scrollIntoView({ block: 'center' });
 		await byTestId('detail-complete').click();
 		await expect(byTestId('detail-complete')).toHaveText('Reabrir');
 		await browser.waitUntil(async () => status() === 'opt_techval', { timeout: 15_000, timeoutMsg: 'GitHub never moved the issue to Tech validation' });

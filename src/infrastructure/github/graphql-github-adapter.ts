@@ -1,16 +1,6 @@
 import { combineAll, err, ok, type AsyncResult, type Result } from '#core/shared/result';
 import { GitHubApiError } from '#core/shared/errors';
-import type {
-	GitHubError,
-	GitHubPort,
-	GitHubProjectFields,
-	GitHubProjectItem,
-	GitHubProjectListing,
-	GitHubPullRequest,
-	GitHubProjectSummary,
-	GitHubSelectOption,
-	GitHubViewer
-} from '#core/application/ports/github';
+import type { GitHubComment, GitHubError, GitHubIssueConversation, GitHubPort, GitHubProjectFields, GitHubProjectItem, GitHubProjectListing, GitHubProjectSummary, GitHubPullRequest, GitHubSelectOption, GitHubViewer } from '#core/application/ports/github';
 import type { PullRequestState } from '#core/domain/task/linked-pull-request';
 import type { GraphQLTransport } from './graphql-transport';
 
@@ -42,6 +32,19 @@ const USER_PROJECT_QUERY = `query UserProject($login: String!, $number: Int!) {
   owner: user(login: $login) { projectV2(number: $number) { ...ProjectSummary } }
 }
 ${PROJECT_SUMMARY}`;
+
+const ISSUE_CONVERSATION_QUERY = `query IssueConversation($id: ID!) {
+  node(id: $id) {
+    ... on Issue {
+      url createdAt bodyHTML
+      author { login }
+      comments(last: 30) {
+        totalCount
+        nodes { url createdAt bodyHTML author { login } }
+      }
+    }
+  }
+}`;
 
 /** Valores de los campos de un item (columna, estimación, tiempo). */
 const FIELD_VALUES = `fieldValues(first: 50) {
@@ -366,6 +369,19 @@ export class GraphQLGitHubAdapter implements GitHubPort {
 		);
 	}
 
+	async issueConversation(issueNodeId: string): AsyncResult<GitHubIssueConversation | null, GitHubError> {
+		const body = await this.transport.request(ISSUE_CONVERSATION_QUERY, { id: issueNodeId });
+		return body.andThen(dataOf).andThen((data) => {
+			const node = field(data, 'node');
+			if (node === null || node === undefined || field(node, 'bodyHTML') === undefined) return ok(null);
+			const description = toComment(node);
+			if (description === null) return err(new GitHubApiError('unexpected issue shape'));
+			const comments = nodes(field(node, 'comments')).map(toComment).filter((c): c is GitHubComment => c !== null);
+			const total = field(field(node, 'comments'), 'totalCount');
+			return ok({ description, comments, totalComments: typeof total === 'number' ? total : comments.length });
+		});
+	}
+
 	async projectFields(projectNodeId: string): AsyncResult<GitHubProjectFields | null, GitHubError> {
 		const body = await this.transport.request(PROJECT_FIELDS_QUERY, { id: projectNodeId });
 		return body.andThen(dataOf).andThen((data) => {
@@ -603,4 +619,16 @@ function nodes(connection: unknown): unknown[] {
 
 function field(value: unknown, key: string): unknown {
 	return typeof value === 'object' && value !== null ? (value as Record<string, unknown>)[key] : undefined;
+}
+
+/** Comentario (o descripción) con su autor; `null` si no tiene la forma esperada. */
+function toComment(node: unknown): GitHubComment | null {
+	const html = field(node, 'bodyHTML');
+	const url = field(node, 'url');
+	const createdAt = field(node, 'createdAt');
+	const login = field(field(node, 'author'), 'login');
+	if (typeof html !== 'string' || typeof url !== 'string' || typeof createdAt !== 'string') return null;
+	const at = Date.parse(createdAt);
+	if (Number.isNaN(at)) return null;
+	return { author: typeof login === 'string' ? login : null, createdAtEpochMs: at, bodyHtml: html, url };
 }

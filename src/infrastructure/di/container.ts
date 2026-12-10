@@ -1,3 +1,5 @@
+import { OpenLink } from '#core/application/tasks/open-link';
+import { GetIssueConversation } from '#core/application/tasks/issue-conversation';
 import { ConfigureProjectWorkflow } from '#core/application/tasks/workflow';
 import type { SystemIdlePort } from '#core/application/ports/system-idle';
 import { ReadSystemIdle, ResolveIdlePeriod } from '#core/application/timetracking/idle';
@@ -126,6 +128,7 @@ function wire({ db, clock, ids, credentials, graphql, browser, idle }: NexusDeps
 			inbox: new GetInbox(tasks, plans, timeEntries, projectConfigs, clock),
 			assign: new AssignTask(tasks, github, clock),
 			openOnGitHub: new OpenOnGitHub(tasks, browser),
+			conversation: new GetIssueConversation(tasks, github),
 			complete: new CompleteTask(tasks, timeEntries, clock, projectConfigs),
 			reopen: new ReopenTask(tasks, clock),
 			search: new SearchTasks(tasks)
@@ -164,6 +167,7 @@ function wire({ db, clock, ids, credentials, graphql, browser, idle }: NexusDeps
 			get: new GetPreferences(preferences),
 			update: new UpdatePreferences(preferences)
 		},
+		links: { open: new OpenLink(browser) },
 		resetAllData: new ResetAllData(new SqliteLocalData(db), credentials),
 		github: {
 			connection: new GetGitHubConnection(credentials, githubAccount),

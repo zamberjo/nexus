@@ -33,6 +33,8 @@
 	import LabelChip from './LabelChip.svelte';
 	import Avatar from './Avatar.svelte';
 	import DatePicker from './DatePicker.svelte';
+	import GitHubMarkdown from './GitHubMarkdown.svelte';
+	import type { GitHubIssueConversation } from '#core/application/ports/github';
 	import EstimatePicker from './EstimatePicker.svelte';
 
 	// Detalle de una tarea (drawer o pantalla completa): propiedades, PRs, cronómetro y bloques de tiempo.
@@ -41,6 +43,28 @@
 	let task = $state<Task | null>(null);
 	let time = $state<TaskTime | null>(null);
 	let columns = $state<readonly KanbanColumn[]>([]);
+	/** Descripción y comentarios de la issue: se piden a GitHub al abrir la tarea. */
+	let conversation = $state<{ state: 'loading' } | { state: 'none' } | { state: 'error'; message: string } | { state: 'ready'; value: GitHubIssueConversation }>({
+		state: 'loading'
+	});
+
+	async function loadConversation(id: string) {
+		conversation = { state: 'loading' };
+		const app = await nexus();
+		if (app.isErr()) return;
+		const result = await app.value.tasks.conversation.execute(id);
+		if (id !== taskId) return;
+		conversation = result.isErr()
+			? { state: 'error', message: errorMessage(result.error) }
+			: result.value === null
+				? { state: 'none' }
+				: { state: 'ready', value: result.value };
+	}
+
+	// Solo al cambiar de tarea (no en cada cambio de datos): es una petición a GitHub.
+	$effect(() => {
+		void loadConversation(taskId);
+	});
 	let loading = $state(true);
 	let error = $state<string | null>(null);
 	let notFound = $state(false);
@@ -259,26 +283,43 @@
 		</section>
 	{/if}
 
-	<section class="mt-6 flex items-center gap-3 rounded-lg border px-3 py-2.5 {running ? 'border-ok/30 bg-ok-bg' : 'border-border'}">
-		{#if running && timer.running !== null}
-			<span class="size-[7px] rounded-full bg-ok" aria-hidden="true"></span>
-			<span class="text-[12.5px] text-ok">Cronometrando</span>
-			<span class="num text-[13px] font-medium text-ok">{formatClock(now - timer.running.startedAtEpochMs)}</span>
-		{:else}
-			<span class="text-[12.5px] text-text-2">Cronómetro parado</span>
+	{@const closedMs = (time?.entries ?? []).reduce((sum, e) => sum + (e.endedAt === null || e.range === null ? 0 : e.range.durationMs), 0)}
+	{@const blockMs = running && timer.running !== null ? Math.max(0, now - timer.running.startedAtEpochMs) : 0}
+	{@const totalMs = closedMs + blockMs}
+	{@const estimateMs = t.estimate === null ? null : t.estimate.minutes * 60_000}
+	<section class="mt-6 rounded-xl border px-4 py-3.5 {running ? 'border-ok/30 bg-ok-bg' : 'border-border'}" data-testid="detail-time-hero">
+		<div class="flex items-center gap-4">
+			<div class="min-w-0 flex-1">
+				<p class="text-[11.5px] font-medium text-text-3">Tiempo total</p>
+				<p class="num text-[34px] leading-tight font-semibold tracking-[-0.02em] {running ? 'text-ok' : 'text-text'}" data-testid="detail-total" data-ms={totalMs}>
+					{formatClock(totalMs)}
+				</p>
+				<p class="mt-0.5 flex items-center gap-1.5 text-[12px] {running ? 'text-ok' : 'text-text-3'}">
+					{#if running && timer.running !== null}
+						<span class="size-[7px] rounded-full bg-ok" aria-hidden="true"></span>Cronometrando · <span class="num" data-testid="detail-block">{formatClock(blockMs)}</span> en este bloque
+					{:else}
+						Cronómetro parado
+					{/if}
+				</p>
+			</div>
+			<button data-tip={running ? 'Pausar: cierra el bloque de tiempo en curso (Ctrl .)' : 'Iniciar: abre un bloque de tiempo en esta tarea y para el cronómetro que hubiera'}
+				type="button"
+				class="{button} h-9 px-4 text-[13px] {running ? 'border-transparent bg-ok/15 text-ok' : ''}"
+				onclick={() => act(() => toggleTaskTimer(t.id.value))}
+				data-testid="detail-timer"
+				data-running={running}
+				>{#if running}<Pause size={14} strokeWidth={2} aria-hidden="true" />Pausar{:else}<Play size={14} strokeWidth={2} aria-hidden="true" />Iniciar{/if}</button
+			>
+		</div>
+		{#if estimateMs !== null}
+			{@const ratio = estimateMs === 0 ? 1 : totalMs / estimateMs}
+			<div class="mt-3 h-1.5 overflow-hidden rounded-full bg-hover" aria-hidden="true">
+				<div class="h-full rounded-full {ratio > 1 ? 'bg-err' : running ? 'bg-ok' : 'bg-accent-solid'}" style="width: {Math.min(100, ratio * 100)}%"></div>
+			</div>
+			<p class="num mt-1.5 text-[11.5px] {ratio > 1 ? 'text-err' : 'text-text-3'}" data-testid="detail-vs-estimate">
+				{Math.round(ratio * 100)}% de {formatMinutes(t.estimate!.minutes)} estimadas{ratio > 1 ? ` · ${formatMinutes((totalMs - estimateMs) / 60_000)} de más` : ''}
+			</p>
 		{/if}
-		<button data-tip={running ? 'Pausar: cierra el bloque de tiempo en curso (Ctrl .)' : 'Iniciar: abre un bloque de tiempo en esta tarea y para el cronómetro que hubiera'}
-			type="button"
-			class="{button} {running ? 'border-transparent bg-ok/15 text-ok' : ''}"
-			onclick={() => act(() => toggleTaskTimer(t.id.value))}
-			data-testid="detail-timer"
-			data-running={running}
-			>{#if running}<Pause size={13} strokeWidth={2} aria-hidden="true" />Pausar{:else}<Play size={13} strokeWidth={2} aria-hidden="true" />Iniciar{/if}</button
-		>
-		<div class="flex-1"></div>
-		<span class="num text-xs text-text-3"
-			>{formatMinutes(time?.trackedMinutes ?? 0)}{t.estimate !== null ? ` de ${formatMinutes(t.estimate.minutes)} estimadas` : ''}</span
-		>
 	</section>
 
 	<section class="mt-6">
@@ -381,6 +422,54 @@
 			<button data-tip="Añadir este bloque al tiempo imputado de la tarea" type="submit" class={button} data-testid="entry-new-add">Añadir</button>
 		</form>
 	</section>
+
+	{#if t.github !== null}
+		<section class="mt-6" data-testid="detail-conversation">
+			<h2 class="text-xs font-semibold text-text-2">Descripción</h2>
+			{#if conversation.state === 'loading'}
+				<div class="mt-2 space-y-2" data-testid="conversation-loading">
+					<div class="nx-skeleton h-3 w-3/4 rounded"></div>
+					<div class="nx-skeleton h-3 w-1/2 rounded"></div>
+				</div>
+			{:else if conversation.state === 'error'}
+				<p class="mt-2 flex items-center gap-2 text-[12.5px] text-text-3" data-testid="conversation-error">
+					No se ha podido cargar de GitHub: {conversation.message}
+					<button data-tip="Volver a pedir la descripción y los comentarios a GitHub" type="button" class="underline hover:text-text" onclick={() => loadConversation(t.id.value)}
+						>Reintentar</button
+					>
+				</p>
+			{:else if conversation.state === 'ready'}
+				{@const c = conversation.value}
+				<div class="mt-2 rounded-lg border border-border bg-surface px-4 py-3">
+					{#if c.description.bodyHtml.trim() === ''}
+						<p class="text-[12.5px] text-text-3" data-testid="detail-description-empty">Sin descripción.</p>
+					{:else}
+						<GitHubMarkdown html={c.description.bodyHtml} testId="detail-description" />
+					{/if}
+				</div>
+				<h2 class="mt-5 text-xs font-semibold text-text-2">
+					Comentarios <span class="num font-normal text-text-3" data-testid="detail-comment-count">{c.totalComments}</span>
+				</h2>
+				{#if c.totalComments > c.comments.length}
+					<p class="mt-1 text-[11.5px] text-text-3">Se ven los {c.comments.length} más recientes; el resto, en GitHub.</p>
+				{/if}
+				<ol class="mt-2 space-y-3">
+					{#each c.comments as comment (comment.url)}
+						<li class="rounded-lg border border-border bg-surface" data-testid="detail-comment">
+							<p class="flex items-center gap-2 border-b border-border px-4 py-2 text-[12px] text-text-3">
+								{#if comment.author !== null}<Avatar login={comment.author} />{/if}
+								<span class="font-medium text-text-2" data-testid="comment-author">{comment.author ?? 'alguien'}</span>
+								<span class="num">{new Date(comment.createdAtEpochMs).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
+							</p>
+							<div class="px-4 py-3"><GitHubMarkdown html={comment.bodyHtml} testId="comment-body" /></div>
+						</li>
+					{:else}
+						<li class="text-[12.5px] text-text-3" data-testid="detail-comments-empty">Sin comentarios.</li>
+					{/each}
+				</ol>
+			{/if}
+		</section>
+	{/if}
 
 	<div class="mt-6 flex gap-2">
 		<button data-tip={t.isCompleted ? 'Reabrir: la tarea vuelve a Pendientes' : 'Marca la tarea como hecha: sale de Pendientes, queda tachada en el plan y se para su cronómetro. No cierra la issue en GitHub'}
