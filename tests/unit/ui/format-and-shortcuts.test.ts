@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { blockRange, formatClock, formatMinutes, parseClock, parseDuration, shiftDate } from '../../../src/ui/format';
 import { actionFor, shortcutOf } from '../../../src/ui/shortcuts';
+import { activeScreen, helpFor } from '../../../src/ui/shortcut-help';
 
 const key = (k: string, mods: Partial<{ ctrlKey: boolean; metaKey: boolean; altKey: boolean; shiftKey: boolean }> = {}, target: unknown = null) => ({
 	key: k,
@@ -67,5 +68,27 @@ describe('Atajos de teclado', () => {
 		expect(actionFor(bindings, key('j', {}, { tagName: 'INPUT' }))).toBeNull();
 		expect(actionFor(bindings, key('k', { ctrlKey: true }, { tagName: 'INPUT' }))).toBe('palette');
 		expect(actionFor(bindings, key('q'))).toBeNull();
+	});
+});
+
+describe('Ayuda de atajos según la pantalla', () => {
+	const titles = (groups: readonly { title: string }[]) => groups.map((g) => g.title);
+
+	it('en Hoy resalta los globales y los de Hoy; el resto queda aparte', () => {
+		const help = helpFor('/', false);
+		expect(titles(help.active)).toEqual(['En cualquier pantalla', 'Hoy']);
+		expect(titles(help.others)).toEqual(['Bandeja', 'Sin estimar', 'Kanban', 'Detalle de una tarea', 'Command Palette']);
+	});
+
+	it('con el detalle abierto sobre la Bandeja, los del detalle y los de la Bandeja', () => {
+		expect(titles(helpFor('/inbox', true).active)).toEqual(['En cualquier pantalla', 'Bandeja', 'Detalle de una tarea']);
+		expect(titles(helpFor('/tasks/abc', false).active)).toEqual(['En cualquier pantalla', 'Detalle de una tarea']);
+	});
+
+	it('en Ajustes solo los globales; Tauri da la raíz como cadena vacía', () => {
+		expect(titles(helpFor('/settings', false).active)).toEqual(['En cualquier pantalla']);
+		expect(activeScreen('', false)).toBe('today');
+		expect(activeScreen('/kanban', false)).toBe('kanban');
+		expect(activeScreen('/estimate', false)).toBe('estimate');
 	});
 });

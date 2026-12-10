@@ -171,13 +171,13 @@
 			filterMenu = null;
 			return;
 		}
-		if (pendingV && !event.ctrlKey && !event.altKey && ['k', 'l', 't', 'd'].includes(event.key.toLowerCase())) {
+		if (pendingV && !event.ctrlKey && !event.altKey && ['k', 'l', 't', 'r', 'd'].includes(event.key.toLowerCase())) {
 			pendingV = false;
 			event.preventDefault();
 			const key = event.key.toLowerCase();
 			if (key === 'd') void toggleDensity('inbox');
 			else if (key === 'k') void goto('/kanban');
-			else navigate({ layout: key === 'l' ? 'list' : 'table' });
+			else navigate({ layout: key === 'l' ? 'list' : key === 'r' ? 'roadmap' : 'table' });
 			return;
 		}
 		if (event.key === 'Enter' && event.target instanceof HTMLElement && event.target.closest('a, button, input, select') !== null) return;
@@ -257,8 +257,8 @@
 		</div>
 		{#if layout === 'table' || layout === 'roadmap'}
 			<div class="inline-flex rounded-md border border-border p-0.5" role="group" aria-label="Tabla o roadmap">
-				<button data-tip="Ver la Bandeja como tabla (V T)" type="button" class={segment(layout === 'table')} aria-pressed={layout === 'table'} onclick={() => navigate({ layout: 'table' })} data-testid="layout-table-grid">Tabla</button>
-				<button data-tip="Ver las tareas con fecha límite sobre el calendario" type="button" class={segment(layout === 'roadmap')} aria-pressed={layout === 'roadmap'} onclick={() => navigate({ layout: 'roadmap' })} data-testid="layout-roadmap">Roadmap</button>
+				<button data-tip="Ver la Bandeja como tabla (V T)" type="button" class={segment(layout === 'table')} aria-pressed={layout === 'table'} onclick={() => navigate({ layout: 'table' })} data-testid="layout-table-grid">Tabla <Kbd keys={['V', 'T']} /></button>
+				<button data-tip="Ver las tareas con fecha límite sobre el calendario (V R)" type="button" class={segment(layout === 'roadmap')} aria-pressed={layout === 'roadmap'} onclick={() => navigate({ layout: 'roadmap' })} data-testid="layout-roadmap">Roadmap <Kbd keys={['V', 'R']} /></button>
 			</div>
 		{/if}
 		<div class="flex-1"></div>

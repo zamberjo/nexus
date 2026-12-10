@@ -1,14 +1,25 @@
 <script lang="ts">
 	import { X } from '@lucide/svelte';
-	import { SHORTCUT_HELP } from '../shortcut-help';
+	import { page } from '$app/state';
+	import { helpFor, type ShortcutGroup } from '../shortcut-help';
 	import Kbd from './Kbd.svelte';
 
-	// Ayuda de atajos de teclado: se abre con `?` y se cierra con Esc, `?` o fuera del panel.
+	/**
+	 * Ayuda de atajos de teclado: se abre con `?` y se cierra con Esc, `?` o
+	 * fuera del panel. Enseña los globales y los de la pantalla en la que
+	 * estás; los demás, al pedirlos.
+	 */
 	let { open = $bindable() }: { open: boolean } = $props();
 	let panel = $state<HTMLElement | null>(null);
+	let showAll = $state(false);
+
+	const help = $derived(helpFor(page.url.pathname, page.url.searchParams.get('task') !== null));
 
 	$effect(() => {
-		if (open) panel?.focus();
+		if (open) {
+			showAll = false;
+			panel?.focus();
+		}
 	});
 </script>
 
@@ -37,21 +48,37 @@
 				>
 			</div>
 			<p class="mt-1 text-[12.5px] text-text-3">Las teclas sueltas no cuentan mientras escribes en un campo.</p>
-			<div class="mt-4 grid gap-x-8 gap-y-5 sm:grid-cols-2">
-				{#each SHORTCUT_HELP as group (group.title)}
-					<section data-testid="shortcuts-group">
-						<h3 class="text-xs font-semibold text-text-2" data-testid="shortcuts-group-title">{group.title}</h3>
-						<ul class="mt-1.5">
-							{#each group.items as item (item.label)}
-								<li class="flex items-center justify-between gap-3 border-b border-border py-1.5 text-[12.5px] last:border-b-0">
-									<span class="text-text-2">{item.label}</span>
-									<Kbd keys={item.keys} />
-								</li>
-							{/each}
-						</ul>
-					</section>
-				{/each}
-			</div>
+			{#snippet groups(list: readonly ShortcutGroup[], muted: boolean)}
+				<div class="mt-4 grid gap-x-8 gap-y-5 sm:grid-cols-2 {muted ? 'opacity-70' : ''}">
+					{#each list as group (group.title)}
+						<section data-testid="shortcuts-group" data-screen={group.screen} data-active={!muted}>
+							<h3 class="text-xs font-semibold {muted ? 'text-text-3' : 'text-text-2'}" data-testid="shortcuts-group-title">{group.title}</h3>
+							<ul class="mt-1.5">
+								{#each group.items as item (item.label)}
+									<li class="flex items-center justify-between gap-3 border-b border-border py-1.5 text-[12.5px] last:border-b-0">
+										<span class="text-text-2">{item.label}</span>
+										<Kbd keys={item.keys} />
+									</li>
+								{/each}
+							</ul>
+						</section>
+					{/each}
+				</div>
+			{/snippet}
+			{@render groups(help.active, false)}
+			{#if help.others.length > 0}
+				<div class="mt-5 border-t border-border pt-3">
+					<button
+						type="button"
+						class="text-[12.5px] text-text-2 underline-offset-2 hover:text-text hover:underline"
+						aria-expanded={showAll}
+						data-tip={showAll ? 'Ver solo los atajos de esta pantalla' : 'Ver también los atajos del resto de pantallas'}
+						onclick={() => (showAll = !showAll)}
+						data-testid="shortcuts-show-all">{showAll ? 'Ocultar los de otras pantallas' : `Ver los de otras pantallas (${help.others.length})`}</button
+					>
+					{#if showAll}{@render groups(help.others, true)}{/if}
+				</div>
+			{/if}
 		</div>
 	</div>
 {/if}

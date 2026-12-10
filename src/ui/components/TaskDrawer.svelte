@@ -28,6 +28,7 @@
 
 	const SHORTCUTS: Record<string, () => void> = {
 		escape: () => void closeTask(),
+		f: () => void goto(`/tasks/${taskId}`),
 		j: () => step(1),
 		k: () => step(-1),
 		o: () => void openWithToast(taskId)
@@ -59,12 +60,12 @@
 	<header class="flex h-11 flex-none items-center gap-2 border-b border-border px-4 text-xs text-text-3">
 		{#if position !== -1}<span class="num" data-testid="drawer-position">{position + 1} de {ids.length}</span>{/if}
 		<div class="flex-1"></div>
-		<button data-tip="Abrir el detalle a pantalla completa"
+		<button data-tip="Abrir el detalle a pantalla completa (F)"
 			type="button"
-			class="inline-flex size-7 items-center justify-center rounded-md text-text-2 hover:bg-hover"
-			aria-label="Abrir a pantalla completa"
+			class="inline-flex h-7 items-center gap-1.5 rounded-md px-1.5 text-text-2 hover:bg-hover"
+			aria-label="Abrir a pantalla completa (F)"
 			onclick={() => goto(`/tasks/${taskId}`)}
-			data-testid="drawer-expand"><Maximize2 size={14} strokeWidth={1.75} /></button
+			data-testid="drawer-expand"><Maximize2 size={14} strokeWidth={1.75} /><Kbd keys={['F']} /></button
 		>
 		<button data-tip="Cerrar el detalle (Esc)"
 			type="button"
@@ -79,6 +80,7 @@
 	</div>
 	<footer class="flex flex-none flex-wrap items-center gap-x-4 gap-y-1 border-t border-border px-4 py-2 text-[11.5px] text-text-3">
 		<span class="inline-flex items-center gap-1.5"><Kbd keys={['j', 'k']} /> otra tarea</span>
+		<span class="inline-flex items-center gap-1.5"><Kbd keys={['F']} /> pantalla completa</span>
 		<span class="inline-flex items-center gap-1.5"><Kbd keys={['Esc']} /> cerrar</span>
 		<span class="inline-flex items-center gap-1.5"><Kbd keys={['Ctrl', 'Z']} /> deshacer</span>
 	</footer>

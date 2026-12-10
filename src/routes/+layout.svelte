@@ -218,6 +218,7 @@
 					>{unestimatedCount}</span
 				>
 			{/if}
+			{#if !collapsed}<Kbd keys={['Alt', '4']} />{/if}
 		</a>
 
 		{#if !collapsed}<div class="px-2 pt-3.5 pb-1 text-[11px] font-medium text-text-3">Projects</div>{/if}
