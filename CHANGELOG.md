@@ -1,3 +1,11 @@
+## v0.2.0-alpha.8 (2026-12-10)
+
+### Feat
+
+- **ui**: redesign 1.1 Bandeja with list, table and roadmap
+- **ui**: redesign 1.1 Today view with a calmer task row
+- **ui**: redesign 1.1 tokens, contrast and button system
+
 ## v0.2.0-alpha.7 (2026-12-10)
 
 ### Feat
