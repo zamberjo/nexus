@@ -174,6 +174,19 @@ Para ver la ventana de `pnpm tauri dev` en tu escritorio, el contenedor usa el s
 
 - [x] Icono en la bandeja con la tarea en marcha y su tiempo (`#773 · 0:42`), y un menú para pausar, reanudar, completar o arrancar una tarea del plan de hoy. Cerrar la ventana la deja en la bandeja; «Salir» cierra la app. En Linux necesita `libayatana-appindicator3-1`, que el `.deb` instala (Tauri la declara al usar la bandeja) y, en GNOME, la extensión «AppIndicator and KStatusNotifierItem Support»; sin bandeja, cerrar la ventana sale como antes.
 
+**Tercera ronda de comentarios**
+
+- [x] El cronómetro de la barra superior (y Ctrl+.) arranca la tarea abierta en detalle; `o` funciona a pantalla completa.
+- [x] Cambiar el filtro de importación quita al momento las tareas que ya no pasan.
+- [x] Sincronizar un Project grande es mucho más rápido: lista ligera de items y detalle solo de los tuyos, y lecturas en bloque.
+- [x] Detalle con el tiempo total en grande (en vivo) y la descripción y los comentarios de la issue con formato.
+- [x] Prioridades P0/P1/P2 desde el campo del Project, configurables y sincronizadas en las dos direcciones.
+- [x] El Kanban oculta las columnas que no se sincronizan.
+- [x] Panel «Sin estimar» (Alt+4) con aviso en la barra lateral.
+- [x] Vincular una PR reciente a la issue («Development»).
+- [ ] Inbox de GitHub (menciones, reviews, PRs propias que piden acción, borradores, seguimiento de repos y búsquedas guardadas): pendiente del diseño en Claude Design.
+- [ ] Densidad «cómoda» para las listas de tareas: pendiente del diseño en Claude Design.
+
 **Después del MVP**
 
 - **Fase 2 · Productividad avanzada.** Bloques fijos de calendario, reglas de arrastre de tareas, modo *Deep Work* con webhooks y scripts locales, y desglose de tareas en subtareas con un LLM (local o vía API).
