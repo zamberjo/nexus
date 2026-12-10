@@ -1,3 +1,13 @@
+## v0.2.0-alpha.6 (2026-12-10)
+
+### Feat
+
+- **github**: inbox screen with triage, detail, followed repos and saved searches
+
+### Fix
+
+- **ui**: keep the PRs casing in the followed repos legend
+
 ## v0.2.0-alpha.5 (2026-12-10)
 
 ### Feat
