@@ -1,8 +1,9 @@
 import { browser, expect } from '@wdio/globals';
-import { KEY, allByTestId, byTestId, expectTextContent, fillInput, textsOf, appReady } from '../support';
+import { KEY, allByTestId, byTestId, expectTextContent, fillInput, textsOf, appReady, openTimeLog } from '../support';
 
 /** Añade un bloque desde el formulario del detalle. */
 async function addBlock(from: string, to: string, note = ''): Promise<void> {
+	await openTimeLog();
 	await byTestId('entry-new-start').setValue(from);
 	await byTestId('entry-new-end').setValue(to);
 	await fillInput('entry-new-note', note);

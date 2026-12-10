@@ -187,6 +187,13 @@ Para ver la ventana de `pnpm tauri dev` en tu escritorio, el contenedor usa el s
 - [ ] Inbox de GitHub (menciones, reviews, PRs propias que piden acción, borradores, seguimiento de repos y búsquedas guardadas): ya diseñado en Claude Design, en marcha.
 - [x] Densidad compacta o cómoda en Hoy y en la Bandeja: selector en la vista, V D y Ajustes › Apariencia; cada lista puede recordar la suya.
 
+**Cuarta ronda de comentarios**
+
+- [x] Detalle: el id de la issue en grande y las propiedades en una rejilla con iconos y etiquetas, incluidos los campos del Project (Spent, Sprint, Domains…).
+- [x] Detalle: la descripción y los comentarios antes que el tiempo; «Imputar tiempo» plegado bajo el histórico.
+- [x] Detalle: «Completar» siempre a la vista abajo a la derecha, en verde; «Reabrir» en rojo.
+- [x] Copiar en markdown la descripción y cada comentario.
+
 **Después del MVP**
 
 - **Fase 2 · Productividad avanzada.** Bloques fijos de calendario, reglas de arrastre de tareas, modo *Deep Work* con webhooks y scripts locales, y desglose de tareas en subtareas con un LLM (local o vía API).

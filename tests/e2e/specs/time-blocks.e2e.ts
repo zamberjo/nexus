@@ -1,5 +1,5 @@
 import { browser, expect } from '@wdio/globals';
-import { KEY, allByTestId, appReady, byTestId, textsOf } from '../support';
+import { KEY, allByTestId, appReady, byTestId, textsOf, openTimeLog } from '../support';
 
 /** `YYYY-MM-DD` local desplazado `days` días desde hoy. */
 function localDate(days: number): string {
@@ -32,6 +32,7 @@ describe('Bloques de tiempo de otros días', () => {
 	});
 
 	it('el formulario empieza en hoy y ‹ lo lleva a ayer', async () => {
+		await openTimeLog();
 		await expect(byTestId('entry-new-date')).toHaveAttribute('data-value', localDate(0));
 		await expect(byTestId('entry-new-date-toggle')).toHaveText('Hoy');
 		await byTestId('entry-new-date-prev').click();

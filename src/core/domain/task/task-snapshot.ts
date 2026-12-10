@@ -24,6 +24,7 @@ export interface TaskSnapshot {
 		readonly labels: readonly { readonly name: string; readonly color: string }[];
 		readonly assignees: readonly string[];
 		readonly commentCount: number;
+		readonly fields: readonly { readonly name: string; readonly value: string }[];
 	};
 	readonly completedAt: number | null;
 	readonly createdAt: number;
@@ -75,7 +76,8 @@ export function toTaskSnapshot(task: Task): TaskSnapshot {
 		details: {
 			labels: task.details.labels.map((l) => ({ ...l })),
 			assignees: [...task.details.assignees],
-			commentCount: task.details.commentCount
+			commentCount: task.details.commentCount,
+			fields: task.details.fields.map((f) => ({ ...f }))
 		},
 		completedAt: task.completedAt?.epochMs ?? null,
 		createdAt: task.createdAt.epochMs,

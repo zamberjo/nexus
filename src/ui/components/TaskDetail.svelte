@@ -1,6 +1,28 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { ExternalLink, Pause, Play, Plus } from '@lucide/svelte';
+	import {
+		Boxes,
+		CalendarDays,
+		CalendarPlus,
+		Check,
+		ChevronDown,
+		Columns3,
+		Copy,
+		ExternalLink,
+		Flag,
+		Gauge,
+		Hash,
+		MessageSquare,
+		Pause,
+		Play,
+		Plus,
+		Repeat,
+		RotateCcw,
+		Tag,
+		Timer,
+		Users
+	} from '@lucide/svelte';
+	import { copyText } from '../clipboard';
 	import Kbd from './Kbd.svelte';
 	import { ValidationError, type AppError } from '#core/shared/errors';
 	import type { Task } from '#core/domain/task/task';
@@ -42,7 +64,23 @@
 	import EstimatePicker from './EstimatePicker.svelte';
 
 	// Detalle de una tarea (drawer o pantalla completa): propiedades, PRs, cronómetro y bloques de tiempo.
-	let { taskId }: { taskId: string } = $props();
+	let { taskId, inDrawer = false }: { taskId: string; /** En el drawer la barra de abajo ocupa todo el ancho del panel. */ inDrawer?: boolean } = $props();
+
+	/** «Imputar tiempo» está plegado: el histórico se ve siempre, los formularios al pedirlos. */
+	let logOpen = $state(false);
+
+	async function copyMarkdown(markdown: string, what: string) {
+		const copied = await copyText(markdown);
+		showToast(copied ? { kind: 'info', message: `Markdown ${what} copiado`, action: null } : { kind: 'error', message: 'No se pudo copiar al portapapeles', action: null });
+	}
+
+	/** Icono de un campo del Project según su nombre. */
+	function fieldIcon(name: string) {
+		if (/sprint|iteraci/i.test(name)) return Repeat;
+		if (/spent|tiempo|time|horas/i.test(name)) return Timer;
+		if (/domain|dominio|área|area|component|team|equipo/i.test(name)) return Boxes;
+		return Hash;
+	}
 
 	let task = $state<Task | null>(null);
 	let time = $state<TaskTime | null>(null);
@@ -230,12 +268,9 @@
 {:else if task !== null}
 	{@const t = task}
 	{@const running = timer.running?.taskId === t.id.value}
-	<h1 class="text-[19px] leading-snug font-semibold tracking-[-0.01em] {t.isCompleted ? 'text-text-3 line-through' : ''}" data-testid="detail-title">
-		{t.title.value}
-	</h1>
-	<p class="mt-1.5 flex flex-wrap items-center gap-3 text-xs text-text-3">
+	<div class="flex flex-wrap items-center gap-3">
 		{#if t.github !== null}
-			<span class="num" data-testid="detail-issue">{t.github.issue.toString()}</span>
+			<span class="num text-[15px] font-semibold tracking-[-0.01em] text-text-2" data-testid="detail-issue">{t.github.issue.toString()}</span>
 			<button
 				type="button"
 				class="inline-flex h-6 items-center gap-1.5 rounded-md border border-border px-2 text-[12px] text-text-2 hover:border-border-strong hover:text-text"
@@ -243,15 +278,24 @@
 				data-tip="Abrir la issue en el navegador (o)"
 				data-testid="detail-open-github"><ExternalLink size={12} aria-hidden="true" />Abrir en GitHub <Kbd keys={['o']} /></button
 			>
+			{#if t.details.commentCount > 0}<span class="inline-flex items-center gap-1 text-xs text-text-3"><MessageSquare size={13} strokeWidth={1.75} aria-hidden="true" />{t.details.commentCount} comentarios</span>{/if}
 		{:else}
-			<span data-testid="detail-issue">tarea local</span>
+			<span class="text-[15px] font-semibold text-text-3" data-testid="detail-issue">tarea local</span>
 		{/if}
-		{#if t.details.commentCount > 0}<span>{t.details.commentCount} comentarios</span>{/if}
-	</p>
+	</div>
+	<h1 class="mt-1.5 text-[19px] leading-snug font-semibold tracking-[-0.01em] {t.isCompleted ? 'text-text-3 line-through' : ''}" data-testid="detail-title">
+		{t.title.value}
+	</h1>
 
-	<dl class="mt-5 grid grid-cols-[110px_1fr] items-center gap-x-3 gap-y-2.5 text-[12.5px]">
-		<dt class="text-text-3">Columna</dt>
-		<dd>
+	{#snippet cell(Icon: typeof Hash, label: string, testId: string, body: import('svelte').Snippet)}
+		<div class="flex min-w-0 flex-col gap-1 rounded-lg border border-border bg-surface px-2.5 py-2" data-testid={testId}>
+			<span class="flex items-center gap-1.5 text-[10.5px] font-medium tracking-wide text-text-3 uppercase" data-testid="detail-cell-label"><Icon size={12} strokeWidth={1.75} aria-hidden="true" />{label}</span>
+			<div class="flex min-h-7 min-w-0 flex-wrap items-center gap-1.5 text-[12.5px]">{@render body()}</div>
+		</div>
+	{/snippet}
+
+	<div class="mt-4 grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2" data-testid="detail-props">
+		{#snippet columnBody()}
 			{#if t.github?.projectConfigId}
 				<ColumnChip
 					current={t.kanbanColumn}
@@ -263,10 +307,10 @@
 			{:else}
 				<span class="text-text-3">tarea local</span>
 			{/if}
-		</dd>
-		<dt class="text-text-3"><label for="detail-priority">Prioridad</label></dt>
-		<dd>
-			<select id="detail-priority" class={field} value={t.priority.level} onchange={(e) => act(() => editTask(t.id.value, { priority: e.currentTarget.value }))} data-testid="detail-priority">
+		{/snippet}
+		{@render cell(Columns3, 'Columna', 'detail-cell-column', columnBody)}
+		{#snippet priorityBody()}
+			<select id="detail-priority" aria-label="Prioridad" class="{field} w-full" value={t.priority.level} onchange={(e) => act(() => editTask(t.id.value, { priority: e.currentTarget.value }))} data-testid="detail-priority">
 				{#if priorityOptions.length > 0}
 					<option value="none">Sin prioridad</option>
 					{#each priorityOptions as o (o.optionId)}<option value={o.level}>{o.name}</option>{/each}
@@ -274,38 +318,39 @@
 					{#each PRIORITY_LEVELS as level (level)}<option value={level}>{PRIORITY_LABEL[level]}</option>{/each}
 				{/if}
 			</select>
-		</dd>
-		<dt class="text-text-3">Estimación</dt>
-		<dd>
+		{/snippet}
+		{@render cell(Flag, 'Prioridad', 'detail-cell-priority', priorityBody)}
+		{#snippet estimateBody()}
 			<EstimatePicker value={t.estimate?.minutes ?? null} testId="detail-estimate" onpick={(m) => act(() => setEstimate(t.id.value, m === null ? '' : String(m)))} />
-		</dd>
-		<dt class="text-text-3">Fecha límite</dt>
-		<dd>
+		{/snippet}
+		{@render cell(Gauge, 'Estimación', 'detail-cell-estimate', estimateBody)}
+		{#snippet dueBody()}
 			{#key t.dueDate?.iso}
-				<DatePicker
-					value={t.dueDate?.iso ?? null}
-					testId="detail-due"
-					label="Fecha límite"
-					clearable
-					onpick={(day) => act(() => editTask(t.id.value, { dueDate: day }))}
-				/>
+				<DatePicker value={t.dueDate?.iso ?? null} testId="detail-due" label="Fecha límite" clearable onpick={(day) => act(() => editTask(t.id.value, { dueDate: day }))} />
 			{/key}
-		</dd>
+		{/snippet}
+		{@render cell(CalendarDays, 'Fecha límite', 'detail-cell-due', dueBody)}
+		{#each t.details.fields as f (f.name)}
+			{#snippet fieldBody()}<span class="truncate" data-tip="{f.name}: {f.value}" data-testid="detail-field-value">{f.value}</span>{/snippet}
+			{@render cell(fieldIcon(f.name), f.name, 'detail-field', fieldBody)}
+		{/each}
 		{#if t.details.assignees.length > 0}
-			<dt class="text-text-3">Asignada a</dt>
-			<dd class="flex flex-wrap items-center gap-2">
-				{#each t.details.assignees as login (login)}<span class="inline-flex items-center gap-1.5"><Avatar {login} /><span class="text-text-2">@{login}</span></span>{/each}
-			</dd>
+			{#snippet assigneesBody()}
+				{#each t.details.assignees as login (login)}<span class="inline-flex items-center gap-1"><Avatar {login} /><span class="truncate text-text-2">@{login}</span></span>{/each}
+			{/snippet}
+			{@render cell(Users, 'Asignada a', 'detail-cell-assignees', assigneesBody)}
 		{/if}
 		{#if t.details.labels.length > 0}
-			<dt class="text-text-3">Labels</dt>
-			<dd class="flex flex-wrap gap-1">{#each t.details.labels as label (label.name)}<LabelChip {label} />{/each}</dd>
+			{#snippet labelsBody()}{#each t.details.labels as label (label.name)}<LabelChip {label} />{/each}{/snippet}
+			{@render cell(Tag, 'Labels', 'detail-cell-labels', labelsBody)}
 		{/if}
-		<dt class="text-text-3">Plan</dt>
-		<dd>
-			<button data-tip="Añadir la tarea al plan de hoy" type="button" class={button} onclick={() => act(() => planForDay([t.id.value], null))} data-testid="detail-plan"><Plus size={13} strokeWidth={2} aria-hidden="true" />Planificar para hoy</button>
-		</dd>
-	</dl>
+		{#snippet planBody()}
+			<button data-tip="Añadir la tarea al plan de hoy" type="button" class="{button} h-7 px-2" onclick={() => act(() => planForDay([t.id.value], null))} data-testid="detail-plan"
+				><Plus size={13} strokeWidth={2} aria-hidden="true" />Para hoy</button
+			>
+		{/snippet}
+		{@render cell(CalendarPlus, 'Plan', 'detail-cell-plan', planBody)}
+	</div>
 
 	{#if t.github !== null}
 		<section class="mt-6" data-testid="detail-prs">
@@ -366,6 +411,76 @@
 		</section>
 	{/if}
 
+	{#if t.github !== null}
+		<section class="mt-6" data-testid="detail-conversation">
+			<div class="flex items-center gap-2">
+				<h2 class="text-xs font-semibold text-text-2">Descripción</h2>
+				{#if conversation.state === 'ready' && conversation.value.description.markdown.trim() !== ''}
+					{@const markdown = conversation.value.description.markdown}
+					<button
+						type="button"
+						class="ml-auto inline-flex h-6 items-center gap-1.5 rounded-md border border-border px-2 text-[11.5px] text-text-2 hover:border-border-strong hover:text-text"
+						data-tip="Copiar la descripción en markdown, tal cual está escrita en GitHub"
+						onclick={() => copyMarkdown(markdown, 'de la descripción')}
+						data-testid="detail-copy-description"><Copy size={12} strokeWidth={1.75} aria-hidden="true" />Copiar markdown</button
+					>
+				{/if}
+			</div>
+			{#if conversation.state === 'loading'}
+				<div class="mt-2 space-y-2" data-testid="conversation-loading">
+					<div class="nx-skeleton h-3 w-3/4 rounded"></div>
+					<div class="nx-skeleton h-3 w-1/2 rounded"></div>
+				</div>
+			{:else if conversation.state === 'error'}
+				<p class="mt-2 flex items-center gap-2 text-[12.5px] text-text-3" data-testid="conversation-error">
+					No se ha podido cargar de GitHub: {conversation.message}
+					<button data-tip="Volver a pedir la descripción y los comentarios a GitHub" type="button" class="underline hover:text-text" onclick={() => loadConversation(t.id.value)}
+						>Reintentar</button
+					>
+				</p>
+			{:else if conversation.state === 'ready'}
+				{@const c = conversation.value}
+				<div class="mt-2 rounded-lg border border-border bg-surface px-4 py-3">
+					{#if c.description.bodyHtml.trim() === ''}
+						<p class="text-[12.5px] text-text-3" data-testid="detail-description-empty">Sin descripción.</p>
+					{:else}
+						<GitHubMarkdown html={c.description.bodyHtml} testId="detail-description" />
+					{/if}
+				</div>
+				<h2 class="mt-5 text-xs font-semibold text-text-2">
+					Comentarios <span class="num font-normal text-text-3" data-testid="detail-comment-count">{c.totalComments}</span>
+				</h2>
+				{#if c.totalComments > c.comments.length}
+					<p class="mt-1 text-[11.5px] text-text-3">Se ven los {c.comments.length} más recientes; el resto, en GitHub.</p>
+				{/if}
+				<ol class="mt-2 space-y-3">
+					{#each c.comments as comment (comment.url)}
+						<li class="rounded-lg border border-border bg-surface" data-testid="detail-comment">
+							<p class="flex items-center gap-2 border-b border-border px-4 py-2 text-[12px] text-text-3">
+								{#if comment.author !== null}<Avatar login={comment.author} />{/if}
+								<span class="font-medium text-text-2" data-testid="comment-author">{comment.author ?? 'alguien'}</span>
+								<span class="num">{new Date(comment.createdAtEpochMs).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
+								{#if comment.markdown.trim() !== ''}
+									<button
+										type="button"
+										class="ml-auto inline-flex size-6 items-center justify-center rounded-md text-text-3 hover:bg-hover hover:text-text"
+										aria-label="Copiar el comentario en markdown"
+										data-tip="Copiar este comentario en markdown"
+										onclick={() => copyMarkdown(comment.markdown, 'del comentario')}
+										data-testid="comment-copy"><Copy size={13} strokeWidth={1.75} /></button
+									>
+								{/if}
+							</p>
+							<div class="px-4 py-3"><GitHubMarkdown html={comment.bodyHtml} testId="comment-body" /></div>
+						</li>
+					{:else}
+						<li class="text-[12.5px] text-text-3" data-testid="detail-comments-empty">Sin comentarios.</li>
+					{/each}
+				</ol>
+			{/if}
+		</section>
+	{/if}
+
 	{@const closedMs = (time?.entries ?? []).reduce((sum, e) => sum + (e.endedAt === null || e.range === null ? 0 : e.range.durationMs), 0)}
 	{@const blockMs = running && timer.running !== null ? Math.max(0, now - timer.running.startedAtEpochMs) : 0}
 	{@const totalMs = closedMs + blockMs}
@@ -407,41 +522,10 @@
 
 	<section class="mt-6">
 		<h2 class="flex items-baseline gap-2 text-xs font-semibold text-text-2">
-			Tiempo imputado
+			Histórico de tiempo
 			<span class="num text-xs font-normal text-text" data-testid="detail-tracked">{formatMinutes(time?.trackedMinutes ?? 0)}</span>
 			<span class="font-normal text-text-3">total</span>
 		</h2>
-		<form class="mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2.5 text-[12.5px]" onsubmit={logQuick} data-testid="quick-log">
-			<span class="font-medium text-text-2">Imputar</span>
-			{#each QUICK_MINUTES as m (m)}
-				<button
-					type="button"
-					data-tip="Poner {formatMinutes(m)}; luego «Imputar» lo guarda"
-					class="num inline-flex h-7 items-center rounded-full border px-2.5 {parseDuration(quick.duration) === m ? 'border-accent bg-accent-bg text-accent' : 'border-border text-text-2 hover:border-border-strong hover:text-text'}"
-					onclick={() => (quick.duration = formatMinutes(m))}
-					data-testid="quick-log-preset"
-					data-minutes={m}>{formatMinutes(m)}</button
-				>
-			{/each}
-			<input
-				class="{field} num w-20"
-				placeholder="1h30"
-				bind:value={quick.duration}
-				aria-label="Tiempo a imputar"
-				data-testid="quick-log-duration"
-			/>
-			<DatePicker bind:value={quick.date} testId="quick-log-date" label="Día" />
-			<button
-				type="submit"
-				data-tip="Guarda un bloque con ese tiempo: hoy termina ahora; otro día empieza donde acaba lo ya imputado ese día (o a las 09:00)"
-				class="{button} border-transparent bg-accent-solid text-on-accent hover:bg-accent-solid disabled:opacity-40"
-				disabled={quickRange === null}
-				data-testid="quick-log-add">Imputar</button
-			>
-			{#if quickRange !== null}
-				<span class="num text-text-3" data-testid="quick-log-preview">{formatTime(quickRange.start)} – {formatTime(quickRange.end)}</span>
-			{/if}
-		</form>
 		<ul class="mt-2 overflow-hidden rounded-lg border border-border">
 			{#each time?.entries ?? [] as entry (entry.id.value)}
 				<li class="flex flex-wrap items-center gap-3 border-b border-border px-3 py-2 text-[12.5px] last:border-b-0" data-testid="time-entry">
@@ -494,6 +578,46 @@
 			{/each}
 		</ul>
 
+		<button
+			type="button"
+			class="mt-2 inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-[12.5px] text-text-2 hover:bg-hover hover:text-text"
+			aria-expanded={logOpen}
+			data-tip={logOpen ? 'Ocultar los formularios para imputar tiempo' : 'Imputar tiempo a mano: una duración (45, 1h30) o un bloque con horas exactas'}
+			onclick={() => (logOpen = !logOpen)}
+			data-testid="detail-log-toggle"><Plus size={13} strokeWidth={2} aria-hidden="true" />Imputar tiempo<ChevronDown size={13} strokeWidth={1.75} class={logOpen ? 'rotate-180' : ''} aria-hidden="true" /></button
+		>
+		{#if logOpen}
+		<form class="mt-1 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2.5 text-[12.5px]" onsubmit={logQuick} data-testid="quick-log">
+			<span class="font-medium text-text-2">Imputar</span>
+			{#each QUICK_MINUTES as m (m)}
+				<button
+					type="button"
+					data-tip="Poner {formatMinutes(m)}; luego «Imputar» lo guarda"
+					class="num inline-flex h-7 items-center rounded-full border px-2.5 {parseDuration(quick.duration) === m ? 'border-accent bg-accent-bg text-accent' : 'border-border text-text-2 hover:border-border-strong hover:text-text'}"
+					onclick={() => (quick.duration = formatMinutes(m))}
+					data-testid="quick-log-preset"
+					data-minutes={m}>{formatMinutes(m)}</button
+				>
+			{/each}
+			<input
+				class="{field} num w-20"
+				placeholder="1h30"
+				bind:value={quick.duration}
+				aria-label="Tiempo a imputar"
+				data-testid="quick-log-duration"
+			/>
+			<DatePicker bind:value={quick.date} testId="quick-log-date" label="Día" />
+			<button
+				type="submit"
+				data-tip="Guarda un bloque con ese tiempo: hoy termina ahora; otro día empieza donde acaba lo ya imputado ese día (o a las 09:00)"
+				class="{button} border-transparent bg-accent-solid text-on-accent hover:bg-accent-solid disabled:opacity-40"
+				disabled={quickRange === null}
+				data-testid="quick-log-add">Imputar</button
+			>
+			{#if quickRange !== null}
+				<span class="num text-text-3" data-testid="quick-log-preview">{formatTime(quickRange.start)} – {formatTime(quickRange.end)}</span>
+			{/if}
+		</form>
 		<form class="mt-3 flex flex-wrap items-center gap-2 text-xs text-text-3" onsubmit={addBlock}>
 			<span>Con horas exactas</span>
 			<DatePicker bind:value={newBlock.date} testId="entry-new-date" label="Día del bloque" />
@@ -504,62 +628,21 @@
 			<input placeholder="nota" class={field} bind:value={newBlock.note} aria-label="Nota del bloque" data-testid="entry-new-note" />
 			<button data-tip="Añadir este bloque al tiempo imputado de la tarea" type="submit" class={button} data-testid="entry-new-add">Añadir</button>
 		</form>
+		{/if}
 	</section>
 
-	{#if t.github !== null}
-		<section class="mt-6" data-testid="detail-conversation">
-			<h2 class="text-xs font-semibold text-text-2">Descripción</h2>
-			{#if conversation.state === 'loading'}
-				<div class="mt-2 space-y-2" data-testid="conversation-loading">
-					<div class="nx-skeleton h-3 w-3/4 rounded"></div>
-					<div class="nx-skeleton h-3 w-1/2 rounded"></div>
-				</div>
-			{:else if conversation.state === 'error'}
-				<p class="mt-2 flex items-center gap-2 text-[12.5px] text-text-3" data-testid="conversation-error">
-					No se ha podido cargar de GitHub: {conversation.message}
-					<button data-tip="Volver a pedir la descripción y los comentarios a GitHub" type="button" class="underline hover:text-text" onclick={() => loadConversation(t.id.value)}
-						>Reintentar</button
-					>
-				</p>
-			{:else if conversation.state === 'ready'}
-				{@const c = conversation.value}
-				<div class="mt-2 rounded-lg border border-border bg-surface px-4 py-3">
-					{#if c.description.bodyHtml.trim() === ''}
-						<p class="text-[12.5px] text-text-3" data-testid="detail-description-empty">Sin descripción.</p>
-					{:else}
-						<GitHubMarkdown html={c.description.bodyHtml} testId="detail-description" />
-					{/if}
-				</div>
-				<h2 class="mt-5 text-xs font-semibold text-text-2">
-					Comentarios <span class="num font-normal text-text-3" data-testid="detail-comment-count">{c.totalComments}</span>
-				</h2>
-				{#if c.totalComments > c.comments.length}
-					<p class="mt-1 text-[11.5px] text-text-3">Se ven los {c.comments.length} más recientes; el resto, en GitHub.</p>
-				{/if}
-				<ol class="mt-2 space-y-3">
-					{#each c.comments as comment (comment.url)}
-						<li class="rounded-lg border border-border bg-surface" data-testid="detail-comment">
-							<p class="flex items-center gap-2 border-b border-border px-4 py-2 text-[12px] text-text-3">
-								{#if comment.author !== null}<Avatar login={comment.author} />{/if}
-								<span class="font-medium text-text-2" data-testid="comment-author">{comment.author ?? 'alguien'}</span>
-								<span class="num">{new Date(comment.createdAtEpochMs).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
-							</p>
-							<div class="px-4 py-3"><GitHubMarkdown html={comment.bodyHtml} testId="comment-body" /></div>
-						</li>
-					{:else}
-						<li class="text-[12.5px] text-text-3" data-testid="detail-comments-empty">Sin comentarios.</li>
-					{/each}
-				</ol>
-			{/if}
-		</section>
-	{/if}
-
-	<div class="mt-6 flex gap-2">
-		<button data-tip={t.isCompleted ? 'Reabrir: la tarea vuelve a Pendientes' : 'Marca la tarea como hecha: sale de Pendientes, queda tachada en el plan y se para su cronómetro. No cierra la issue en GitHub'}
+	<div
+		class="sticky bottom-0 z-10 mt-6 flex items-center justify-end gap-2 border-t border-border py-2.5 {inDrawer ? '-mx-5 bg-elevated px-5' : 'bg-surface'}"
+		data-testid="detail-actions"
+	>
+		<button
+			data-tip={t.isCompleted ? 'Reabrir: la tarea vuelve a Pendientes' : 'Marca la tarea como hecha: sale de Pendientes, queda tachada en el plan y se para su cronómetro. No cierra la issue en GitHub'}
 			type="button"
-			class={button}
+			class="inline-flex h-8 items-center gap-1.5 rounded-md px-3.5 text-[13px] font-semibold {t.isCompleted ? 'bg-err text-on-err hover:bg-err/90' : 'bg-ok text-on-ok hover:bg-ok/90'}"
 			onclick={() => act(() => (t.isCompleted ? reopenTask(t.id.value) : completeTask(t.id.value, t.title.value)))}
-			data-testid="detail-complete">{t.isCompleted ? 'Reabrir' : 'Completar'}</button
+			data-testid="detail-complete"
+			data-completed={t.isCompleted}
+			>{#if t.isCompleted}<RotateCcw size={14} strokeWidth={2} aria-hidden="true" />Reabrir{:else}<Check size={14} strokeWidth={2.25} aria-hidden="true" />Completar{/if}</button
 		>
 	</div>
 {/if}

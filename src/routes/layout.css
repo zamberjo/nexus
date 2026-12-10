@@ -43,6 +43,7 @@
 	--nx-err: #c0343b;
 	--nx-err-bg: rgba(192, 52, 59, 0.1);
 	--nx-on-err: #ffffff;
+	--nx-on-ok: #ffffff;
 	--nx-info: #1c60c4;
 	--nx-info-bg: rgba(28, 96, 196, 0.1);
 	--nx-pr-draft: #5e6676;
@@ -87,6 +88,7 @@
 	--nx-err: #ff8080;
 	--nx-err-bg: rgba(255, 128, 128, 0.13);
 	--nx-on-err: #2a0c0c;
+	--nx-on-ok: #0b2a19;
 	--nx-info: #74b5ff;
 	--nx-info-bg: rgba(116, 181, 255, 0.13);
 	--nx-pr-draft: #98a1b3;
@@ -133,6 +135,7 @@
 	--color-err: var(--nx-err);
 	--color-err-bg: var(--nx-err-bg);
 	--color-on-err: var(--nx-on-err);
+	--color-on-ok: var(--nx-on-ok);
 	--color-info: var(--nx-info);
 	--color-info-bg: var(--nx-info-bg);
 	--color-pr-draft: var(--nx-pr-draft);

@@ -55,10 +55,11 @@ export interface FakeIssue {
 	readonly pullRequests?: readonly FakePullRequest[];
 	readonly labels?: readonly { readonly name: string; readonly color: string }[];
 	readonly comments?: number;
-	/** Descripción ya en HTML (como `bodyHTML` de GitHub). */
+	/** Descripción ya en HTML (como `bodyHTML` de GitHub) y su markdown (`body`). */
 	readonly bodyHtml?: string;
-	/** Hilo de comentarios, en HTML. */
-	readonly thread?: readonly { readonly author: string; readonly createdAt: string; readonly bodyHtml: string }[];
+	readonly body?: string;
+	/** Hilo de comentarios, en HTML y en markdown. */
+	readonly thread?: readonly { readonly author: string; readonly createdAt: string; readonly bodyHtml: string; readonly body?: string }[];
 }
 
 /** Item de un Project: una issue, un borrador, una PR o `null` (contenido que el token no ve). */
@@ -96,7 +97,8 @@ export interface FakeSearchItem {
 	/** Autor del último comentario de cada hilo de review sin resolver. */
 	readonly unresolvedThreadsLastBy?: readonly string[];
 	readonly bodyHtml?: string;
-	readonly thread?: readonly { readonly author: string; readonly createdAt: string; readonly bodyHtml: string }[];
+	readonly body?: string;
+	readonly thread?: readonly { readonly author: string; readonly createdAt: string; readonly bodyHtml: string; readonly body?: string }[];
 }
 
 /** Hilo de `GET /notifications`, en la forma de la API REST. */
@@ -390,7 +392,7 @@ export class FakeGitHub {
 						node: {
 							items: {
 								pageInfo: { hasNextPage: next < all.length, endCursor: page.length === 0 ? null : String(next) },
-								nodes: page.map(itemNode)
+								nodes: page.map((i) => itemNode(i, project.fields))
 							}
 						}
 					}
@@ -408,6 +410,7 @@ export class FakeGitHub {
 							url: `https://github.com/${issue.repository}/issues/${issue.number}`,
 							createdAt: '2026-11-20T09:00:00Z',
 							bodyHTML: issue.bodyHtml ?? '',
+							body: 'body' in issue ? (issue.body ?? '') : '',
 							author: { login: 'octo-nexus' },
 							comments: {
 								totalCount: thread.length,
@@ -415,6 +418,7 @@ export class FakeGitHub {
 									url: `https://github.com/${issue.repository}/issues/${issue.number}#issuecomment-${i + 1}`,
 									createdAt: c.createdAt,
 									bodyHTML: c.bodyHtml,
+									body: c.body ?? '',
 									author: { login: c.author }
 								}))
 							}
@@ -500,7 +504,7 @@ export class FakeGitHub {
 			case 'ItemDetails': {
 				const ids = ((body.variables ?? {}) as { ids?: string[] }).ids ?? [];
 				const all = [...this.items.values()].flat();
-				return send(res, 200, { data: { nodes: ids.map((id) => { const item = all.find((i) => i.id === id); return item === undefined ? null : itemNode(item); }) } });
+				return send(res, 200, { data: { nodes: ids.map((id) => { const item = all.find((i) => i.id === id); return item === undefined ? null : itemNode(item, this.projects.flatMap((p) => p.fields)); }) } });
 			}
 			case 'SetItemNumber':
 			case 'SetItemSingleSelect':
@@ -577,7 +581,7 @@ function projectNode(project: FakeProject, withFields: boolean): unknown {
 	};
 }
 
-function itemNode(item: FakeProjectItem): unknown {
+function itemNode(item: FakeProjectItem, fields: readonly FakeProjectField[]): unknown {
 	const { content } = item;
 	return {
 		id: item.id,
@@ -613,11 +617,17 @@ function itemNode(item: FakeProjectItem): unknown {
 						}
 					: { __typename: content.type },
 		fieldValues: {
-			nodes: Object.entries(item.values ?? {}).map(([fieldId, value]) =>
-				typeof value === 'string'
-					? { __typename: 'ProjectV2ItemFieldSingleSelectValue', optionId: value, field: { id: fieldId } }
-					: { __typename: 'ProjectV2ItemFieldNumberValue', number: value, field: { id: fieldId } }
-			)
+			// Cada valor con el tipo de su campo: opción (por id), número, texto, fecha o iteración (por título).
+			nodes: Object.entries(item.values ?? {}).map(([fieldId, value]) => {
+				const def = fields.find((f) => f.id === fieldId);
+				const ref = { id: fieldId, name: def?.name ?? fieldId, dataType: def?.dataType ?? (typeof value === 'number' ? 'NUMBER' : 'SINGLE_SELECT') };
+				if (typeof value === 'number') return { __typename: 'ProjectV2ItemFieldNumberValue', number: value, field: ref };
+				if (def?.dataType === 'TEXT') return { __typename: 'ProjectV2ItemFieldTextValue', text: value, field: ref };
+				if (def?.dataType === 'DATE') return { __typename: 'ProjectV2ItemFieldDateValue', date: value, field: ref };
+				if (def?.dataType === 'ITERATION') return { __typename: 'ProjectV2ItemFieldIterationValue', title: value, field: ref };
+				const option = def?.dataType === 'SINGLE_SELECT' ? def.options.find((o) => o.id === value) : undefined;
+				return { __typename: 'ProjectV2ItemFieldSingleSelectValue', optionId: value, name: option?.name ?? value, field: ref };
+			})
 		}
 	};
 }

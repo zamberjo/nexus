@@ -52,30 +52,33 @@ const UPDATE_PULL_REQUEST_BODY_MUTATION = `mutation UpdatePullRequestBody($id: I
 const ISSUE_CONVERSATION_QUERY = `query IssueConversation($id: ID!) {
   node(id: $id) {
     ... on Issue {
-      url createdAt bodyHTML
+      url createdAt bodyHTML body
       author { login }
       comments(last: 30) {
         totalCount
-        nodes { url createdAt bodyHTML author { login } }
+        nodes { url createdAt bodyHTML body author { login } }
       }
     }
     ... on PullRequest {
-      url createdAt bodyHTML
+      url createdAt bodyHTML body
       author { login }
       comments(last: 30) {
         totalCount
-        nodes { url createdAt bodyHTML author { login } }
+        nodes { url createdAt bodyHTML body author { login } }
       }
     }
   }
 }`;
 
-/** Valores de los campos de un item (columna, estimación, tiempo). */
+/** Valores de los campos de un item (columna, estimación, tiempo y el resto, para enseñarlos). */
 const FIELD_VALUES = `fieldValues(first: 50) {
             nodes {
               __typename
-              ... on ProjectV2ItemFieldSingleSelectValue { optionId field { ... on ProjectV2FieldCommon { id } } }
-              ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } }
+              ... on ProjectV2ItemFieldSingleSelectValue { optionId name field { ... on ProjectV2FieldCommon { id name dataType } } }
+              ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id name dataType } } }
+              ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2FieldCommon { id name dataType } } }
+              ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id name dataType } } }
+              ... on ProjectV2ItemFieldIterationValue { title field { ... on ProjectV2FieldCommon { id name dataType } } }
             }
           }`;
 
@@ -508,6 +511,7 @@ function toItem(node: unknown, detailed: boolean): Result<GitHubProjectItem | nu
 		.filter((login): login is string => typeof login === 'string');
 	const singleSelectValues: Record<string, string> = {};
 	const numberValues: Record<string, number> = {};
+	const fieldValues: { fieldId: string; name: string; value: string }[] = [];
 	for (const value of nodes(field(node, 'fieldValues'))) {
 		const fieldId = field(field(value, 'field'), 'id');
 		if (typeof fieldId !== 'string') continue;
@@ -515,6 +519,9 @@ function toItem(node: unknown, detailed: boolean): Result<GitHubProjectItem | nu
 		const number = field(value, 'number');
 		if (typeof optionId === 'string') singleSelectValues[fieldId] = optionId;
 		if (typeof number === 'number') numberValues[fieldId] = number;
+		const fieldName = field(field(value, 'field'), 'name');
+		const text = displayValue(value);
+		if (typeof fieldName === 'string' && field(field(value, 'field'), 'dataType') !== 'TITLE' && text !== null) fieldValues.push({ fieldId, name: fieldName, value: text });
 	}
 	const labels = nodes(field(content, 'labels')).flatMap((l) => {
 		const name = field(l, 'name');
@@ -531,6 +538,7 @@ function toItem(node: unknown, detailed: boolean): Result<GitHubProjectItem | nu
 		issue: { nodeId, repository, number, title, closed: state === 'CLOSED', assignees, labels, commentCount, pullRequests },
 		singleSelectValues,
 		numberValues,
+		fieldValues,
 		detailed
 	});
 }
@@ -683,5 +691,17 @@ function toComment(node: unknown): GitHubComment | null {
 	if (typeof html !== 'string' || typeof url !== 'string' || typeof createdAt !== 'string') return null;
 	const at = Date.parse(createdAt);
 	if (Number.isNaN(at)) return null;
-	return { author: typeof login === 'string' ? login : null, createdAtEpochMs: at, bodyHtml: html, url };
+	const markdown = field(node, 'body');
+	return { author: typeof login === 'string' ? login : null, createdAtEpochMs: at, bodyHtml: html, markdown: typeof markdown === 'string' ? markdown : '', url };
+}
+
+/** Valor de un campo como texto: la opción, el número (sin decimales sobrantes), el texto, la fecha o la iteración. */
+function displayValue(value: unknown): string | null {
+	const number = field(value, 'number');
+	if (typeof number === 'number') return String(Math.round(number * 100) / 100);
+	for (const key of ['name', 'text', 'date', 'title']) {
+		const text = field(value, key);
+		if (typeof text === 'string' && text.trim() !== '') return text.trim();
+	}
+	return null;
 }

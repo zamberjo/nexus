@@ -1,7 +1,7 @@
 import { browser, expect } from '@wdio/globals';
 import type { FakeProjectItem } from '../../support/fake-github';
 import { sprintBoard } from '../../support/fake-projects';
-import { KEY, allByTestId, appReady, byTestId, connectGitHub, fakeGitHub, openedInBrowser, textsOf } from '../support';
+import { KEY, allByTestId, appReady, byTestId, connectGitHub, fakeGitHub, openedInBrowser, textsOf, openTimeLog } from '../support';
 
 const issue: FakeProjectItem = {
 	id: 'PVTI_42',
@@ -91,6 +91,7 @@ describe('Detalle: descripción, comentarios y tiempo total', () => {
 
 	it('el tiempo total se ve en grande y corre con el cronómetro, sumando lo ya imputado', async () => {
 		await expect(byTestId('detail-total')).toHaveText('0:00:00');
+		await openTimeLog();
 		await browser.$('[data-testid="quick-log-preset"][data-minutes="30"]').click();
 		await byTestId('quick-log-add').click();
 		await expect(byTestId('detail-total')).toHaveText('0:30:00');

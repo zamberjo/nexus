@@ -74,8 +74,8 @@
 			data-testid="drawer-close"><X size={14} strokeWidth={1.75} /><Kbd keys={['Esc']} /></button
 		>
 	</header>
-	<div class="min-h-0 flex-1 overflow-y-auto px-5 py-5">
-		{#key taskId}<TaskDetail {taskId} />{/key}
+	<div class="min-h-0 flex-1 overflow-y-auto px-5 pt-5">
+		{#key taskId}<TaskDetail {taskId} inDrawer />{/key}
 	</div>
 	<footer class="flex flex-none flex-wrap items-center gap-x-4 gap-y-1 border-t border-border px-4 py-2 text-[11.5px] text-text-3">
 		<span class="inline-flex items-center gap-1.5"><Kbd keys={['j', 'k']} /> otra tarea</span>

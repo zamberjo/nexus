@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { unestimatedTasks } from '../../../src/ui/unestimated';
 import { aTask, GITHUB_IN_PROJECT } from '../../support/fixtures';
 
-const details = (assignees: string[]) => ({ labels: [], assignees, commentCount: 0 });
+const details = (assignees: string[]) => ({ labels: [], assignees, commentCount: 0, fields: [] });
 
 const mine = aTask({ id: 'mine', github: GITHUB_IN_PROJECT, details: details(['Octo-Nexus']) });
 const theirs = aTask({ id: 'theirs', github: { ...GITHUB_IN_PROJECT, issueNumber: 43, issueNodeId: 'I_43', projectItemId: 'PVTI_43' }, details: details(['marta-r']) });

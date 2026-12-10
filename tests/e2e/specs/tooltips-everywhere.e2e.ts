@@ -1,7 +1,7 @@
 import { browser, expect } from '@wdio/globals';
 import type { FakeProjectItem } from '../../support/fake-github';
 import { sprintBoard } from '../../support/fake-projects';
-import { KEY, allByTestId, appReady, blur, byTestId, connectGitHub, fakeGitHub } from '../support';
+import { KEY, allByTestId, appReady, blur, byTestId, connectGitHub, fakeGitHub, openTimeLog } from '../support';
 
 const issue: FakeProjectItem = {
 	id: 'PVTI_5',
@@ -75,6 +75,8 @@ describe('Tooltips en todos los botones y enlaces', () => {
 		await byTestId('plan-row').$('[data-testid="task-title"]').click();
 		await expect(byTestId('drawer')).toBeDisplayed();
 		await expectAllTipped('detalle');
+		await openTimeLog();
+		await expectAllTipped('detalle · imputar tiempo');
 		await byTestId('entry-new-date-toggle').click();
 		await expectAllTipped('detalle · calendario');
 		await browser.keys(KEY.escape);

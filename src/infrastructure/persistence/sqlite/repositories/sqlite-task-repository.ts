@@ -15,7 +15,7 @@ import { translateTaskSpec } from '../task-spec-sql';
 
 const TASK_COLUMNS = `tasks.id, tasks.title, tasks.priority, tasks.estimate_minutes, tasks.due_date, tasks.completed_at,
 	tasks.gh_repo_owner, tasks.gh_repo_name, tasks.gh_issue_number, tasks.gh_issue_node_id, tasks.gh_project_item_id, tasks.gh_project_config_id,
-	tasks.kanban_option_id, tasks.kanban_column_name, tasks.gh_labels, tasks.gh_assignees, tasks.gh_comment_count,
+	tasks.kanban_option_id, tasks.kanban_column_name, tasks.gh_labels, tasks.gh_assignees, tasks.gh_comment_count, tasks.gh_fields,
 	tasks.created_at, tasks.updated_at`;
 
 /** Límite holgado por debajo de los 32 766 parámetros que admite SQLite. */
@@ -41,8 +41,8 @@ export class SqliteTaskRepository implements TaskRepository {
 				sql: `INSERT INTO tasks (id, title, priority, estimate_minutes, due_date, completed_at,
 				        gh_repo_owner, gh_repo_name, gh_issue_number, gh_issue_node_id, gh_project_item_id,
 				        gh_project_config_id, kanban_option_id, kanban_column_name, gh_labels, gh_assignees, gh_comment_count,
-				        created_at, updated_at)
-				      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+				        gh_fields, created_at, updated_at)
+				      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 				params: [s.id, ...mutableColumns(s), s.createdAt, s.updatedAt]
 			},
 			...pullRequestInserts(s),
@@ -85,7 +85,7 @@ export class SqliteTaskRepository implements TaskRepository {
 				sql: `UPDATE tasks SET title = ?, priority = ?, estimate_minutes = ?, due_date = ?, completed_at = ?,
 				        gh_repo_owner = ?, gh_repo_name = ?, gh_issue_number = ?, gh_issue_node_id = ?, gh_project_item_id = ?,
 				        gh_project_config_id = ?, kanban_option_id = ?, kanban_column_name = ?, gh_labels = ?, gh_assignees = ?,
-				        gh_comment_count = ?, updated_at = ?, version = version + 1,
+				        gh_comment_count = ?, gh_fields = ?, updated_at = ?, version = version + 1,
 				        deleted_at = NULL
 				      WHERE id = ? AND deleted_at IS ${mode === 'update' ? 'NULL' : 'NOT NULL'}${readAt === null ? '' : ' AND updated_at = ?'}`,
 				params: [...mutableColumns(s), s.updatedAt, s.id, ...(readAt === null ? [] : [readAt.epochMs])],
@@ -195,7 +195,8 @@ export class SqliteTaskRepository implements TaskRepository {
 				details: {
 					labels: parseJsonArray(r.text('gh_labels')) as { name: string; color: string }[],
 					assignees: parseJsonArray(r.text('gh_assignees')) as string[],
-					commentCount: r.int('gh_comment_count')
+					commentCount: r.int('gh_comment_count'),
+					fields: parseJsonArray(r.text('gh_fields')) as { name: string; value: string }[]
 				},
 				completedAt: r.intOrNull('completed_at'),
 				createdAt: r.int('created_at'),
@@ -244,7 +245,8 @@ function mutableColumns(s: TaskSnapshot): SqlValue[] {
 		s.kanbanColumn?.name ?? null,
 		JSON.stringify(s.details.labels),
 		JSON.stringify(s.details.assignees),
-		s.details.commentCount
+		s.details.commentCount,
+		JSON.stringify(s.details.fields)
 	];
 }
 

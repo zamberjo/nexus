@@ -96,6 +96,16 @@ describe('Descargar las issues de un Project', () => {
 		expect(unwrap(await app.projectConfigs.findAll())[0]!.lastPulledAt?.epochMs).toBe(summary.pulledAt.epochMs);
 	});
 
+	it('guarda los demás campos del Project (Sprint, Spent…) como texto, sin columna, estimación ni prioridad', async () => {
+		const item = issue(1, { estimate: 2 });
+		github.addItem('PVT_sprint', { ...item, values: { ...item.values, PVTF_spent: 3.25, PVTIF_sprint: 'Sprint 12', PVTSSF_priority: 'opt_p1' } });
+		unwrap(await pull.execute(configId));
+		expect((await taskOf(1))!.details.fields).toEqual([
+			{ name: 'Time Spent', value: '3.25' },
+			{ name: 'Sprint', value: 'Sprint 12' }
+		]);
+	});
+
 	it('se salta borradores, PRs e issues de repositorios que el token no ve', async () => {
 		github.addItem('PVT_sprint', { id: 'PVTI_draft', content: { type: 'DraftIssue', title: 'Idea' } });
 		github.addItem('PVT_sprint', { id: 'PVTI_pr', content: { type: 'PullRequest', id: 'PR_1' } });

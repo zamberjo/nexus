@@ -37,7 +37,7 @@ export class AssignTask {
 		const removed = await this.github.removeAssignees(issueNodeId, current.filter((l) => !next.includes(l)));
 		if (removed.isErr()) return err(removed.error);
 
-		const details = IssueDetails.of({ labels: task.details.labels, assignees: next, commentCount: task.details.commentCount });
+		const details = IssueDetails.of({ labels: task.details.labels, assignees: next, commentCount: task.details.commentCount, fields: task.details.fields });
 		if (details.isErr()) return err(details.error);
 		const updated = task.withIssueDetails(details.value, this.clock.now());
 		if (updated === task) return ok(task);

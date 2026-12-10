@@ -1,5 +1,5 @@
 import { browser, expect } from '@wdio/globals';
-import { KEY, allByTestId, appReady, blur, byTestId, commitInput, pickDayFromToday, reloadApp, textsOf } from '../support';
+import { KEY, allByTestId, appReady, blur, byTestId, commitInput, pickDayFromToday, reloadApp, textsOf, openTimeLog } from '../support';
 
 const taskParam = async () => new URL(await browser.getUrl()).searchParams.get('task');
 /** Ruta de la URL; en Tauri (`tauri://localhost?…`) la raíz llega como `''`. */
@@ -109,6 +109,7 @@ describe('Drawer de detalle y deshacer', () => {
 
 	it('borrar un bloque de tiempo se puede deshacer', async () => {
 		await (await rowOf('Dos')).$('[data-testid="task-title"]').click();
+		await openTimeLog();
 		await byTestId('entry-new-start').setValue('9:00');
 		await byTestId('entry-new-end').setValue('10:00');
 		await byTestId('entry-new-add').click();

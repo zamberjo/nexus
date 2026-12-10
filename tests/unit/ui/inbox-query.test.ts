@@ -35,7 +35,7 @@ const login = aTask({
 	priority: 'high',
 	estimateMinutes: 180,
 	linkedPullRequests: [pr('in_review', 431)],
-	details: { labels: [{ name: 'bug', color: 'd73a4a' }, { name: 'auth', color: '0e8a16' }], assignees: ['marta-r'], commentCount: 4 }
+	details: { labels: [{ name: 'bug', color: 'd73a4a' }, { name: 'auth', color: '0e8a16' }], assignees: ['marta-r'], commentCount: 4, fields: [] }
 });
 const csv = aTask({
 	id: 'csv',
@@ -44,7 +44,7 @@ const csv = aTask({
 	kanbanColumn: { optionId: 'todo', name: 'Todo' },
 	priority: 'urgent',
 	estimateMinutes: 120,
-	details: { labels: [{ name: 'bug', color: 'd73a4a' }], assignees: ['jl'], commentCount: 0 }
+	details: { labels: [{ name: 'bug', color: 'd73a4a' }], assignees: ['jl'], commentCount: 0, fields: [] }
 });
 const vite = aTask({
 	id: 'vite',

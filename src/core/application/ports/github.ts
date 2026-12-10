@@ -96,6 +96,8 @@ export interface GitHubProjectItem {
 	readonly singleSelectValues: Readonly<Record<string, string>>;
 	/** Valor de cada campo numérico, por id de campo. */
 	readonly numberValues: Readonly<Record<string, number>>;
+	/** Todos los campos con valor (menos el título), ya como texto: «Sprint 12», «Backend», «3.5». */
+	readonly fieldValues: readonly { readonly fieldId: string; readonly name: string; readonly value: string }[];
 	/**
 	 * `false`: solo lo de la lista ligera (issue, estado, asignados, campos);
 	 * labels, comentarios y PRs vienen vacíos y no hay que tomarlos por buenos.
@@ -109,6 +111,8 @@ export interface GitHubComment {
 	readonly createdAtEpochMs: number;
 	/** HTML que genera GitHub a partir del markdown. Sin sanear: lo sanea quien lo pinta. */
 	readonly bodyHtml: string;
+	/** El markdown tal cual se escribió (para copiarlo). */
+	readonly markdown: string;
 	readonly url: string;
 }
 

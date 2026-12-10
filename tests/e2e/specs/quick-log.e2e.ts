@@ -1,5 +1,5 @@
 import { browser, expect } from '@wdio/globals';
-import { KEY, allByTestId, appReady, byTestId, textsOf } from '../support';
+import { KEY, allByTestId, appReady, byTestId, textsOf, openTimeLog } from '../support';
 
 /**
  * Imputar tiempo desde el detalle de una tarea (aquí a pantalla completa)
@@ -19,6 +19,7 @@ describe('Imputar tiempo desde el detalle', () => {
 	});
 
 	it('sin duración no se puede imputar', async () => {
+		await openTimeLog();
 		await expect(byTestId('quick-log-add')).toBeDisabled();
 	});
 

@@ -63,7 +63,7 @@ const BASE_SNAPSHOT: TaskSnapshot = {
 	estimateMinutes: null,
 	dueDate: null,
 	linkedPullRequests: [],
-	details: { labels: [], assignees: [], commentCount: 0 },
+	details: { labels: [], assignees: [], commentCount: 0, fields: [] },
 	completedAt: null,
 	createdAt: Date.parse('2026-11-01T09:00:00Z'),
 	updatedAt: Date.parse('2026-11-01T09:00:00Z')

@@ -261,3 +261,9 @@ export function setSystemIdle(ms: number): void {
 	if (dir === undefined) throw new Error('NEXUS_DATA_DIR not set: run the spec through wdio.conf.ts');
 	writeFileSync(join(dir, 'idle-ms'), String(ms));
 }
+
+/** En el detalle, despliega «Imputar tiempo» (los formularios están plegados) si no lo está ya. */
+export async function openTimeLog(): Promise<void> {
+	if (!(await byTestId('quick-log').isExisting())) await byTestId('detail-log-toggle').click();
+	await byTestId('quick-log').waitForDisplayed();
+}

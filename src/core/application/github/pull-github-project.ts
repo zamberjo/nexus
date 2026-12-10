@@ -346,7 +346,11 @@ function readItem(config: GitHubProjectConfig, item: GitHubProjectItem): Result<
 		details: IssueDetails.of({
 			labels: item.issue.labels,
 			assignees: item.issue.assignees,
-			commentCount: item.issue.commentCount
+			commentCount: item.issue.commentCount,
+			// Columna, prioridad y estimación tienen su sitio; el resto se enseña tal cual.
+			fields: item.fieldValues
+				.filter((f) => f.fieldId !== statusFieldId && f.fieldId !== estimateFieldId && f.fieldId !== config.priority.fieldId)
+				.map(({ name, value }) => ({ name, value }))
 		}).unwrapOr(IssueDetails.NONE),
 		estimateMapped: estimateFieldId !== null,
 		estimate: estimateFieldId === null ? null : toMinutes(item.numberValues[estimateFieldId], config.timeSync.fieldUnit)
