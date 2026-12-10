@@ -112,15 +112,16 @@ describe('Descargar las issues de un Project', () => {
 	});
 
 	it('si GitHub corta una página por pesada (200 sin cuerpo), la pide con menos items', async () => {
-		github.emptyResponseAbovePageSize = 12;
-		for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]) github.addItem('PVT_sprint', issue(n));
-		expect(unwrap(await pull.execute(configId)).created).toBe(15);
+		github.emptyResponseAbovePageSize = 30;
+		for (let n = 1; n <= 40; n++) github.addItem('PVT_sprint', issue(n));
+		expect(unwrap(await pull.execute(configId)).created).toBe(40);
 		const sizes = github.requests.filter((r) => r.operation === 'ProjectItems').map((r) => (r.variables as { first: number }).first);
-		expect(sizes).toEqual([50, 25, 12, 12]);
+		expect(sizes).toEqual([100, 50, 25, 25]);
 	});
 
+
 	it('si ni con la página mínima responde, la descarga falla sin tocar nada', async () => {
-		github.emptyResponseAbovePageSize = 5;
+		github.emptyResponseAbovePageSize = 20;
 		github.addItem('PVT_sprint', issue(1));
 		expect(unwrapErr(await pull.execute(configId)).kind).toBe('GitHubApiError');
 		expect(unwrap(await app.tasks.findMatching(new OpenTaskSpec()))).toHaveLength(0);

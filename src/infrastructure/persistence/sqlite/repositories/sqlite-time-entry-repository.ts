@@ -69,6 +69,16 @@ export class SqliteTimeEntryRepository implements TimeEntryRepository {
 		return this.query('task_id = ?', [taskId.value]);
 	}
 
+	async findByTasks(taskIds: readonly TaskId[]): AsyncResult<ReadonlyMap<string, readonly TimeEntry[]>, StorageError> {
+		if (taskIds.length === 0) return ok(new Map());
+		const entries = await this.query('task_id IN (SELECT value FROM json_each(?))', [JSON.stringify(taskIds.map((id) => id.value))]);
+		return entries.map((list) => {
+			const byTask = new Map<string, TimeEntry[]>();
+			for (const entry of list) byTask.set(entry.taskId.value, [...(byTask.get(entry.taskId.value) ?? []), entry]);
+			return byTask;
+		});
+	}
+
 	async sumByTask(now: Instant): AsyncResult<ReadonlyMap<string, number>, StorageError> {
 		const rows = await this.db.select(
 			`SELECT task_id, SUM(COALESCE(ended_at, ?) - started_at) AS ms

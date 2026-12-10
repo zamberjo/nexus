@@ -96,6 +96,11 @@ export interface GitHubProjectItem {
 	readonly singleSelectValues: Readonly<Record<string, string>>;
 	/** Valor de cada campo numérico, por id de campo. */
 	readonly numberValues: Readonly<Record<string, number>>;
+	/**
+	 * `false`: solo lo de la lista ligera (issue, estado, asignados, campos);
+	 * labels, comentarios y PRs vienen vacíos y no hay que tomarlos por buenos.
+	 */
+	readonly detailed: boolean;
 }
 
 /** Puerto hacia GitHub. Crecerá con issues, PRs y escritura de campos. */
@@ -104,8 +109,12 @@ export interface GitHubPort {
 	listProjects(): AsyncResult<GitHubProjectListing, GitHubError>;
 	/** Project por dueño y número; `null` si no existe (o GitHub lo oculta como si no existiera). */
 	findProject(ownerType: 'organization' | 'user', ownerLogin: string, number: number): AsyncResult<GitHubProjectSummary | null, GitHubError>;
-	/** Todos los items-issue del Project (pagina por dentro). `null` si el Project no existe. */
-	projectItems(projectNodeId: string): AsyncResult<readonly GitHubProjectItem[] | null, GitHubError>;
+	/**
+	 * Todos los items-issue del Project (pagina por dentro). Solo los que
+	 * cumplen `wanted` (mirando la lista ligera) vienen con detalle. `null` si
+	 * el Project no existe.
+	 */
+	projectItems(projectNodeId: string, wanted?: (item: GitHubProjectItem) => boolean): AsyncResult<readonly GitHubProjectItem[] | null, GitHubError>;
 	/** Escribe un Custom Field numérico de un item (p. ej. el tiempo imputado). */
 	setItemNumberField(projectNodeId: string, itemId: string, fieldId: string, value: number): AsyncResult<void, GitHubError>;
 	/** Elige una opción de un Custom Field single-select de un item (p. ej. mover de columna). */

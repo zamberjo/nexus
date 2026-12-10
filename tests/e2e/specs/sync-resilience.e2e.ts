@@ -22,8 +22,8 @@ describe('Sincronización con un Project grande y columnas que cambian', () => {
 		github.acceptToken('ghp_e2e_resilience', { login: 'octo-nexus', name: null });
 		github.addProject(sprintBoard);
 		for (let n = 1; n <= 30; n++) github.addItem('PVT_sprint', issue(n));
-		// Como GitHub con un Project pesado: páginas de más de 20 items vuelven vacías.
-		github.emptyResponseAbovePageSize = 20;
+		// Como GitHub con un Project pesado: páginas de más de 30 items vuelven vacías.
+		github.emptyResponseAbovePageSize = 30;
 		await appReady();
 		await connectGitHub('ghp_e2e_resilience');
 		await byTestId('project-add').click();
@@ -39,8 +39,8 @@ describe('Sincronización con un Project grande y columnas que cambian', () => {
 		const sizes = fakeGitHub()
 			.requests.filter((r) => r.operation === 'ProjectItems')
 			.map((r) => (r.variables as { first: number }).first);
-		// 50 y 25 fallan tres veces cada una (Rust reintenta) y luego bajan a 12.
-		expect(sizes).toEqual([50, 50, 50, 25, 25, 25, 12, 12, 12]);
+		// 100 y 50 fallan tres veces cada una (Rust reintenta) y luego bajan a 25.
+		expect(sizes).toEqual([100, 100, 100, 50, 50, 50, 25, 25]);
 	});
 
 	it('una opción de Status creada en GitHub aparece como columna con la tarea que se movió a ella', async () => {

@@ -75,17 +75,41 @@ export class PullGitHubProject {
 		const refreshed = await this.refreshColumns(config.value);
 		if (refreshed.isErr()) return err(refreshed.error);
 
-		const items = await this.github.projectItems(config.value.project.nodeId);
-		if (items.isErr()) return err(items.error);
-		if (items.value === null) return err(new NotFoundError('GitHubProject', config.value.project.nodeId));
-
 		const running = await this.timeEntries.findRunning();
 		if (running.isErr()) return err(running.error);
+		// Lo local de este Project, leído de una vez: un Project grande tiene cientos de items
+		// que no son tuyos, y consultar la base por cada uno (un viaje a Rust) era lo que más tardaba.
+		const imported = await this.tasks.findMatching(new ByProjectConfigSpec(config.value.id.value));
+		if (imported.isErr()) return err(imported.error);
+		const ids = imported.value.map((t) => t.id);
+		const references = await this.remoteFields.load(ids);
+		if (references.isErr()) return err(references.error);
+		const timeStates = await this.timeSync.load(ids);
+		if (timeStates.isErr()) return err(timeStates.error);
 		const context: PullContext = {
 			config: refreshed.value,
 			viewerLogin: account.value.login,
-			runningTaskId: running.value?.taskId.value ?? null
+			runningTaskId: running.value?.taskId.value ?? null,
+			byIssue: new Map(imported.value.flatMap((t) => (t.github === null ? [] : [[issueKey(t.github.issue.repository.slug, t.github.issue.number.value), t] as const]))),
+			references: references.value,
+			withTimeState: new Set(timeStates.value.keys())
 		};
+
+		// El detalle (labels, PRs, checks) solo se pide de lo que se importa o se actualiza: el resto
+		// del Project solo hace falta para saber qué sigue en él y qué ha dejado de pasar el filtro.
+		const items = await this.github.projectItems(config.value.project.nodeId, (item) => {
+			const local = context.byIssue.get(issueKey(item.issue.repository, item.issue.number)) ?? null;
+			const known = local !== null;
+			// La del cronómetro en marcha no se quita aunque deje de pasar el filtro: se sigue actualizando.
+			if (local !== null && local.id.value === context.runningTaskId) return true;
+			const admitted = context.config.admitsForImport(
+				{ assignees: item.issue.assignees, statusOptionId: item.singleSelectValues[context.config.fieldMapping.statusFieldId] ?? null },
+				context.viewerLogin
+			);
+			return admitted && (known || !item.issue.closed);
+		});
+		if (items.isErr()) return err(items.error);
+		if (items.value === null) return err(new NotFoundError('GitHubProject', config.value.project.nodeId));
 
 		const counts = { created: 0, updated: 0, removed: 0, skipped: 0, unchanged: 0 };
 		const seenIssues = new Set<string>();
@@ -97,8 +121,6 @@ export class PullGitHubProject {
 		}
 
 		// Tareas del Project cuyo item ya no está en él.
-		const imported = await this.tasks.findMatching(new ByProjectConfigSpec(config.value.id.value));
-		if (imported.isErr()) return err(imported.error);
 		for (const task of imported.value) {
 			const issue = task.github?.issue;
 			if (issue === undefined || seenIssues.has(issueKey(issue.repository.slug, issue.number.value))) continue;
@@ -130,17 +152,27 @@ export class PullGitHubProject {
 		return ok(config.refreshColumns(columns.value, this.clock.now()).unwrapOr(config));
 	}
 
-	private async pullItem(
-		{ config, viewerLogin, runningTaskId }: PullContext,
-		item: GitHubProjectItem
-	): AsyncResult<Outcome, StorageError | NotFoundError> {
+	private async pullItem(context: PullContext, item: GitHubProjectItem): AsyncResult<Outcome, StorageError | NotFoundError> {
+		const { config, viewerLogin, runningTaskId } = context;
 		const remote = readItem(config, item);
 		if (remote.isErr()) return ok('skipped');
 		const { link, title, statusOptionId } = remote.value;
 		const admitted = config.admitsForImport({ assignees: item.issue.assignees, statusOptionId }, viewerLogin);
 
-		const existing = await this.tasks.findByIssue(link.issue);
+		// La de este Project ya está leída; si no, solo se busca cuando se importaría (la mayoría no).
+		const known = context.byIssue.get(issueKey(item.issue.repository, item.issue.number)) ?? null;
+		const existing = known !== null || !admitted ? ok<Task | null, StorageError>(known) : await this.tasks.findByIssue(link.issue);
 		if (existing.isErr()) return err(existing.error);
+
+		// Sin detalle, lo único que se puede decidir es quitarla (ya no pasa el filtro); actualizarla
+		// con labels y PRs vacíos los borraría.
+		if (!item.detailed) {
+			if (existing.value !== null && !admitted && existing.value.id.value !== runningTaskId) {
+				const removed = await this.tasks.remove(existing.value.remove('filtered out', this.clock.now()));
+				return removed.isErr() ? err(removed.error) : ok('removed');
+			}
+			return ok(existing.value === null ? 'skipped' : 'unchanged');
+		}
 
 		if (existing.value !== null && !admitted && existing.value.id.value !== runningTaskId) {
 			const removed = await this.tasks.remove(existing.value.remove('filtered out', this.clock.now()));
@@ -157,7 +189,7 @@ export class PullGitHubProject {
 				const restored = applyRemote(removed.value.restore(now), remote.value, config, false, null, now);
 				const saved = await this.tasks.restore(restored);
 				if (saved.isErr()) return err(saved.error);
-				return this.afterSave(config, item, remote.value, restored.id, 'created');
+				return this.afterSave(context, item, remote.value, restored.id, 'created');
 			}
 			const created = this.factory.createFromIssue({
 				link,
@@ -172,19 +204,10 @@ export class PullGitHubProject {
 			const task = remote.value.pullRequests.reduce((t, pr) => t.linkPullRequest(pr, now).unwrapOr(t), created.value);
 			const saved = await this.tasks.create(task);
 			if (saved.isErr()) return err(saved.error);
-			return this.afterSave(config, item, remote.value, task.id, 'created');
+			return this.afterSave(context, item, remote.value, task.id, 'created');
 		}
 
-		const reference = await this.remoteFields.load([existing.value.id]);
-		if (reference.isErr()) return err(reference.error);
-		const next = applyRemote(
-			existing.value,
-			remote.value,
-			config,
-			item.issue.closed,
-			reference.value.get(existing.value.id.value) ?? null,
-			this.clock.now()
-		);
+		const next = applyRemote(existing.value, remote.value, config, item.issue.closed, context.references.get(existing.value.id.value) ?? null, this.clock.now());
 		if (next !== existing.value) {
 			// Si el usuario la ha cambiado mientras tanto (p. ej. la acaba de completar), no se pisa:
 			// la siguiente sincronización la reconcilia con lo que haya entonces.
@@ -192,27 +215,28 @@ export class PullGitHubProject {
 			if (saved.isErr()) return err(saved.error);
 			if (!saved.value) return ok('skipped');
 		}
-		return this.afterSave(config, item, remote.value, next.id, next === existing.value ? 'unchanged' : 'updated');
+		return this.afterSave(context, item, remote.value, next.id, next === existing.value ? 'unchanged' : 'updated');
 	}
 
 	/**
 	 * Tras guardar la tarea: la columna y estimación de GitHub pasan a ser la
 	 * referencia de la reconciliación, y se anota la base de tiempo si falta.
 	 */
-	private async afterSave(
-		config: GitHubProjectConfig,
-		item: GitHubProjectItem,
-		remote: RemoteIssue,
-		taskId: TaskId,
-		outcome: Outcome
-	): AsyncResult<Outcome, StorageError> {
-		const reference = await this.remoteFields.save(
-			taskId,
-			{ statusOptionId: remote.statusOptionId, estimateMinutes: remote.estimate?.minutes ?? null, issueClosed: item.issue.closed },
-			this.clock.now()
-		);
-		if (reference.isErr()) return err(reference.error);
-		return this.withBaseline(config, item, taskId, outcome);
+	private async afterSave(context: PullContext, item: GitHubProjectItem, remote: RemoteIssue, taskId: TaskId, outcome: Outcome): AsyncResult<Outcome, StorageError> {
+		const next: RemoteFields = { statusOptionId: remote.statusOptionId, estimateMinutes: remote.estimate?.minutes ?? null, issueClosed: item.issue.closed };
+		const previous = context.references.get(taskId.value);
+		// Solo se escribe si cambia: en una sincronización sin cambios no hay escrituras.
+		const same =
+			previous !== undefined &&
+			previous.statusOptionId === next.statusOptionId &&
+			previous.estimateMinutes === next.estimateMinutes &&
+			previous.issueClosed === next.issueClosed;
+		if (!same) {
+			const reference = await this.remoteFields.save(taskId, next, this.clock.now());
+			if (reference.isErr()) return err(reference.error);
+		}
+		if (context.withTimeState.has(taskId.value)) return ok(outcome);
+		return this.withBaseline(context.config, item, taskId, outcome);
 	}
 
 	/**
@@ -247,6 +271,12 @@ interface PullContext {
 	readonly viewerLogin: string;
 	/** Tarea con el cronómetro en marcha: nunca se quita en una descarga. */
 	readonly runningTaskId: string | null;
+	/** Tareas de este Project, por issue (`issueKey`). */
+	readonly byIssue: ReadonlyMap<string, Task>;
+	/** Referencias de la reconciliación de esas tareas. */
+	readonly references: ReadonlyMap<string, RemoteFields>;
+	/** Tareas que ya tienen estado de tiempo (su base ya está anotada). */
+	readonly withTimeState: ReadonlySet<string>;
 }
 
 /** Clave de una issue sin distinguir mayúsculas en el repositorio, como hace GitHub. */

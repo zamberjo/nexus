@@ -12,6 +12,8 @@ export interface TimeEntryRepository {
 	/** La entrada con el cronómetro en marcha, si la hay (como mucho una en toda la app). */
 	findRunning(): AsyncResult<TimeEntry | null, StorageError>;
 	findByTask(taskId: TaskId): AsyncResult<readonly TimeEntry[], StorageError>;
+	/** Las de varias tareas en una sola lectura, por id de tarea (las que no tienen ninguna no aparecen). */
+	findByTasks(taskIds: readonly TaskId[]): AsyncResult<ReadonlyMap<string, readonly TimeEntry[]>, StorageError>;
 	/** Milisegundos imputados a cada tarea con tiempo (el cronómetro en marcha cuenta hasta `now`). */
 	sumByTask(now: Instant): AsyncResult<ReadonlyMap<string, number>, StorageError>;
 	/** La última entrada terminada (la de `ended_at` más reciente), para reanudar tras una pausa. */

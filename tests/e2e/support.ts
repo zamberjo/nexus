@@ -23,7 +23,7 @@ export function openedInBrowser(): string[] {
 export const byTestId = (id: string) => $(`[data-testid="${id}"]`);
 
 /** Operaciones que lanza una sincronización (automática o manual): relee las columnas, descarga y sube. */
-const SYNC_OPERATIONS = new Set(['ProjectFields', 'ProjectItems', 'SetItemNumber', 'SetItemSingleSelect', 'ClearItemField']);
+const SYNC_OPERATIONS = new Set(['ProjectFields', 'ProjectItems', 'ItemDetails', 'SetItemNumber', 'SetItemSingleSelect', 'ClearItemField']);
 
 /** Peticiones a GitHub desde `from` que no son de sincronización (p. ej. volver a pedir el viewer). */
 export function nonSyncRequestsSince(from: number) {

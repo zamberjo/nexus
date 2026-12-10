@@ -43,6 +43,20 @@ const USER_PROJECT_QUERY = `query UserProject($login: String!, $number: Int!) {
 }
 ${PROJECT_SUMMARY}`;
 
+/** Valores de los campos de un item (columna, estimación, tiempo). */
+const FIELD_VALUES = `fieldValues(first: 50) {
+            nodes {
+              __typename
+              ... on ProjectV2ItemFieldSingleSelectValue { optionId field { ... on ProjectV2FieldCommon { id } } }
+              ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } }
+            }
+          }`;
+
+/**
+ * Lista ligera de todos los items: lo justo para decidir cuáles se importan
+ * (issue, estado, asignados y campos). Sin PRs ni checks, que es lo pesado:
+ * en un Project de una organización casi todos los items son de otros.
+ */
 const PROJECT_ITEMS_QUERY = `query ProjectItems($id: ID!, $first: Int!, $after: String) {
   node(id: $id) {
     ... on ProjectV2 {
@@ -56,24 +70,42 @@ const PROJECT_ITEMS_QUERY = `query ProjectItems($id: ID!, $first: Int!, $after: 
               id number title state
               repository { nameWithOwner }
               assignees(first: 20) { nodes { login } }
-              labels(first: 20) { nodes { name color } }
-              comments { totalCount }
-              closedByPullRequestsReferences(first: 5, includeClosedPrs: true) {
+            }
+          }
+          ${FIELD_VALUES}
+        }
+      }
+    }
+  }
+}`;
+
+/** Todo lo de los items que se importan, pedidos por id. */
+const ITEM_DETAILS_QUERY = `query ItemDetails($ids: [ID!]!) {
+  nodes(ids: $ids) {
+    ... on ProjectV2Item {
+      id
+      content {
+        __typename
+        ... on Issue {
+          id number title state
+          repository { nameWithOwner }
+          assignees(first: 20) { nodes { login } }
+          labels(first: 20) { nodes { name color } }
+          comments { totalCount }
+          closedByPullRequestsReferences(first: 5, includeClosedPrs: true) {
+            nodes {
+              id number title url state isDraft reviewDecision updatedAt headRefName
+              repository { nameWithOwner }
+              commits(last: 1) {
                 nodes {
-                  id number title url state isDraft reviewDecision updatedAt headRefName
-                  repository { nameWithOwner }
-                  commits(last: 1) {
-                    nodes {
-                      commit {
-                        statusCheckRollup {
-                          state
-                          contexts {
-                            checkRunCount
-                            checkRunCountsByState { state count }
-                            statusContextCount
-                            statusContextCountsByState { state count }
-                          }
-                        }
+                  commit {
+                    statusCheckRollup {
+                      state
+                      contexts {
+                        checkRunCount
+                        checkRunCountsByState { state count }
+                        statusContextCount
+                        statusContextCountsByState { state count }
                       }
                     }
                   }
@@ -81,27 +113,22 @@ const PROJECT_ITEMS_QUERY = `query ProjectItems($id: ID!, $first: Int!, $after: 
               }
             }
           }
-          fieldValues(first: 50) {
-            nodes {
-              __typename
-              ... on ProjectV2ItemFieldSingleSelectValue { optionId field { ... on ProjectV2FieldCommon { id } } }
-              ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2FieldCommon { id } } }
-            }
-          }
         }
       }
+      ${FIELD_VALUES}
     }
   }
 }`;
 
 /**
- * Items por página. Cada item trae sus PRs y los checks de cada una: con
- * páginas de 100, un Project grande hace que GitHub corte la consulta por
- * tiempo (502 o un 200 sin cuerpo). Si una página falla así, se pide otra vez
- * con la mitad de items, hasta `MIN_ITEMS_PAGE`.
+ * Items por página en la lista ligera, y por petición en el detalle. Si
+ * GitHub corta una consulta por pesada (502 o un 200 sin cuerpo), se pide otra
+ * vez con la mitad, hasta el mínimo.
  */
-const ITEMS_PAGE = 50;
-const MIN_ITEMS_PAGE = 10;
+const ITEMS_PAGE = 100;
+const MIN_ITEMS_PAGE = 25;
+const DETAILS_BATCH = 25;
+const MIN_DETAILS_BATCH = 5;
 /** Tope de páginas: un Project con más items se corta aquí. */
 const MAX_ITEM_PAGES = 1000;
 
@@ -222,7 +249,20 @@ export class GraphQLGitHubAdapter implements GitHubPort {
 		});
 	}
 
-	async projectItems(projectNodeId: string): AsyncResult<readonly GitHubProjectItem[] | null, GitHubError> {
+	async projectItems(
+		projectNodeId: string,
+		wanted: (item: GitHubProjectItem) => boolean = () => true
+	): AsyncResult<readonly GitHubProjectItem[] | null, GitHubError> {
+		const listed = await this.listItems(projectNodeId);
+		if (listed.isErr() || listed.value === null) return listed;
+		const ids = listed.value.filter(wanted).map((i) => i.itemId);
+		const details = await this.itemDetails(ids);
+		if (details.isErr()) return err(details.error);
+		return ok(listed.value.map((item) => details.value.get(item.itemId) ?? item));
+	}
+
+	/** Lista ligera de todos los items-issue (sin detalle). */
+	private async listItems(projectNodeId: string): AsyncResult<GitHubProjectItem[] | null, GitHubError> {
 		const items: GitHubProjectItem[] = [];
 		let after: string | null = null;
 		let first = ITEMS_PAGE;
@@ -239,7 +279,7 @@ export class GraphQLGitHubAdapter implements GitHubPort {
 			const connection = field(field(data.value, 'node'), 'items');
 			if (connection === undefined || connection === null) return page === 0 ? ok(null) : err(new GitHubApiError('project disappeared while paging'));
 			for (const node of nodes(connection)) {
-				const item = toItem(node);
+				const item = toItem(node, false);
 				if (item.isErr()) return err(item.error);
 				if (item.value !== null) items.push(item.value);
 			}
@@ -249,6 +289,31 @@ export class GraphQLGitHubAdapter implements GitHubPort {
 			after = endCursor;
 		}
 		return ok(items);
+	}
+
+	/** Detalle (labels, comentarios, PRs con sus checks) de los items `ids`, en lotes. */
+	private async itemDetails(ids: readonly string[]): AsyncResult<Map<string, GitHubProjectItem>, GitHubError> {
+		const byId = new Map<string, GitHubProjectItem>();
+		let batch = DETAILS_BATCH;
+		for (let start = 0; start < ids.length; ) {
+			const chunk = ids.slice(start, start + batch);
+			const body = await this.transport.request(ITEM_DETAILS_QUERY, { ids: chunk });
+			const data = body.andThen(dataOf);
+			if (data.isErr()) {
+				if (isOverloaded(data.error) && batch > MIN_DETAILS_BATCH) {
+					batch = Math.max(MIN_DETAILS_BATCH, Math.floor(batch / 2));
+					continue;
+				}
+				return err(data.error);
+			}
+			for (const node of nodes(data.value)) {
+				const item = toItem(node, true);
+				if (item.isErr()) return err(item.error);
+				if (item.value !== null) byId.set(item.value.itemId, item.value);
+			}
+			start += chunk.length;
+		}
+		return ok(byId);
 	}
 
 	setItemNumberField(projectNodeId: string, itemId: string, fieldId: string, value: number): AsyncResult<void, GitHubError> {
@@ -350,7 +415,7 @@ function toSummary(node: unknown): Result<GitHubProjectSummary, GitHubError> {
 }
 
 /** Item con issue, o `null` si es un borrador, una PR o una issue que el token no ve (`content: null`). */
-function toItem(node: unknown): Result<GitHubProjectItem | null, GitHubError> {
+function toItem(node: unknown, detailed: boolean): Result<GitHubProjectItem | null, GitHubError> {
 	const itemId = field(node, 'id');
 	const content = field(node, 'content');
 	if (typeof itemId !== 'string') return err(new GitHubApiError('unexpected project item shape'));
@@ -396,7 +461,8 @@ function toItem(node: unknown): Result<GitHubProjectItem | null, GitHubError> {
 		itemId,
 		issue: { nodeId, repository, number, title, closed: state === 'CLOSED', assignees, labels, commentCount, pullRequests },
 		singleSelectValues,
-		numberValues
+		numberValues,
+		detailed
 	});
 }
 

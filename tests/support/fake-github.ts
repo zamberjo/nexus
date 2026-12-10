@@ -278,6 +278,11 @@ export class FakeGitHub {
 					}
 				});
 			}
+			case 'ItemDetails': {
+				const ids = ((body.variables ?? {}) as { ids?: string[] }).ids ?? [];
+				const all = [...this.items.values()].flat();
+				return send(res, 200, { data: { nodes: ids.map((id) => { const item = all.find((i) => i.id === id); return item === undefined ? null : itemNode(item); }) } });
+			}
 			case 'SetItemNumber':
 			case 'SetItemSingleSelect':
 			case 'ClearItemField': {

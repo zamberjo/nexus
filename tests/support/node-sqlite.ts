@@ -26,6 +26,9 @@ export function migrations(): string[] {
  * el de Tauri: lote en una transacción, `expectChanges` y errores como `Err`.
  */
 export class NodeSqliteDatabase implements SqlDatabase {
+	/** Llamadas recibidas: en escritorio cada una es un viaje a Rust por IPC. */
+	readonly calls = { select: 0, transaction: 0 };
+
 	private constructor(readonly raw: DatabaseSync) {}
 
 	static inMemory(): NodeSqliteDatabase {
@@ -36,6 +39,7 @@ export class NodeSqliteDatabase implements SqlDatabase {
 	}
 
 	async select(sql: string, params: readonly SqlValue[] = []): AsyncResult<readonly SqlRow[], StorageError> {
+		this.calls.select++;
 		try {
 			return ok(this.raw.prepare(sql).all(...(params as SQLInputValue[])) as SqlRow[]);
 		} catch (e) {
@@ -44,6 +48,7 @@ export class NodeSqliteDatabase implements SqlDatabase {
 	}
 
 	async transaction(statements: readonly SqlStatement[]): AsyncResult<void, StorageError | UnmetExpectationError> {
+		this.calls.transaction++;
 		this.raw.exec('BEGIN');
 		try {
 			for (const [index, statement] of statements.entries()) {

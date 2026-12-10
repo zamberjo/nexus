@@ -50,6 +50,8 @@ export class PushTimeSpent {
 		if (tasks.isErr()) return err(tasks.error);
 		const states = await this.timeSync.load(tasks.value.map((t) => t.id));
 		if (states.isErr()) return err(states.error);
+		const allEntries = await this.timeEntries.findByTasks(tasks.value.map((t) => t.id));
+		if (allEntries.isErr()) return err(allEntries.error);
 
 		let pushed = 0;
 		let skipped = 0;
@@ -60,10 +62,8 @@ export class PushTimeSpent {
 				skipped++;
 				continue;
 			}
-			const entries = await this.timeEntries.findByTask(task.id);
-			if (entries.isErr()) return err(entries.error);
 			const decision = policy.value.decide({
-				entries: entries.value,
+				entries: allEntries.value.get(task.id.value) ?? [],
 				now: this.clock.now(),
 				baselineMinutes: state.baselineMinutes,
 				lastSyncedFieldValue: state.lastSyncedFieldValue
