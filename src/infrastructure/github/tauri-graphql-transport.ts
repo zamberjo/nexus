@@ -23,6 +23,14 @@ export class TauriGraphQLTransport implements GraphQLTransport {
 			return err(toGitHubError(e));
 		}
 	}
+
+	async rest(method: 'GET' | 'PATCH' | 'PUT' | 'DELETE', path: string, body?: unknown): AsyncResult<unknown, GitHubError> {
+		try {
+			return ok(await this.invoke<unknown>('github_rest', { method, path, body: body ?? null }));
+		} catch (e) {
+			return err(toGitHubError(e));
+		}
+	}
 }
 
 /** Traduce el `GitHubError` serializado por Rust a los errores tipados del core. */

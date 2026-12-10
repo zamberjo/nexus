@@ -20,6 +20,10 @@ export const WIPED_TABLES = [
 	'github_project_configs',
 	'tracked_repositories',
 	'sync_outbox',
+	'github_inbox_snapshot',
+	'github_inbox_triage',
+	'github_followed_repositories',
+	'github_saved_searches',
 	'domain_events'
 ] as const;
 

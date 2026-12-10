@@ -8,4 +8,10 @@ import type { GitHubError } from '#core/application/ports/github';
  */
 export interface GraphQLTransport {
 	request(query: string, variables: Readonly<Record<string, unknown>>): AsyncResult<unknown, GitHubError>;
+	/**
+	 * Llamada REST a la API de GitHub (`/notifications…`), con el mismo token.
+	 * Rust solo deja pasar las de notificaciones (`github_rest`). Sin cuerpo
+	 * (204), devuelve `null`.
+	 */
+	rest(method: 'GET' | 'PATCH' | 'PUT' | 'DELETE', path: string, body?: unknown): AsyncResult<unknown, GitHubError>;
 }

@@ -50,6 +50,21 @@ import {
 } from '#core/application/github/github-projects';
 import type { SecureCredentialPort } from '#core/application/ports/secure-credentials';
 import { GraphQLGitHubAdapter } from '../github/graphql-github-adapter';
+import { GraphQLGitHubInbox } from '../github-inbox/graphql-github-inbox';
+import { SqliteFollowedRepositories, SqliteInboxSnapshotStore, SqliteInboxTriageRepository, SqliteSavedSearches } from '../github-inbox/sqlite-github-inbox';
+import {
+	CommentOnGitHub,
+	DeleteSavedSearch,
+	FollowRepository,
+	GetGitHubConversation,
+	GetGitHubInbox,
+	ListFollowedRepositories,
+	ListSavedSearches,
+	RefreshGitHubInbox,
+	RunGitHubSearch,
+	SaveSearch,
+	TriageInboxItems
+} from '#core/application/github-inbox/use-cases';
 import type { GraphQLTransport } from '../github/graphql-transport';
 import { DomainEventLog } from '../persistence/sqlite/domain-event-log';
 import { SqliteGitHubProjectConfigRepository } from '../persistence/sqlite/repositories/sqlite-github-project-config-repository';
@@ -104,6 +119,11 @@ function wire({ db, clock, ids, credentials, graphql, browser, idle }: NexusDeps
 	const settings = new SqlitePlanningSettings(db);
 	const github = new GraphQLGitHubAdapter(graphql);
 	const githubAccount = new SqliteGitHubConnectionStore(db, clock);
+	const githubInbox = new GraphQLGitHubInbox(graphql);
+	const inboxSnapshots = new SqliteInboxSnapshotStore(db);
+	const inboxTriage = new SqliteInboxTriageRepository(db);
+	const followedRepos = new SqliteFollowedRepositories(db, clock);
+	const savedSearches = new SqliteSavedSearches(db, clock);
 	const projectConfigs = new SqliteGitHubProjectConfigRepository(db, events);
 	const timeSync = new SqliteTimeSyncState(db);
 	const appearance = new SqliteAppearanceSettings(db, clock);
@@ -173,6 +193,20 @@ function wire({ db, clock, ids, credentials, graphql, browser, idle }: NexusDeps
 		},
 		links: { open: new OpenLink(browser) },
 		resetAllData: new ResetAllData(new SqliteLocalData(db), credentials),
+		inbox: {
+			get: new GetGitHubInbox(inboxSnapshots, inboxTriage, clock),
+			refresh: new RefreshGitHubInbox(githubInbox, githubAccount, followedRepos, inboxSnapshots, inboxTriage, clock),
+			triage: new TriageInboxItems(githubInbox, inboxSnapshots, inboxTriage, clock),
+			conversation: new GetGitHubConversation(github),
+			comment: new CommentOnGitHub(githubInbox),
+			follows: { list: new ListFollowedRepositories(followedRepos), follow: new FollowRepository(followedRepos) },
+			searches: {
+				list: new ListSavedSearches(savedSearches),
+				save: new SaveSearch(savedSearches, ids),
+				remove: new DeleteSavedSearch(savedSearches),
+				run: new RunGitHubSearch(githubInbox, githubAccount)
+			}
+		},
 		github: {
 			connection: new GetGitHubConnection(credentials, githubAccount),
 			connect: new ConnectGitHub(credentials, github, githubAccount, clock),

@@ -59,6 +59,14 @@ const ISSUE_CONVERSATION_QUERY = `query IssueConversation($id: ID!) {
         nodes { url createdAt bodyHTML author { login } }
       }
     }
+    ... on PullRequest {
+      url createdAt bodyHTML
+      author { login }
+      comments(last: 30) {
+        totalCount
+        nodes { url createdAt bodyHTML author { login } }
+      }
+    }
   }
 }`;
 
@@ -619,7 +627,7 @@ function toOptions(value: unknown): Result<GitHubSelectOption[], GitHubError> {
 }
 
 /** Extrae `data` de una respuesta GraphQL o convierte su lista `errors` en `GitHubApiError`. */
-function dataOf(body: unknown): Result<unknown, GitHubError> {
+export function dataOf(body: unknown): Result<unknown, GitHubError> {
 	const errors = field(body, 'errors');
 	if (Array.isArray(errors) && errors.length > 0) {
 		const messages = errors.map((e) => field(e, 'message')).filter((m) => typeof m === 'string');
@@ -657,12 +665,12 @@ function projectsOwnerAt(path: unknown, viewer: unknown): string | null {
 }
 
 /** `nodes` de una conexión GraphQL, o `[]` si no tiene esa forma. */
-function nodes(connection: unknown): unknown[] {
+export function nodes(connection: unknown): unknown[] {
 	const list = field(connection, 'nodes');
 	return Array.isArray(list) ? list.filter((n) => n !== null) : [];
 }
 
-function field(value: unknown, key: string): unknown {
+export function field(value: unknown, key: string): unknown {
 	return typeof value === 'object' && value !== null ? (value as Record<string, unknown>)[key] : undefined;
 }
 

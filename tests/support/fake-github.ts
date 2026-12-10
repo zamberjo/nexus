@@ -69,6 +69,52 @@ export interface FakeProjectItem {
 	readonly values?: Readonly<Record<string, string | number>>;
 }
 
+/** Issue o PR que devuelven las búsquedas del Inbox (`search(type: ISSUE)`). */
+export interface FakeSearchItem {
+	readonly type: 'Issue' | 'PullRequest';
+	readonly id: string;
+	readonly number: number;
+	readonly title: string;
+	/** `owner/name`. */
+	readonly repository: string;
+	readonly author?: string;
+	/** ISO 8601; por defecto, `updatedAt`. */
+	readonly createdAt?: string;
+	readonly updatedAt: string;
+	readonly state?: 'OPEN' | 'CLOSED' | 'MERGED';
+	readonly labels?: readonly { readonly name: string; readonly color: string }[];
+	readonly assignees?: readonly string[];
+	readonly lastComment?: { readonly author: string; readonly createdAt: string };
+	readonly assignedBy?: string;
+	readonly isDraft?: boolean;
+	readonly reviewDecision?: 'REVIEW_REQUIRED' | 'CHANGES_REQUESTED' | 'APPROVED' | null;
+	readonly mergeable?: 'MERGEABLE' | 'CONFLICTING' | 'UNKNOWN';
+	readonly baseRefName?: string;
+	/** Checks del último commit: estado global y cada check con su conclusión. */
+	readonly checks?: { readonly state: 'SUCCESS' | 'FAILURE' | 'PENDING'; readonly runs: readonly { readonly name: string; readonly conclusion: string | null }[] };
+	readonly reviewRequests?: readonly ({ readonly login: string } | { readonly team: string })[];
+	/** Autor del último comentario de cada hilo de review sin resolver. */
+	readonly unresolvedThreadsLastBy?: readonly string[];
+	readonly bodyHtml?: string;
+	readonly thread?: readonly { readonly author: string; readonly createdAt: string; readonly bodyHtml: string }[];
+}
+
+/** Hilo de `GET /notifications`, en la forma de la API REST. */
+export interface FakeNotification {
+	readonly id: string;
+	readonly reason: string;
+	readonly unread: boolean;
+	readonly updatedAt: string;
+	readonly subject: { readonly title: string; readonly type: 'Issue' | 'PullRequest' | 'Release'; readonly repository: string; readonly number?: number };
+}
+
+export interface FakeRelease {
+	readonly tagName: string;
+	readonly name: string;
+	readonly publishedAt: string;
+	readonly author?: string;
+}
+
 export interface RecordedRequest {
 	readonly token: string | null;
 	readonly operation: string | null;
@@ -84,6 +130,21 @@ export class FakeGitHub {
 	private readonly items = new Map<string, FakeProjectItem[]>();
 	/** PRs del usuario que devuelve la búsqueda (las más recientes primero) y su descripción. */
 	readonly myPullRequests: (FakePullRequest & { body: string })[] = [];
+	/**
+	 * Resultados de las búsquedas del Inbox: la primera entrada cuyo `match`
+	 * aparezca en la consulta da sus items (sin ninguna, la búsqueda sale vacía).
+	 */
+	readonly searches: { match: string; items: FakeSearchItem[] }[] = [];
+	/** Releases de cada repo (`owner/name`), de la más nueva a la más vieja. */
+	readonly releases = new Map<string, FakeRelease[]>();
+	/** Notificaciones (REST). Con `notificationsForbidden`, `GET /notifications` responde 403 como con un token de grano fino. */
+	readonly notifications: FakeNotification[] = [];
+	notificationsForbidden = false;
+	/** Lo que se ha hecho con los hilos por REST: `done` (DELETE) o `muted` (PUT subscription). */
+	readonly threadActions: { action: 'done' | 'muted'; threadId: string }[] = [];
+	/** Comentarios publicados (`addComment`) y lo que se ha cerrado (`closeIssue`/`closePullRequest`). */
+	readonly comments: { subjectId: string; body: string }[] = [];
+	readonly closed: string[] = [];
 	/** Máximo de items por página en `ProjectItems`, además del `first` que pida la consulta. */
 	itemsPageSize = 100;
 	/**
@@ -101,6 +162,15 @@ export class FakeGitHub {
 		const server = createServer((req, res) => void fake!.handle(req, res));
 		fake = new FakeGitHub(server);
 		await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+		return fake;
+	}
+
+	/** Arranca en el puerto de `url` (la de otro GitHub falso ya parado): simula que GitHub vuelve tras caerse. */
+	static async startAt(url: string): Promise<FakeGitHub> {
+		let fake: FakeGitHub | null = null;
+		const server = createServer((req, res) => void fake!.handle(req, res));
+		fake = new FakeGitHub(server);
+		await new Promise<void>((resolve) => server.listen(Number(new URL(url).port), '127.0.0.1', resolve));
 		return fake;
 	}
 
@@ -229,6 +299,47 @@ export class FakeGitHub {
 		return { data: { owner: { projectV2: projectNode(project, false) } } };
 	}
 
+	/** API REST de notificaciones: listar, marcar como hecho (DELETE) y silenciar (PUT subscription). */
+	private handleRest(req: IncomingMessage, res: ServerResponse, token: string | null): void {
+		if (token === null || !this.tokens.has(token)) return send(res, 401, { message: 'Bad credentials' });
+		if (this.notificationsForbidden) return send(res, 403, { message: 'Resource not accessible by personal access token' });
+		const path = req.url ?? '';
+		const thread = /^\/notifications\/threads\/(\d+)(\/subscription)?$/.exec(path);
+		if (req.method === 'GET' && (path === '/notifications' || path.startsWith('/notifications?'))) {
+			return send(
+				res,
+				200,
+				this.notifications.map((n) => ({
+					id: n.id,
+					reason: n.reason,
+					unread: n.unread,
+					updated_at: n.updatedAt,
+					last_read_at: null,
+					repository: { full_name: n.subject.repository },
+					subject: {
+						title: n.subject.title,
+						type: n.subject.type,
+						url:
+							n.subject.number === undefined
+								? null
+								: `https://api.github.com/repos/${n.subject.repository}/${n.subject.type === 'PullRequest' ? 'pulls' : 'issues'}/${n.subject.number}`
+					}
+				}))
+			);
+		}
+		if (thread !== null && req.method === 'DELETE' && thread[2] === undefined) {
+			this.threadActions.push({ action: 'done', threadId: thread[1]! });
+			res.writeHead(204);
+			res.end();
+			return;
+		}
+		if (thread !== null && req.method === 'PUT' && thread[2] !== undefined) {
+			this.threadActions.push({ action: 'muted', threadId: thread[1]! });
+			return send(res, 200, { subscribed: false, ignored: true });
+		}
+		return send(res, 404, { message: 'Not Found' });
+	}
+
 	stop(): Promise<void> {
 		return new Promise((resolve) => this.server.close(() => resolve()));
 	}
@@ -241,6 +352,7 @@ export class FakeGitHub {
 		const operation = typeof body?.query === 'string' ? (/^\s*(?:query|mutation)\s+(\w+)/.exec(body.query)?.[1] ?? null) : null;
 		this.requests.push({ token, operation, variables: body?.variables ?? null });
 
+		if (req.url?.startsWith('/notifications')) return this.handleRest(req, res, token);
 		if (req.method !== 'POST' || body === null) return send(res, 400, { message: 'Problems parsing JSON' });
 		if (this.rateLimitResetEpochSeconds !== null) {
 			return send(res, 403, { message: 'API rate limit exceeded' }, {
@@ -286,7 +398,8 @@ export class FakeGitHub {
 			}
 			case 'IssueConversation': {
 				const id = ((body.variables ?? {}) as { id?: string }).id;
-				const issue = [...this.items.values()].flat().map((i) => i.content).find((c) => c?.type === 'Issue' && c.id === id);
+				const searched = this.searches.flatMap((s) => s.items).find((i) => i.id === id);
+				const issue = searched !== undefined ? { ...searched, type: 'Issue' as const } : [...this.items.values()].flat().map((i) => i.content).find((c) => c?.type === 'Issue' && c.id === id);
 				if (issue === undefined || issue === null || issue.type !== 'Issue') return send(res, 200, { data: { node: null } });
 				const thread = issue.thread ?? [];
 				return send(res, 200, {
@@ -308,6 +421,37 @@ export class FakeGitHub {
 						}
 					}
 				});
+			}
+			case 'InboxSearch': {
+				const { query, first } = (body.variables ?? {}) as { query?: string; first?: number };
+				const found = this.searches.find((s) => (query ?? '').includes(s.match))?.items ?? [];
+				const page = found.slice(0, first ?? 30);
+				return send(res, 200, { data: { search: { issueCount: found.length, nodes: page.map(searchNode) } } });
+			}
+			case 'RepositoryReleases': {
+				const { owner, name } = (body.variables ?? {}) as { owner?: string; name?: string };
+				const repo = `${owner}/${name}`;
+				const list = this.releases.get(repo) ?? [];
+				return send(res, 200, {
+					data: {
+						repository: {
+							releases: {
+								nodes: list.map((r) => ({ tagName: r.tagName, name: r.name, url: `https://github.com/${repo}/releases/tag/${r.tagName}`, publishedAt: r.publishedAt, author: { login: r.author ?? 'deploybot' } }))
+							}
+						}
+					}
+				});
+			}
+			case 'AddComment': {
+				const { id, body: text } = (body.variables ?? {}) as { id?: string; body?: string };
+				this.comments.push({ subjectId: id ?? '', body: text ?? '' });
+				return send(res, 200, { data: { addComment: { clientMutationId: null } } });
+			}
+			case 'CloseIssue':
+			case 'ClosePullRequest': {
+				const { id } = (body.variables ?? {}) as { id?: string };
+				this.closed.push(id ?? '');
+				return send(res, 200, { data: { [operation === 'CloseIssue' ? 'closeIssue' : 'closePullRequest']: { clientMutationId: null } } });
 			}
 			case 'RecentPullRequests':
 				return send(res, 200, {
@@ -486,6 +630,48 @@ function rollup(checks: NonNullable<FakePullRequest['checks']>): unknown {
 	return {
 		state: checks.state,
 		contexts: { checkRunCount: checks.total, checkRunCountsByState: counts, statusContextCount: 0, statusContextCountsByState: [] }
+	};
+}
+
+function searchNode(i: FakeSearchItem): unknown {
+	const common = {
+		__typename: i.type,
+		id: i.id,
+		number: i.number,
+		title: i.title,
+		url: `https://github.com/${i.repository}/${i.type === 'Issue' ? 'issues' : 'pull'}/${i.number}`,
+		state: i.state ?? 'OPEN',
+		createdAt: i.createdAt ?? i.updatedAt,
+		updatedAt: i.updatedAt,
+		author: { login: i.author ?? 'octo-nexus' },
+		repository: { nameWithOwner: i.repository },
+		labels: { nodes: i.labels ?? [] },
+		assignees: { nodes: (i.assignees ?? []).map((login) => ({ login })) },
+		comments: { nodes: i.lastComment === undefined ? [] : [{ createdAt: i.lastComment.createdAt, author: { login: i.lastComment.author } }] }
+	};
+	if (i.type === 'Issue') return { ...common, timelineItems: { nodes: i.assignedBy === undefined ? [] : [{ actor: { login: i.assignedBy } }] } };
+	return {
+		...common,
+		isDraft: i.isDraft ?? false,
+		reviewDecision: i.reviewDecision ?? null,
+		mergeable: i.mergeable ?? 'MERGEABLE',
+		baseRefName: i.baseRefName ?? 'main',
+		reviewRequests: {
+			nodes: (i.reviewRequests ?? []).map((r) => ({ requestedReviewer: 'login' in r ? { __typename: 'User', login: r.login } : { __typename: 'Team', combinedSlug: r.team } }))
+		},
+		reviewThreads: { nodes: (i.unresolvedThreadsLastBy ?? []).map((login) => ({ isResolved: false, comments: { nodes: [{ author: { login } }] } })) },
+		commits: {
+			nodes: [
+				{
+					commit: {
+						statusCheckRollup:
+							i.checks === undefined
+								? null
+								: { state: i.checks.state, contexts: { nodes: i.checks.runs.map((r) => ({ __typename: 'CheckRun', name: r.name, status: r.conclusion === null ? 'IN_PROGRESS' : 'COMPLETED', conclusion: r.conclusion })) } }
+					}
+				}
+			]
+		}
 	};
 }
 

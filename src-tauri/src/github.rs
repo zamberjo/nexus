@@ -45,7 +45,7 @@ pub fn graphql(
     query: &str,
     variables: &Value,
 ) -> Result<Value, GitHubError> {
-    let mut response = ureq::post(endpoint)
+    let response = ureq::post(endpoint)
         .header("Authorization", &format!("bearer {token}"))
         .header("User-Agent", USER_AGENT)
         .config()
@@ -56,7 +56,102 @@ pub fn graphql(
         .map_err(|e| GitHubError::Network {
             message: e.to_string(),
         })?;
+    interpret(response)
+}
 
+/// Llamadas REST que la webview puede pedir: leer las notificaciones del
+/// usuario, marcar un hilo como leído (PATCH) o hecho (DELETE) y silenciarlo
+/// (PUT de su suscripción). Nada más.
+fn rest_call_allowed(method: &str, path: &str) -> bool {
+    let thread = |rest: &str| !rest.is_empty() && rest.chars().all(|c| c.is_ascii_digit());
+    match method {
+        "GET" => {
+            (path == "/notifications" || path.starts_with("/notifications?"))
+                && path
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || "/?&=-_.:%".contains(c))
+        }
+        "PATCH" | "DELETE" => path
+            .strip_prefix("/notifications/threads/")
+            .is_some_and(thread),
+        "PUT" => path
+            .strip_prefix("/notifications/threads/")
+            .and_then(|rest| rest.strip_suffix("/subscription"))
+            .is_some_and(thread),
+        _ => false,
+    }
+}
+
+/// Base de la API REST: la del GraphQL sin `/graphql` (`https://api.github.com`, o el GitHub falso de los tests).
+fn rest_base(graphql_endpoint: &str) -> String {
+    graphql_endpoint
+        .strip_suffix("/graphql")
+        .unwrap_or(graphql_endpoint)
+        .to_owned()
+}
+
+/// Llamada a la API REST de GitHub (solo `rest_call_allowed`), con el token
+/// del llavero. Una respuesta 2xx sin cuerpo (204, 205) se devuelve como `null`.
+pub fn rest_call(
+    base: &str,
+    token: &str,
+    method: &str,
+    path: &str,
+    body: Option<&Value>,
+) -> Result<Value, GitHubError> {
+    if !rest_call_allowed(method, path) {
+        return Err(GitHubError::Http {
+            status: 400,
+            message: format!("call not allowed: {method} {path}"),
+        });
+    }
+    let url = format!("{base}{path}");
+    let auth = format!("bearer {token}");
+    let response = match method {
+        "GET" | "DELETE" => {
+            let builder = if method == "GET" {
+                ureq::get(&url)
+            } else {
+                ureq::delete(&url)
+            };
+            builder
+                .header("Authorization", &auth)
+                .header("User-Agent", USER_AGENT)
+                .header("Accept", "application/vnd.github+json")
+                .config()
+                .http_status_as_error(false)
+                .timeout_global(Some(Duration::from_secs(30)))
+                .build()
+                .call()
+        }
+        _ => {
+            let builder = if method == "PATCH" {
+                ureq::patch(&url)
+            } else {
+                ureq::put(&url)
+            };
+            builder
+                .header("Authorization", &auth)
+                .header("User-Agent", USER_AGENT)
+                .header("Accept", "application/vnd.github+json")
+                .config()
+                .http_status_as_error(false)
+                .timeout_global(Some(Duration::from_secs(30)))
+                .build()
+                .send_json(body.cloned().unwrap_or(Value::Null))
+        }
+    }
+    .map_err(|e| GitHubError::Network {
+        message: e.to_string(),
+    })?;
+    if matches!(response.status().as_u16(), 204 | 205) {
+        return Ok(Value::Null);
+    }
+    interpret(response)
+}
+
+/// Traduce la respuesta de GitHub (estado, cabeceras de cuota y cuerpo JSON) a `Value` o a `GitHubError`.
+fn interpret(mut response: ureq::http::Response<ureq::Body>) -> Result<Value, GitHubError> {
     let status = response.status().as_u16();
     let header = |name: &str| {
         response
@@ -139,6 +234,34 @@ pub fn graphql_with_retry(
             result => return result,
         }
     }
+}
+
+/// Notificaciones del usuario (REST). Solo funcionan con un token clásico con
+/// permiso `notifications` o `repo`; con uno de grano fino GitHub responde 403.
+#[tauri::command]
+pub async fn github_rest(
+    method: String,
+    path: String,
+    body: Option<Value>,
+) -> Result<Value, GitHubError> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let token = secrets::github_token()
+            .map_err(|e| GitHubError::Storage {
+                message: format!("{e:?}"),
+            })?
+            .ok_or(GitHubError::NotConnected)?;
+        rest_call(
+            &rest_base(&endpoint()),
+            &token,
+            &method,
+            &path,
+            body.as_ref(),
+        )
+    })
+    .await
+    .map_err(|e| GitHubError::Network {
+        message: e.to_string(),
+    })?
 }
 
 #[tauri::command]
@@ -318,6 +441,76 @@ mod tests {
             graphql_with_retry(&url, "t", "q", &json!({}), Duration::from_millis(1)).unwrap_err();
         assert!(matches!(error, GitHubError::Auth { .. }));
         assert_eq!(served.try_iter().count(), 1);
+    }
+
+    #[test]
+    fn solo_se_permiten_las_llamadas_de_notificaciones() {
+        assert!(rest_call_allowed("GET", "/notifications"));
+        assert!(rest_call_allowed(
+            "GET",
+            "/notifications?all=false&per_page=50"
+        ));
+        assert!(!rest_call_allowed("GET", "/user"));
+        assert!(!rest_call_allowed("GET", "/notifications/../user"));
+        assert!(!rest_call_allowed("GET", "/notificationsx"));
+        assert!(!rest_call_allowed("GET", "/notifications?x=1 2"));
+        assert!(rest_call_allowed("PATCH", "/notifications/threads/123"));
+        assert!(rest_call_allowed("DELETE", "/notifications/threads/123"));
+        assert!(rest_call_allowed(
+            "PUT",
+            "/notifications/threads/123/subscription"
+        ));
+        assert!(!rest_call_allowed(
+            "DELETE",
+            "/notifications/threads/12/../../user"
+        ));
+        assert!(!rest_call_allowed("PUT", "/notifications/threads/12"));
+        assert!(!rest_call_allowed("POST", "/notifications"));
+        assert!(!rest_call_allowed("DELETE", "/notifications/threads/"));
+        assert_eq!(
+            rest_base("http://127.0.0.1:9/graphql"),
+            "http://127.0.0.1:9"
+        );
+        assert_eq!(
+            rest_base("https://api.github.com/graphql"),
+            "https://api.github.com"
+        );
+    }
+
+    #[test]
+    fn el_get_rest_lleva_el_token_y_devuelve_el_json() {
+        let (url, request) = serve_once(
+            "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 2\r\n\r\n[]",
+        );
+        let base = rest_base(&url);
+        // serve_once lee un cuerpo de Content-Length: un GET no lleva, así que lee 0 bytes.
+        let body = rest_call(&base, "ghp_secret", "GET", "/notifications?all=false", None).unwrap();
+        assert_eq!(body, json!([]));
+        let request = request.recv().unwrap().to_ascii_lowercase();
+        assert!(request.starts_with("get /notifications?all=false"));
+        assert!(request.contains("authorization: bearer ghp_secret"));
+        assert!(rest_call(&base, "t", "GET", "/user", None).is_err());
+    }
+
+    #[test]
+    fn marcar_un_hilo_como_hecho_responde_sin_cuerpo() {
+        let (url, request) = serve_once("HTTP/1.1 204 No Content\r\nContent-Length: 0\r\n\r\n");
+        let body = rest_call(
+            &rest_base(&url),
+            "t",
+            "DELETE",
+            "/notifications/threads/42",
+            None,
+        )
+        .unwrap();
+        assert_eq!(body, Value::Null);
+        assert!(
+            request
+                .recv()
+                .unwrap()
+                .to_ascii_lowercase()
+                .starts_with("delete /notifications/threads/42")
+        );
     }
 
     #[test]

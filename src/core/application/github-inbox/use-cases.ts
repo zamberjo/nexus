@@ -1,0 +1,325 @@
+import { err, ok, type AsyncResult } from '../../shared/result';
+import { GitHubNotConnectedError, NotFoundError, ValidationError, type StorageError } from '../../shared/errors';
+import type { ClockPort } from '../../shared/clock';
+import type { IdGeneratorPort } from '../../shared/id-generator';
+import type { GitHubError, GitHubIssueConversation, GitHubPort } from '../ports/github';
+import type { GitHubConnectionStore } from '../ports/github-connection-store';
+import {
+	FOLLOW_LEVELS,
+	type FollowLevel,
+	type FollowedRepositoriesRepository,
+	type FollowedRepository,
+	type GitHubInboxPort,
+	type GitHubSearchItem,
+	type InboxSnapshot,
+	type InboxSnapshotStore,
+	type InboxTriage,
+	type InboxTriageRepository,
+	type SavedSearch,
+	type SavedSearchesRepository
+} from '../ports/github-inbox';
+import { classifyInbox, searchResultItems, type FollowedActivity, type InboxItem } from './inbox-items';
+import { buildInboxView, type InboxView } from './inbox-view';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** Menciones de las últimas dos semanas; asignaciones y actividad de repos seguidos de la última. */
+const MENTIONS_WINDOW_MS = 14 * DAY_MS;
+const RECENT_WINDOW_MS = 7 * DAY_MS;
+const PAGE = 30;
+
+/** Lo que enseña la pantalla del Inbox. */
+export interface GitHubInbox {
+	readonly view: InboxView;
+	/** Cuándo se descargó lo que se enseña; `null` si nunca. */
+	readonly fetchedAtEpochMs: number | null;
+	readonly notificationsAvailable: boolean;
+}
+
+const isoDay = (epochMs: number) => new Date(epochMs).toISOString().slice(0, 10);
+
+async function present(snapshots: InboxSnapshotStore, triage: InboxTriageRepository, clock: ClockPort): AsyncResult<GitHubInbox, StorageError> {
+	const [snapshot, states] = await Promise.all([snapshots.load(), triage.all()]);
+	if (snapshot.isErr()) return err(snapshot.error);
+	if (states.isErr()) return err(states.error);
+	const now = clock.now().epochMs;
+	const view = buildInboxView(snapshot.value?.items ?? [], states.value, now, clock.dayBounds(clock.today()).start.epochMs);
+	return ok({ view, fetchedAtEpochMs: snapshot.value?.fetchedAtEpochMs ?? null, notificationsAvailable: snapshot.value?.notificationsAvailable ?? true });
+}
+
+/** El Inbox con lo último descargado (sin pedir nada a GitHub): sirve sin red y al abrir la pantalla. */
+export class GetGitHubInbox {
+	constructor(
+		private readonly snapshots: InboxSnapshotStore,
+		private readonly triage: InboxTriageRepository,
+		private readonly clock: ClockPort
+	) {}
+
+	execute(): AsyncResult<GitHubInbox, StorageError> {
+		return present(this.snapshots, this.triage, this.clock);
+	}
+}
+
+/**
+ * Descarga de GitHub lo que pide tu atención: reviews pedidas, menciones,
+ * asignaciones, tus PRs abiertas, las notificaciones (si el token puede) y la
+ * actividad de los repos que sigues. Lo guarda como copia para verlo sin red y
+ * de paso refleja en GitHub lo que quedó pendiente (hecho o silenciado sin red).
+ */
+export class RefreshGitHubInbox {
+	constructor(
+		private readonly github: GitHubInboxPort,
+		private readonly connection: GitHubConnectionStore,
+		private readonly follows: FollowedRepositoriesRepository,
+		private readonly snapshots: InboxSnapshotStore,
+		private readonly triage: InboxTriageRepository,
+		private readonly clock: ClockPort
+	) {}
+
+	async execute(): AsyncResult<GitHubInbox, GitHubError | StorageError> {
+		const account = await this.connection.load();
+		if (account.isErr()) return err(account.error);
+		if (account.value === null) return err(new GitHubNotConnectedError());
+		const follows = await this.follows.all();
+		if (follows.isErr()) return err(follows.error);
+		const now = this.clock.now().epochMs;
+		const mentionsSince = isoDay(now - MENTIONS_WINDOW_MS);
+		const recentSince = isoDay(now - RECENT_WINDOW_MS);
+		const search = async (query: string) => (await this.github.search(query, PAGE)).map((page) => page.items);
+
+		const [reviewRequested, mentions, assigned, mine, notifications] = await Promise.all([
+			search('is:pr is:open archived:false review-requested:@me'),
+			search(`is:open archived:false mentions:@me updated:>=${mentionsSince}`),
+			search(`is:issue is:open archived:false assignee:@me updated:>=${recentSince}`),
+			search('is:pr is:open archived:false author:@me'),
+			this.github.notifications(now - MENTIONS_WINDOW_MS)
+		]);
+		for (const r of [reviewRequested, mentions, assigned, mine, notifications]) if (r.isErr()) return err(r.error);
+
+		const activity: FollowedActivity[] = [];
+		for (const follow of follows.value) {
+			const got = await this.activityOf(follow, now - RECENT_WINDOW_MS, recentSince);
+			if (got.isErr()) return err(got.error);
+			activity.push(got.value);
+		}
+
+		const items = classifyInbox({
+			viewer: account.value.login,
+			reviewRequested: reviewRequested.unwrapOr([]),
+			mentions: mentions.unwrapOr([]),
+			assigned: assigned.unwrapOr([]),
+			mine: mine.unwrapOr([]),
+			notifications: notifications.unwrapOr(null),
+			follows: activity
+		});
+		const snapshot: InboxSnapshot = { fetchedAtEpochMs: now, items, notificationsAvailable: notifications.unwrapOr(null) !== null };
+		const saved = await this.snapshots.save(snapshot);
+		if (saved.isErr()) return err(saved.error);
+		const pushed = await this.pushPending(items);
+		if (pushed.isErr()) return err(pushed.error);
+		return present(this.snapshots, this.triage, this.clock);
+	}
+
+	private async activityOf(follow: FollowedRepository, sinceEpochMs: number, sinceDay: string): AsyncResult<FollowedActivity, GitHubError> {
+		const none: readonly GitHubSearchItem[] = [];
+		const level = FOLLOW_LEVELS.indexOf(follow.level);
+		const repo = `repo:${follow.repository}`;
+		const search = async (query: string, from: number) => (level >= from ? (await this.github.search(query, PAGE)).map((p) => p.items) : ok(none));
+		const releases = level >= 1 ? await this.github.releases(follow.repository, sinceEpochMs) : ok([]);
+		if (releases.isErr()) return err(releases.error);
+		const opened = await search(`${repo} is:pr created:>=${sinceDay}`, 2);
+		if (opened.isErr()) return err(opened.error);
+		const merged = await search(`${repo} is:pr is:merged merged:>=${sinceDay}`, 2);
+		if (merged.isErr()) return err(merged.error);
+		const issues = await search(`${repo} is:issue created:>=${sinceDay}`, 3);
+		if (issues.isErr()) return err(issues.error);
+		return ok({ repository: follow.repository, level: follow.level, prsOpened: opened.value, prsMerged: merged.value, issuesOpened: issues.value, releases: releases.value });
+	}
+
+	/** Reintenta en GitHub lo hecho o silenciado sin red. Si GitHub lo rechaza por otra cosa, se olvida. */
+	private async pushPending(items: readonly InboxItem[]): AsyncResult<void, StorageError> {
+		const states = await this.triage.all();
+		if (states.isErr()) return err(states.error);
+		const threads = new Map(items.filter((i) => i.threadId !== null).map((i) => [i.key, i.threadId!]));
+		for (const state of states.value) {
+			if (state.remotePending === null) continue;
+			const thread = threads.get(state.key);
+			const sent = thread === undefined ? null : state.remotePending === 'done' ? await this.github.markThreadDone(thread) : await this.github.muteThread(thread);
+			if (sent !== null && sent.isErr() && sent.error.kind === 'NetworkError') continue;
+			const cleared = await this.triage.save({ ...state, remotePending: null });
+			if (cleared.isErr()) return err(cleared.error);
+		}
+		return ok(undefined);
+	}
+}
+
+/** Triaje de un elemento: hecho, posponer, silenciar, leído o no leído. */
+export type TriageAction =
+	| { readonly kind: 'done' }
+	| { readonly kind: 'mute' }
+	| { readonly kind: 'snooze'; readonly untilEpochMs: number }
+	| { readonly kind: 'read' }
+	| { readonly kind: 'unread' }
+	/** Deshacer: vuelve al estado anterior que devolvió la acción. */
+	| { readonly kind: 'restore'; readonly previous: InboxTriage };
+
+export interface TriageResult {
+	/** Estado anterior, para deshacer. */
+	readonly previous: InboxTriage;
+	/** No se pudo reflejar en GitHub por falta de red: se reintentará al refrescar. */
+	readonly queued: boolean;
+}
+
+const blank = (key: string): InboxTriage => ({ key, doneAtVersion: null, doneAtEpochMs: null, snoozedUntilEpochMs: null, muted: false, readVersion: null, remotePending: null });
+
+/**
+ * Cambia el triaje de uno o varios elementos del Inbox en Nexus y, si el
+ * elemento tiene hilo en las notificaciones de GitHub, refleja allí «hecho» y
+ * «silenciar». Sin red, queda en cola.
+ */
+export class TriageInboxItems {
+	constructor(
+		private readonly github: GitHubInboxPort,
+		private readonly snapshots: InboxSnapshotStore,
+		private readonly triage: InboxTriageRepository,
+		private readonly clock: ClockPort
+	) {}
+
+	async execute(keys: readonly string[], action: TriageAction): AsyncResult<readonly TriageResult[], StorageError | NotFoundError | ValidationError> {
+		if (action.kind === 'snooze' && action.untilEpochMs <= this.clock.now().epochMs) return err(new ValidationError('until', 'must be in the future'));
+		const [snapshot, states] = await Promise.all([this.snapshots.load(), this.triage.all()]);
+		if (snapshot.isErr()) return err(snapshot.error);
+		if (states.isErr()) return err(states.error);
+		const byKey = new Map(states.value.map((t) => [t.key, t]));
+		const items = new Map((snapshot.value?.items ?? []).map((i) => [i.key, i]));
+		const results: TriageResult[] = [];
+		for (const key of keys) {
+			const item = items.get(key);
+			if (item === undefined) return err(new NotFoundError('InboxItem', key));
+			const previous = byKey.get(key) ?? blank(key);
+			let next = this.apply(previous, item, action);
+			let queued = false;
+			if ((action.kind === 'done' || action.kind === 'mute') && item.threadId !== null) {
+				const sent = action.kind === 'done' ? await this.github.markThreadDone(item.threadId) : await this.github.muteThread(item.threadId);
+				queued = sent.isErr() && sent.error.kind === 'NetworkError';
+				if (queued) next = { ...next, remotePending: action.kind };
+			}
+			const saved = await this.triage.save(next);
+			if (saved.isErr()) return err(saved.error);
+			results.push({ previous, queued });
+		}
+		return ok(results);
+	}
+
+	private apply(previous: InboxTriage, item: InboxItem, action: TriageAction): InboxTriage {
+		const now = this.clock.now().epochMs;
+		switch (action.kind) {
+			case 'done':
+				return { ...previous, doneAtVersion: item.version, doneAtEpochMs: now, snoozedUntilEpochMs: null, readVersion: item.version };
+			case 'mute':
+				return { ...previous, muted: true };
+			case 'snooze':
+				return { ...previous, snoozedUntilEpochMs: action.untilEpochMs };
+			case 'read':
+				return { ...previous, readVersion: item.version };
+			case 'unread':
+				return { ...previous, readVersion: null };
+			case 'restore':
+				return action.previous;
+		}
+	}
+}
+
+export class ListFollowedRepositories {
+	constructor(private readonly follows: FollowedRepositoriesRepository) {}
+
+	execute(): AsyncResult<readonly FollowedRepository[], StorageError> {
+		return this.follows.all();
+	}
+}
+
+const REPOSITORY = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+
+/** Sigue un repo (`owner/name`) con un nivel de ruido, o cambia el nivel; `null` deja de seguirlo. */
+export class FollowRepository {
+	constructor(private readonly follows: FollowedRepositoriesRepository) {}
+
+	async execute(repository: string, level: FollowLevel | null): AsyncResult<void, StorageError | ValidationError> {
+		const repo = repository.trim();
+		if (!REPOSITORY.test(repo)) return err(new ValidationError('repository', 'must be owner/name'));
+		if (level === null) return this.follows.unfollow(repo);
+		if (!FOLLOW_LEVELS.includes(level)) return err(new ValidationError('level', `must be one of ${FOLLOW_LEVELS.join(', ')}`));
+		return this.follows.follow({ repository: repo, level });
+	}
+}
+
+export class ListSavedSearches {
+	constructor(private readonly searches: SavedSearchesRepository) {}
+
+	execute(): AsyncResult<readonly SavedSearch[], StorageError> {
+		return this.searches.all();
+	}
+}
+
+/** Guarda una búsqueda de GitHub con nombre (nueva si `id` es `null`). */
+export class SaveSearch {
+	constructor(
+		private readonly searches: SavedSearchesRepository,
+		private readonly ids: IdGeneratorPort
+	) {}
+
+	async execute(id: string | null, name: string, query: string): AsyncResult<SavedSearch, StorageError | NotFoundError | ValidationError> {
+		const n = name.trim();
+		const q = query.trim().replace(/\s+/g, ' ');
+		if (n === '' || n.length > 80) return err(new ValidationError('name', 'must have between 1 and 80 characters'));
+		if (q === '' || q.length > 256) return err(new ValidationError('query', 'must have between 1 and 256 characters'));
+		const search: SavedSearch = { id: id ?? this.ids.next(), name: n, query: q };
+		const saved = id === null ? await this.searches.create(search) : await this.searches.update(search);
+		return saved.isErr() ? err(saved.error) : ok(search);
+	}
+}
+
+export class DeleteSavedSearch {
+	constructor(private readonly searches: SavedSearchesRepository) {}
+
+	execute(id: string): AsyncResult<void, StorageError> {
+		return this.searches.remove(id);
+	}
+}
+
+/** Ejecuta una búsqueda de GitHub (la de una búsqueda guardada, o una que se está escribiendo). */
+export class RunGitHubSearch {
+	constructor(
+		private readonly github: GitHubInboxPort,
+		private readonly connection: GitHubConnectionStore
+	) {}
+
+	async execute(query: string): AsyncResult<{ readonly total: number; readonly items: readonly InboxItem[] }, GitHubError | StorageError | ValidationError> {
+		const q = query.trim();
+		if (q === '') return err(new ValidationError('query', 'is empty'));
+		const account = await this.connection.load();
+		if (account.isErr()) return err(account.error);
+		if (account.value === null) return err(new GitHubNotConnectedError());
+		const page = await this.github.search(q, 50);
+		if (page.isErr()) return err(page.error);
+		return ok({ total: page.value.total, items: searchResultItems(page.value.items, account.value.login) });
+	}
+}
+
+/** Comenta en una issue o PR del Inbox y, si se pide, la cierra. */
+export class CommentOnGitHub {
+	constructor(private readonly github: GitHubInboxPort) {}
+
+	async execute(nodeId: string, kind: 'issue' | 'pull_request', body: string, close: boolean): AsyncResult<void, GitHubError | ValidationError> {
+		if (body.trim() === '') return err(new ValidationError('body', 'is empty'));
+		return this.github.comment(nodeId, kind, body, close);
+	}
+}
+
+/** Descripción y comentarios de una issue o PR del Inbox (no se guardan). */
+export class GetGitHubConversation {
+	constructor(private readonly github: GitHubPort) {}
+
+	execute(nodeId: string): AsyncResult<GitHubIssueConversation | null, GitHubError> {
+		return this.github.issueConversation(nodeId);
+	}
+}

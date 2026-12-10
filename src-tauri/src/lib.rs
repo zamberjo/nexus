@@ -61,6 +61,7 @@ pub fn run() {
             secrets::secrets_clear_github_token,
             secrets::secrets_has_github_token,
             github::github_graphql,
+            github::github_rest,
             browser::open_in_browser,
             tray_available,
             tray::tray_update,

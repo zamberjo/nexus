@@ -1,0 +1,255 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { createNexus, type Nexus } from '#infrastructure/di/container';
+import type { InboxEntry } from '#core/application/github-inbox/inbox-view';
+import { FakeGitHub, type FakeSearchItem } from '../../support/fake-github';
+import { FetchGraphQLTransport, InMemoryKeychain } from '../../support/in-memory-keychain';
+import { NodeSqliteDatabase } from '../../support/node-sqlite';
+import { RecordingBrowser } from '../../support/recording-browser';
+import { FixedIdle } from '../../support/fixed-idle';
+import { at, day, SequentialIds, TestClock, unwrap, unwrapErr } from '../../support/fixtures';
+
+let github: FakeGitHub;
+let nexus: Nexus;
+let clock: TestClock;
+let keychain: InMemoryKeychain;
+
+const NOW = '2026-12-10T12:00:00Z';
+
+function pr(number: number, title: string, extra: Partial<FakeSearchItem> = {}): FakeSearchItem {
+	return { type: 'PullRequest', id: `PR_${number}`, number, title, repository: 'acme/api', updatedAt: '2026-12-10T11:00:00Z', author: 'octo-nexus', ...extra };
+}
+
+function issue(number: number, title: string, extra: Partial<FakeSearchItem> = {}): FakeSearchItem {
+	return { type: 'Issue', id: `I_${number}`, number, title, repository: 'acme/api', updatedAt: '2026-12-10T10:00:00Z', author: 'jlopez', ...extra };
+}
+
+const rows = (entries: readonly InboxEntry[]) => entries.map((e) => `${e.item.group} ${e.item.key} ${e.item.reason.kind}`);
+
+beforeEach(async () => {
+	github = await FakeGitHub.start();
+	github.acceptToken('ghp_inbox', { login: 'octo-nexus', name: null });
+	keychain = new InMemoryKeychain();
+	clock = new TestClock(at(NOW), day(NOW.slice(0, 10)));
+	nexus = unwrap(
+		await createNexus({
+			db: NodeSqliteDatabase.inMemory(),
+			clock,
+			ids: new SequentialIds(),
+			credentials: keychain,
+			graphql: new FetchGraphQLTransport(github.url, keychain),
+			browser: new RecordingBrowser(),
+			idle: new FixedIdle()
+		})
+	);
+	unwrap(await nexus.github.connect.execute('ghp_inbox'));
+});
+afterEach(() => github.stop());
+
+describe('Inbox de GitHub: qué te pide atención', () => {
+	beforeEach(() => {
+		github.searches.push(
+			{
+				match: 'review-requested:@me',
+				items: [
+					pr(1230, 'Resumen de facturas', { author: 'asantos', reviewRequests: [{ login: 'octo-nexus' }] }),
+					pr(434, 'Extraer worker', { author: 'cperez', reviewRequests: [{ team: 'acme/backend' }] })
+				]
+			},
+			{ match: 'mentions:@me', items: [issue(398, 'Migrar cola de webhooks', { lastComment: { author: 'jlopez', createdAt: '2026-12-10T11:30:00Z' } })] },
+			{ match: 'assignee:@me', items: [issue(1236, 'Error 500 en Safari', { assignedBy: 'asantos' }), issue(398, 'Migrar cola de webhooks')] },
+			{
+				match: 'author:@me',
+				items: [
+					pr(427, 'Cola con reintentos', { reviewDecision: 'CHANGES_REQUESTED' }),
+					pr(1219, 'Paginación por cursor', { checks: { state: 'FAILURE', runs: [{ name: 'unit', conclusion: 'SUCCESS' }, { name: 'e2e-chrome', conclusion: 'FAILURE' }] } }),
+					pr(431, 'Redirigir tras SSO', { mergeable: 'CONFLICTING', baseRefName: 'main' }),
+					pr(1222, 'Contraste AA', { reviewDecision: 'APPROVED', checks: { state: 'SUCCESS', runs: [{ name: 'unit', conclusion: 'SUCCESS' }] } }),
+					pr(433, 'Cachear pnpm', { unresolvedThreadsLastBy: ['cperez', 'cperez', 'octo-nexus'] }),
+					pr(1241, 'Skeletons', { isDraft: true }),
+					pr(436, 'Guía de webhooks', { createdAt: '2026-12-07T09:00:00Z' })
+				]
+			}
+		);
+	});
+
+	it('reparte en grupos: lo que te piden, tus PRs que piden acción y lo que espera', async () => {
+		const inbox = unwrap(await nexus.inbox.refresh.execute());
+		expect(rows(inbox.view.entries)).toEqual([
+			'asks acme/api#398 mentioned',
+			'asks acme/api#1230 review_requested',
+			'asks acme/api#434 review_requested',
+			'asks acme/api#1236 assigned',
+			'my_prs acme/api#427 changes_requested',
+			'my_prs acme/api#1219 checks_failed',
+			'my_prs acme/api#431 conflict',
+			'my_prs acme/api#1222 approved',
+			'my_prs acme/api#433 unanswered',
+			'waiting acme/api#1241 draft',
+			'waiting acme/api#436 waiting_review'
+		]);
+		const reason = (key: string) => inbox.view.entries.find((e) => e.item.key === key)!.item;
+		expect(reason('acme/api#434').reason).toEqual({ kind: 'review_requested', team: 'acme/backend' });
+		expect(reason('acme/api#1230').reason).toEqual({ kind: 'review_requested', team: null });
+		expect(reason('acme/api#1219').reason).toEqual({ kind: 'checks_failed', check: 'e2e-chrome' });
+		expect(reason('acme/api#433').reason).toEqual({ kind: 'unanswered', count: 2 });
+		expect(reason('acme/api#1236').actor).toBe('asantos');
+		expect(reason('acme/api#398').actor).toBe('jlopez');
+		expect(inbox.view.counts).toEqual({ asks: 4, my_prs: 5, waiting: 2, following: 0 });
+	});
+
+	it('urgente es la mención o la review pedida sin leer; la asignación no', async () => {
+		const inbox = unwrap(await nexus.inbox.refresh.execute());
+		expect([inbox.view.urgent, inbox.view.unread]).toEqual([3, 11]);
+		unwrap(await nexus.inbox.triage.execute(['acme/api#398'], { kind: 'read' }));
+		const after = unwrap(await nexus.inbox.get.execute());
+		expect([after.view.urgent, after.view.unread]).toEqual([2, 10]);
+	});
+
+	it('la copia se guarda: sin red se enseña lo último descargado', async () => {
+		unwrap(await nexus.inbox.refresh.execute());
+		await github.stop();
+		expect(unwrapErr(await nexus.inbox.refresh.execute()).kind).toBe('NetworkError');
+		const offline = unwrap(await nexus.inbox.get.execute());
+		expect(offline.view.entries).toHaveLength(11);
+		expect(offline.fetchedAtEpochMs).toBe(at(NOW).epochMs);
+		github = await FakeGitHub.start();
+	});
+});
+
+describe('Inbox de GitHub: triaje', () => {
+	beforeEach(() => {
+		github.searches.push({ match: 'mentions:@me', items: [issue(398, 'Migrar cola'), issue(421, 'Rate limit')] });
+		github.notifications.push({ id: '9001', reason: 'mention', unread: true, updatedAt: '2026-12-10T10:00:00Z', subject: { title: 'Migrar cola', type: 'Issue', repository: 'acme/api', number: 398 } });
+	});
+
+	it('hecho lo quita y lo marca como hecho en GitHub; vuelve, sin leer, si hay novedades', async () => {
+		unwrap(await nexus.inbox.refresh.execute());
+		const [result] = unwrap(await nexus.inbox.triage.execute(['acme/api#398'], { kind: 'done' }));
+		expect(result!.queued).toBe(false);
+		expect(github.threadActions).toEqual([{ action: 'done', threadId: '9001' }]);
+		expect(rows(unwrap(await nexus.inbox.get.execute()).view.entries)).toEqual(['asks acme/api#421 mentioned']);
+		expect(unwrap(await nexus.inbox.get.execute()).view.doneToday).toBe(1);
+
+		github.searches[0]!.items[0] = issue(398, 'Migrar cola', { updatedAt: '2026-12-10T11:59:00Z' });
+		const back = unwrap(await nexus.inbox.refresh.execute());
+		expect(back.view.entries.find((e) => e.item.key === 'acme/api#398')?.unread).toBe(true);
+	});
+
+	it('deshacer devuelve el estado anterior', async () => {
+		unwrap(await nexus.inbox.refresh.execute());
+		const [result] = unwrap(await nexus.inbox.triage.execute(['acme/api#421'], { kind: 'done' }));
+		unwrap(await nexus.inbox.triage.execute(['acme/api#421'], { kind: 'restore', previous: result!.previous }));
+		expect(unwrap(await nexus.inbox.get.execute()).view.entries).toHaveLength(2);
+	});
+
+	it('posponer lo esconde hasta la hora elegida', async () => {
+		unwrap(await nexus.inbox.refresh.execute());
+		unwrap(await nexus.inbox.triage.execute(['acme/api#421'], { kind: 'snooze', untilEpochMs: at('2026-12-10T17:00:00Z').epochMs }));
+		const snoozed = unwrap(await nexus.inbox.get.execute()).view;
+		expect(snoozed.entries).toHaveLength(1);
+		expect(snoozed.snoozed).toEqual({ count: 1, nextEpochMs: at('2026-12-10T17:00:00Z').epochMs });
+		clock.set('2026-12-10T17:00:01Z');
+		expect(unwrap(await nexus.inbox.get.execute()).view.entries).toHaveLength(2);
+		expect(unwrapErr(await nexus.inbox.triage.execute(['acme/api#421'], { kind: 'snooze', untilEpochMs: at('2026-12-10T08:00:00Z').epochMs })).kind).toBe('ValidationError');
+	});
+
+	it('silenciar lo esconde para siempre y deja de seguir el hilo en GitHub', async () => {
+		unwrap(await nexus.inbox.refresh.execute());
+		unwrap(await nexus.inbox.triage.execute(['acme/api#398'], { kind: 'mute' }));
+		expect(github.threadActions).toEqual([{ action: 'muted', threadId: '9001' }]);
+		github.searches[0]!.items[0] = issue(398, 'Migrar cola', { updatedAt: '2026-12-10T11:59:00Z' });
+		expect(rows(unwrap(await nexus.inbox.refresh.execute()).view.entries)).toEqual(['asks acme/api#421 mentioned']);
+	});
+
+	it('sin red queda en cola y se envía a GitHub al refrescar', async () => {
+		unwrap(await nexus.inbox.refresh.execute());
+		const url = github.url;
+		await github.stop();
+		const [result] = unwrap(await nexus.inbox.triage.execute(['acme/api#398'], { kind: 'done' }));
+		expect(result!.queued).toBe(true);
+		// El mismo puerto: el transporte apunta a la URL del GitHub caído.
+		github = await FakeGitHub.startAt(url);
+		github.acceptToken('ghp_inbox', { login: 'octo-nexus', name: null });
+		github.notifications.push({ id: '9001', reason: 'mention', unread: true, updatedAt: '2026-12-10T10:00:00Z', subject: { title: 'Migrar cola', type: 'Issue', repository: 'acme/api', number: 398 } });
+		const after = unwrap(await nexus.inbox.refresh.execute());
+		expect(github.threadActions).toEqual([{ action: 'done', threadId: '9001' }]);
+		expect(after.view.entries.some((e) => e.queued)).toBe(false);
+	});
+
+	it('marcar como no leído es solo de Nexus', async () => {
+		unwrap(await nexus.inbox.refresh.execute());
+		unwrap(await nexus.inbox.triage.execute(['acme/api#421'], { kind: 'read' }));
+		expect(unwrap(await nexus.inbox.get.execute()).view.entries.find((e) => e.item.key === 'acme/api#421')?.unread).toBe(false);
+		unwrap(await nexus.inbox.triage.execute(['acme/api#421'], { kind: 'unread' }));
+		expect(unwrap(await nexus.inbox.get.execute()).view.entries.find((e) => e.item.key === 'acme/api#421')?.unread).toBe(true);
+	});
+});
+
+describe('Inbox de GitHub: seguimiento', () => {
+	it('los hilos de las notificaciones que no salen en otro grupo van a Seguimiento', async () => {
+		github.notifications.push(
+			{ id: '1', reason: 'subscribed', unread: true, updatedAt: '2026-12-09T10:00:00Z', subject: { title: 'Documentar /v2/orders', type: 'Issue', repository: 'acme/api', number: 390 } },
+			{ id: '2', reason: 'subscribed', unread: false, updatedAt: '2026-12-09T10:00:00Z', subject: { title: 'Ya leída', type: 'Issue', repository: 'acme/api', number: 391 } }
+		);
+		const inbox = unwrap(await nexus.inbox.refresh.execute());
+		expect(rows(inbox.view.entries)).toEqual(['following acme/api#390 thread']);
+		expect(inbox.view.entries[0]!.item.url).toBe('https://github.com/acme/api/issues/390');
+		expect(inbox.notificationsAvailable).toBe(true);
+	});
+
+	it('con un token que no puede leer notificaciones, el resto funciona y se avisa', async () => {
+		github.notificationsForbidden = true;
+		github.searches.push({ match: 'mentions:@me', items: [issue(398, 'Migrar cola')] });
+		const inbox = unwrap(await nexus.inbox.refresh.execute());
+		expect(inbox.notificationsAvailable).toBe(false);
+		expect(inbox.view.entries).toHaveLength(1);
+	});
+
+	it('de un repo seguido llega lo que pide su nivel de ruido, menos lo tuyo', async () => {
+		unwrap(await nexus.inbox.follows.follow.execute('acme/infra', 'releases'));
+		unwrap(await nexus.inbox.follows.follow.execute('acme/web', 'prs'));
+		github.releases.set('acme/infra', [
+			{ tagName: 'v2.14.0', name: 'v2.14.0 · nodos GKE 1.31', publishedAt: '2026-12-10T09:00:00Z' },
+			{ tagName: 'v2.0.0', name: 'vieja', publishedAt: '2026-10-01T09:00:00Z' }
+		]);
+		github.searches.push(
+			{ match: 'repo:acme/web is:pr is:merged', items: [pr(432, 'Índice compuesto', { repository: 'acme/web', author: 'cperez', state: 'MERGED' })] },
+			{ match: 'repo:acme/web is:pr created', items: [pr(1243, 'Migrar a Vite 6', { repository: 'acme/web', author: 'asantos' }), pr(1244, 'Mía', { repository: 'acme/web' })] },
+			{ match: 'repo:acme/web is:issue', items: [issue(5, 'No debería salir', { repository: 'acme/web' })] }
+		);
+		const inbox = unwrap(await nexus.inbox.refresh.execute());
+		expect(rows(inbox.view.entries).sort()).toEqual(['following acme/infra@v2.14.0 repo_release', 'following acme/web#1243 repo_pr_opened', 'following acme/web#432 repo_pr_merged']);
+		expect(unwrap(await nexus.inbox.follows.list.execute())).toEqual([
+			{ repository: 'acme/infra', level: 'releases' },
+			{ repository: 'acme/web', level: 'prs' }
+		]);
+		unwrap(await nexus.inbox.follows.follow.execute('acme/web', null));
+		expect(unwrap(await nexus.inbox.follows.list.execute())).toHaveLength(1);
+		expect(unwrapErr(await nexus.inbox.follows.follow.execute('no-es-un-repo', 'all')).kind).toBe('ValidationError');
+	});
+});
+
+describe('Búsquedas guardadas', () => {
+	it('se guardan con nombre, se editan, se ejecutan con su total y se quitan', async () => {
+		github.searches.push({ match: 'label:bug no:assignee', items: [issue(7, 'Bug sin dueño'), issue(8, 'Otro')] });
+		const saved = unwrap(await nexus.inbox.searches.save.execute(null, ' Bugs sin asignar ', 'is:issue   is:open label:bug no:assignee'));
+		expect(saved).toEqual({ id: saved.id, name: 'Bugs sin asignar', query: 'is:issue is:open label:bug no:assignee' });
+		const run = unwrap(await nexus.inbox.searches.run.execute(saved.query));
+		expect([run.total, run.items.map((i) => i.key)]).toEqual([2, ['acme/api#7', 'acme/api#8']]);
+		unwrap(await nexus.inbox.searches.save.execute(saved.id, 'Bugs', saved.query));
+		expect(unwrap(await nexus.inbox.searches.list.execute()).map((s) => s.name)).toEqual(['Bugs']);
+		expect(unwrapErr(await nexus.inbox.searches.save.execute(null, '', 'is:pr')).kind).toBe('ValidationError');
+		expect(unwrapErr(await nexus.inbox.searches.save.execute('nope', 'X', 'is:pr')).kind).toBe('NotFoundError');
+		unwrap(await nexus.inbox.searches.remove.execute(saved.id));
+		expect(unwrap(await nexus.inbox.searches.list.execute())).toEqual([]);
+	});
+});
+
+describe('Comentar desde el Inbox', () => {
+	it('publica el comentario y, si se pide, cierra la issue', async () => {
+		unwrap(await nexus.inbox.comment.execute('I_398', 'issue', 'Lo miro hoy', true));
+		expect(github.comments).toEqual([{ subjectId: 'I_398', body: 'Lo miro hoy' }]);
+		expect(github.closed).toEqual(['I_398']);
+		expect(unwrapErr(await nexus.inbox.comment.execute('I_398', 'issue', '  ', false)).kind).toBe('ValidationError');
+	});
+});

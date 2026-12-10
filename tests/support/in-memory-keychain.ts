@@ -59,4 +59,23 @@ export class FetchGraphQLTransport implements GraphQLTransport {
 		}
 		return err(new GitHubApiError(`HTTP ${res.status}: ${message}`));
 	}
+
+	async rest(method: 'GET' | 'PATCH' | 'PUT' | 'DELETE', path: string, body?: unknown): AsyncResult<unknown, GitHubError> {
+		if (this.keychain.token === null) return err(new GitHubNotConnectedError());
+		let res: Response;
+		try {
+			res = await fetch(`${this.url.replace(/\/graphql$/, '')}${path}`, {
+				method,
+				headers: { authorization: `bearer ${this.keychain.token}`, 'user-agent': 'nexus-test', 'content-type': 'application/json' },
+				...(body === undefined ? {} : { body: JSON.stringify(body) })
+			});
+		} catch (e) {
+			return err(new NetworkError(String(e)));
+		}
+		if (res.status === 204 || res.status === 205) return ok(null);
+		const json = (await res.json().catch(() => null)) as { message?: string } | null;
+		if (res.ok) return ok(json);
+		if (res.status === 401) return err(new GitHubAuthError(json?.message ?? ''));
+		return err(new GitHubApiError(`HTTP ${res.status}: ${json?.message ?? ''}`));
+	}
 }
