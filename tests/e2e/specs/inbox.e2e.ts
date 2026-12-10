@@ -1,7 +1,7 @@
 import { browser, expect } from '@wdio/globals';
 import type { FakeProjectItem } from '../../support/fake-github';
 import { sprintBoard } from '../../support/fake-projects';
-import { KEY, allByTestId, appReady, blur, byTestId, commitInput, connectGitHub, fakeGitHub, fillInput, pickDayFromToday, reloadApp, textsOf } from '../support';
+import { KEY, allByTestId, appReady, blur, byTestId, clickRowAction, commitInput, connectGitHub, dragTo, fakeGitHub, fillInput, pickDayFromToday, reloadApp, textsOf } from '../support';
 
 function issue(number: number, title: string, status: string, labels: string[], estimateHours: number | null, inReview = false): FakeProjectItem {
 	const values: Record<string, string | number> = { PVTSSF_status: status };
@@ -135,11 +135,18 @@ describe('Bandeja con vistas, filtros y vistas guardadas', () => {
 		await expect(allByTestId('table-row')).toBeElementsArrayOfSize(2);
 	});
 
-	it('el roadmap pinta las tareas con fecha límite y cuenta las que no la tienen', async () => {
+	it('el roadmap pinta las tareas con fecha límite y deja las demás en «Sin fecha límite»', async () => {
 		await byTestId('filter-chip-remove').click();
 		await byTestId('layout-roadmap').click();
 		await expect(allByTestId('roadmap-bar')).toBeElementsArrayOfSize(1);
-		await expect(byTestId('roadmap-undated')).toHaveText(expect.stringContaining('3 tareas sin fecha límite'));
+		await expect(byTestId('roadmap-undated-count')).toHaveText('3');
+		await expect(allByTestId('roadmap-undated-chip')).toBeElementsArrayOfSize(3);
+	});
+
+	it('arrastrar una tarea de «Sin fecha límite» a una semana le pone esa fecha', async () => {
+		await dragTo('[data-testid="roadmap-undated-chip"]:nth-child(1)', '[data-testid="roadmap-week"][data-week="2"]');
+		await expect(allByTestId('roadmap-bar')).toBeElementsArrayOfSize(2, { wait: 10_000 });
+		await expect(byTestId('roadmap-undated-count')).toHaveText('2');
 	});
 
 	it('si nada cumple los filtros, lo dice y deja quitarlos', async () => {
@@ -154,6 +161,24 @@ describe('Bandeja con vistas, filtros y vistas guardadas', () => {
 		await browser.keys(KEY.escape);
 		await byTestId('inbox-clear').click();
 		await expect(allByTestId('inbox-row')).toBeElementsArrayOfSize(4);
+	});
+
+	it('la lista agrupa por columna con lo estimado de cada grupo, y un grupo se pliega', async () => {
+		await expect(byTestId('inbox-estimated')).toBeDisplayed();
+		const groups = await allByTestId('inbox-group-header');
+		const before = (await allByTestId('inbox-row')).length;
+		await groups[0]!.$('[data-testid="inbox-group-toggle"]').click();
+		await browser.waitUntil(async () => (await allByTestId('inbox-row')).length < before, { timeoutMsg: 'folding a group did not hide its rows' });
+		await groups[0]!.$('[data-testid="inbox-group-toggle"]').click();
+		await browser.waitUntil(async () => (await allByTestId('inbox-row')).length === before);
+	});
+
+	it('en cómoda, «+ día» planifica la tarea para hoy', async () => {
+		await byTestId('density-comfortable').click();
+		const row = (await allByTestId('inbox-row'))[0]!;
+		await clickRowAction('inbox-plan', row);
+		await browser.waitUntil(async () => (await textsOf('toast')).includes('Planificada para hoy'), { timeoutMsg: '+ día did not plan the task' });
+		await byTestId('density-compact').click();
 	});
 
 	it('una vista guardada se puede borrar', async () => {

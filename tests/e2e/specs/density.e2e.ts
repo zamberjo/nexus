@@ -79,7 +79,9 @@ describe('Densidad compacta y cómoda', () => {
 		await browser.keys([KEY.alt, '2']);
 		await expect(allByTestId('inbox-row')).toBeElementsArrayOfSize(1);
 		expect(await densityOf('inbox-row')).toBe('compact');
-		expect(await textsOf('branch')).toEqual(['feat/cursor']);
+		// La compacta del rediseño 1.1 ya no enseña la rama: la PR con su icono de checks.
+		expect(await textsOf('task-pr')).toEqual([expect.stringContaining('#8')]);
+		await expect(byTestId('branch')).not.toExist();
 		await blur();
 		await browser.keys(['v']);
 		await browser.keys(['d']);
