@@ -1,3 +1,9 @@
+## v0.2.0-alpha.7 (2026-12-10)
+
+### Feat
+
+- **github**: open, plan and time the issue a pull request closes from the inbox
+
 ## v0.2.0-alpha.6 (2026-12-10)
 
 ### Feat
