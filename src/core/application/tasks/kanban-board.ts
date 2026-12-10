@@ -7,6 +7,7 @@ import type { Task } from '../../domain/task/task';
 import type { TaskRepository } from '../../domain/task/task-repository';
 import { ByProjectConfigSpec } from '../../domain/task/task-specifications';
 import { loadConfig } from '../github/github-projects';
+import type { ProjectItemOrderStore } from '../ports/project-item-order';
 
 export interface KanbanBoard {
 	/** Todos los Projects que sigue Nexus, para elegir tablero. */
@@ -25,7 +26,8 @@ export interface KanbanBoard {
 export class GetKanbanBoard {
 	constructor(
 		private readonly configs: GitHubProjectConfigRepository,
-		private readonly tasks: TaskRepository
+		private readonly tasks: TaskRepository,
+		private readonly itemOrder: ProjectItemOrderStore
 	) {}
 
 	async execute(configId: string | null): AsyncResult<KanbanBoard | null, ValidationError | StorageError | NotFoundError> {
@@ -36,13 +38,27 @@ export class GetKanbanBoard {
 		const project = configId === null ? ok(first) : await loadConfig(this.configs, configId);
 		if (project.isErr()) return err(project.error);
 
-		const tasks = await this.tasks.findMatching(new ByProjectConfigSpec(project.value.id.value));
-		if (tasks.isErr()) return err(tasks.error);
+		const found = await this.tasks.findMatching(new ByProjectConfigSpec(project.value.id.value));
+		if (found.isErr()) return err(found.error);
+		const order = await this.itemOrder.load(project.value.id.value);
+		if (order.isErr()) return err(order.error);
+		const tasks = sortLikeGitHub(found.value, order.value);
 		const columns = project.value.columns.map((column) => ({
 			column,
-			tasks: tasks.value.filter((t) => t.kanbanColumn?.equals(column) === true)
+			tasks: tasks.filter((t) => t.kanbanColumn?.equals(column) === true)
 		}));
-		const withoutColumn = tasks.value.filter((t) => !columns.some((c) => c.tasks.includes(t)));
+		const withoutColumn = tasks.filter((t) => !columns.some((c) => c.tasks.includes(t)));
 		return ok({ projects: projects.value, project: project.value, columns, withoutColumn });
 	}
+}
+
+/**
+ * Orden de las tarjetas como en GitHub: primero por prioridad (P0/urgente
+ * arriba, sin prioridad al final) y, a igual prioridad, por su posición en el
+ * Project. Lo que aún no tiene posición (recién creado) va detrás, por título.
+ */
+export function sortLikeGitHub(tasks: readonly Task[], itemOrder: readonly string[]): readonly Task[] {
+	const position = new Map(itemOrder.map((id, i) => [id, i]));
+	const pos = (t: Task) => position.get(t.github?.projectItemId ?? '') ?? Number.MAX_SAFE_INTEGER;
+	return [...tasks].sort((a, b) => b.priority.rank - a.priority.rank || pos(a) - pos(b) || a.title.value.localeCompare(b.title.value));
 }

@@ -17,6 +17,7 @@ export const WIPED_TABLES = [
 	'linked_pull_requests',
 	'tasks',
 	'project_status_options',
+	'github_project_item_order',
 	'github_project_configs',
 	'tracked_repositories',
 	'sync_outbox',

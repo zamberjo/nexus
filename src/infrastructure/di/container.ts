@@ -50,6 +50,7 @@ import {
 } from '#core/application/github/github-projects';
 import type { SecureCredentialPort } from '#core/application/ports/secure-credentials';
 import { GraphQLGitHubAdapter } from '../github/graphql-github-adapter';
+import { SqliteProjectItemOrder } from '../persistence/sqlite/sqlite-project-item-order';
 import { GraphQLGitHubInbox } from '../github-inbox/graphql-github-inbox';
 import { SqliteFollowedRepositories, SqliteInboxSnapshotStore, SqliteInboxTriageRepository, SqliteSavedSearches } from '../github-inbox/sqlite-github-inbox';
 import {
@@ -119,6 +120,7 @@ function wire({ db, clock, ids, credentials, graphql, browser, idle }: NexusDeps
 	const settings = new SqlitePlanningSettings(db);
 	const github = new GraphQLGitHubAdapter(graphql);
 	const githubAccount = new SqliteGitHubConnectionStore(db, clock);
+	const itemOrder = new SqliteProjectItemOrder(db);
 	const githubInbox = new GraphQLGitHubInbox(graphql);
 	const inboxSnapshots = new SqliteInboxSnapshotStore(db);
 	const inboxTriage = new SqliteInboxTriageRepository(db);
@@ -134,7 +136,7 @@ function wire({ db, clock, ids, credentials, graphql, browser, idle }: NexusDeps
 	const logManual = new LogManualTime(tasks, timeEntries, ids, clock);
 	const remoteFields = new SqliteRemoteFields(db);
 	const syncProject = new SyncGitHubProject(
-		new PullGitHubProject(github, projectConfigs, tasks, timeEntries, factory, timeSync, remoteFields, githubAccount, clock),
+		new PullGitHubProject(github, projectConfigs, tasks, timeEntries, factory, timeSync, remoteFields, githubAccount, clock, itemOrder),
 		new PushTaskFields(github, projectConfigs, tasks, remoteFields, clock),
 		new PushTimeSpent(github, projectConfigs, tasks, timeEntries, timeSync, clock)
 	);
@@ -146,7 +148,7 @@ function wire({ db, clock, ids, credentials, graphql, browser, idle }: NexusDeps
 			edit: new EditTask(tasks, clock),
 			moveToColumn: new MoveTaskToColumn(tasks, projectConfigs, clock),
 			get: new GetTask(tasks),
-			kanban: new GetKanbanBoard(projectConfigs, tasks),
+			kanban: new GetKanbanBoard(projectConfigs, tasks, itemOrder),
 			inbox: new GetInbox(tasks, plans, timeEntries, projectConfigs, clock),
 			assign: new AssignTask(tasks, github, clock),
 			openOnGitHub: new OpenOnGitHub(tasks, browser),

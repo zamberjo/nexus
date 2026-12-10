@@ -33,6 +33,7 @@ const MIGRATIONS: &[&str] = &[
     ),
     include_str!("../../src/infrastructure/persistence/sqlite/migrations/0008_github_inbox.sql"),
     include_str!("../../src/infrastructure/persistence/sqlite/migrations/0009_project_fields.sql"),
+    include_str!("../../src/infrastructure/persistence/sqlite/migrations/0010_project_item_order.sql"),
 ];
 
 pub struct Db(Mutex<Connection>);

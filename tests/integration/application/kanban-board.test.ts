@@ -1,3 +1,4 @@
+import { SqliteProjectItemOrder } from '#infrastructure/persistence/sqlite/sqlite-project-item-order';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AddGitHubProject } from '#core/application/github/github-projects';
 import type { SyncGitHubProject } from '#core/application/github/sync-github-project';
@@ -47,7 +48,7 @@ beforeEach(async () => {
 	unwrap(await account.save({ login: 'octo-nexus', name: null, connectedAt: app.clock.now() }));
 	add = new AddGitHubProject(adapter, app.projectConfigs, app.ids, app.clock);
 	sync = githubSync(app, adapter, account).sync;
-	board = new GetKanbanBoard(app.projectConfigs, app.tasks);
+	board = new GetKanbanBoard(app.projectConfigs, app.tasks, new SqliteProjectItemOrder(app.db));
 });
 
 afterEach(() => github.stop());
@@ -73,6 +74,20 @@ describe('Tablero Kanban', () => {
 			['Done', []]
 		]);
 		expect(view.withoutColumn.map((t) => t.title.value)).toEqual(['Issue 4']);
+	});
+
+	it('dentro de cada columna ordena como GitHub: por prioridad y, a igual prioridad, por su posición', async () => {
+		const sprint = unwrap(await add.execute(mapping('PVT_sprint', 'PVTSSF_status')));
+		for (const n of [4, 2, 3, 1]) github.addItem('PVT_sprint', issue(n, 'opt_todo'));
+		github.updateItem('PVTI_3', (item) => ({ ...item, values: { ...item.values, PVTSSF_priority: 'opt_p1' } }));
+		unwrap(await sync.execute(sprint.id.value));
+		const todo = async () => unwrap(await board.execute(null))!.columns[0]!.tasks.map((t) => t.title.value);
+		expect(await todo()).toEqual(['Issue 3', 'Issue 4', 'Issue 2', 'Issue 1']);
+
+		// Si en GitHub se reordenan las tarjetas, la siguiente descarga lo trae.
+		github.moveItem('PVT_sprint', 'PVTI_1', 0);
+		unwrap(await sync.execute(sprint.id.value));
+		expect(await todo()).toEqual(['Issue 3', 'Issue 1', 'Issue 4', 'Issue 2']);
 	});
 
 	it('se puede pedir el tablero de otro Project; uno que no existe es NotFoundError', async () => {

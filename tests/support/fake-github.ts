@@ -204,6 +204,16 @@ export class FakeGitHub {
 		this.items.set(projectId, [...(this.items.get(projectId) ?? []), item]);
 	}
 
+	/** Mueve una tarjeta dentro del Project (su posición manual en GitHub). */
+	moveItem(projectId: string, itemId: string, toIndex: number): void {
+		const list = [...(this.items.get(projectId) ?? [])];
+		const from = list.findIndex((i) => i.id === itemId);
+		if (from === -1) throw new Error(`no item ${itemId}`);
+		const [item] = list.splice(from, 1);
+		list.splice(toIndex, 0, item!);
+		this.items.set(projectId, list);
+	}
+
 	/** Valor actual de un campo de un item (lo que GitHub mostraría). */
 	itemValue(itemId: string, fieldId: string): string | number | undefined {
 		for (const list of this.items.values()) {

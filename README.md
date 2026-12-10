@@ -193,6 +193,7 @@ Para ver la ventana de `pnpm tauri dev` en tu escritorio, el contenedor usa el s
 - [x] Detalle: la descripción y los comentarios antes que el tiempo; «Imputar tiempo» plegado bajo el histórico.
 - [x] Detalle: «Completar» siempre a la vista abajo a la derecha, en verde; «Reabrir» en rojo.
 - [x] Copiar en markdown la descripción y cada comentario.
+- [x] El Kanban ordena las tarjetas como GitHub: por prioridad y, a igual prioridad, por su posición en el Project.
 - [x] Atajos revisados: la ayuda (?) enseña los de la pantalla activa y esconde el resto; F para la pantalla completa del detalle (F o Esc para salir); V R para el Roadmap; todas las vistas y entradas de la barra lateral con su atajo.
 
 **Después del MVP**

@@ -90,7 +90,7 @@ const FIELD_VALUES = `fieldValues(first: 50) {
 const PROJECT_ITEMS_QUERY = `query ProjectItems($id: ID!, $first: Int!, $after: String) {
   node(id: $id) {
     ... on ProjectV2 {
-      items(first: $first, after: $after) {
+      items(first: $first, after: $after, orderBy: { field: POSITION, direction: ASC }) {
         pageInfo { hasNextPage endCursor }
         nodes {
           id

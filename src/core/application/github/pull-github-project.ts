@@ -16,6 +16,7 @@ import type { TimeEntryRepository } from '../../domain/timetracking/time-entry-r
 import { TaskTitle } from '../../domain/task/task-title';
 import { TaskPriority } from '../../domain/task/task-priority';
 import { DurationMinutes } from '../../domain/timetracking/duration-minutes';
+import type { ProjectItemOrderStore } from '../ports/project-item-order';
 import type { GitHubConnectionStore } from '../ports/github-connection-store';
 import type { TimeSyncStateStore } from '../ports/time-sync-state';
 import type { RemoteFields, RemoteFieldsStore } from '../ports/remote-fields';
@@ -63,7 +64,8 @@ export class PullGitHubProject {
 		private readonly timeSync: TimeSyncStateStore,
 		private readonly remoteFields: RemoteFieldsStore,
 		private readonly account: GitHubConnectionStore,
-		private readonly clock: ClockPort
+		private readonly clock: ClockPort,
+		private readonly itemOrder: ProjectItemOrderStore
 	) {}
 
 	async execute(configId: string): AsyncResult<PullSummary, PullError> {
@@ -111,6 +113,15 @@ export class PullGitHubProject {
 		});
 		if (items.isErr()) return err(items.error);
 		if (items.value === null) return err(new NotFoundError('GitHubProject', config.value.project.nodeId));
+
+		// Orden de las tarjetas en GitHub (la lista viene por posición): solo se escribe si cambia.
+		const order = items.value.map((i) => i.itemId);
+		const savedOrder = await this.itemOrder.load(configId);
+		if (savedOrder.isErr()) return err(savedOrder.error);
+		if (JSON.stringify(savedOrder.value) !== JSON.stringify(order)) {
+			const written = await this.itemOrder.save(configId, order);
+			if (written.isErr()) return err(written.error);
+		}
 
 		const counts = { created: 0, updated: 0, removed: 0, skipped: 0, unchanged: 0 };
 		const seenIssues = new Set<string>();
