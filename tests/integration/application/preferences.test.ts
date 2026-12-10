@@ -15,7 +15,8 @@ describe('Preferencias de uso', () => {
 		expect(unwrap(await preferences().get.execute())).toEqual({
 			estimatePresetsMinutes: [60, 120, 240, 360, 480],
 			stopTimerOnClose: true,
-			idleAfterMinutes: 10
+			idleAfterMinutes: 10,
+			showExcludedColumns: false
 		});
 	});
 
@@ -23,7 +24,7 @@ describe('Preferencias de uso', () => {
 		const { get, update } = preferences();
 		unwrap(await update.execute({ stopTimerOnClose: false }));
 		unwrap(await update.execute({ idleAfterMinutes: null }));
-		expect(unwrap(await get.execute())).toEqual({ estimatePresetsMinutes: [60, 120, 240, 360, 480], stopTimerOnClose: false, idleAfterMinutes: null });
+		expect(unwrap(await get.execute())).toEqual({ estimatePresetsMinutes: [60, 120, 240, 360, 480], stopTimerOnClose: false, idleAfterMinutes: null, showExcludedColumns: false });
 	});
 
 	it('las estimaciones se guardan ordenadas y sin repetir', async () => {
@@ -50,6 +51,6 @@ describe('Preferencias de uso', () => {
 	it('un campo guardado con un tipo que no toca se lee con su valor por defecto', async () => {
 		const { app, get } = preferences();
 		unwrap(await app.db.transaction([{ sql: `INSERT INTO app_settings (key, value, updated_at) VALUES ('ui.preferences', ?, 0)`, params: ['{"stopTimerOnClose":"si","idleAfterMinutes":15}'] }]));
-		expect(unwrap(await get.execute())).toEqual({ estimatePresetsMinutes: [60, 120, 240, 360, 480], stopTimerOnClose: true, idleAfterMinutes: 15 });
+		expect(unwrap(await get.execute())).toEqual({ estimatePresetsMinutes: [60, 120, 240, 360, 480], stopTimerOnClose: true, idleAfterMinutes: 15, showExcludedColumns: false });
 	});
 });

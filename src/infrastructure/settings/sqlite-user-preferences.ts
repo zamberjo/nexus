@@ -33,11 +33,13 @@ export class SqliteUserPreferences implements UserPreferencesPort {
 		const presets = stored['estimatePresetsMinutes'];
 		const stop = stored['stopTimerOnClose'];
 		const idle = stored['idleAfterMinutes'];
+		const showExcluded = stored['showExcludedColumns'];
 		return ok({
 			estimatePresetsMinutes:
 				Array.isArray(presets) && presets.length > 0 && presets.every((m) => Number.isInteger(m) && m > 0) ? (presets as number[]) : DEFAULT_PREFERENCES.estimatePresetsMinutes,
 			stopTimerOnClose: typeof stop === 'boolean' ? stop : DEFAULT_PREFERENCES.stopTimerOnClose,
-			idleAfterMinutes: idle === null || (Number.isInteger(idle) && (idle as number) > 0) ? (idle as number | null) : DEFAULT_PREFERENCES.idleAfterMinutes
+			idleAfterMinutes: idle === null || (Number.isInteger(idle) && (idle as number) > 0) ? (idle as number | null) : DEFAULT_PREFERENCES.idleAfterMinutes,
+			showExcludedColumns: typeof showExcluded === 'boolean' ? showExcluded : DEFAULT_PREFERENCES.showExcludedColumns
 		});
 	}
 

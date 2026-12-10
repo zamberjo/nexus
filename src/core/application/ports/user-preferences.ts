@@ -9,12 +9,15 @@ export interface UserPreferences {
 	readonly stopTimerOnClose: boolean;
 	/** Minutos sin ratón ni teclado tras los que se pregunta qué hacer con ese rato; `null` = no preguntar. */
 	readonly idleAfterMinutes: number | null;
+	/** En el Kanban, enseñar también las columnas excluidas de la sincronización. */
+	readonly showExcludedColumns: boolean;
 }
 
 export const DEFAULT_PREFERENCES: UserPreferences = {
 	estimatePresetsMinutes: [60, 120, 240, 360, 480],
 	stopTimerOnClose: true,
-	idleAfterMinutes: 10
+	idleAfterMinutes: 10,
+	showExcludedColumns: false
 };
 
 export interface UserPreferencesPort {

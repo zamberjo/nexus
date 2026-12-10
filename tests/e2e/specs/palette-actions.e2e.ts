@@ -110,9 +110,9 @@ describe('Acciones de la Command Palette', () => {
 				?.getAttribute('data-task-id')
 		);
 		expect(taskId).toBeTruthy();
-		await dragTo(`[data-testid="kanban-card"][data-task-id="${taskId}"]`, '[data-testid="kanban-column"][data-option-id="opt_done"]');
-		await expect(browser.$(`[data-testid="kanban-column"][data-option-id="opt_done"] [data-task-id="${taskId}"]`)).toBeExisting();
-		await browser.waitUntil(async () => fakeGitHub().itemValue('PVTI_2', 'PVTSSF_status') === 'opt_done', { timeoutMsg: 'GitHub never moved the dragged issue' });
-		expect(await textsOf('toast-message')).toContain('Movida a Done');
+		await dragTo(`[data-testid="kanban-card"][data-task-id="${taskId}"]`, '[data-testid="kanban-column"][data-option-id="opt_doing"]');
+		await expect(browser.$(`[data-testid="kanban-column"][data-option-id="opt_doing"] [data-task-id="${taskId}"]`)).toBeExisting();
+		await browser.waitUntil(async () => fakeGitHub().itemValue('PVTI_2', 'PVTSSF_status') === 'opt_doing', { timeoutMsg: 'GitHub never moved the dragged issue' });
+		expect(await textsOf('toast-message')).toContain('Movida a In Progress');
 	});
 });

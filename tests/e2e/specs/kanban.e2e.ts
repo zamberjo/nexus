@@ -72,11 +72,22 @@ describe('Kanban', () => {
 		expect(await textsOf('nav-project')).toEqual(['acme · Sprint board']);
 		await byTestId('nav-project').click();
 		await browser.waitUntil(async () => new URL(await browser.getUrl()).searchParams.has('project'));
+		// Done está excluida del filtro por defecto: no se sincroniza y no se enseña.
+		await expect(allByTestId('kanban-column')).toBeElementsArrayOfSize(2);
+		expect(await board()).toEqual({ Todo: ['Issue 1', 'Issue 3'], 'In Progress': ['Issue 2'] });
+		expect(await textsOf('kanban-column-count')).toEqual(['2', '1']);
+		await expect(byTestId('kanban-toggle-excluded')).toHaveText('Mostrar 1 columna sin sincronizar');
+	});
+
+	it('las columnas sin sincronizar se pueden enseñar, con su aviso, y volver a ocultar; se recuerda', async () => {
+		await byTestId('kanban-toggle-excluded').click();
 		await expect(allByTestId('kanban-column')).toBeElementsArrayOfSize(3);
-		expect(await board()).toEqual({ Todo: ['Issue 1', 'Issue 3'], 'In Progress': ['Issue 2'], Done: [] });
-		expect(await textsOf('kanban-column-count')).toEqual(['2', '1', '0']);
-		// Done está excluida del filtro por defecto: el tablero lo avisa en esa columna.
+		expect(await textsOf('kanban-column-name')).toEqual(['Todo', 'In Progress', 'Done']);
 		await expect(allByTestId('kanban-excluded')).toBeElementsArrayOfSize(1);
+		await browser.refresh();
+		await expect(allByTestId('kanban-column')).toBeElementsArrayOfSize(3);
+		await byTestId('kanban-toggle-excluded').click();
+		await expect(allByTestId('kanban-column')).toBeElementsArrayOfSize(2);
 	});
 
 	it('mover una tarjeta con › la cambia de columna y la mueve en GitHub', async () => {

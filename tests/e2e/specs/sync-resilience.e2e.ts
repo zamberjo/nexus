@@ -56,8 +56,9 @@ describe('Sincronización con un Project grande y columnas que cambian', () => {
 		await expect(byTestId('project-sync-result')).toHaveText(expect.stringContaining('1 actualizadas'), { wait: 20_000 });
 
 		await byTestId('nav-project').click();
-		await expect(allByTestId('kanban-column')).toBeElementsArrayOfSize(4);
-		expect(await textsOf('kanban-column-name')).toEqual(['Todo', 'In Progress', 'In Review', 'Done']);
+		// Done no se sincroniza (filtro por defecto) y se oculta: la columna nueva sí aparece.
+		await expect(allByTestId('kanban-column')).toBeElementsArrayOfSize(3);
+		expect(await textsOf('kanban-column-name')).toEqual(['Todo', 'In Progress', 'In Review']);
 		const review = browser.$('[data-testid="kanban-column"][data-option-id="opt_review"]');
 		const titles = await review.$$('[data-testid="kanban-card-title"]').map(async (t) => String(await t.getProperty('textContent')).trim());
 		expect(titles).toEqual(['Issue 7']);

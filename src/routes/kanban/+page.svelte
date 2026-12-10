@@ -14,6 +14,7 @@
 	import { formatMinutes } from '../../ui/format';
 	import { columnTone } from '../../ui/tones';
 	import { dragSource, dropZone } from '../../ui/pointer-drag';
+	import { preferences, updatePreferences } from '../../ui/preferences.svelte';
 	import { moveTask, openOnGitHub } from '../../ui/task-actions';
 	import { showToast } from '../../ui/toasts.svelte';
 	import { Instant } from '#core/shared/time';
@@ -72,7 +73,7 @@
 	/** Mueve la tarjeta a la columna vecina (`offset` -1 o +1). */
 	function shift(task: Task, offset: number) {
 		if (board === null) return;
-		const columns = board.columns.map((c) => c.column);
+		const columns = visibleColumns.map((c) => c.column);
 		const index = columns.findIndex((c) => c.equals(task.kanbanColumn));
 		const target = columns[index === -1 ? (offset > 0 ? 0 : columns.length - 1) : index + offset];
 		if (target === undefined) return;
@@ -127,6 +128,10 @@
 	}
 
 	const isExcluded = (column: KanbanColumn) => board?.project.importFilter.excludedColumnOptionIds.includes(column.optionId) ?? false;
+	/** Las columnas excluidas del filtro no se sincronizan: se ocultan salvo que se pida verlas. */
+	const visibleColumns = $derived(board === null ? [] : board.columns.filter((c) => preferences.value.showExcludedColumns || !isExcluded(c.column)));
+	const hiddenCount = $derived(board === null ? 0 : board.columns.length - visibleColumns.length);
+	const excludedCount = $derived(board === null ? 0 : board.columns.filter((c) => isExcluded(c.column)).length);
 </script>
 
 {#snippet card(task: Task, first: boolean, last: boolean)}
@@ -206,6 +211,18 @@
 		{:else if board !== null}
 			<span class="text-[13px] text-text-2" data-testid="kanban-project-name">{board.project.project.ownerLogin} · {board.project.project.title}</span>
 		{/if}
+		{#if board !== null && excludedCount > 0}
+			<button
+				type="button"
+				class="ml-auto inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-[12.5px] text-text-3 hover:bg-hover hover:text-text"
+				data-tip={hiddenCount > 0
+					? 'Enseñar las columnas que el filtro de importación excluye: sus tareas no se sincronizan'
+					: 'Ocultar las columnas que no se sincronizan (se cambian en Ajustes, en el filtro del Project)'}
+				onclick={() => updatePreferences({ showExcludedColumns: hiddenCount > 0 })}
+				data-testid="kanban-toggle-excluded"
+				>{hiddenCount > 0 ? `Mostrar ${hiddenCount} ${hiddenCount === 1 ? 'columna' : 'columnas'} sin sincronizar` : 'Ocultar las columnas sin sincronizar'}</button
+			>
+		{/if}
 	</div>
 
 	{#if !loaded}
@@ -229,7 +246,7 @@
 
 	{#if board !== null}
 		<div class="mt-5 flex min-h-0 flex-1 gap-4 overflow-x-auto pb-2">
-			{#each board.columns as { column, tasks }, columnIndex (column.optionId)}
+			{#each visibleColumns as { column, tasks }, columnIndex (column.optionId)}
 				<section
 					class="flex w-[272px] flex-none flex-col rounded-lg data-[drop-over=true]:bg-accent-bg data-[drop-over=true]:outline data-[drop-over=true]:outline-1 data-[drop-over=true]:outline-accent/40"
 					role="group"
@@ -250,7 +267,7 @@
 					{/if}
 					<ul class="flex flex-col gap-2" role="listbox" aria-label="tareas de {column.name}">
 						{#each tasks as task (task.id.value)}
-							{@render card(task, columnIndex === 0, columnIndex === board.columns.length - 1)}
+							{@render card(task, columnIndex === 0, columnIndex === visibleColumns.length - 1)}
 						{/each}
 					</ul>
 				</section>
