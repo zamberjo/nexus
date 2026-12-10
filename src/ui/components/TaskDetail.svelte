@@ -5,6 +5,7 @@
 	import { ValidationError, type AppError } from '#core/shared/errors';
 	import type { Task } from '#core/domain/task/task';
 	import type { KanbanColumn } from '#core/domain/task/kanban-column';
+	import type { PriorityOption } from '#core/domain/project/github-project-config';
 	import type { TaskTime } from '#core/application/timetracking/time-blocks';
 	import { PRIORITY_LEVELS } from '#core/domain/task/task-priority';
 	import { nexus } from '../nexus';
@@ -43,6 +44,8 @@
 	let task = $state<Task | null>(null);
 	let time = $state<TaskTime | null>(null);
 	let columns = $state<readonly KanbanColumn[]>([]);
+	/** Opciones del campo de prioridad del Project de la tarea (P0, P1…); vacío si no tiene. */
+	let priorityOptions = $state<readonly PriorityOption[]>([]);
 	/** Descripción y comentarios de la issue: se piden a GitHub al abrir la tarea. */
 	let conversation = $state<{ state: 'loading' } | { state: 'none' } | { state: 'error'; message: string } | { state: 'ready'; value: GitHubIssueConversation }>({
 		state: 'loading'
@@ -114,9 +117,12 @@
 		const configId = found.value.github?.projectConfigId ?? null;
 		if (configId !== null) {
 			const configs = await app.value.github.projects.configured.execute();
-			if (configs.isOk()) columns = configs.value.find((c) => c.id.value === configId)?.columns ?? [];
+			const config = configs.isOk() ? configs.value.find((c) => c.id.value === configId) : undefined;
+			columns = config?.columns ?? [];
+			priorityOptions = config?.priority.options ?? [];
 		} else {
 			columns = [];
+			priorityOptions = [];
 		}
 	}
 
@@ -228,7 +234,12 @@
 		<dt class="text-text-3"><label for="detail-priority">Prioridad</label></dt>
 		<dd>
 			<select id="detail-priority" class={field} value={t.priority.level} onchange={(e) => act(() => editTask(t.id.value, { priority: e.currentTarget.value }))} data-testid="detail-priority">
-				{#each PRIORITY_LEVELS as level (level)}<option value={level}>{PRIORITY_LABEL[level]}</option>{/each}
+				{#if priorityOptions.length > 0}
+					<option value="none">Sin prioridad</option>
+					{#each priorityOptions as o (o.optionId)}<option value={o.level}>{o.name}</option>{/each}
+				{:else}
+					{#each PRIORITY_LEVELS as level (level)}<option value={level}>{PRIORITY_LABEL[level]}</option>{/each}
+				{/if}
 			</select>
 		</dd>
 		<dt class="text-text-3">Estimación</dt>

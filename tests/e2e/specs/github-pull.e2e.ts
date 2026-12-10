@@ -58,10 +58,9 @@ describe('Sincronizar las issues de un Project', () => {
 		await expect(byTestId('project-sync-result')).toHaveText('2 nuevas · 0 actualizadas · 0 quitadas · 2 fuera del filtro');
 		await expect(byTestId('project-last-pulled')).toHaveText(expect.stringContaining('Última sincronización:'));
 		// Lista ligera de todos los items y el detalle solo de las que se importan, con el token de la cuenta.
-		expect(fakeGitHub().requests.slice(-2)).toMatchObject([
-			{ token: 'ghp_e2e_pull', operation: 'ProjectItems' },
-			{ token: 'ghp_e2e_pull', operation: 'ItemDetails' }
-		]);
+		const byOperation = (operation: string) => fakeGitHub().requests.filter((r) => r.operation === operation).at(-1);
+		expect(byOperation('ProjectItems')).toMatchObject({ token: 'ghp_e2e_pull' });
+		expect(byOperation('ItemDetails')).toMatchObject({ token: 'ghp_e2e_pull' });
 	});
 
 	it('la pantalla principal muestra las tareas con su issue y su columna', async () => {

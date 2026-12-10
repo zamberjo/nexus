@@ -29,6 +29,10 @@ export type GitHubProjectWorkflowChanged = DomainEvent<
 	'GitHubProjectWorkflowChanged',
 	{ onStartTimerOptionId: string | null; onCompleteOptionId: string | null; roundingIncrementMinutes: number; minimumDeltaMinutes: number }
 >;
+export type GitHubProjectPriorityChanged = DomainEvent<
+	'GitHubProjectPriorityChanged',
+	{ priorityFieldId: string | null; priorityOptionIds: readonly string[]; priorityNames: readonly string[] }
+>;
 export type GitHubProjectPulled = DomainEvent<'GitHubProjectPulled', { created: number; updated: number; removed: number }>;
 export type GitHubProjectRemoved = DomainEvent<'GitHubProjectRemoved', { projectNodeId: string }>;
 
@@ -37,5 +41,6 @@ export type GitHubProjectConfigEvent =
 	| GitHubProjectImportFilterChanged
 	| GitHubProjectColumnsChanged
 	| GitHubProjectWorkflowChanged
+	| GitHubProjectPriorityChanged
 	| GitHubProjectPulled
 	| GitHubProjectRemoved;

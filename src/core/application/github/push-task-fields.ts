@@ -66,6 +66,19 @@ export class PushTaskFields {
 				written++;
 			}
 
+			// Prioridad: se sube si el nivel local ya no es el de la opción de referencia.
+			const priorityFieldId = config.priority.fieldId;
+			if (priorityFieldId !== null && config.priorityLevelOf(reference.priorityOptionId) !== (task.priority.level === 'none' ? null : task.priority.level)) {
+				const optionId = config.priorityOptionFor(task.priority.level);
+				const sent =
+					optionId === null
+						? await this.github.clearItemField(config.project.nodeId, itemId, priorityFieldId)
+						: await this.github.setItemSingleSelectField(config.project.nodeId, itemId, priorityFieldId, optionId);
+				if (sent.isErr()) return err(sent.error);
+				next = { ...next, priorityOptionId: optionId };
+				written++;
+			}
+
 			if (next !== reference) {
 				const saved = await this.remoteFields.save(task.id, next, this.clock.now());
 				if (saved.isErr()) return err(saved.error);

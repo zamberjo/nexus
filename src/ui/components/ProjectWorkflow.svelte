@@ -57,6 +57,31 @@
 		});
 	}
 
+	/** Campos single-select del Project (para elegir el de prioridad); se piden a GitHub al abrir Ajustes. */
+	let selectFields = $state<readonly { id: string; name: string }[] | null>(null);
+	$effect(() => {
+		const nodeId = config.project.nodeId;
+		const statusId = config.fieldMapping.statusFieldId;
+		void (async () => {
+			const app = await nexus();
+			if (app.isErr()) return;
+			const view = await app.value.github.projects.fields.execute(nodeId);
+			if (view.isOk()) selectFields = view.value.fields.singleSelectFields.filter((f) => f.id !== statusId).map((f) => ({ id: f.id, name: f.name }));
+		})();
+	});
+
+	const LEVEL_NOTE: Record<string, string> = { urgent: 'la más prioritaria', high: 'alta', medium: 'media', low: 'baja' };
+
+	async function setPriorityField(fieldId: string | null) {
+		saved = false;
+		const app = await nexus();
+		if (app.isErr()) return;
+		const result = await app.value.github.projects.configurePriority.execute(config.id.value, fieldId);
+		error = result.isErr() ? errorMessage(result.error) : null;
+		await onSaved();
+		saved = result.isOk();
+	}
+
 	const select = 'h-7 rounded-md border border-border bg-surface px-1.5 text-[12px] text-text hover:border-border-strong';
 	const option = (value: string) => (value === '' ? null : value);
 </script>
@@ -89,6 +114,25 @@
 			<option value="">No mover</option>
 			{#each config.columns as column (column.optionId)}<option value={column.optionId}>{column.name}</option>{/each}
 		</select>
+		<label for="wf-priority-{config.id.value}">Prioridad de las issues desde</label>
+		<span class="flex flex-wrap items-center gap-2">
+			<select
+				id="wf-priority-{config.id.value}"
+				class={select}
+				value={config.priority.fieldId ?? ''}
+				onchange={(e) => setPriorityField(option(e.currentTarget.value))}
+				data-testid="wf-priority-field"
+			>
+				<option value="">No usar (prioridad solo en Nexus)</option>
+				{#each selectFields ?? [] as f (f.id)}<option value={f.id}>{f.name}</option>{/each}
+				{#if selectFields === null && config.priority.fieldId !== null}<option value={config.priority.fieldId}>campo actual</option>{/if}
+			</select>
+			{#each config.priority.options as o (o.optionId)}
+				<span class="rounded-full border border-border px-2 py-0.5 text-[11.5px] text-text-2" data-tip="{o.name}: {LEVEL_NOTE[o.level]} (por su orden en GitHub)" data-testid="wf-priority-option"
+					>{o.name}</span
+				>
+			{/each}
+		</span>
 		{#if config.fieldMapping.timeSpentFieldId !== null}
 			<label for="wf-rounding-{config.id.value}">Tiempo en GitHub: redondear a</label>
 			<span class="flex flex-wrap items-center gap-2">

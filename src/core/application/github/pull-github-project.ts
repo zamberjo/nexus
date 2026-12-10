@@ -14,6 +14,7 @@ import type { TaskRepository } from '../../domain/task/task-repository';
 import { ByProjectConfigSpec } from '../../domain/task/task-specifications';
 import type { TimeEntryRepository } from '../../domain/timetracking/time-entry-repository';
 import { TaskTitle } from '../../domain/task/task-title';
+import { TaskPriority } from '../../domain/task/task-priority';
 import { DurationMinutes } from '../../domain/timetracking/duration-minutes';
 import type { GitHubConnectionStore } from '../ports/github-connection-store';
 import type { TimeSyncStateStore } from '../ports/time-sync-state';
@@ -149,7 +150,12 @@ export class PullGitHubProject {
 		if (status === undefined || status.options.length === 0) return ok(config);
 		const columns = combineAll(status.options.map((o) => KanbanColumn.of(o.id, o.name)));
 		if (columns.isErr()) return ok(config);
-		return ok(config.refreshColumns(columns.value, this.clock.now()).unwrapOr(config));
+		const refreshed = config.refreshColumns(columns.value, this.clock.now()).unwrapOr(config);
+		// Las opciones de prioridad también pueden cambiar en GitHub; si el campo desaparece, se deja de usar.
+		if (refreshed.priority.fieldId === null) return ok(refreshed);
+		const priority = fields.value?.singleSelectFields.find((f) => f.id === refreshed.priority.fieldId);
+		const options = priority === undefined || priority.options.length === 0 ? null : { fieldId: priority.id, options: priority.options.map((o) => ({ id: o.id, name: o.name })) };
+		return ok(refreshed.configurePriority(options, this.clock.now()).unwrapOr(refreshed));
 	}
 
 	private async pullItem(context: PullContext, item: GitHubProjectItem): AsyncResult<Outcome, StorageError | NotFoundError> {
@@ -201,7 +207,10 @@ export class PullGitHubProject {
 			});
 			if (created.isErr()) return ok('skipped');
 			const now = this.clock.now();
-			const task = remote.value.pullRequests.reduce((t, pr) => t.linkPullRequest(pr, now).unwrapOr(t), created.value);
+			const withPrs = remote.value.pullRequests.reduce((t, pr) => t.linkPullRequest(pr, now).unwrapOr(t), created.value);
+			const level = config.priorityLevelOf(remote.value.priorityOptionId);
+			const priority = level === null ? null : TaskPriority.of(level);
+			const task = priority !== null && priority.isOk() ? withPrs.prioritize(priority.value, now) : withPrs;
 			const saved = await this.tasks.create(task);
 			if (saved.isErr()) return err(saved.error);
 			return this.afterSave(context, item, remote.value, task.id, 'created');
@@ -223,14 +232,20 @@ export class PullGitHubProject {
 	 * referencia de la reconciliación, y se anota la base de tiempo si falta.
 	 */
 	private async afterSave(context: PullContext, item: GitHubProjectItem, remote: RemoteIssue, taskId: TaskId, outcome: Outcome): AsyncResult<Outcome, StorageError> {
-		const next: RemoteFields = { statusOptionId: remote.statusOptionId, estimateMinutes: remote.estimate?.minutes ?? null, issueClosed: item.issue.closed };
+		const next: RemoteFields = {
+			statusOptionId: remote.statusOptionId,
+			estimateMinutes: remote.estimate?.minutes ?? null,
+			issueClosed: item.issue.closed,
+			priorityOptionId: remote.priorityOptionId
+		};
 		const previous = context.references.get(taskId.value);
 		// Solo se escribe si cambia: en una sincronización sin cambios no hay escrituras.
 		const same =
 			previous !== undefined &&
 			previous.statusOptionId === next.statusOptionId &&
 			previous.estimateMinutes === next.estimateMinutes &&
-			previous.issueClosed === next.issueClosed;
+			previous.issueClosed === next.issueClosed &&
+			previous.priorityOptionId === next.priorityOptionId;
 		if (!same) {
 			const reference = await this.remoteFields.save(taskId, next, this.clock.now());
 			if (reference.isErr()) return err(reference.error);
@@ -288,6 +303,8 @@ interface RemoteIssue {
 	readonly link: GitHubLink;
 	readonly title: TaskTitle;
 	readonly statusOptionId: string | null;
+	/** Opción del campo de prioridad; `null` si no tiene o el Project no usa prioridad. */
+	readonly priorityOptionId: string | null;
 	/** `false`: el Project no mapea estimación y la local no se toca. */
 	readonly estimateMapped: boolean;
 	readonly estimate: DurationMinutes | null;
@@ -309,6 +326,7 @@ function readItem(config: GitHubProjectConfig, item: GitHubProjectItem): Result<
 		link: link.value,
 		title: title.value,
 		statusOptionId: item.singleSelectValues[statusFieldId] ?? null,
+		priorityOptionId: config.priority.fieldId === null ? null : (item.singleSelectValues[config.priority.fieldId] ?? null),
 		pullRequests: item.issue.pullRequests.flatMap((pr) => {
 			const linked = combine([PullRequestRef.of(pr.repository, pr.number), Instant.fromEpochMs(pr.updatedAtEpochMs)]).andThen(
 				([ref, remoteUpdatedAt]) =>
@@ -369,6 +387,12 @@ function applyRemote(
 	const renamed = next.kanbanColumn === null ? null : config.columnFor(next.kanbanColumn.optionId);
 	if (renamed !== null && renamed.name !== next.kanbanColumn?.name) next = next.moveToColumn(renamed, at).unwrapOr(next);
 	if (remote.estimateMapped && estimateChangedInGitHub) next = next.estimateAs(remote.estimate, at);
+	// Prioridad del campo del Project (P0, P1…): también en tres vías.
+	if (config.priority.fieldId !== null && (reference === null || reference.priorityOptionId !== remote.priorityOptionId)) {
+		const level = config.priorityLevelOf(remote.priorityOptionId) ?? 'none';
+		const priority = TaskPriority.of(level);
+		if (priority.isOk()) next = next.prioritize(priority.value, at);
+	}
 	next = next.withIssueDetails(remote.details, at);
 	for (const pr of remote.pullRequests) next = next.linkPullRequest(pr, at).unwrapOr(next);
 	for (const pr of next.linkedPullRequests) {

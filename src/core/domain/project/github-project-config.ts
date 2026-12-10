@@ -3,6 +3,7 @@ import { ValidationError } from '../../shared/errors';
 import { Entity } from '../../shared/entity';
 import type { Instant } from '../../shared/time';
 import type { KanbanColumn } from '../task/kanban-column';
+import type { PriorityLevel } from '../task/task-priority';
 import { TimeSyncPolicy, type TimeFieldUnit, type TimeSyncPolicyConfig } from '../timetracking/time-sync-policy';
 import { PROJECT_CONFIG_AGGREGATE, type GitHubProjectConfigEvent } from './events';
 import type { ProjectConfigId } from './project-config-id';
@@ -52,6 +53,31 @@ export interface ProjectWorkflow {
 	readonly onCompleteOptionId: string | null;
 }
 
+/** Una opción del campo de prioridad del Project, con su nivel en Nexus. */
+export interface PriorityOption {
+	readonly optionId: string;
+	/** Como se llama en GitHub (P0, P1…): es lo que enseña la app. */
+	readonly name: string;
+	readonly level: PriorityLevel;
+}
+
+/** Campo de prioridad del Project. `fieldId: null`: no tiene (la prioridad es solo local). */
+export interface ProjectPriority {
+	readonly fieldId: string | null;
+	/** En el orden de GitHub: la primera es la más prioritaria. */
+	readonly options: readonly PriorityOption[];
+}
+
+/**
+ * Nivel de cada opción según su orden: la primera (P0) es urgente, la segunda
+ * alta, la tercera media y el resto baja. Así P0/P1/P2, Critical/High/Low o
+ * Alta/Media/Baja se entienden igual.
+ */
+export function priorityOptionsInOrder(options: readonly { readonly id: string; readonly name: string }[]): PriorityOption[] {
+	const levels: PriorityLevel[] = ['urgent', 'high', 'medium'];
+	return options.map((o, i) => ({ optionId: o.id, name: o.name, level: levels[i] ?? 'low' }));
+}
+
 /** Lo que el filtro necesita saber de un item del Project. */
 export interface ImportCandidate {
 	readonly assignees: readonly string[];
@@ -67,6 +93,7 @@ export interface GitHubProjectConfigProps {
 	readonly importFilter: ProjectImportFilter;
 	readonly timeSync: TimeSyncPolicyConfig;
 	readonly workflow: ProjectWorkflow;
+	readonly priority: ProjectPriority;
 	readonly postSummaryComment: boolean;
 	/** Última descarga completa desde GitHub; `null`: nunca sincronizado. */
 	readonly lastPulledAt: Instant | null;
@@ -81,6 +108,8 @@ export interface ConfigureProjectInput {
 	readonly columns: readonly KanbanColumn[];
 	readonly importFilter: ProjectImportFilter;
 	readonly timeFieldUnit: TimeFieldUnit;
+	/** Campo de prioridad y sus opciones; `null`: sin prioridad. */
+	readonly priority?: { readonly fieldId: string; readonly options: readonly { readonly id: string; readonly name: string }[] } | null;
 	readonly at: Instant;
 }
 
@@ -107,6 +136,10 @@ export class GitHubProjectConfig extends Entity<ProjectConfigId> {
 			importFilter: input.importFilter,
 			timeSync: { ...TimeSyncPolicy.DEFAULT_CONFIG, fieldUnit: input.timeFieldUnit },
 			workflow: { onStartTimerOptionId: inProgressColumn(input.columns), onCompleteOptionId: null },
+			priority:
+				input.priority === undefined || input.priority === null
+					? { fieldId: null, options: [] }
+					: { fieldId: input.priority.fieldId, options: priorityOptionsInOrder(input.priority.options) },
 			postSummaryComment: false,
 			lastPulledAt: null,
 			createdAt: input.at,
@@ -161,6 +194,48 @@ export class GitHubProjectConfig extends Entity<ProjectConfigId> {
 	}
 	get workflow(): ProjectWorkflow {
 		return this.props.workflow;
+	}
+	get priority(): ProjectPriority {
+		return this.props.priority;
+	}
+
+	/** Nivel de una opción del campo de prioridad; `null` si no es de él (o no hay campo). */
+	priorityLevelOf(optionId: string | null): PriorityLevel | null {
+		return optionId === null ? null : (this.priority.options.find((o) => o.optionId === optionId)?.level ?? null);
+	}
+
+	/** Opción que representa un nivel en GitHub (la primera con ese nivel); `null` para «sin prioridad» o si no hay. */
+	priorityOptionFor(level: PriorityLevel): string | null {
+		return this.priority.options.find((o) => o.level === level)?.optionId ?? null;
+	}
+
+	/**
+	 * Elige (o quita, con `null`) el campo de prioridad y pone sus opciones de
+	 * ahora. También lo usa la descarga para refrescar las opciones.
+	 */
+	configurePriority(
+		priority: { readonly fieldId: string; readonly options: readonly { readonly id: string; readonly name: string }[] } | null,
+		at: Instant
+	): Result<GitHubProjectConfig, ValidationError> {
+		const next: ProjectPriority = priority === null ? { fieldId: null, options: [] } : { fieldId: priority.fieldId, options: priorityOptionsInOrder(priority.options) };
+		const same =
+			next.fieldId === this.priority.fieldId &&
+			next.options.length === this.priority.options.length &&
+			next.options.every((o, i) => o.optionId === this.priority.options[i]?.optionId && o.name === this.priority.options[i]?.name);
+		if (same) return ok(this);
+		return validate({ ...this.props, priority: next }).map(
+			(valid) =>
+				new GitHubProjectConfig({ ...valid, updatedAt: at }, [
+					...this.domainEvents,
+					{
+						type: 'GitHubProjectPriorityChanged',
+						aggregateType: PROJECT_CONFIG_AGGREGATE,
+						aggregateId: this.id.value,
+						occurredAt: at,
+						payload: { priorityFieldId: next.fieldId, priorityOptionIds: next.options.map((o) => o.optionId), priorityNames: next.options.map((o) => o.name) }
+					}
+				])
+		);
 	}
 	get postSummaryComment(): boolean {
 		return this.props.postSummaryComment;
@@ -337,6 +412,10 @@ function validate(props: GitHubProjectConfigProps): Result<GitHubProjectConfigPr
 	const excluded = props.importFilter.excludedColumnOptionIds;
 	if (excluded.some((id) => !optionIds.includes(id))) return invalid('importFilter.excludedColumnOptionIds', 'contains an option that is not a column');
 	if (new Set(excluded).size !== excluded.length) return invalid('importFilter.excludedColumnOptionIds', 'contains duplicates');
+	if (props.priority.fieldId !== null) {
+		if (props.priority.fieldId === fieldMapping.statusFieldId) return invalid('priority.fieldId', 'cannot be the Status field');
+		if (props.priority.options.length === 0) return invalid('priority.options', 'the priority field needs at least one option');
+	}
 	for (const [field, id] of [
 		['workflow.onStartTimerOptionId', props.workflow.onStartTimerOptionId],
 		['workflow.onCompleteOptionId', props.workflow.onCompleteOptionId]

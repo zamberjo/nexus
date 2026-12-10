@@ -35,6 +35,7 @@
 	} from '../../ui/inbox-query';
 	import Kbd from '../../ui/components/Kbd.svelte';
 	import ColumnChip from '../../ui/components/ColumnChip.svelte';
+	import { priorityName } from '../../ui/priority-name';
 	import PrStack from '../../ui/components/PrStack.svelte';
 	import ChecksBadge from '../../ui/components/ChecksBadge.svelte';
 	import LabelChip from '../../ui/components/LabelChip.svelte';
@@ -400,7 +401,7 @@
 									onchange={() => toggleSelected(task.id.value)}
 									data-testid="row-select"
 								/>
-								{#if task.priority.level === 'urgent' || task.priority.level === 'high'}<span class="w-2 text-xs font-semibold text-err" data-tip={PRIORITY_LABEL[task.priority.level]}>!</span>{:else}<span class="w-2"></span>{/if}
+								{#if task.priority.level === 'urgent' || task.priority.level === 'high'}<span class="w-2 text-xs font-semibold text-err" data-tip="Prioridad {priorityName(task, inbox?.projects ?? [])}" data-testid="inbox-priority-mark">!</span>{:else}<span class="w-2"></span>{/if}
 								<div class="flex min-w-0 flex-1 flex-col gap-0.5">
 									<div class="flex min-w-0 items-center gap-2">
 										<span class="num flex-none text-[11.5px] text-text-3">{task.github?.issue.toString() ?? 'local'}</span>
@@ -444,7 +445,7 @@
 							<td class="max-w-0 truncate border-b border-border py-2 pr-3"><a href={taskHref(task.id.value)} class="font-medium hover:underline" data-tip="{task.title.value} · abrir el detalle" data-testid="table-title">{task.title.value}</a></td>
 							<td class="num border-b border-border pr-3 text-[11.5px] text-text-3">{task.github?.issue.toString() ?? 'local'}</td>
 							<td class="border-b border-border pr-3"><ColumnChip current={task.kanbanColumn} columns={task.github?.projectConfigId ? (columnsByConfig[task.github.projectConfigId] ?? []) : []} /></td>
-							<td class="border-b border-border pr-3 {task.priority.level === 'urgent' ? 'font-medium text-err' : 'text-text-2'}">{PRIORITY_LABEL[task.priority.level]}</td>
+							<td class="border-b border-border pr-3 {task.priority.level === 'urgent' ? 'font-medium text-err' : 'text-text-2'}" data-testid="table-priority">{priorityName(task, inbox?.projects ?? [])}</td>
 							<td class="num border-b border-border pr-3 {task.estimate === null ? 'text-text-3' : ''}" data-testid="table-estimate">{task.estimate === null ? 'sin estimar' : formatMinutes(task.estimate.minutes)}</td>
 							<td class="num border-b border-border pr-3 text-text-2">{ctx.trackedMinutes.get(task.id.value) ? formatMinutes(ctx.trackedMinutes.get(task.id.value) ?? 0) : '—'}</td>
 							<td class="border-b border-border pr-3"><PrStack prs={task.linkedPullRequests} taskId={task.id.value} /></td>

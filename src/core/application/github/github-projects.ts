@@ -145,6 +145,7 @@ export class AddGitHubProject {
 					columns,
 					importFilter: input.importFilter,
 					timeFieldUnit: input.timeFieldUnit,
+					priority: priorityFieldOf(fields, input.statusFieldId),
 					at: this.clock.now()
 				})
 			);
@@ -250,4 +251,40 @@ function suggestMapping(fields: GitHubProjectFields): ProjectFieldMapping | null
 	const estimate = fields.numberFields.find((f) => ESTIMATE_RE.test(f.name)) ?? null;
 	const timeSpent = fields.numberFields.find((f) => f !== estimate && TIME_SPENT_RE.test(f.name)) ?? null;
 	return { statusFieldId: status.id, estimateFieldId: estimate?.id ?? null, timeSpentFieldId: timeSpent?.id ?? null };
+}
+
+/** Campo single-select que parece de prioridad (Priority, Prioridad…), si lo hay, con sus opciones. */
+export function priorityFieldOf(
+	fields: GitHubProjectFields,
+	statusFieldId: string
+): { fieldId: string; options: readonly { id: string; name: string }[] } | null {
+	const field = fields.singleSelectFields.find((f) => f.id !== statusFieldId && /^priori/i.test(f.name.trim()) && f.options.length > 0);
+	return field === undefined ? null : { fieldId: field.id, options: field.options.map((o) => ({ id: o.id, name: o.name })) };
+}
+
+/** Elige el campo de prioridad de un Project (o ninguno). Las opciones se leen de GitHub. */
+export class ConfigureProjectPriority {
+	constructor(
+		private readonly configs: GitHubProjectConfigRepository,
+		private readonly github: GitHubPort,
+		private readonly clock: ClockPort
+	) {}
+
+	async execute(configId: string, fieldId: string | null): AsyncResult<GitHubProjectConfig, ValidationError | NotFoundError | StorageError | GitHubError> {
+		const config = await loadConfig(this.configs, configId);
+		if (config.isErr()) return err(config.error);
+		let priority: { fieldId: string; options: readonly { id: string; name: string }[] } | null = null;
+		if (fieldId !== null) {
+			const fields = await this.github.projectFields(config.value.project.nodeId);
+			if (fields.isErr()) return err(fields.error);
+			const field = fields.value?.singleSelectFields.find((f) => f.id === fieldId);
+			if (field === undefined) return err(new ValidationError('priority.fieldId', 'is not a single-select field of this project'));
+			priority = { fieldId, options: field.options.map((o) => ({ id: o.id, name: o.name })) };
+		}
+		const changed = config.value.configurePriority(priority, this.clock.now());
+		if (changed.isErr()) return err(changed.error);
+		if (changed.value === config.value) return ok(config.value);
+		const saved = await this.configs.update(changed.value);
+		return saved.isErr() ? err(saved.error) : ok(changed.value.clearEvents());
+	}
 }

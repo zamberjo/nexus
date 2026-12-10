@@ -3,7 +3,7 @@ import { NotFoundError, StorageError, type ValidationError } from '#core/shared/
 import { Instant } from '#core/shared/time';
 import { KanbanColumn } from '#core/domain/task/kanban-column';
 import type { RoundingMode, TimeFieldUnit } from '#core/domain/timetracking/time-sync-policy';
-import { GitHubProjectConfig, type ProjectOwnerType } from '#core/domain/project/github-project-config';
+import { GitHubProjectConfig, priorityOptionsInOrder, type ProjectOwnerType } from '#core/domain/project/github-project-config';
 import type { GitHubProjectConfigRepository } from '#core/domain/project/github-project-config-repository';
 import { ProjectConfigId } from '#core/domain/project/project-config-id';
 import type { DomainEventLog } from '../domain-event-log';
@@ -13,7 +13,8 @@ import type { SqlDatabase, SqlRow, SqlValue } from '../sql-database';
 const CONFIG_COLUMNS = `id, owner_login, owner_type, project_number, project_node_id, title,
 	status_field_id, estimate_field_id, time_spent_field_id, time_field_unit,
 	rounding_increment_min, rounding_mode, minimum_delta_min, push_while_running, post_summary_comment,
-	only_assigned_to_me, last_pulled_at, created_at, updated_at, on_start_option_id, on_complete_option_id`;
+	only_assigned_to_me, last_pulled_at, created_at, updated_at, on_start_option_id, on_complete_option_id,
+	priority_field_id, priority_options`;
 
 /**
  * `GitHubProjectConfigRepository` sobre `github_project_configs` +
@@ -32,7 +33,7 @@ export class SqliteGitHubProjectConfigRepository implements GitHubProjectConfigR
 		const result = await this.db.transaction([
 			{
 				sql: `INSERT INTO github_project_configs (${CONFIG_COLUMNS})
-				      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+				      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 				params: [
 					config.id.value,
 					p.ownerLogin,
@@ -54,7 +55,9 @@ export class SqliteGitHubProjectConfigRepository implements GitHubProjectConfigR
 					config.createdAt.epochMs,
 					config.updatedAt.epochMs,
 					config.workflow.onStartTimerOptionId,
-					config.workflow.onCompleteOptionId
+					config.workflow.onCompleteOptionId,
+					config.priority.fieldId,
+					priorityOptionsJson(config)
 				]
 			},
 			...statusOptionRows(config),
@@ -67,7 +70,8 @@ export class SqliteGitHubProjectConfigRepository implements GitHubProjectConfigR
 		const result = await this.db.transaction([
 			{
 				sql: `UPDATE github_project_configs SET only_assigned_to_me = ?, last_pulled_at = ?, updated_at = ?,
-				        rounding_increment_min = ?, minimum_delta_min = ?, on_start_option_id = ?, on_complete_option_id = ?
+				        rounding_increment_min = ?, minimum_delta_min = ?, on_start_option_id = ?, on_complete_option_id = ?,
+				        priority_field_id = ?, priority_options = ?
 				      WHERE id = ?`,
 				params: [
 					config.importFilter.onlyAssignedToMe ? 1 : 0,
@@ -77,6 +81,8 @@ export class SqliteGitHubProjectConfigRepository implements GitHubProjectConfigR
 					config.timeSync.minimumDeltaMinutes,
 					config.workflow.onStartTimerOptionId,
 					config.workflow.onCompleteOptionId,
+					config.priority.fieldId,
+					priorityOptionsJson(config),
 					config.id.value
 				],
 				expectChanges: 1
@@ -153,7 +159,9 @@ function toConfig(row: SqlRow, options: readonly SqlRow[]): Result<GitHubProject
 			createdAt: r.int('created_at'),
 			updatedAt: r.int('updated_at'),
 			onStart: r.textOrNull('on_start_option_id'),
-			onComplete: r.textOrNull('on_complete_option_id')
+			onComplete: r.textOrNull('on_complete_option_id'),
+			priorityFieldId: r.textOrNull('priority_field_id'),
+			priorityOptions: r.text('priority_options')
 		})),
 		combineAll(
 			options.map((o) => readRow('project_status_options', o, (r) => ({
@@ -199,6 +207,7 @@ function toConfig(row: SqlRow, options: readonly SqlRow[]): Result<GitHubProject
 						pushWhileRunning: raw.pushWhileRunning === 1
 					},
 					workflow: { onStartTimerOptionId: raw.onStart, onCompleteOptionId: raw.onComplete },
+					priority: { fieldId: raw.priorityFieldId, options: priorityOptionsInOrder(parsePriorityOptions(raw.priorityOptions)) },
 					postSummaryComment: raw.postSummaryComment === 1,
 					lastPulledAt,
 					createdAt,
@@ -222,4 +231,22 @@ function statusOptionRows(config: GitHubProjectConfig) {
 			config.importFilter.excludedColumnOptionIds.includes(column.optionId) ? 1 : 0
 		]
 	}));
+}
+
+/** Opciones de prioridad en orden, como JSON `[{optionId, name}]` (el nivel sale del orden al leer). */
+function priorityOptionsJson(config: GitHubProjectConfig): string {
+	return JSON.stringify(config.priority.options.map((o) => ({ optionId: o.optionId, name: o.name })));
+}
+
+function parsePriorityOptions(json: string): { id: string; name: string }[] {
+	try {
+		const parsed: unknown = JSON.parse(json);
+		if (!Array.isArray(parsed)) return [];
+		return parsed.flatMap((o: unknown) => {
+			const { optionId, name } = (o ?? {}) as Record<string, unknown>;
+			return typeof optionId === 'string' && typeof name === 'string' ? [{ id: optionId, name }] : [];
+		});
+	} catch {
+		return [];
+	}
 }

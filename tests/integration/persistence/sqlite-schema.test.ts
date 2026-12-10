@@ -134,3 +134,27 @@ describe('Esquema: flujo de trabajo (0006)', () => {
 		expect(columns).toEqual(expect.arrayContaining(['on_start_option_id', 'on_complete_option_id']));
 	});
 });
+
+describe('Esquema: prioridad del Project (0007)', () => {
+	beforeEach(() => {
+		const dir = join(import.meta.dirname, '../../../src/infrastructure/persistence/sqlite/migrations');
+		for (const file of ['0002_project_import_filter.sql', '0003_time_sync_baseline.sql', '0004_task_remote_fields.sql', '0005_github_context.sql', '0006_project_workflow.sql', '0007_project_priority.sql']) {
+			db.exec(readFileSync(join(dir, file), 'utf8'));
+		}
+	});
+
+	const config = (options: string) =>
+		db
+			.prepare(
+				`INSERT INTO github_project_configs (id, owner_login, owner_type, project_number, project_node_id, title, status_field_id, created_at, updated_at, priority_options)
+				 VALUES ('c', 'acme', 'organization', 1, 'PVT_1', 'P', 'F', 1, 1, ?)`
+			)
+			.run(options);
+
+	it('las opciones de prioridad son JSON y por defecto una lista vacía', () => {
+		expect(() => config('no es json')).toThrow(/CHECK/);
+		config('[{"optionId":"p0","name":"P0"}]');
+		db.exec(`INSERT INTO github_project_configs (id, owner_login, owner_type, project_number, project_node_id, title, status_field_id, created_at, updated_at) VALUES ('d', 'acme', 'organization', 2, 'PVT_2', 'P', 'F', 1, 1)`);
+		expect(db.prepare(`SELECT priority_options FROM github_project_configs WHERE id = 'd'`).get()).toEqual({ priority_options: '[]' });
+	});
+});

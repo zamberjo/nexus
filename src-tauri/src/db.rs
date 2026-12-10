@@ -28,6 +28,9 @@ const MIGRATIONS: &[&str] = &[
     include_str!(
         "../../src/infrastructure/persistence/sqlite/migrations/0006_project_workflow.sql"
     ),
+    include_str!(
+        "../../src/infrastructure/persistence/sqlite/migrations/0007_project_priority.sql"
+    ),
 ];
 
 pub struct Db(Mutex<Connection>);

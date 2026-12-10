@@ -106,8 +106,9 @@ export async function deleteBlock(entryId: string, restore: { taskId: string; st
 }
 
 /** Cambia prioridad, fecha límite o título (los campos que no se pasan no cambian). */
+/** Edita la tarea; si cambia la prioridad se sincroniza (en un Project con campo de prioridad, se sube). */
 export const editTask = (taskId: string, changes: { priority?: string; dueDate?: string | null; title?: string }) =>
-	run(async (app) => errorOf(await app.tasks.edit.execute({ taskId, ...changes })), false);
+	run(async (app) => errorOf(await app.tasks.edit.execute({ taskId, ...changes })), changes.priority !== undefined);
 
 /** Cambia a quién está asignada la issue (se escribe en GitHub en el momento). */
 export const assignTask = (taskId: string, logins: readonly string[]) =>

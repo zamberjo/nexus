@@ -40,6 +40,7 @@ import { SyncAllGitHubProjects } from '#core/application/github/sync-all-github-
 import {
 	AddGitHubProject,
 	ChangeProjectImportFilter,
+	ConfigureProjectPriority,
 	FindGitHubProjectByUrl,
 	GetGitHubProjectFields,
 	ListConfiguredProjects,
@@ -182,6 +183,7 @@ function wire({ db, clock, ids, credentials, graphql, browser, idle }: NexusDeps
 				changeImportFilter: new ChangeProjectImportFilter(projectConfigs, clock, tasks, timeEntries, githubAccount),
 				remove: new RemoveGitHubProject(projectConfigs, clock),
 				configureWorkflow: new ConfigureProjectWorkflow(projectConfigs, clock),
+				configurePriority: new ConfigureProjectPriority(projectConfigs, github, clock),
 				sync: syncProject,
 				syncAll: new SyncAllGitHubProjects(
 					new GetGitHubConnection(credentials, githubAccount),

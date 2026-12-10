@@ -9,6 +9,8 @@ export interface RemoteFields {
 	readonly estimateMinutes: number | null;
 	/** ¿Estaba cerrada la issue? `null`: no se sabe (referencias de antes de guardarlo). */
 	readonly issueClosed: boolean | null;
+	/** Opción del campo de prioridad del Project; `null` si no tiene o el Project no usa prioridad. */
+	readonly priorityOptionId: string | null;
 }
 
 export interface RemoteFieldsStore {
