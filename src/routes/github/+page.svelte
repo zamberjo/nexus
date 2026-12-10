@@ -356,8 +356,8 @@
 		`inline-flex h-[26px] items-center gap-1.5 rounded-md border px-2.5 text-[12.5px] ${active ? 'border-accent/40 bg-accent-bg font-medium text-accent' : 'border-border-strong bg-surface text-text-2 hover:text-text'}`;
 	const segment = (active: boolean) =>
 		`inline-flex h-[22px] items-center gap-1.5 rounded-md border px-2 text-[12.5px] ${active ? 'border-border-strong bg-elevated font-medium text-text' : 'border-transparent text-text-2 hover:text-text'}`;
-	const smallButton = 'inline-flex h-6 items-center gap-1.5 rounded-md border border-border-strong bg-surface px-2 text-xs font-medium text-text-2 hover:bg-hover hover:text-text';
-	const iconButton = 'inline-flex size-[26px] items-center justify-center rounded-md text-text-2 hover:bg-hover hover:text-text';
+	const smallButton = 'nx-btn nx-btn-secondary nx-btn-sm';
+	const iconButton = 'nx-icon-btn nx-icon-btn-sm';
 </script>
 
 <svelte:window onkeydown={onKeydown} />
@@ -664,7 +664,7 @@
 				>
 					<DatePicker value={customDay} testId="gh-snooze-day" onpick={(d) => (customDay = d)} />
 					<input bind:value={customTime} aria-label="Hora" placeholder="09:00" class="num h-7 rounded-md border border-border-strong bg-surface px-2 text-text" data-testid="gh-snooze-time" />
-					<button type="submit" class="h-7 rounded-md bg-accent-solid px-2.5 font-medium text-on-accent" data-tip="Posponer hasta ese día y hora" data-testid="gh-snooze-apply">Posponer</button>
+					<button type="submit" class="nx-btn nx-btn-primary justify-center" data-tip="Posponer hasta ese día y hora" data-testid="gh-snooze-apply">Posponer</button>
 				</form>
 			{/if}
 		</div>

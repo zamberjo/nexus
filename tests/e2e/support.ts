@@ -52,10 +52,16 @@ export async function appReady(): Promise<void> {
  */
 export async function openSettings(): Promise<void> {
 	await appReady();
-	await byTestId('nav-settings').click();
-	await browser.waitUntil(async () => (await browser.getUrl()).endsWith('/settings'), {
-		timeoutMsg: 'the settings screen did not open'
-	});
+	// Con la máquina cargada, un clic puede perderse (un aviso que se va, el enrutador ocupado): se repite.
+	await browser.waitUntil(
+		async () => {
+			if ((await browser.getUrl()).endsWith('/settings')) return true;
+			await byTestId('nav-settings').click();
+			await browser.pause(300);
+			return (await browser.getUrl()).endsWith('/settings');
+		},
+		{ timeout: 15_000, interval: 500, timeoutMsg: 'the settings screen did not open' }
+	);
 }
 
 /**

@@ -116,7 +116,7 @@
 				<span>h</span>
 				<input class="num h-7 w-11 rounded-md border border-border bg-surface px-1.5 text-right text-text" inputmode="numeric" bind:value={minutes} aria-label="Minutos" data-testid="{testId}-minutes" />
 				<span>m</span>
-				<button data-tip="Poner la estimación con las horas y los minutos escritos" type="submit" class="ml-auto h-7 rounded-md bg-accent-solid px-2.5 font-medium text-on-accent disabled:opacity-40" disabled={custom === null} data-testid="{testId}-apply">Poner</button>
+				<button data-tip="Poner la estimación con las horas y los minutos escritos" type="submit" class="ml-auto nx-btn nx-btn-primary justify-center" disabled={custom === null} data-testid="{testId}-apply">Poner</button>
 			</form>
 			<button data-tip="Dejar la tarea sin estimar: no cuenta en la capacidad del día" type="button" class="mt-2 w-full rounded-md px-2 py-1 text-left text-[12px] text-text-3 hover:bg-hover hover:text-text" onclick={() => pick(null)} data-testid="{testId}-clear">Sin estimar</button>
 		</div>

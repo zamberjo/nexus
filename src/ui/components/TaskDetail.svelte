@@ -252,8 +252,8 @@
 		return d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
 	};
 
-	const field = 'h-7 rounded-md border border-border bg-surface px-2 text-[12.5px] text-text hover:border-border-strong focus:border-accent';
-	const button = 'inline-flex h-7 items-center gap-1.5 rounded-md border border-border-strong px-2.5 text-[12.5px] font-medium hover:bg-hover';
+	const field = 'nx-field nx-field-sm';
+	const button = 'nx-btn nx-btn-secondary';
 </script>
 
 {#if loading}
@@ -537,7 +537,7 @@
 							<input class="{field} num w-16 text-center" inputmode="numeric" placeholder="10:30" bind:value={editing.end} onblur={() => editing && (editing.end = normalizeClock(editing.end))} aria-label="Hora de fin" data-testid="entry-end" />
 							<span class="num w-14 text-text-3" data-testid="entry-preview">{preview(editing.date, editing.start, editing.end)}</span>
 							<input placeholder="nota" class={field} bind:value={editing.note} aria-label="Nota" data-testid="entry-note" />
-							<button data-tip="Guardar el bloque corregido" type="submit" class="{button} border-transparent bg-accent-solid text-on-accent hover:bg-accent-solid" data-testid="entry-save">Guardar</button>
+							<button data-tip="Guardar el bloque corregido" type="submit" class="nx-btn nx-btn-primary" data-testid="entry-save">Guardar</button>
 							<button data-tip="Descartar los cambios del bloque" type="button" class="text-text-3 hover:text-text" onclick={() => (editing = null)}>Cancelar</button>
 						</form>
 					{:else}
@@ -610,7 +610,7 @@
 			<button
 				type="submit"
 				data-tip="Guarda un bloque con ese tiempo: hoy termina ahora; otro día empieza donde acaba lo ya imputado ese día (o a las 09:00)"
-				class="{button} border-transparent bg-accent-solid text-on-accent hover:bg-accent-solid disabled:opacity-40"
+				class="nx-btn nx-btn-primary"
 				disabled={quickRange === null}
 				data-testid="quick-log-add">Imputar</button
 			>

@@ -242,7 +242,7 @@
 							<div class="flex gap-2">
 								<button data-tip="Guardar qué issues se importan de este Project"
 									type="button"
-									class="rounded bg-accent-solid px-3 py-1 font-semibold text-on-accent disabled:opacity-50"
+									class="nx-btn nx-btn-primary nx-btn-sm"
 									disabled={busy}
 									onclick={saveFilter}
 									data-testid="filter-save">Guardar filtro</button
@@ -370,7 +370,7 @@
 			<div class="flex gap-2 pt-1">
 				<button data-tip="Empezar a seguir el Project con este mapeo de campos"
 					type="submit"
-					class="rounded bg-accent-solid px-3 py-1.5 font-semibold text-on-accent disabled:opacity-50"
+					class="nx-btn nx-btn-primary"
 					disabled={busy || view === null || statusFieldId === ''}
 					data-testid="project-save">Guardar</button
 				>

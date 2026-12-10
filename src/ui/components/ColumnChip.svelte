@@ -11,10 +11,12 @@
 	const editable = $derived(onMove !== null && columns.length > 0);
 </script>
 
+<!-- Chip teñido del color de la columna (12 %), texto neutro y sin borde (rediseño 1.1). -->
 <span
-	class="inline-flex h-5 max-w-[150px] flex-none items-center gap-1.5 rounded-sm border border-border pl-1.5 text-[11.5px] whitespace-nowrap text-text-2 {editable
-		? 'pr-0.5 hover:border-border-strong'
-		: 'pr-1.5'}"
+	class="inline-flex h-5 max-w-[150px] flex-none items-center gap-[5px] rounded-sm pl-[7px] text-[11.5px] leading-none font-medium whitespace-nowrap text-text {editable
+		? 'pr-0.5 hover:brightness-95 dark:hover:brightness-125'
+		: 'pr-[7px]'}"
+	style="background: color-mix(in srgb, {columnTone(current?.name ?? null)} 12%, transparent)"
 >
 	<span class="size-[7px] flex-none rounded-full" style="background: {columnTone(current?.name ?? null)}" aria-hidden="true"></span>
 	{#if editable}

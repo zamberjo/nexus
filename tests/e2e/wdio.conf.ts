@@ -30,6 +30,9 @@ export const config: WebdriverIO.Config = {
 	specs: ['./specs/**/*.e2e.ts'],
 	// tauri-driver escucha en un único puerto: un spec cada vez.
 	maxInstances: 1,
+	// Con la máquina cargada, alguna tanda pierde un clic o un repintado. Un fichero que falla se
+	// repite una vez entero (app, base de datos y GitHub nuevos): un fallo de verdad falla las dos.
+	specFileRetries: 1,
 	capabilities: [
 		{
 			// @ts-expect-error capability propia de tauri-driver

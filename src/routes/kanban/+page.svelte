@@ -240,7 +240,7 @@
 			<KanbanSquare size={28} strokeWidth={1.5} class="text-text-3" aria-hidden="true" />
 			<p class="text-[13px] text-text-2">Todavía no sigues ningún Project de GitHub.</p>
 			<p class="text-xs text-text-3">Añade uno y sus columnas aparecerán aquí.</p>
-			<a href="/settings" class="mt-1 inline-flex h-7 items-center rounded-md bg-accent-solid px-3 text-[13px] font-medium text-on-accent hover:opacity-90" data-tip="Ir a Ajustes (Ctrl ,)">Añadir Project en Ajustes</a>
+			<a href="/settings" class="nx-btn nx-btn-primary mt-1" data-tip="Ir a Ajustes (Ctrl ,)">Añadir Project en Ajustes</a>
 		</div>
 	{/if}
 

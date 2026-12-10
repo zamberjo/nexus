@@ -198,6 +198,17 @@ Para ver la ventana de `pnpm tauri dev` en tu escritorio, el contenedor usa el s
 - [x] El Kanban ordena las tarjetas como GitHub: por prioridad y, a igual prioridad, por su posición en el Project.
 - [x] Atajos revisados: la ayuda (?) enseña los de la pantalla activa y esconde el resto; F para la pantalla completa del detalle (F o Esc para salir); V R para el Roadmap; todas las vistas y entradas de la barra lateral con su atajo.
 
+**Rediseño 1.1** (canvas de Claude Design, a partir de las capturas de la app)
+
+- [x] Fase 1: tokens con más contraste en claro y oscuro, borde propio para campos y casillas, color por columna y sistema de botones (primario, secundario, fantasma y peligro).
+- [ ] Fase 2: Hoy (fila compacta con ocho elementos, cabecera de columnas, capacidad, estados).
+- [ ] Fase 3: Bandeja (lista, tabla y roadmap con «Sin fecha límite»).
+- [ ] Fase 4: Kanban (bandera de prioridad, Sprint y Domain, columnas de 232 px, Done plegada).
+- [ ] Fase 5: detalle (propiedades en dos columnas, una barra de acciones, pantalla completa en dos columnas).
+- [ ] Fase 6: Inbox (filtros en iconos con el panel abierto, estados propios).
+- [ ] Fase 7: Sin estimar y Command Palette.
+- [ ] Fase 8: Ajustes en seis subpáginas.
+
 **Después del MVP**
 
 - **Fase 2 · Productividad avanzada.** Bloques fijos de calendario, reglas de arrastre de tareas, modo *Deep Work* con webhooks y scripts locales, y desglose de tareas en subtareas con un LLM (local o vía API).

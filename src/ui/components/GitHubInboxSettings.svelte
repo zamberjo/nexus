@@ -100,7 +100,7 @@
 
 	const card = 'mt-4 overflow-hidden rounded-lg border border-border bg-surface';
 	const cardHeader = 'border-b border-border px-[18px] pt-4 pb-3.5';
-	const field = 'h-[30px] rounded-md border border-border-strong bg-surface px-2 text-[12.5px] text-text focus:border-accent-solid';
+	const field = 'nx-field nx-field-sm';
 </script>
 
 <div id="github-inbox" data-testid="github-inbox-settings">
@@ -193,7 +193,7 @@
 				{#if form.id !== null}
 					<button type="button" class="text-xs text-text-3 hover:text-text" data-tip="Dejar de editar" onclick={() => ((form = { id: null, name: '', query: '' }), (check = { state: 'idle' }))}>Cancelar</button>
 				{/if}
-				<button type="submit" class="inline-flex h-7 items-center gap-1.5 rounded-md bg-accent-solid px-2.5 text-[13px] font-medium text-on-accent disabled:opacity-40" disabled={form.name.trim() === '' || form.query.trim() === ''} data-tip="Guardar la búsqueda con ese nombre" data-testid="search-save"
+				<button type="submit" class="nx-btn nx-btn-primary" disabled={form.name.trim() === '' || form.query.trim() === ''} data-tip="Guardar la búsqueda con ese nombre" data-testid="search-save"
 					><Bookmark size={14} strokeWidth={1.75} aria-hidden="true" />Guardar búsqueda</button
 				>
 			</div>

@@ -89,7 +89,7 @@
 		action();
 	}
 
-	const button = 'inline-flex h-7 items-center gap-1.5 rounded-md border border-border-strong bg-surface px-2.5 text-[13px] font-medium hover:bg-hover';
+	const button = 'nx-btn nx-btn-secondary';
 </script>
 
 <svelte:window onkeydown={onKeydown} />
@@ -119,7 +119,7 @@
 				<Search size={14} strokeWidth={1.75} class="text-text-3" aria-hidden="true" />
 				<input bind:value={query} aria-label="Consulta de GitHub" class="num min-w-0 flex-1 bg-transparent text-[12.5px] outline-none" data-testid="gh-search-query" />
 			</label>
-			<button type="submit" class="inline-flex h-8 items-center gap-1.5 rounded-md bg-accent-solid px-3 text-[13px] font-medium text-on-accent" data-tip="Ejecutar la consulta en GitHub (↵)" data-testid="gh-search-run"
+			<button type="submit" class="nx-btn nx-btn-primary h-8" data-tip="Ejecutar la consulta en GitHub (↵)" data-testid="gh-search-run"
 				><Play size={14} strokeWidth={1.75} aria-hidden="true" />Ejecutar</button
 			>
 			<button type="button" class="{button} h-8" data-tip="Guardar la consulta escrita como otra búsqueda con nombre" onclick={() => (saveName = '')} data-testid="gh-search-save-new"
@@ -130,7 +130,7 @@
 		{#if saveName !== null}
 			<form class="flex items-center gap-2 px-5 pb-3" onsubmit={saveAsNew}>
 				<input bind:value={saveName} placeholder="Nombre de la búsqueda" aria-label="Nombre de la búsqueda nueva" class="h-7 w-[260px] rounded-md border border-border-strong bg-surface px-2 text-[12.5px]" data-testid="gh-search-new-name" />
-				<button type="submit" class="{button} border-transparent bg-accent-solid text-on-accent" data-tip="Guardar la búsqueda" data-testid="gh-search-new-save">Guardar</button>
+				<button type="submit" class="nx-btn nx-btn-primary" data-tip="Guardar la búsqueda" data-testid="gh-search-new-save">Guardar</button>
 				<button type="button" class="text-xs text-text-3 hover:text-text" data-tip="No guardar" onclick={() => (saveName = null)}>Cancelar</button>
 			</form>
 		{/if}

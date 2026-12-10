@@ -212,7 +212,7 @@
 
 	const segment = (active: boolean) =>
 		`inline-flex h-6 items-center gap-1.5 rounded-[5px] px-2.5 text-[12.5px] ${active ? 'bg-active font-medium text-text' : 'text-text-2 hover:text-text'}`;
-	const chipButton = 'inline-flex h-6 items-center gap-1 rounded-md border border-border bg-surface px-2 text-xs hover:border-border-strong';
+	const chipButton = 'nx-btn nx-btn-secondary nx-btn-sm';
 	const SORTABLE: { key: SortKey; label: string; width: string }[] = [
 		{ key: 'title', label: 'Título', width: '' },
 		{ key: 'issue', label: 'repo#n', width: 'w-[130px]' },
@@ -278,7 +278,7 @@
 					}}
 					data-testid="view-name"
 				/>
-				<button data-tip="Guardar la vista con este nombre" type="submit" class="{chipButton} border-transparent bg-accent-solid text-on-accent" data-testid="view-save-confirm">Guardar</button>
+				<button data-tip="Guardar la vista con este nombre" type="submit" class="nx-btn nx-btn-primary nx-btn-sm" data-testid="view-save-confirm">Guardar</button>
 			</form>
 		{/if}
 	</div>

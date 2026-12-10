@@ -115,8 +115,8 @@
 	);
 	const REVIEW_TEXT = { approved: 'Aprobó', changes_requested: 'Pidió cambios', commented: 'Comentó', dismissed: 'Descartada' } as const;
 	const REVIEW_TONE = { approved: 'bg-ok-bg text-ok', changes_requested: 'bg-err-bg text-err', commented: 'bg-hover text-text-2', dismissed: 'bg-hover text-text-3' } as const;
-	const iconButton = 'inline-flex size-6 items-center justify-center rounded-md text-text-2 hover:bg-hover hover:text-text';
-	const button = 'inline-flex h-7 items-center gap-1.5 rounded-md border border-border-strong bg-surface px-2.5 text-[13px] font-medium hover:bg-hover disabled:opacity-40';
+	const iconButton = 'nx-icon-btn nx-icon-btn-sm';
+	const button = 'nx-btn nx-btn-secondary';
 </script>
 
 <aside
@@ -183,7 +183,7 @@
 			<div class="flex flex-wrap items-center gap-2">
 				<button
 					type="button"
-					class="inline-flex h-7 items-center gap-1.5 rounded-md bg-accent-solid px-2.5 text-[13px] font-medium text-on-accent disabled:opacity-40"
+					class="nx-btn nx-btn-primary"
 					disabled={taskId === null}
 					data-tip={taskId === null
 						? 'Solo se puede planificar lo que ya es una tarea de Nexus (una issue importada de tus Projects)'
@@ -299,7 +299,7 @@
 				>
 				<button
 					type="submit"
-					class="inline-flex h-7 items-center gap-1.5 rounded-md bg-accent-solid px-2.5 text-[13px] font-medium text-on-accent disabled:opacity-40"
+					class="nx-btn nx-btn-primary"
 					disabled={draft.trim() === '' || sending}
 					data-tip="Publicar el comentario en GitHub (Ctrl ↵)"
 					data-testid="gh-comment-send">Comentar <Kbd keys={['Ctrl', '↵']} /></button

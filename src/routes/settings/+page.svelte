@@ -139,7 +139,7 @@
 				/>
 				<button data-tip="Comprobar el token con GitHub y guardarlo en el llavero del sistema"
 					type="submit"
-					class="rounded bg-accent-solid px-3 py-1.5 text-xs font-semibold text-on-accent disabled:opacity-50"
+					class="nx-btn nx-btn-primary"
 					disabled={busy}
 					data-testid="github-connect">{busy ? 'Conectando…' : 'Conectar'}</button
 				>

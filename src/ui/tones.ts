@@ -1,13 +1,17 @@
 import type { PullRequestState } from '#core/domain/task/linked-pull-request';
 
-/** Variable CSS del punto de color de una columna, por su nombre (GitHub no da el color). */
+/**
+ * Variable CSS del color de una columna, por su nombre (GitHub no da el
+ * color): el punto y el tinte del chip. Sin columna (tarea local), la de Backlog.
+ */
 export function columnTone(name: string | null): string {
 	const n = (name ?? '').toLowerCase();
-	if (/done|hecho|cerrad|terminad|closed|complet/.test(n)) return 'var(--nx-ok)';
-	if (/review|revisi/.test(n)) return 'var(--nx-warn)';
-	if (/progress|curso|doing|haciendo/.test(n)) return 'var(--nx-info)';
+	if (n === '' || /backlog|icebox|someday|algún día/.test(n)) return 'var(--nx-col-back)';
+	if (/done|hecho|cerrad|terminad|closed|complet/.test(n)) return 'var(--nx-col-done)';
+	if (/review|revisi|validat|valida/.test(n)) return 'var(--nx-col-rev)';
+	if (/progress|curso|doing|haciendo/.test(n)) return 'var(--nx-col-prog)';
 	if (/block|bloque/.test(n)) return 'var(--nx-err)';
-	return 'var(--nx-text-3)';
+	return 'var(--nx-col-todo)';
 }
 
 export const PR_STATE_LABEL: Record<PullRequestState, string> = {

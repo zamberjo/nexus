@@ -31,14 +31,14 @@
 	--nx-border-strong: #cbc8be;
 	--nx-text: #181a20;
 	--nx-text-2: #545a68;
-	--nx-text-3: #636a78;
+	--nx-text-3: #5f6674;
 	--nx-accent: #4651c9;
 	--nx-accent-solid: #4f5ce0;
 	--nx-accent-bg: rgba(79, 92, 224, 0.1);
 	--nx-on-accent: #ffffff;
 	--nx-ok: #17794a;
 	--nx-ok-bg: rgba(23, 121, 74, 0.1);
-	--nx-warn: #96590a;
+	--nx-warn: #8a5009;
 	--nx-warn-bg: rgba(150, 89, 10, 0.11);
 	--nx-err: #c0343b;
 	--nx-err-bg: rgba(192, 52, 59, 0.1);
@@ -51,13 +51,21 @@
 	--nx-pr-review: #96590a;
 	--nx-pr-merged: #6b45d1;
 	--nx-pr-closed: #c0343b;
-	--nx-lb-red: #c0343b;
-	--nx-lb-orange: #b4520f;
-	--nx-lb-green: #17794a;
-	--nx-lb-blue: #1c60c4;
-	--nx-lb-purple: #6b45d1;
-	--nx-lb-teal: #0f766e;
-	--nx-lb-pink: #b8286f;
+	--nx-lb-red: #b02a32;
+	--nx-lb-orange: #9a4509;
+	--nx-lb-green: #11693f;
+	--nx-lb-blue: #1853ae;
+	--nx-lb-purple: #5b38bc;
+	--nx-lb-teal: #0b6b63;
+	--nx-lb-pink: #a5205f;
+	/* Tinte de fondo de las etiquetas, borde de campos y casillas (3:1) y color de cada columna. */
+	--nx-lbt: 12%;
+	--nx-control: #858b97;
+	--nx-col-todo: #5f6674;
+	--nx-col-prog: #1c60c4;
+	--nx-col-rev: #96590a;
+	--nx-col-done: #17794a;
+	--nx-col-back: #6a7180;
 	--nx-inv-bg: #1e222b;
 	--nx-inv-text: #f2f4f8;
 	--nx-scrim: rgba(24, 26, 32, 0.32);
@@ -70,20 +78,20 @@
 	--nx-bg: #0f1218;
 	--nx-surface: #151922;
 	--nx-elevated: #1c212c;
-	--nx-hover: #1f2531;
+	--nx-hover: #212838;
 	--nx-active: #252a40;
-	--nx-border: #252b38;
-	--nx-border-strong: #353d4e;
+	--nx-border: #2a3141;
+	--nx-border-strong: #3c4559;
 	--nx-text: #eceff4;
-	--nx-text-2: #a7afbe;
-	--nx-text-3: #818a9c;
+	--nx-text-2: #b3bbca;
+	--nx-text-3: #9099ac;
 	--nx-accent: #8e9bff;
 	--nx-accent-solid: #4f5ce0;
 	--nx-accent-bg: rgba(142, 155, 255, 0.14);
 	--nx-on-accent: #ffffff;
 	--nx-ok: #5ed394;
 	--nx-ok-bg: rgba(94, 211, 148, 0.13);
-	--nx-warn: #edb35e;
+	--nx-warn: #f2bb6b;
 	--nx-warn-bg: rgba(237, 179, 94, 0.13);
 	--nx-err: #ff8080;
 	--nx-err-bg: rgba(255, 128, 128, 0.13);
@@ -96,13 +104,20 @@
 	--nx-pr-review: #edb35e;
 	--nx-pr-merged: #b79bff;
 	--nx-pr-closed: #ff8080;
-	--nx-lb-red: #ff8a8a;
-	--nx-lb-orange: #f4a261;
-	--nx-lb-green: #5ed394;
-	--nx-lb-blue: #74b5ff;
-	--nx-lb-purple: #b79bff;
-	--nx-lb-teal: #4fd1c5;
-	--nx-lb-pink: #f28cb8;
+	--nx-lb-red: #ff9a9a;
+	--nx-lb-orange: #f7ae72;
+	--nx-lb-green: #6fe0a4;
+	--nx-lb-blue: #84c0ff;
+	--nx-lb-purple: #c3aaff;
+	--nx-lb-teal: #5edcd0;
+	--nx-lb-pink: #f59ac3;
+	--nx-lbt: 16%;
+	--nx-control: #5d677d;
+	--nx-col-todo: #9099ac;
+	--nx-col-prog: #74b5ff;
+	--nx-col-rev: #f2bb6b;
+	--nx-col-done: #5ed394;
+	--nx-col-back: #7c8599;
 	--nx-inv-bg: #e8ecf3;
 	--nx-inv-text: #12151b;
 	--nx-scrim: rgba(5, 7, 10, 0.55);
@@ -150,6 +165,12 @@
 	--color-lb-purple: var(--nx-lb-purple);
 	--color-lb-teal: var(--nx-lb-teal);
 	--color-lb-pink: var(--nx-lb-pink);
+	--color-control: var(--nx-control);
+	--color-col-todo: var(--nx-col-todo);
+	--color-col-prog: var(--nx-col-prog);
+	--color-col-rev: var(--nx-col-rev);
+	--color-col-done: var(--nx-col-done);
+	--color-col-back: var(--nx-col-back);
 	--color-inv-bg: var(--nx-inv-bg);
 	--color-inv-text: var(--nx-inv-text);
 	--color-scrim: var(--nx-scrim);
@@ -227,6 +248,149 @@
 	:focus-visible {
 		outline: 2px solid var(--nx-accent);
 		outline-offset: 1px;
+	}
+	/*
+	 * Casillas propias (rediseño 1.1): borde `--nx-control` (3:1 frente a la
+	 * superficie) y, marcadas, relleno de acento con el check blanco. El tamaño
+	 * lo dan las clases de cada sitio (16 px por defecto).
+	 */
+	input[type='checkbox'] {
+		appearance: none;
+		flex: none;
+		width: 16px;
+		height: 16px;
+		margin: 0;
+		border: 1.5px solid var(--nx-control);
+		border-radius: var(--nx-r1);
+		background: transparent center / 72% no-repeat;
+		vertical-align: middle;
+	}
+	input[type='checkbox']:checked {
+		border-color: var(--nx-accent-solid);
+		background-color: var(--nx-accent-solid);
+		background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+	}
+	input[type='checkbox']:disabled {
+		opacity: 0.45;
+	}
+}
+
+/*
+ * Botones (rediseño 1.1): cuatro variantes y dos tamaños, iguales en todas las
+ * pantallas. Un primario por zona; la tecla va dentro del botón o en su
+ * tooltip, no en ambos.
+ */
+@layer components {
+	.nx-btn {
+		display: inline-flex;
+		flex: none;
+		align-items: center;
+		gap: 6px;
+		height: 28px;
+		padding: 0 10px;
+		border: 1px solid transparent;
+		border-radius: var(--nx-r2);
+		font: 500 13px/1 var(--nx-sans);
+		white-space: nowrap;
+	}
+	.nx-btn-sm {
+		height: 24px;
+		padding: 0 8px;
+		font-size: 12px;
+	}
+	.nx-btn-primary {
+		background: var(--nx-accent-solid);
+		border-color: var(--nx-accent-solid);
+		color: var(--nx-on-accent);
+	}
+	.nx-btn-primary:hover:not(:disabled) {
+		background: color-mix(in srgb, var(--nx-accent-solid) 86%, #000);
+		border-color: color-mix(in srgb, var(--nx-accent-solid) 86%, #000);
+	}
+	.nx-btn-secondary {
+		background: var(--nx-surface);
+		border-color: var(--nx-border-strong);
+		color: var(--nx-text);
+	}
+	.nx-btn-secondary:hover:not(:disabled) {
+		background: var(--nx-hover);
+	}
+	.nx-btn-ghost {
+		background: transparent;
+		color: var(--nx-text-2);
+	}
+	.nx-btn-ghost:hover:not(:disabled) {
+		background: var(--nx-hover);
+		color: var(--nx-text);
+	}
+	.nx-btn-danger {
+		background: var(--nx-err-bg);
+		border-color: color-mix(in srgb, var(--nx-err) 32%, transparent);
+		color: var(--nx-err);
+	}
+	.nx-btn-danger:hover:not(:disabled) {
+		background: color-mix(in srgb, var(--nx-err) 18%, transparent);
+	}
+	/* Solo icono: 28 o 24, siempre con tooltip. */
+	.nx-icon-btn {
+		display: inline-flex;
+		flex: none;
+		align-items: center;
+		justify-content: center;
+		width: 28px;
+		height: 28px;
+		padding: 0;
+		border: 1px solid transparent;
+		border-radius: var(--nx-r2);
+		color: var(--nx-text-2);
+	}
+	.nx-icon-btn:hover:not(:disabled) {
+		background: var(--nx-hover);
+		color: var(--nx-text);
+	}
+	.nx-icon-btn-sm {
+		width: 24px;
+		height: 24px;
+	}
+	.nx-btn:disabled,
+	.nx-icon-btn:disabled {
+		opacity: 0.45;
+	}
+	.nx-btn[aria-busy='true'] {
+		opacity: 0.8;
+	}
+	.nx-btn:focus-visible,
+	.nx-icon-btn:focus-visible {
+		outline: none;
+		box-shadow:
+			0 0 0 2px var(--nx-surface),
+			0 0 0 4px var(--nx-accent-solid);
+	}
+	/* Campos: borde `--nx-control` y anillo de acento al enfocar. */
+	.nx-field {
+		height: 32px;
+		padding: 0 10px;
+		border: 1px solid var(--nx-control);
+		border-radius: var(--nx-r2);
+		background: var(--nx-surface);
+		color: var(--nx-text);
+		font-size: 13px;
+	}
+	.nx-field-sm {
+		height: 28px;
+		padding: 0 8px;
+		font-size: 12.5px;
+	}
+	.nx-field::placeholder {
+		color: var(--nx-text-3);
+	}
+	.nx-field:focus {
+		outline: none;
+		border-color: var(--nx-accent-solid);
+		box-shadow: 0 0 0 3px color-mix(in srgb, var(--nx-accent-solid) 22%, transparent);
+	}
+	.nx-field[aria-invalid='true'] {
+		border-color: var(--nx-err);
 	}
 }
 

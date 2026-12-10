@@ -233,8 +233,8 @@
 		action();
 	}
 
-	const button = 'inline-flex h-7 flex-none items-center gap-1.5 rounded-md border border-border-strong bg-surface px-2.5 text-[13px] font-medium whitespace-nowrap hover:bg-hover';
-	const iconButton = 'inline-flex size-7 flex-none items-center justify-center rounded-md border border-border-strong text-text-2 hover:bg-hover';
+	const button = 'nx-btn nx-btn-secondary';
+	const iconButton = 'nx-icon-btn border-border-strong';
 </script>
 
 <svelte:window onkeydown={onKeydown} />
@@ -266,7 +266,7 @@
 			>
 		</div>
 		<DensityToggle view="today" hint />
-		<button data-tip="Propone qué tareas caben en la capacidad del día según su columna y su estimación; luego la aceptas o la descartas" type="button" class={button} onclick={propose} data-testid="plan-propose"><Sparkles size={14} strokeWidth={1.75} aria-hidden="true" />Proponer plan</button>
+		<button data-tip="Propone qué tareas caben en la capacidad del día según su columna y su estimación; luego la aceptas o la descartas" type="button" class="nx-btn nx-btn-primary" onclick={propose} data-testid="plan-propose"><Sparkles size={14} strokeWidth={1.75} aria-hidden="true" />Proponer plan</button>
 	</div>
 
 	{#if view === null}
@@ -364,7 +364,7 @@
 					{#if proposal.toSchedule.length > 0}
 						<button data-tip="Añadir las tareas propuestas al plan del día"
 							type="button"
-							class="inline-flex h-7 items-center rounded-md bg-accent-solid px-3 text-[13px] font-medium text-on-accent hover:opacity-90"
+							class="nx-btn nx-btn-primary"
 							onclick={acceptProposal}
 							data-testid="plan-accept">Aceptar</button
 						>
