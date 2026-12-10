@@ -19,7 +19,20 @@ const mention: FakeSearchItem = {
 	thread: [{ author: 'jlopez', createdAt: ago(5), bodyHtml: '<p>@octo-nexus ¿lo miras tú?</p>' }]
 };
 const assigned: FakeSearchItem = { type: 'Issue', id: 'I_1236', number: 1236, title: 'Error 500 al exportar en Safari', repository: 'acme/api', author: 'asantos', updatedAt: ago(120), assignedBy: 'asantos' };
-const changes: FakeSearchItem = { type: 'PullRequest', id: 'PR_427', number: 427, title: 'Cola con reintentos exponenciales', repository: 'acme/api', updatedAt: ago(60), reviewDecision: 'CHANGES_REQUESTED', lastComment: { author: 'jlopez', createdAt: ago(60) } };
+const changes: FakeSearchItem = {
+	type: 'PullRequest',
+	id: 'PR_427',
+	number: 427,
+	title: 'Cola con reintentos exponenciales',
+	repository: 'acme/api',
+	updatedAt: ago(60),
+	reviewDecision: 'CHANGES_REQUESTED',
+	lastComment: { author: 'jlopez', createdAt: ago(60) },
+	// Cierra la issue asignada, que es una tarea del Project.
+	linkedIssues: [{ repository: 'acme/api', number: 1236, title: 'Error 500 al exportar en Safari' }],
+	bodyHtml: '<p>Añade reintentos.</p>',
+	reviews: [{ author: 'jlopez', state: 'CHANGES_REQUESTED', createdAt: ago(60), bodyHtml: '<p>Falta el backoff exponencial</p>', comments: [{ path: 'src/queue.ts', bodyHtml: '<p>Aquí, con jitter</p>' }] }]
+};
 const draft: FakeSearchItem = { type: 'PullRequest', id: 'PR_1241', number: 1241, title: 'Skeletons del dashboard', repository: 'acme/web', updatedAt: ago(2 * 24 * 60), isDraft: true };
 
 /** La issue asignada también está en un Project que Nexus sigue: es una tarea y se puede planificar. */
@@ -154,6 +167,34 @@ describe('Inbox de GitHub', () => {
 		await browser.waitUntil(async () => openedInBrowser().includes('https://github.com/acme/api/issues/398'), { timeoutMsg: 'o did not open it on GitHub' });
 		await browser.keys(KEY.escape);
 		await expect(byTestId('gh-drawer')).not.toBeExisting();
+	});
+
+	it('una PR tuya enseña la issue que cierra; desde su detalle se ve lo que piden, se cronometra su tarea y se abre', async () => {
+		await expect(browser.$('[data-testid="gh-row"][data-key="acme/api#427"] [data-testid="gh-linked"]')).toHaveText('→ acme/api#1236');
+		await browser.$('[data-testid="gh-row"][data-key="acme/api#427"] [data-testid="gh-title"]').click();
+		await expect(byTestId('gh-drawer')).toHaveAttribute('data-key', 'acme/api#427');
+		await expect(byTestId('gh-drawer-linked-issue')).toHaveAttribute('data-key', 'acme/api#1236');
+		await expect(byTestId('gh-drawer-linked-open')).toHaveText('Abrir tarea');
+		await browser.waitUntil(async () => (await textsOf('gh-review-state')).includes('Pidió cambios'), { timeoutMsg: 'the review never showed' });
+		expect(await textsOf('gh-review-path')).toEqual(['src/queue.ts']);
+		// Cronometrar en la PR cronometra la tarea de la issue que cierra.
+		await byTestId('gh-drawer-timer').click();
+		await browser.waitUntil(async () => String(await byTestId('timer-bar').getProperty('textContent')).includes('Error 500 al exportar en Safari'), {
+			timeoutMsg: 'the timer did not start on the linked issue task'
+		});
+		await byTestId('gh-drawer-linked-open').click();
+		await expect(byTestId('drawer')).toBeDisplayed();
+		await expect(byTestId('detail-title')).toHaveText('Error 500 al exportar en Safari');
+		await expect(byTestId('gh-drawer')).not.toBeExisting();
+		await browser.keys(KEY.escape);
+		await expect(byTestId('drawer')).not.toBeExisting();
+		// Con el teclado: i abre la issue de la PR seleccionada.
+		await browser.waitUntil(async () => (await selectedKey()) === 'acme/api#427');
+		await blur();
+		await browser.keys('i');
+		await expect(byTestId('detail-title')).toHaveText('Error 500 al exportar en Safari');
+		await browser.keys(KEY.escape);
+		await browser.keys([KEY.ctrl, '.']);
 	});
 
 	it('en Ajustes se sigue un repo y sus releases llegan a «Seguimiento»', async () => {

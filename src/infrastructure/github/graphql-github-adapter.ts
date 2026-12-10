@@ -66,6 +66,13 @@ const ISSUE_CONVERSATION_QUERY = `query IssueConversation($id: ID!) {
         totalCount
         nodes { url createdAt bodyHTML body author { login } }
       }
+      reviews(last: 20) {
+        totalCount
+        nodes {
+          url createdAt bodyHTML body state author { login }
+          comments(first: 20) { nodes { url createdAt bodyHTML body path author { login } } }
+        }
+      }
     }
   }
 }`;
@@ -434,7 +441,21 @@ export class GraphQLGitHubAdapter implements GitHubPort {
 			if (description === null) return err(new GitHubApiError('unexpected issue shape'));
 			const comments = nodes(field(node, 'comments')).map(toComment).filter((c): c is GitHubComment => c !== null);
 			const total = field(field(node, 'comments'), 'totalCount');
-			return ok({ description, comments, totalComments: typeof total === 'number' ? total : comments.length });
+			// En una PR, las reviews (con lo que decidieron) y sus comentarios de código, en orden con lo demás.
+			const reviews = nodes(field(node, 'reviews')).flatMap((r) => {
+				const review = toComment(r);
+				const inline = nodes(field(r, 'comments'))
+					.map(toComment)
+					.filter((c): c is GitHubComment => c !== null)
+					.map((c): GitHubComment => ({ ...c, kind: 'review_comment' }));
+				const state = REVIEW_STATE[String(field(r, 'state'))] ?? null;
+				// Una review «comentada» sin texto solo agrupa comentarios de código: no se enseña sola.
+				const keep = review !== null && (review.markdown.trim() !== '' || (state !== null && state !== 'commented'));
+				return [...(keep ? [{ ...review!, kind: 'review' as const, reviewState: state }] : []), ...inline];
+			});
+			const all = [...comments, ...reviews].sort((a, b) => a.createdAtEpochMs - b.createdAtEpochMs);
+			const extra = reviews.length;
+			return ok({ description, comments: all, totalComments: (typeof total === 'number' ? total : comments.length) + extra });
 		});
 	}
 
@@ -692,7 +713,17 @@ function toComment(node: unknown): GitHubComment | null {
 	const at = Date.parse(createdAt);
 	if (Number.isNaN(at)) return null;
 	const markdown = field(node, 'body');
-	return { author: typeof login === 'string' ? login : null, createdAtEpochMs: at, bodyHtml: html, markdown: typeof markdown === 'string' ? markdown : '', url };
+	const path = field(node, 'path');
+	return {
+		author: typeof login === 'string' ? login : null,
+		createdAtEpochMs: at,
+		bodyHtml: html,
+		markdown: typeof markdown === 'string' ? markdown : '',
+		url,
+		kind: 'comment',
+		reviewState: null,
+		path: typeof path === 'string' ? path : null
+	};
 }
 
 /** Valor de un campo como texto: la opción, el número (sin decimales sobrantes), el texto, la fecha o la iteración. */
@@ -705,3 +736,10 @@ function displayValue(value: unknown): string | null {
 	}
 	return null;
 }
+
+const REVIEW_STATE: Record<string, GitHubComment['reviewState']> = {
+	APPROVED: 'approved',
+	CHANGES_REQUESTED: 'changes_requested',
+	COMMENTED: 'commented',
+	DISMISSED: 'dismissed'
+};

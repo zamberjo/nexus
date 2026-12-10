@@ -61,6 +61,8 @@ export interface InboxItem {
 		readonly state: 'open' | 'closed' | 'merged';
 		readonly checks: { readonly state: 'success' | 'failure' | 'pending'; readonly passed: number; readonly total: number } | null;
 		readonly review: InboxReviewState | null;
+		/** Issues que cierra (`owner/repo#n`): la tarea en la que trabajar. */
+		readonly linkedIssues: readonly { readonly key: string; readonly title: string; readonly url: string }[];
 	} | null;
 }
 
@@ -126,7 +128,8 @@ function base(item: GitHubSearchItem, group: InboxGroup, reason: InboxReason, ac
 						draft: item.pullRequest.isDraft,
 						state: item.state,
 						checks: item.pullRequest.checks === null ? null : { state: item.pullRequest.checks.state, passed: item.pullRequest.checks.passed, total: item.pullRequest.checks.total },
-						review: reviewOf(item)
+						review: reviewOf(item),
+						linkedIssues: item.pullRequest.linkedIssues.map((i) => ({ key: keyOf(i.repository, i.number), title: i.title, url: i.url }))
 					}
 	};
 }

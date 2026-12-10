@@ -96,6 +96,17 @@ export interface FakeSearchItem {
 	readonly reviewRequests?: readonly ({ readonly login: string } | { readonly team: string })[];
 	/** Autor del último comentario de cada hilo de review sin resolver. */
 	readonly unresolvedThreadsLastBy?: readonly string[];
+	/** Issues que cierra la PR (`closingIssuesReferences`). */
+	readonly linkedIssues?: readonly { readonly repository: string; readonly number: number; readonly title: string }[];
+	/** Reviews de la PR, con lo que decidieron y sus comentarios de código. */
+	readonly reviews?: readonly {
+		readonly author: string;
+		readonly state: 'APPROVED' | 'CHANGES_REQUESTED' | 'COMMENTED' | 'DISMISSED';
+		readonly createdAt: string;
+		readonly bodyHtml: string;
+		readonly body?: string;
+		readonly comments?: readonly { readonly path: string; readonly bodyHtml: string; readonly body?: string }[];
+	}[];
 	readonly bodyHtml?: string;
 	readonly body?: string;
 	readonly thread?: readonly { readonly author: string; readonly createdAt: string; readonly bodyHtml: string; readonly body?: string }[];
@@ -433,7 +444,33 @@ export class FakeGitHub {
 									body: c.body ?? '',
 									author: { login: c.author }
 								}))
-							}
+							},
+							// Solo las PRs de las búsquedas traen reviews.
+							...(searched?.type === 'PullRequest'
+								? {
+										reviews: {
+											totalCount: searched.reviews?.length ?? 0,
+											nodes: (searched.reviews ?? []).map((r, i) => ({
+												url: `https://github.com/${searched.repository}/pull/${searched.number}#pullrequestreview-${i + 1}`,
+												createdAt: r.createdAt,
+												bodyHTML: r.bodyHtml,
+												body: r.body ?? '',
+												state: r.state,
+												author: { login: r.author },
+												comments: {
+													nodes: (r.comments ?? []).map((c, j) => ({
+														url: `https://github.com/${searched.repository}/pull/${searched.number}#discussion_r${i * 100 + j + 1}`,
+														createdAt: r.createdAt,
+														bodyHTML: c.bodyHtml,
+														body: c.body ?? '',
+														path: c.path,
+														author: { login: r.author }
+													}))
+												}
+											}))
+										}
+									}
+								: {})
 						}
 					}
 				});
@@ -682,6 +719,9 @@ function searchNode(i: FakeSearchItem): unknown {
 			nodes: (i.reviewRequests ?? []).map((r) => ({ requestedReviewer: 'login' in r ? { __typename: 'User', login: r.login } : { __typename: 'Team', combinedSlug: r.team } }))
 		},
 		reviewThreads: { nodes: (i.unresolvedThreadsLastBy ?? []).map((login) => ({ isResolved: false, comments: { nodes: [{ author: { login } }] } })) },
+		closingIssuesReferences: {
+			nodes: (i.linkedIssues ?? []).map((l) => ({ number: l.number, title: l.title, url: `https://github.com/${l.repository}/issues/${l.number}`, repository: { nameWithOwner: l.repository } }))
+		},
 		commits: {
 			nodes: [
 				{

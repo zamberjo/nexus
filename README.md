@@ -185,6 +185,7 @@ Para ver la ventana de `pnpm tauri dev` en tu escritorio, el contenedor usa el s
 - [x] Panel «Sin estimar» (Alt+4) con aviso en la barra lateral.
 - [x] Vincular una PR reciente a la issue («Development»).
 - [x] Inbox de GitHub (Alt+4): menciones, reviews pedidas, asignaciones, tus PRs que piden acción, borradores y lo que sigues, con triaje desde el teclado (hecho, posponer, silenciar) que se refleja en GitHub, detalle con conversación y comentario, repos seguidos y búsquedas guardadas. «Sin estimar» pasa a Alt+5.
+- [x] Inbox: tus PRs enseñan la issue que cierran; se abre (i), se planifica y se cronometra su tarea, y el detalle incluye las reviews y los comentarios de código.
 - [ ] Inbox de GitHub: avisos del escritorio para lo urgente y contador en la bandeja del sistema.
 - [x] Densidad compacta o cómoda en Hoy y en la Bandeja: selector en la vista, V D y Ajustes › Apariencia; cada lista puede recordar la suya.
 

@@ -114,12 +114,20 @@ export interface GitHubComment {
 	/** El markdown tal cual se escribió (para copiarlo). */
 	readonly markdown: string;
 	readonly url: string;
+	/**
+	 * `comment`: comentario normal. `review`: una review de una PR, con lo que
+	 * decidió. `review_comment`: comentario de una review sobre una línea de
+	 * código, con su fichero.
+	 */
+	readonly kind: 'comment' | 'review' | 'review_comment';
+	readonly reviewState: 'approved' | 'changes_requested' | 'commented' | 'dismissed' | null;
+	readonly path: string | null;
 }
 
-/** Descripción y comentarios de una issue. */
+/** Descripción y comentarios de una issue o PR. */
 export interface GitHubIssueConversation {
 	readonly description: GitHubComment;
-	/** Los más recientes, del más antiguo al más nuevo. */
+	/** Los más recientes, del más antiguo al más nuevo. En una PR incluye sus reviews y los comentarios de código. */
 	readonly comments: readonly GitHubComment[];
 	readonly totalComments: number;
 }

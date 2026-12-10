@@ -22,6 +22,8 @@
 		position,
 		total,
 		taskId,
+		linked = [],
+		onopenlinked = () => {},
 		now,
 		onclose,
 		onstep,
@@ -37,6 +39,9 @@
 		total: number;
 		/** Tarea de Nexus de esa issue; sin ella no se puede planificar ni cronometrar. */
 		taskId: string | null;
+		/** Issues que cierra la PR, con su tarea de Nexus si la hay. */
+		linked?: readonly { key: string; title: string; url: string; taskId: string | null }[];
+		onopenlinked?: (linked: { key: string; title: string; url: string; taskId: string | null }) => void;
 		now: number;
 		onclose: () => void;
 		onstep: (offset: number) => void;
@@ -108,6 +113,8 @@
 	const stateLabel = $derived(
 		item.pullRequest === null ? (item.kind === 'release' ? 'Release' : 'Abierta') : item.pullRequest.state === 'merged' ? 'Fusionada' : item.pullRequest.draft ? 'Borrador' : 'Abierta'
 	);
+	const REVIEW_TEXT = { approved: 'Aprobó', changes_requested: 'Pidió cambios', commented: 'Comentó', dismissed: 'Descartada' } as const;
+	const REVIEW_TONE = { approved: 'bg-ok-bg text-ok', changes_requested: 'bg-err-bg text-err', commented: 'bg-hover text-text-2', dismissed: 'bg-hover text-text-3' } as const;
 	const iconButton = 'inline-flex size-6 items-center justify-center rounded-md text-text-2 hover:bg-hover hover:text-text';
 	const button = 'inline-flex h-7 items-center gap-1.5 rounded-md border border-border-strong bg-surface px-2.5 text-[13px] font-medium hover:bg-hover disabled:opacity-40';
 </script>
@@ -155,12 +162,34 @@
 					<span class="text-[13px]">{whyText(item)} · hace {age(item.atEpochMs, now)}</span>
 				</div>
 			</div>
+			{#if linked.length > 0}
+				<div class="flex flex-col gap-1.5 rounded-lg border border-border px-3 py-2.5" data-testid="gh-drawer-linked">
+					<span class="text-[11px] font-semibold tracking-wide text-text-3">ISSUE QUE CIERRA</span>
+					{#each linked as issue (issue.key)}
+						<div class="flex items-center gap-2 text-[13px]" data-testid="gh-drawer-linked-issue" data-key={issue.key}>
+							<span class="num flex-none text-xs text-text-2">{issue.key}</span>
+							<span class="min-w-0 flex-1 truncate">{issue.title}</span>
+							<button
+								type="button"
+								class="inline-flex h-6 flex-none items-center gap-1 rounded-md border border-border-strong bg-surface px-2 text-xs font-medium hover:bg-hover"
+								data-tip={issue.taskId === null ? 'No es una tarea de Nexus: abrirla en GitHub' : 'Abrir su tarea en Nexus, con su tiempo y su plan'}
+								onclick={() => onopenlinked(issue)}
+								data-testid="gh-drawer-linked-open">{issue.taskId === null ? 'Abrir en GitHub' : 'Abrir tarea'}</button
+							>
+						</div>
+					{/each}
+				</div>
+			{/if}
 			<div class="flex flex-wrap items-center gap-2">
 				<button
 					type="button"
 					class="inline-flex h-7 items-center gap-1.5 rounded-md bg-accent-solid px-2.5 text-[13px] font-medium text-on-accent disabled:opacity-40"
 					disabled={taskId === null}
-					data-tip={taskId === null ? 'Solo se puede planificar lo que ya es una tarea de Nexus (una issue importada de tus Projects)' : 'Añadir su tarea al plan de hoy (p)'}
+					data-tip={taskId === null
+						? 'Solo se puede planificar lo que ya es una tarea de Nexus (una issue importada de tus Projects)'
+						: item.kind === 'pull_request'
+							? 'Añadir al plan de hoy la tarea de la issue que cierra (p)'
+							: 'Añadir su tarea al plan de hoy (p)'}
 					onclick={onplan}
 					data-testid="gh-drawer-plan"><Sun size={14} strokeWidth={1.75} aria-hidden="true" />Planificar hoy <Kbd keys={['p']} /></button
 				>
@@ -204,6 +233,12 @@
 								<span class="font-semibold">@{comment.author ?? 'ghost'}</span>
 								<span class="text-text-3">hace {age(comment.createdAtEpochMs, now)}</span>
 								{#if comment.author !== null && comment.author === item.author}<span class="inline-flex h-4 items-center rounded-sm border border-border-strong px-1 text-[10.5px] font-semibold text-text-2">Autor</span>{/if}
+								{#if comment.kind === 'review' && comment.reviewState !== null}
+									<span class="inline-flex h-[18px] items-center rounded-sm px-1.5 text-[11px] font-medium {REVIEW_TONE[comment.reviewState]}" data-testid="gh-review-state">{REVIEW_TEXT[comment.reviewState]}</span>
+								{/if}
+								{#if comment.kind === 'review_comment' && comment.path !== null}
+									<span class="num inline-flex h-[18px] max-w-[220px] items-center truncate rounded-sm bg-hover px-1.5 text-[11px] text-text-2" data-tip="Comentario de review en {comment.path}" data-testid="gh-review-path">{comment.path}</span>
+								{/if}
 							</div>
 							<div class="mt-1 text-[13.5px]">
 								{#if comment.bodyHtml.trim() === ''}<span class="text-text-3 italic">Sin descripción.</span>{:else}<GitHubMarkdown html={comment.bodyHtml} testId="gh-comment-body" />{/if}

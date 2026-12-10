@@ -34,6 +34,8 @@ export interface GitHubSearchItem {
 		readonly reviewRequests: readonly ({ readonly login: string } | { readonly team: string })[];
 		/** Hilos de review sin resolver cuyo último comentario no es del autor de la PR. */
 		readonly unansweredThreads: number;
+		/** Issues que la PR cierra al mergear («Closes owner/repo#n», o enlazadas en «Development»). */
+		readonly linkedIssues: readonly { readonly repository: string; readonly number: number; readonly title: string; readonly url: string }[];
 	} | null;
 }
 

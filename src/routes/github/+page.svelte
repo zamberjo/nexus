@@ -40,6 +40,7 @@
 	import { formatTime, parseClock } from '../../ui/format';
 	import { showToast } from '../../ui/toasts.svelte';
 	import { planForDay, toggleTaskTimer } from '../../ui/task-actions';
+	import { openTask } from '../../ui/drawer';
 	import { githubInbox, loadGitHubInbox, refreshGitHubInbox, triage } from '../../ui/github-inbox.svelte';
 	import { GROUP_INFO, age, reasonChip, refOf, snoozeOptions, type ReasonTone } from '../../ui/github-inbox-format';
 	import { PR_STATE_TONE } from '../../ui/tones';
@@ -114,7 +115,33 @@
 	const navigable = $derived(view === 'grouped' ? entries.filter((e) => !collapsedGroups.has(e.item.group)) : entries);
 	const selected = $derived(navigable.find((e) => e.item.key === selectedKey) ?? navigable[0] ?? null);
 	const opened = $derived(openKey === null ? null : (entries.find((e) => e.item.key === openKey) ?? null));
-	const taskOf = (item: InboxItem) => (item.number === null ? null : (tasksByKey.get(item.key.toLowerCase()) ?? null));
+	/** Tarea de Nexus de un elemento; en una PR, la de la issue que cierra (lo que hay que hacer). */
+	const taskOf = (item: InboxItem): Task | null => {
+		if (item.number === null) return null;
+		const own = tasksByKey.get(item.key.toLowerCase()) ?? null;
+		if (own !== null || item.pullRequest === null) return own;
+		for (const linked of item.pullRequest.linkedIssues) {
+			const task = tasksByKey.get(linked.key.toLowerCase());
+			if (task !== undefined) return task;
+		}
+		return null;
+	};
+	/** Issues que cierra una PR, con su tarea de Nexus si la hay. */
+	const linkedOf = (item: InboxItem) =>
+		(item.pullRequest?.linkedIssues ?? []).map((l) => ({ ...l, taskId: tasksByKey.get(l.key.toLowerCase())?.id.value ?? null }));
+
+	/** Abre la issue vinculada: su detalle en Nexus si es tarea; si no, en GitHub. */
+	async function openLinked(linked: { url: string; taskId: string | null }) {
+		if (linked.taskId !== null) {
+			openKey = null;
+			await openTask(linked.taskId);
+			return;
+		}
+		const app = await nexus();
+		if (app.isErr()) return;
+		const opened = await app.value.links.open.execute(linked.url);
+		if (opened.isErr()) showToast({ kind: 'error', message: errorMessage(opened.error), action: null });
+	}
 
 	function navigate(change: { view?: ViewMode; group?: InboxGroup | null; unread?: boolean }) {
 		const params = new URLSearchParams(page.url.search);
@@ -227,6 +254,10 @@
 		m: withSelected((e) => void remove([e.item.key], 'mute')),
 		u: withSelected((e) => void triage([e.item.key], { kind: e.unread ? 'read' : 'unread' })),
 		p: withSelected((e) => void planToday(e.item)),
+		i: withSelected((e) => {
+			const linked = linkedOf(e.item)[0];
+			if (linked !== undefined) void openLinked(linked);
+		}),
 		'ctrl+enter': withSelected((e) => void startTimer(e.item)),
 		'/': () => searchInput?.focus(),
 		r: () => {
@@ -344,6 +375,19 @@
 	</span>
 {/snippet}
 
+{#snippet linkedChip(item: InboxItem)}
+	{#each linkedOf(item).slice(0, 1) as linked (linked.key)}
+		<button
+			type="button"
+			class="num inline-flex h-[18px] flex-none items-center gap-1 rounded-sm border border-border px-1.5 text-[11px] text-text-2 hover:border-border-strong hover:text-text"
+			data-tip="Cierra {linked.key} · {linked.title}. {linked.taskId === null ? 'Abrirla en GitHub' : 'Abrir su tarea en Nexus'}"
+			onclick={() => openLinked(linked)}
+			data-testid="gh-linked"
+			data-key={linked.key}>→ {linked.key}</button
+		>
+	{/each}
+{/snippet}
+
 {#snippet prState(item: InboxItem)}
 	{#if item.pullRequest?.checks}
 		{@const c = item.pullRequest.checks}
@@ -390,6 +434,7 @@
 			<span class="num w-32 flex-none truncate text-[11.5px] text-text-3">{refOf(item)}</span>
 			<span class="min-w-0 flex-1 truncate text-[13px] {entry.unread ? 'font-semibold text-text' : 'text-text-2'}" data-testid="gh-title">{item.title}</span>
 			<span class="inline-flex h-[18px] flex-none items-center rounded-sm px-1.5 text-[11px] font-medium {TONE_CLASS[reason.tone]}" data-testid="gh-reason">{reason.text}</span>
+			{@render linkedChip(item)}
 			<span class="flex w-[132px] flex-none items-center gap-2">{@render prState(item)}</span>
 			<span class="flex w-[176px] flex-none justify-end">
 				{#if isSelected}{@render actions(entry, true)}{:else}<span class="truncate text-[11.5px] text-text-3 group-hover:hidden">{item.actor === null ? '' : `@${item.actor} · `}{age(item.atEpochMs, now)}</span><span class="hidden group-hover:flex">{@render actions(entry, true)}</span>{/if}
@@ -406,6 +451,7 @@
 				<div class="flex min-w-0 items-center gap-2.5 whitespace-nowrap">
 					<span class="font-mono text-[10.5px] font-medium text-text-3">{item.kind === 'pull_request' ? 'PR' : item.kind === 'issue' ? 'Issue' : 'Release'}</span>
 					<span class="inline-flex h-[18px] items-center rounded-sm px-1.5 text-[11px] font-medium {TONE_CLASS[reason.tone]}" data-testid="gh-reason">{reason.text}</span>
+					{@render linkedChip(item)}
 					{#if entry.queued}<span class="inline-flex h-[18px] items-center gap-1 rounded-sm bg-info-bg px-1.5 text-[11px] text-info" data-testid="gh-queued"><RefreshCw size={12} strokeWidth={1.75} aria-hidden="true" />En cola · se enviará al reconectar</span>{/if}
 					<span class="text-[11.5px] text-text-3">{item.actor === null ? '' : `@${item.actor} · `}{age(item.atEpochMs, now)}</span>
 					{@render prState(item)}
@@ -632,6 +678,8 @@
 		position={navigable.indexOf(opened)}
 		total={navigable.length}
 		taskId={taskOf(opened.item)?.id.value ?? null}
+		linked={linkedOf(opened.item)}
+		onopenlinked={openLinked}
 		{now}
 		onclose={() => (openKey = null)}
 		onstep={move}

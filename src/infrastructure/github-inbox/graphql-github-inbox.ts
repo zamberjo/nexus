@@ -26,6 +26,7 @@ const SEARCH_QUERY = `query InboxSearch($query: String!, $first: Int!) {
         isDraft reviewDecision mergeable baseRefName
         reviewRequests(first: 10) { nodes { requestedReviewer { __typename ... on User { login } ... on Team { combinedSlug } } } }
         reviewThreads(first: 50) { nodes { isResolved comments(last: 1) { nodes { author { login } } } } }
+        closingIssuesReferences(first: 5) { nodes { number title url repository { nameWithOwner } } }
         commits(last: 1) {
           nodes { commit { statusCheckRollup { state contexts(first: 50) { nodes {
             __typename
@@ -190,6 +191,13 @@ function toPullRequestState(node: unknown): GitHubSearchItem['pullRequest'] {
 			const login = str(field(reviewer, 'login'));
 			const team = str(field(reviewer, 'combinedSlug'));
 			return login !== null ? [{ login }] : team !== null ? [{ team }] : [];
+		}),
+		linkedIssues: nodes(field(node, 'closingIssuesReferences')).flatMap((i) => {
+			const number = field(i, 'number');
+			const title = str(field(i, 'title'));
+			const url = str(field(i, 'url'));
+			const repository = str(field(field(i, 'repository'), 'nameWithOwner'));
+			return typeof number === 'number' && title !== null && url !== null && repository !== null ? [{ repository, number, title, url }] : [];
 		}),
 		unansweredThreads: nodes(field(node, 'reviewThreads')).filter((t) => {
 			if (field(t, 'isResolved') === true) return false;

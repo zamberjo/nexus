@@ -245,6 +245,35 @@ describe('Búsquedas guardadas', () => {
 	});
 });
 
+describe('Tus PRs: la issue que cierran y lo que te piden', () => {
+	it('cada PR trae las issues que cierra, para trabajar en su tarea', async () => {
+		github.searches.push({ match: 'author:@me', items: [pr(427, 'Cola con reintentos', { reviewDecision: 'CHANGES_REQUESTED', linkedIssues: [{ repository: 'acme/api', number: 412, title: 'Reintentos en webhooks' }] })] });
+		const [entry] = unwrap(await nexus.inbox.refresh.execute()).view.entries;
+		expect(entry!.item.pullRequest!.linkedIssues).toEqual([{ key: 'acme/api#412', title: 'Reintentos en webhooks', url: 'https://github.com/acme/api/issues/412' }]);
+	});
+
+	it('la conversación de una PR incluye sus reviews y los comentarios de código, en orden', async () => {
+		github.searches.push({
+			match: 'author:@me',
+			items: [
+				pr(427, 'Cola con reintentos', {
+					thread: [{ author: 'cperez', createdAt: '2026-12-10T08:00:00Z', bodyHtml: '<p>¿Y los tests?</p>' }],
+					reviews: [
+						{ author: 'jlopez', state: 'CHANGES_REQUESTED', createdAt: '2026-12-10T09:00:00Z', bodyHtml: '<p>Faltan los reintentos</p>', body: 'Faltan los reintentos', comments: [{ path: 'src/queue.ts', bodyHtml: '<p>Aquí hace falta backoff</p>' }] },
+						{ author: 'asantos', state: 'COMMENTED', createdAt: '2026-12-10T07:00:00Z', bodyHtml: '', comments: [] }
+					]
+				})
+			]
+		});
+		const conversation = unwrap(await nexus.inbox.conversation.execute('PR_427'))!;
+		expect(conversation.comments.map((c) => [c.kind, c.author, c.reviewState, c.path])).toEqual([
+			['comment', 'cperez', null, null],
+			['review', 'jlopez', 'changes_requested', null],
+			['review_comment', 'jlopez', null, 'src/queue.ts']
+		]);
+	});
+});
+
 describe('Comentar desde el Inbox', () => {
 	it('publica el comentario y, si se pide, cierra la issue', async () => {
 		unwrap(await nexus.inbox.comment.execute('I_398', 'issue', 'Lo miro hoy', true));
