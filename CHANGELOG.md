@@ -1,3 +1,11 @@
+## v0.2.0-alpha.5 (2026-12-10)
+
+### Feat
+
+- **kanban**: order cards like GitHub, by priority and project position
+- **ui**: context-aware shortcut help and F for the full-screen detail
+- **ui**: task detail grid with project fields, copyable markdown and pinned complete
+
 ## v0.2.0-alpha.4 (2026-12-10)
 
 ### Feat
