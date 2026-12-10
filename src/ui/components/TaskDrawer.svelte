@@ -51,7 +51,7 @@
 <svelte:window onkeydown={onKeydown} />
 
 <aside
-	class="nx-drawer-in fixed top-0 right-0 bottom-0 z-40 flex w-[540px] max-w-[92vw] flex-col border-l border-border bg-elevated shadow-2"
+	class="nx-drawer-in fixed top-11 right-0 bottom-0 z-40 flex w-[540px] max-w-[92vw] flex-col border-l border-border bg-elevated shadow-2"
 	aria-label="Detalle de la tarea"
 	data-testid="drawer"
 	data-task-id-open={taskId}

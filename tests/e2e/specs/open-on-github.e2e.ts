@@ -95,4 +95,15 @@ describe('Abrir en GitHub', () => {
 			'https://github.com/acme/api/issues/773'
 		]);
 	});
+
+	it('a pantalla completa, o también abre la issue', async () => {
+		await (await allByTestId('task-row'))[0]!.$('[data-testid="task-title"]').click();
+		await byTestId('drawer-expand').click();
+		await browser.waitUntil(async () => new URL(await browser.getUrl()).pathname.startsWith('/tasks/'));
+		await expect(byTestId('detail-title')).toHaveText('Migrar a Postgres');
+		await blur();
+		await browser.keys('o');
+		await browser.waitUntil(async () => openedInBrowser().length === 5, { timeoutMsg: 'o did not open the issue from the full-screen detail' });
+		expect(openedInBrowser()[4]).toBe('https://github.com/acme/api/issues/773');
+	});
 });

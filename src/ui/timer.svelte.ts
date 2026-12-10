@@ -56,9 +56,26 @@ export async function resumeTimer(): Promise<AppError | null> {
 	});
 }
 
-/** Pausa si corre, reanuda si no: lo que hace Ctrl+. */
+/**
+ * Tarea que se está viendo en detalle (drawer `?task=` o `/tasks/<id>`), o
+ * `null`. Con una abierta, arrancar el cronómetro sin decir cuál es arrancar el
+ * suyo, no reanudar el último.
+ */
+export function focusedTaskId(): string | null {
+	if (typeof location === 'undefined') return null;
+	const url = new URL(location.href);
+	return url.searchParams.get('task') ?? /^\/tasks\/([^/]+)/.exec(url.pathname)?.[1] ?? null;
+}
+
+/** Sin cronómetro: arranca el de la tarea abierta en detalle, o reanuda el último. */
+export function startFocusedOrResume(): Promise<AppError | null> {
+	const focused = focusedTaskId();
+	return focused === null ? resumeTimer() : startTimer(decodeURIComponent(focused));
+}
+
+/** Pausa si corre; si no, arranca la tarea abierta o reanuda la última: lo que hace Ctrl+. */
 export function toggleTimer(): Promise<AppError | null> {
-	return timer.running === null ? resumeTimer() : pauseTimer();
+	return timer.running === null ? startFocusedOrResume() : pauseTimer();
 }
 
 async function act(action: (app: Nexus) => Promise<AppError | null>): Promise<AppError | null> {

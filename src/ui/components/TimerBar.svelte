@@ -5,7 +5,8 @@
 	import { formatClock } from '../format';
 	import { taskHref } from '../drawer';
 	import { errorMessage } from '../error-message';
-	import { pauseTimer, refreshTimer, resumeTimer, timer } from '../timer.svelte';
+	import { page } from '$app/state';
+	import { focusedTaskId, pauseTimer, refreshTimer, startFocusedOrResume, timer } from '../timer.svelte';
 	import { dataVersion } from '../data-version.svelte';
 
 	// Cronómetro activo, siempre a la vista. Ctrl+. hace lo mismo que el botón.
@@ -22,6 +23,9 @@
 		void dataVersion.value;
 		void refreshTimer();
 	});
+
+	// Se vuelve a calcular al navegar (abrir o cerrar el detalle de una tarea).
+	const focused = $derived((void page.url.href, focusedTaskId()));
 
 	async function act(action: () => Promise<AppError | null>) {
 		const failure = await action();
@@ -50,9 +54,12 @@
 		<button
 			type="button"
 			class="inline-flex h-7 items-center gap-1.5 rounded-full border border-border px-2.5 text-xs text-text-2 hover:bg-hover"
-			data-tip="Reanudar: abre otro bloque en la última tarea cronometrada (Ctrl .)"
-			onclick={() => act(resumeTimer)}
-			data-testid="timer-resume"><Play size={12} strokeWidth={2} aria-hidden="true" />Reanudar</button
+			data-tip={focused === null
+				? 'Reanudar: abre otro bloque en la última tarea cronometrada (Ctrl .)'
+				: 'Iniciar el cronómetro de la tarea abierta (Ctrl .)'}
+			onclick={() => act(startFocusedOrResume)}
+			data-testid="timer-resume"
+			data-focused={focused !== null}><Play size={12} strokeWidth={2} aria-hidden="true" />{focused === null ? 'Reanudar' : 'Iniciar esta'}</button
 		>
 	{/if}
 	{#if error !== null}
