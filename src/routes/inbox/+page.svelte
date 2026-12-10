@@ -41,6 +41,11 @@
 	import LabelChip from '../../ui/components/LabelChip.svelte';
 	import BranchTag from '../../ui/components/BranchTag.svelte';
 	import Avatar from '../../ui/components/Avatar.svelte';
+	import PrBadge from '../../ui/components/PrBadge.svelte';
+	import PriorityGlyph from '../../ui/components/PriorityGlyph.svelte';
+	import DensityToggle from '../../ui/components/DensityToggle.svelte';
+	import { densityOf, toggleDensity } from '../../ui/density.svelte';
+	import { timer } from '../../ui/timer.svelte';
 
 	// Bandeja: todas las tareas en Lista, Tabla o Roadmap, con filtros combinables y vistas guardadas.
 	let inbox = $state<Inbox | null>(null);
@@ -50,6 +55,7 @@
 	let selectedId = $state<string | null>(null);
 	let searchInput = $state<HTMLInputElement | null>(null);
 	let pendingV = false;
+	const density = $derived(densityOf('inbox'));
 	/** Tareas marcadas para acciones en lote. */
 	let selection = $state<ReadonlySet<string>>(new Set());
 
@@ -165,11 +171,12 @@
 			filterMenu = null;
 			return;
 		}
-		if (pendingV && !event.ctrlKey && !event.altKey && ['k', 'l', 't'].includes(event.key.toLowerCase())) {
+		if (pendingV && !event.ctrlKey && !event.altKey && ['k', 'l', 't', 'd'].includes(event.key.toLowerCase())) {
 			pendingV = false;
 			event.preventDefault();
 			const key = event.key.toLowerCase();
-			if (key === 'k') void goto('/kanban');
+			if (key === 'd') void toggleDensity('inbox');
+			else if (key === 'k') void goto('/kanban');
 			else navigate({ layout: key === 'l' ? 'list' : 'table' });
 			return;
 		}
@@ -231,12 +238,6 @@
 </script>
 
 <svelte:window onkeydown={onKeydown} />
-
-{#snippet details(task: Task)}
-	{@const mainPr = task.linkedPullRequests.find((p) => p.isActive) ?? task.linkedPullRequests[0] ?? null}
-	{#each task.details.labels as label (label.name)}<LabelChip {label} />{/each}
-	{#if mainPr?.branch}<BranchTag branch={mainPr.branch} />{/if}
-{/snippet}
 
 <main class="relative flex h-full flex-col">
 	<div class="flex flex-none flex-wrap items-center gap-2 border-b border-border px-5 py-2.5">
@@ -350,6 +351,7 @@
 			<Kbd keys={['/']} />
 		</label>
 		{#if layout === 'list'}
+			<DensityToggle view="inbox" />
 			<label class="ml-auto flex items-center gap-1.5 text-xs text-text-3">
 				Agrupar:
 				<select
@@ -387,37 +389,67 @@
 					<ul class="overflow-hidden rounded-lg border border-border">
 						{#each group.tasks as task (task.id.value)}
 							{@const mainPr = task.linkedPullRequests.find((p) => p.isActive) ?? task.linkedPullRequests[0] ?? null}
+							{@const comfortable = density === 'comfortable'}
 							<li
-								class="flex min-h-11 items-center gap-2.5 border-b border-border px-3 py-1.5 last:border-b-0 {selectedId === task.id.value ? 'bg-active' : 'hover:bg-hover/60'} {task.isCompleted ? 'opacity-60' : ''}"
+								class="flex items-center border-b border-border px-4 transition-[height] duration-150 ease-(--nx-ease) last:border-b-0 {comfortable ? 'h-[60px] gap-3.5' : 'h-8 gap-2.5 text-[13px]'} {selectedId === task.id.value
+									? 'bg-active shadow-[inset_0_0_0_2px_var(--nx-accent-solid)]'
+									: 'hover:bg-hover'} {task.isCompleted ? 'opacity-[.62]' : ''}"
 								data-testid="inbox-row"
+								data-density={density}
 								data-task-id={task.id.value}
 								data-selected={selectedId === task.id.value}
 							>
 								<input
 									type="checkbox"
-									class="size-4 flex-none cursor-pointer accent-accent-solid"
+									class="{comfortable ? 'size-[18px]' : 'size-3.5'} flex-none cursor-pointer accent-accent-solid"
 									aria-label="Seleccionar {task.title.value}"
 									checked={selection.has(task.id.value)}
 									onchange={() => toggleSelected(task.id.value)}
 									data-testid="row-select"
 								/>
-								{#if task.priority.level === 'urgent' || task.priority.level === 'high'}<span class="w-2 text-xs font-semibold text-err" data-tip="Prioridad {priorityName(task, inbox?.projects ?? [])}" data-testid="inbox-priority-mark">!</span>{:else}<span class="w-2"></span>{/if}
-								<div class="flex min-w-0 flex-1 flex-col gap-0.5">
-									<div class="flex min-w-0 items-center gap-2">
-										<span class="num flex-none text-[11.5px] text-text-3">{task.github?.issue.toString() ?? 'local'}</span>
-										<a href={taskHref(task.id.value)} class="truncate text-[13px] font-medium hover:underline {task.isCompleted ? 'line-through' : ''}" data-tip="{task.title.value} · abrir el detalle" data-testid="inbox-title">{task.title.value}</a>
+								{#if comfortable}
+									<div class="flex min-w-0 flex-1 flex-col gap-[5px]">
+										<div class="flex min-w-0 items-center gap-2">
+											{#if timer.running?.taskId === task.id.value}<span class="size-[7px] flex-none rounded-full bg-ok" data-testid="task-running-dot"></span>{/if}
+											<a href={taskHref(task.id.value)} class="truncate text-[15px] leading-[22px] font-medium tracking-[-0.005em] hover:underline {task.isCompleted ? 'text-text-3 line-through' : ''}" data-tip="{task.title.value} · abrir el detalle" data-testid="inbox-title">{task.title.value}</a>
+											<PriorityGlyph level={task.priority.level} name={priorityName(task, inbox?.projects ?? [])} />
+										</div>
+										<div class="flex min-w-0 items-center gap-2.5 overflow-hidden text-xs whitespace-nowrap text-text-3" data-testid="inbox-line2">
+											<span class="num flex-none">{task.github?.issue.toString() ?? 'tarea local'}</span>
+											{#if task.kanbanColumn !== null}<ColumnChip current={task.kanbanColumn} columns={[]} onMove={null} />{/if}
+											{#each task.details.labels.slice(0, 2) as label (label.name)}<LabelChip {label} />{/each}
+											{#if task.details.assignees.length > 0}
+												<span class="flex flex-none items-center">{#each task.details.assignees.slice(0, 2) as login, i (login)}<span class={i > 0 ? '-ml-1.5' : ''}><Avatar {login} /></span>{/each}</span>
+											{/if}
+											{#if mainPr !== null}<PrBadge pr={mainPr} taskId={task.id.value} showState />{/if}
+											{#if mainPr?.checks}<ChecksBadge checks={mainPr.checks} />{/if}
+											{#if task.details.commentCount > 0}<span class="num inline-flex flex-none items-center gap-[3px] text-[11.5px]"><MessageSquare size={13} strokeWidth={1.75} aria-hidden="true" />{task.details.commentCount}</span>{/if}
+										</div>
 									</div>
-									{#if task.details.labels.length > 0 || mainPr?.branch}
-										<div class="flex min-w-0 items-center gap-1.5">{@render details(task)}</div>
+									<div class="flex w-[92px] flex-none flex-col items-end gap-0.5">
+										<span class="num {task.estimate === null ? 'font-sans text-[13px] font-semibold text-warn' : 'text-[14px] font-semibold tracking-[-0.01em]'}" data-testid="inbox-estimate">{task.estimate === null ? 'sin estimar' : formatMinutes(task.estimate.minutes)}</span>
+										<span class="text-[11px] text-text-3">estimado</span>
+									</div>
+									<div class="flex w-[84px] flex-none flex-col items-end gap-0.5">
+										<span class="num text-[14px] font-semibold tracking-[-0.01em] {(ctx.trackedMinutes.get(task.id.value) ?? 0) === 0 ? 'text-text-3' : ''}" data-testid="inbox-tracked">{(ctx.trackedMinutes.get(task.id.value) ?? 0) === 0 ? '—' : formatMinutes(ctx.trackedMinutes.get(task.id.value) ?? 0)}</span>
+										<span class="text-[11px] text-text-3">imputado</span>
+									</div>
+								{:else}
+									<PriorityGlyph level={task.priority.level} name={priorityName(task, inbox?.projects ?? [])} />
+									<span class="num w-[104px] flex-none truncate text-[11.5px] text-text-3">{task.github?.issue.toString() ?? 'local'}</span>
+									<a href={taskHref(task.id.value)} class="min-w-0 flex-1 truncate font-medium hover:underline {task.isCompleted ? 'line-through' : ''}" data-tip="{task.title.value} · abrir el detalle" data-testid="inbox-title">{task.title.value}</a>
+									{#if task.details.labels.length > 0}
+										<span class="flex flex-none items-center gap-2.5">{#each task.details.labels as label (label.name)}<LabelChip {label} dot />{/each}</span>
 									{/if}
-								</div>
-								<PrStack prs={task.linkedPullRequests} taskId={task.id.value} />
-								<div class="w-[44px] flex-none">{#if mainPr?.checks}<ChecksBadge checks={mainPr.checks} />{/if}</div>
-								<div class="w-[32px] flex-none text-[11px] text-text-3">
-									{#if task.details.commentCount > 0}<span class="inline-flex items-center gap-1"><MessageSquare size={12} strokeWidth={1.75} aria-hidden="true" /><span class="num">{task.details.commentCount}</span></span>{/if}
-								</div>
-								<span class="num w-[70px] flex-none text-right text-xs {task.estimate === null ? 'text-text-3' : 'text-text-2'}">{task.estimate === null ? 'sin est.' : formatMinutes(task.estimate.minutes)}</span>
-								<div class="flex w-[44px] flex-none justify-end">{#each task.details.assignees.slice(0, 2) as login (login)}<Avatar {login} />{/each}</div>
+									<div class="flex w-[156px] min-w-0 flex-none">{#if mainPr?.branch}<BranchTag branch={mainPr.branch} />{/if}</div>
+									<div class="flex w-[60px] flex-none">{#if mainPr !== null}<PrBadge pr={mainPr} taskId={task.id.value} />{/if}</div>
+									<div class="w-[52px] flex-none">{#if mainPr?.checks}<ChecksBadge checks={mainPr.checks} />{/if}</div>
+									<div class="w-[34px] flex-none text-[11px] text-text-3">
+										{#if task.details.commentCount > 0}<span class="inline-flex items-center gap-[3px]"><MessageSquare size={13} strokeWidth={1.75} aria-hidden="true" /><span class="num">{task.details.commentCount}</span></span>{/if}
+									</div>
+									<span class="num w-[56px] flex-none text-right {task.estimate === null ? 'font-sans text-[11px] text-warn' : 'text-xs text-text-2'}" data-testid="inbox-estimate">{task.estimate === null ? 'sin est.' : formatMinutes(task.estimate.minutes)}</span>
+									<div class="flex w-5 flex-none justify-end">{#if task.details.assignees[0] !== undefined}<Avatar login={task.details.assignees[0]} />{/if}</div>
+								{/if}
 							</li>
 						{/each}
 					</ul>

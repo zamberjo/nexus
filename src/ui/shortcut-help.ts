@@ -31,7 +31,8 @@ export const SHORTCUT_HELP: readonly ShortcutGroup[] = [
 			{ keys: ['E'], label: 'Estimar' },
 			{ keys: ['O'], label: 'Abrir la issue en GitHub' },
 			{ keys: ['C'], label: 'Editar la capacidad del día' },
-			{ keys: ['Alt', '↑'], label: 'Subir en el plan (Alt+↓ baja)' }
+			{ keys: ['Alt', '↑'], label: 'Subir en el plan (Alt+↓ baja)' },
+			{ keys: ['V', 'D'], label: 'Alternar densidad compacta / cómoda' }
 		]
 	},
 	{
@@ -43,6 +44,7 @@ export const SHORTCUT_HELP: readonly ShortcutGroup[] = [
 			{ keys: ['Espacio'], label: 'Seleccionar para acciones en lote' },
 			{ keys: ['/'], label: 'Buscar' },
 			{ keys: ['V', 'L'], label: 'Lista (V T tabla, V K Kanban)' },
+			{ keys: ['V', 'D'], label: 'Alternar densidad compacta / cómoda' },
 			{ keys: ['Esc'], label: 'Quitar la selección' }
 		]
 	},

@@ -1,7 +1,7 @@
 import { err, ok, type AsyncResult } from '#core/shared/result';
 import { StorageError } from '#core/shared/errors';
 import type { ClockPort } from '#core/shared/clock';
-import { DEFAULT_PREFERENCES, type UserPreferences, type UserPreferencesPort } from '#core/application/ports/user-preferences';
+import { DENSITIES, DENSITY_VIEWS, DEFAULT_PREFERENCES, type Density, type UserPreferences, type UserPreferencesPort } from '#core/application/ports/user-preferences';
 import type { SqlDatabase } from '../persistence/sqlite/sql-database';
 
 const KEY = 'ui.preferences';
@@ -34,12 +34,21 @@ export class SqliteUserPreferences implements UserPreferencesPort {
 		const stop = stored['stopTimerOnClose'];
 		const idle = stored['idleAfterMinutes'];
 		const showExcluded = stored['showExcludedColumns'];
+		const isDensity = (d: unknown): d is Density => DENSITIES.includes(d as Density);
+		const views = stored['viewDensities'];
+		const viewDensities =
+			typeof views === 'object' && views !== null
+				? Object.fromEntries(Object.entries(views).filter(([view, d]) => DENSITY_VIEWS.includes(view as never) && isDensity(d)))
+				: DEFAULT_PREFERENCES.viewDensities;
 		return ok({
 			estimatePresetsMinutes:
 				Array.isArray(presets) && presets.length > 0 && presets.every((m) => Number.isInteger(m) && m > 0) ? (presets as number[]) : DEFAULT_PREFERENCES.estimatePresetsMinutes,
 			stopTimerOnClose: typeof stop === 'boolean' ? stop : DEFAULT_PREFERENCES.stopTimerOnClose,
 			idleAfterMinutes: idle === null || (Number.isInteger(idle) && (idle as number) > 0) ? (idle as number | null) : DEFAULT_PREFERENCES.idleAfterMinutes,
-			showExcludedColumns: typeof showExcluded === 'boolean' ? showExcluded : DEFAULT_PREFERENCES.showExcludedColumns
+			showExcludedColumns: typeof showExcluded === 'boolean' ? showExcluded : DEFAULT_PREFERENCES.showExcludedColumns,
+			density: isDensity(stored['density']) ? stored['density'] : DEFAULT_PREFERENCES.density,
+			densityPerView: typeof stored['densityPerView'] === 'boolean' ? stored['densityPerView'] : DEFAULT_PREFERENCES.densityPerView,
+			viewDensities
 		});
 	}
 

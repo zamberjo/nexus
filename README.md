@@ -184,8 +184,8 @@ Para ver la ventana de `pnpm tauri dev` en tu escritorio, el contenedor usa el s
 - [x] El Kanban oculta las columnas que no se sincronizan.
 - [x] Panel «Sin estimar» (Alt+4) con aviso en la barra lateral.
 - [x] Vincular una PR reciente a la issue («Development»).
-- [ ] Inbox de GitHub (menciones, reviews, PRs propias que piden acción, borradores, seguimiento de repos y búsquedas guardadas): pendiente del diseño en Claude Design.
-- [ ] Densidad «cómoda» para las listas de tareas: pendiente del diseño en Claude Design.
+- [ ] Inbox de GitHub (menciones, reviews, PRs propias que piden acción, borradores, seguimiento de repos y búsquedas guardadas): ya diseñado en Claude Design, en marcha.
+- [x] Densidad compacta o cómoda en Hoy y en la Bandeja: selector en la vista, V D y Ajustes › Apariencia; cada lista puede recordar la suya.
 
 **Después del MVP**
 

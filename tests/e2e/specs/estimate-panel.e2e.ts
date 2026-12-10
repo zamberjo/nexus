@@ -67,6 +67,8 @@ describe('Panel «Sin estimar»', () => {
 		await byTestId('nav-home').click();
 		await appReady();
 		// «Ya estimada» (2h desde GitHub) y ahora también «Escribir informe».
-		await expect(allByTestId('task-estimate').filter(async (e) => (await e.getAttribute('data-minutes')) === '120')).resolves.toHaveLength(2);
+		const twoHours = async () =>
+			browser.execute(() => [...document.querySelectorAll('[data-testid="task-estimate"]')].filter((e) => e.getAttribute('data-minutes') === '120').length);
+		await browser.waitUntil(async () => (await twoHours()) === 2, { timeoutMsg: 'Today never showed both tasks estimated at 2h' });
 	});
 });

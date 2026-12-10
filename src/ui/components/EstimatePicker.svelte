@@ -12,6 +12,7 @@
 		value,
 		testId,
 		compact = false,
+		emphasis = false,
 		onpick
 	}: {
 		/** Minutos; `null` = sin estimar. */
@@ -19,6 +20,8 @@
 		testId: string;
 		/** Para las filas: botón pequeño alineado a la derecha. */
 		compact?: boolean;
+		/** Densidad cómoda: la cifra en grande (14/600) y «sin estimar» en aviso. */
+		emphasis?: boolean;
 		onpick: (minutes: number | null) => void;
 	} = $props();
 
@@ -70,7 +73,13 @@
 >
 	<button
 		type="button"
-		class="num inline-flex h-6 items-center rounded-md border px-1.5 text-xs {value === null ? 'border-dashed border-border text-text-3' : 'border-transparent text-text-2'} hover:border-border-strong hover:text-text {compact ? '' : 'h-7 px-2 text-[12.5px]'}"
+		class="num inline-flex h-6 items-center rounded-md border px-1.5 {emphasis
+			? value === null
+				? 'border-transparent font-sans text-[13px] font-semibold text-warn'
+				: 'border-transparent text-[14px] font-semibold tracking-[-0.01em] text-text'
+			: value === null
+				? 'border-dashed border-border text-xs text-text-3'
+				: 'border-transparent text-xs text-text-2'} hover:border-border-strong hover:text-text {compact || emphasis ? '' : 'h-7 px-2 text-[12.5px]'}"
 		onclick={toggle}
 		aria-haspopup="dialog"
 		aria-expanded={open}

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { densityFor } from '#core/application/ports/user-preferences';
 import { GetPreferences, UpdatePreferences } from '#core/application/settings/preferences';
 import { SqliteUserPreferences } from '#infrastructure/settings/sqlite-user-preferences';
 import { testApp } from '../../support/app';
@@ -16,7 +17,10 @@ describe('Preferencias de uso', () => {
 			estimatePresetsMinutes: [60, 120, 240, 360, 480],
 			stopTimerOnClose: true,
 			idleAfterMinutes: 10,
-			showExcludedColumns: false
+			showExcludedColumns: false,
+			density: 'compact',
+			densityPerView: true,
+			viewDensities: {}
 		});
 	});
 
@@ -24,7 +28,7 @@ describe('Preferencias de uso', () => {
 		const { get, update } = preferences();
 		unwrap(await update.execute({ stopTimerOnClose: false }));
 		unwrap(await update.execute({ idleAfterMinutes: null }));
-		expect(unwrap(await get.execute())).toEqual({ estimatePresetsMinutes: [60, 120, 240, 360, 480], stopTimerOnClose: false, idleAfterMinutes: null, showExcludedColumns: false });
+		expect(unwrap(await get.execute())).toEqual({ estimatePresetsMinutes: [60, 120, 240, 360, 480], stopTimerOnClose: false, idleAfterMinutes: null, showExcludedColumns: false, density: 'compact', densityPerView: true, viewDensities: {} });
 	});
 
 	it('las estimaciones se guardan ordenadas y sin repetir', async () => {
@@ -51,6 +55,41 @@ describe('Preferencias de uso', () => {
 	it('un campo guardado con un tipo que no toca se lee con su valor por defecto', async () => {
 		const { app, get } = preferences();
 		unwrap(await app.db.transaction([{ sql: `INSERT INTO app_settings (key, value, updated_at) VALUES ('ui.preferences', ?, 0)`, params: ['{"stopTimerOnClose":"si","idleAfterMinutes":15}'] }]));
-		expect(unwrap(await get.execute())).toEqual({ estimatePresetsMinutes: [60, 120, 240, 360, 480], stopTimerOnClose: true, idleAfterMinutes: 15, showExcludedColumns: false });
+		expect(unwrap(await get.execute())).toEqual({ estimatePresetsMinutes: [60, 120, 240, 360, 480], stopTimerOnClose: true, idleAfterMinutes: 15, showExcludedColumns: false, density: 'compact', densityPerView: true, viewDensities: {} });
+	});
+
+	describe('densidad de las listas', () => {
+		it('por vista: cada lista recuerda la suya y las demás usan la general', async () => {
+			const { update } = preferences();
+			const saved = unwrap(await update.execute({ viewDensities: { today: 'comfortable' } }));
+			expect(densityFor(saved, 'today')).toBe('comfortable');
+			expect(densityFor(saved, 'inbox')).toBe('compact');
+		});
+
+		it('sin recordar por vista, todas usan la general aunque tengan la suya guardada', async () => {
+			const { update } = preferences();
+			unwrap(await update.execute({ viewDensities: { today: 'compact' } }));
+			const saved = unwrap(await update.execute({ densityPerView: false, density: 'comfortable' }));
+			expect(densityFor(saved, 'today')).toBe('comfortable');
+			expect(densityFor(saved, 'github')).toBe('comfortable');
+		});
+
+		it('rechaza una densidad o una lista que no existen', async () => {
+			const { update } = preferences();
+			expect(unwrapErr(await update.execute({ density: 'enorme' as never })).kind).toBe('ValidationError');
+			expect(unwrapErr(await update.execute({ viewDensities: { kanban: 'compact' } as never })).kind).toBe('ValidationError');
+		});
+
+		it('lo guardado que no se entiende se descarta al leer', async () => {
+			const { app, get } = preferences();
+			unwrap(
+				await app.db.transaction([
+					{ sql: `INSERT INTO app_settings (key, value, updated_at) VALUES ('ui.preferences', ?, 0)`, params: ['{"density":"x","viewDensities":{"today":"comfortable","otra":"compact","inbox":3}}'] }
+				])
+			);
+			const read = unwrap(await get.execute());
+			expect(read.density).toBe('compact');
+			expect(read.viewDensities).toEqual({ today: 'comfortable' });
+		});
 	});
 });

@@ -1,6 +1,6 @@
 import { err, ok, type AsyncResult, type Result } from '../../shared/result';
 import { ValidationError, type StorageError } from '../../shared/errors';
-import type { UserPreferences, UserPreferencesPort } from '../ports/user-preferences';
+import { DENSITIES, DENSITY_VIEWS, type Density, type DensityView, type UserPreferences, type UserPreferencesPort } from '../ports/user-preferences';
 
 export class GetPreferences {
 	constructor(private readonly preferences: UserPreferencesPort) {}
@@ -16,6 +16,9 @@ export interface PreferencesChange {
 	readonly stopTimerOnClose?: boolean;
 	readonly idleAfterMinutes?: number | null;
 	readonly showExcludedColumns?: boolean;
+	readonly density?: Density;
+	readonly densityPerView?: boolean;
+	readonly viewDensities?: Readonly<Partial<Record<DensityView, Density>>>;
 }
 
 const MAX_PRESETS = 8;
@@ -50,5 +53,18 @@ function validate(p: UserPreferences): Result<UserPreferences, ValidationError> 
 	if (idle !== null && (!Number.isInteger(idle) || idle < 1 || idle > MAX_IDLE_MINUTES)) {
 		return err(new ValidationError('idleAfterMinutes', `must be between 1 and ${MAX_IDLE_MINUTES} minutes`));
 	}
-	return ok({ estimatePresetsMinutes: presets, stopTimerOnClose: p.stopTimerOnClose, idleAfterMinutes: idle, showExcludedColumns: p.showExcludedColumns });
+	if (!DENSITIES.includes(p.density)) return err(new ValidationError('density', 'must be compact or comfortable'));
+	const views = Object.entries(p.viewDensities);
+	if (views.some(([view, d]) => !DENSITY_VIEWS.includes(view as DensityView) || !DENSITIES.includes(d))) {
+		return err(new ValidationError('viewDensities', 'unknown view or density'));
+	}
+	return ok({
+		estimatePresetsMinutes: presets,
+		stopTimerOnClose: p.stopTimerOnClose,
+		idleAfterMinutes: idle,
+		showExcludedColumns: p.showExcludedColumns,
+		density: p.density,
+		densityPerView: p.densityPerView,
+		viewDensities: Object.fromEntries(views)
+	});
 }

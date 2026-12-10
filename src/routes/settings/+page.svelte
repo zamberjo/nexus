@@ -8,6 +8,7 @@
 	import Kbd from '../../ui/components/Kbd.svelte';
 	import PreferencesSettings from '../../ui/components/PreferencesSettings.svelte';
 	import ResetData from '../../ui/components/ResetData.svelte';
+	import DensitySettings from '../../ui/components/DensitySettings.svelte';
 	import { setTheme, theme } from '../../ui/theme.svelte';
 	import type { ThemePreference } from '#core/application/ports/appearance-settings';
 
@@ -95,6 +96,7 @@
 				>
 			{/each}
 		</div>
+		<DensitySettings />
 	</section>
 
 	<PreferencesSettings />

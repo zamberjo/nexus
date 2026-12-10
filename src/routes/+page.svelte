@@ -28,12 +28,19 @@
 	import TaskRow from '../ui/components/TaskRow.svelte';
 	import PlanAdd from '../ui/components/PlanAdd.svelte';
 	import Kbd from '../ui/components/Kbd.svelte';
+	import DensityToggle from '../ui/components/DensityToggle.svelte';
+	import type { GitHubProjectConfig } from '#core/domain/project/github-project-config';
+	import { priorityName } from '../ui/priority-name';
+	import { densityOf, toggleDensity } from '../ui/density.svelte';
 
 	// Vista Hoy: el plan del día con su capacidad, la propuesta automática y lo pendiente.
 	let date = $state<string | null>(null);
 	let view = $state<DayView | null>(null);
 	let openTasks = $state<readonly Task[]>([]);
 	let columnsByConfig = $state<Record<string, readonly KanbanColumn[]>>({});
+	let projects = $state<readonly GitHubProjectConfig[]>([]);
+	let pendingV = false;
+	const density = $derived(densityOf('today'));
 	let proposal = $state<{
 		toSchedule: readonly Task[];
 		skipped: readonly { task: Task; reason: AutoScheduleSkipReason }[];
@@ -70,6 +77,7 @@
 		(await app.value.github.projects.configured.execute()).match({
 			ok: (configs) => {
 				columnsByConfig = Object.fromEntries(configs.map((c) => [c.id.value, c.columns]));
+				projects = configs;
 			},
 			err: (e) => {
 				status = e.message;
@@ -201,7 +209,11 @@
 		o: () => withSelected((t) => void act(() => openOnGitHub(t.id.value))),
 		c: () => capacityInput?.focus(),
 		'alt+arrowup': () => reorderSelected(-1),
-		'alt+arrowdown': () => reorderSelected(1)
+		'alt+arrowdown': () => reorderSelected(1),
+		v: () => {
+			pendingV = true;
+			setTimeout(() => (pendingV = false), 1200);
+		}
 	};
 
 	function onKeydown(event: KeyboardEvent) {
@@ -209,6 +221,12 @@
 		if (document.querySelector('[data-testid="palette"], [data-testid="drawer"]') !== null) return;
 		// Enter sobre un enlace o botón con foco hace lo suyo.
 		if (event.key === 'Enter' && event.target instanceof HTMLElement && event.target.closest('a, button') !== null) return;
+		if (pendingV && !event.ctrlKey && !event.altKey && event.key.toLowerCase() === 'd') {
+			pendingV = false;
+			event.preventDefault();
+			void toggleDensity('today');
+			return;
+		}
 		const action = actionFor(SHORTCUTS, event);
 		if (action === null) return;
 		event.preventDefault();
@@ -247,6 +265,7 @@
 				><ChevronRight size={15} strokeWidth={1.75} /></button
 			>
 		</div>
+		<DensityToggle view="today" hint />
 		<button data-tip="Propone qué tareas caben en la capacidad del día según su columna y su estimación; luego la aceptas o la descartas" type="button" class={button} onclick={propose} data-testid="plan-propose"><Sparkles size={14} strokeWidth={1.75} aria-hidden="true" />Proponer plan</button>
 	</div>
 
@@ -377,6 +396,9 @@
 							running={timer.running?.taskId === task.id.value}
 							selected={selectedId === task.id.value}
 							testId="plan-row"
+							{density}
+							dayLabel={isToday ? 'hoy' : 'ese día'}
+							priorityName={priorityName(task, projects)}
 							tracked={view.tracked.get(task.id.value) ?? { day: 0, total: 0 }}
 							onDropRow={(dragged) => dropInPlan(dragged, index)}
 							onMove={(optionId) => act(() => moveWithUndo(task, optionId))}
@@ -400,7 +422,7 @@
 								</span>
 								<input
 									type="checkbox"
-									class="size-4 flex-none cursor-pointer rounded-sm accent-accent-solid"
+									class="{density === 'comfortable' ? 'size-[18px]' : 'size-4'} flex-none cursor-pointer rounded-sm accent-accent-solid"
 									checked={task.isCompleted}
 									aria-label="Completada (x)"
 									onchange={() => act(() => (task.isCompleted ? reopenTask(task.id.value) : completeTask(task.id.value, task.title.value)))}
@@ -448,7 +470,9 @@
 						columns={columnsOf(task)}
 						running={timer.running?.taskId === task.id.value}
 						selected={selectedId === task.id.value}
-						compact
+						variant="pending"
+						{density}
+						priorityName={priorityName(task, projects)}
 						testId="task-row"
 						onMove={(optionId) => act(() => moveWithUndo(task, optionId))}
 						onEstimate={(raw) => act(() => setEstimate(task.id.value, raw))}
