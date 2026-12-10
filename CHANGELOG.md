@@ -1,3 +1,10 @@
+## v0.2.0-alpha.4 (2026-12-10)
+
+### Feat
+
+- **github**: inbox data layer with searches, notifications and triage
+- **ui**: compact and comfortable list density
+
 ## v0.2.0-alpha.3 (2026-12-10)
 
 ### Feat
