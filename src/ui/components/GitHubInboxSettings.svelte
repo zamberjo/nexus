@@ -17,6 +17,8 @@
 		{ value: 'all', label: 'Todo', tip: 'Además, las issues nuevas' }
 	];
 
+	const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
+
 	let follows = $state<readonly FollowedRepository[]>([]);
 	let searches = $state<readonly SavedSearch[]>([]);
 	let newRepo = $state('');
@@ -108,7 +110,7 @@
 			<p class="mt-0.5 text-[12.5px] text-text-2">Elige repos y cuánto ruido quieres de cada uno en el Inbox de GitHub.</p>
 		</div>
 		<p class="flex flex-wrap gap-x-4 gap-y-1 border-b border-border bg-bg px-[18px] py-3 text-xs text-text-2">
-			{#each LEVELS as level (level.value)}<span><strong class="font-semibold">{level.label}</strong> · {level.tip.toLowerCase()}</span>{/each}
+			{#each LEVELS as level (level.value)}<span><strong class="font-semibold">{level.label}</strong> · {lowerFirst(level.tip)}</span>{/each}
 		</p>
 		{#each follows as f (f.repository)}
 			<div class="flex items-center gap-3 border-b border-border px-[18px] py-[11px]" data-testid="follow-row" data-repo={f.repository}>
@@ -121,7 +123,7 @@
 							role="radio"
 							aria-checked={f.level === level.value}
 							class="inline-flex h-[22px] items-center rounded-md border px-2 text-xs {f.level === level.value ? 'border-border-strong bg-elevated font-medium text-text' : 'border-transparent text-text-2 hover:text-text'}"
-							data-tip="{level.label}: {level.tip.toLowerCase()}"
+							data-tip="{level.label}: {lowerFirst(level.tip)}"
 							onclick={() => follow(f.repository, level.value)}
 							data-testid="follow-level"
 							data-level={level.value}>{level.label}</button
