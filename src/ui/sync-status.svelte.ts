@@ -18,6 +18,19 @@ export const syncStatus = $state({
 
 let inFlight: Promise<void> | null = null;
 let again = false;
+let lock: Promise<unknown> = Promise.resolve();
+
+/**
+ * Ejecuta `fn` sin intercalarse con una sincronización (ni con otra llamada a
+ * esto): espera a que acabe la que esté en marcha. Para cambios de
+ * configuración que la descarga lee, como el filtro de importación: si no,
+ * una descarga ya empezada con el filtro viejo restauraría lo que se acaba de quitar.
+ */
+export function withSyncLock<T>(fn: () => Promise<T>): Promise<T> {
+	const run = lock.then(fn, fn);
+	lock = run.catch(() => undefined);
+	return run;
+}
 
 /**
  * Sincroniza todos los Projects y deja el resultado en `syncStatus`. Nunca
@@ -33,7 +46,7 @@ export function syncAllProjects(): Promise<void> {
 	inFlight = (async () => {
 		do {
 			again = false;
-			await syncOnce();
+			await withSyncLock(syncOnce);
 		} while (again);
 	})().finally(() => {
 		inFlight = null;

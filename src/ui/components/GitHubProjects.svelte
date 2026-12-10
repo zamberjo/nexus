@@ -11,6 +11,7 @@
 	import ProjectImportFilter from './ProjectImportFilter.svelte';
 	import ProjectWorkflow from './ProjectWorkflow.svelte';
 	import { notifyDataChanged } from '../data-version.svelte';
+	import { syncAllProjects, withSyncLock } from '../sync-status.svelte';
 
 	// Projects que Nexus sigue y formulario para añadir otro con su mapeo de Custom Fields.
 	let configured = $state<readonly GitHubProjectConfig[] | null>(null);
@@ -146,15 +147,18 @@
 		withApp(async (app) => {
 			if (editing === null) return;
 			const { configId, ...filter } = editing;
-			const changed = await app.github.projects.changeImportFilter.execute(configId, filter);
+			// Sin intercalarse con una sincronización en marcha, que trabaja con el filtro viejo.
+			const changed = await withSyncLock(() => app.github.projects.changeImportFilter.execute(configId, filter));
 			if (changed.isErr()) return fail(changed.error);
 			editing = null;
 			await refreshConfigured(app);
+			// Las que ahora pasan el filtro y no estaban llegan con la descarga.
+			void syncAllProjects();
 		});
 
 	const sync = (configId: string) =>
 		withApp(async (app) => {
-			const synced = await app.github.projects.sync.execute(configId);
+			const synced = await withSyncLock(() => app.github.projects.sync.execute(configId));
 			if (synced.isErr()) return fail(synced.error);
 			const { created, updated, removed, skipped } = synced.value.pull;
 			const time = synced.value.push.pushed === 0 ? '' : ` · tiempo subido en ${synced.value.push.pushed}`;

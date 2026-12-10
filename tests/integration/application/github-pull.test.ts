@@ -127,7 +127,7 @@ describe('Descargar las issues de un Project', () => {
 	});
 
 	it('sin "solo asignadas a mí" importa también las de otros', async () => {
-		unwrap(await new ChangeProjectImportFilter(app.projectConfigs, app.clock).execute(configId, { onlyAssignedToMe: false, excludedColumnOptionIds: [] }));
+		unwrap(await new ChangeProjectImportFilter(app.projectConfigs, app.clock, app.tasks, app.timeEntries, new SqliteGitHubConnectionStore(app.db, app.clock)).execute(configId, { onlyAssignedToMe: false, excludedColumnOptionIds: [] }));
 		github.addItem('PVT_sprint', issue(2, { assignees: [] }));
 		expect(unwrap(await pull.execute(configId)).created).toBe(1);
 	});
@@ -240,6 +240,43 @@ describe('Descargar otra vez', () => {
 	});
 });
 
+describe('Cambiar el filtro de importación', () => {
+	const changeFilter = (filter: { onlyAssignedToMe: boolean; excludedColumnOptionIds: string[] }) =>
+		new ChangeProjectImportFilter(app.projectConfigs, app.clock, app.tasks, app.timeEntries, new SqliteGitHubConnectionStore(app.db, app.clock)).execute(configId, filter);
+
+	it('excluir una columna quita al momento las tareas que estaban en ella, sin esperar a sincronizar', async () => {
+		github.addItem('PVT_sprint', issue(1, { status: 'opt_todo' }));
+		github.addItem('PVT_sprint', issue(2, { status: 'opt_doing' }));
+		unwrap(await changeFilter({ onlyAssignedToMe: true, excludedColumnOptionIds: [] }));
+		unwrap(await pull.execute(configId));
+		expect(await taskOf(1)).not.toBeNull();
+
+		unwrap(await changeFilter({ onlyAssignedToMe: true, excludedColumnOptionIds: ['opt_todo'] }));
+		expect(await taskOf(1)).toBeNull();
+		expect(await taskOf(2)).not.toBeNull();
+	});
+
+	it('pedir solo las asignadas a mí quita las de otros', async () => {
+		unwrap(await changeFilter({ onlyAssignedToMe: false, excludedColumnOptionIds: [] }));
+		github.addItem('PVT_sprint', issue(3, { assignees: ['marta-r'] }));
+		unwrap(await pull.execute(configId));
+		expect(await taskOf(3)).not.toBeNull();
+		unwrap(await changeFilter({ onlyAssignedToMe: true, excludedColumnOptionIds: [] }));
+		expect(await taskOf(3)).toBeNull();
+	});
+
+	it('la tarea con el cronómetro en marcha no se quita', async () => {
+		github.addItem('PVT_sprint', issue(1, { status: 'opt_todo' }));
+		unwrap(await changeFilter({ onlyAssignedToMe: true, excludedColumnOptionIds: [] }));
+		unwrap(await pull.execute(configId));
+		unwrap(await new StartTimer(app.tasks, app.timeEntries, app.ids, app.clock, app.projectConfigs).execute({ taskId: (await taskOf(1))!.id.value, note: null }));
+		// Al arrancar, el flujo del Project la pasa a In Progress: se excluye esa columna.
+		expect((await taskOf(1))?.kanbanColumn?.optionId).toBe('opt_doing');
+		unwrap(await changeFilter({ onlyAssignedToMe: true, excludedColumnOptionIds: ['opt_doing'] }));
+		expect(await taskOf(1)).not.toBeNull();
+	});
+});
+
 describe('Tareas completadas en Nexus', () => {
 	const complete = async (number: number) =>
 		unwrap(await new CompleteTask(app.tasks, app.timeEntries, app.clock, app.projectConfigs).execute((await taskOf(number))!.id.value));
@@ -304,7 +341,7 @@ describe('Columnas que cambian en GitHub', () => {
 	});
 
 	it('una columna excluida que desaparece de GitHub sale del filtro de importación', async () => {
-		unwrap(await new ChangeProjectImportFilter(app.projectConfigs, app.clock).execute(configId, { onlyAssignedToMe: true, excludedColumnOptionIds: ['opt_done'] }));
+		unwrap(await new ChangeProjectImportFilter(app.projectConfigs, app.clock, app.tasks, app.timeEntries, new SqliteGitHubConnectionStore(app.db, app.clock)).execute(configId, { onlyAssignedToMe: true, excludedColumnOptionIds: ['opt_done'] }));
 		github.setFieldOptions('PVT_sprint', 'PVTSSF_status', options.slice(0, 2));
 
 		unwrap(await pull.execute(configId));

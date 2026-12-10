@@ -1,3 +1,4 @@
+import { SqliteGitHubConnectionStore } from '#infrastructure/settings/sqlite-github-connection-store';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
 	AddGitHubProject,
@@ -144,7 +145,7 @@ describe('Añadir un Project con su mapeo', () => {
 
 describe('Cambiar el filtro de importación', () => {
 	it('se guarda y vuelve al leer', async () => {
-		const change = new ChangeProjectImportFilter(app.projectConfigs, app.clock);
+		const change = new ChangeProjectImportFilter(app.projectConfigs, app.clock, app.tasks, app.timeEntries, new SqliteGitHubConnectionStore(app.db, app.clock));
 		const config = unwrap(await add.execute(sprintMapping));
 		unwrap(await change.execute(config.id.value, { onlyAssignedToMe: false, excludedColumnOptionIds: ['opt_todo', 'opt_done'] }));
 		expect(unwrap(await configured.execute())[0]!.importFilter).toEqual({
@@ -154,7 +155,7 @@ describe('Cambiar el filtro de importación', () => {
 	});
 
 	it('de un Project que no existe es NotFoundError', async () => {
-		const change = new ChangeProjectImportFilter(app.projectConfigs, app.clock);
+		const change = new ChangeProjectImportFilter(app.projectConfigs, app.clock, app.tasks, app.timeEntries, new SqliteGitHubConnectionStore(app.db, app.clock));
 		expect(unwrapErr(await change.execute('cfg-x', { onlyAssignedToMe: true, excludedColumnOptionIds: [] })).kind).toBe('NotFoundError');
 	});
 });

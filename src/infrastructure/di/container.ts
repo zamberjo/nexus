@@ -175,7 +175,7 @@ function wire({ db, clock, ids, credentials, graphql, browser, idle }: NexusDeps
 				fields: new GetGitHubProjectFields(github),
 				add: new AddGitHubProject(github, projectConfigs, ids, clock),
 				configured: new ListConfiguredProjects(projectConfigs),
-				changeImportFilter: new ChangeProjectImportFilter(projectConfigs, clock),
+				changeImportFilter: new ChangeProjectImportFilter(projectConfigs, clock, tasks, timeEntries, githubAccount),
 				remove: new RemoveGitHubProject(projectConfigs, clock),
 				configureWorkflow: new ConfigureProjectWorkflow(projectConfigs, clock),
 				sync: syncProject,

@@ -1,3 +1,7 @@
+import type { GitHubConnectionStore } from '../ports/github-connection-store';
+import type { TimeEntryRepository } from '../../domain/timetracking/time-entry-repository';
+import { ByProjectConfigSpec } from '../../domain/task/task-specifications';
+import type { TaskRepository } from '../../domain/task/task-repository';
 import { combineAll, err, ok, type AsyncResult } from '../../shared/result';
 import { NotFoundError, ValidationError, type StorageError } from '../../shared/errors';
 import type { ClockPort } from '../../shared/clock';
@@ -164,9 +168,18 @@ export class ListConfiguredProjects {
 export class ChangeProjectImportFilter {
 	constructor(
 		private readonly configs: GitHubProjectConfigRepository,
-		private readonly clock: ClockPort
+		private readonly clock: ClockPort,
+		private readonly tasks: TaskRepository,
+		private readonly timeEntries: TimeEntryRepository,
+		private readonly account: GitHubConnectionStore
 	) {}
 
+	/**
+	 * Guarda el filtro y lo aplica ya a las tareas importadas: las que dejan de
+	 * pasarlo (p. ej. las de una columna que ahora se excluye) se quitan sin
+	 * esperar a la siguiente descarga, salvo la que tiene el cronómetro en
+	 * marcha. Las que ahora pasarían y no están llegan con la descarga.
+	 */
 	async execute(
 		configId: string,
 		filter: ProjectImportFilter
@@ -177,7 +190,27 @@ export class ChangeProjectImportFilter {
 		if (changed.isErr()) return err(changed.error);
 		if (changed.value === config.value) return ok(config.value);
 		const saved = await this.configs.update(changed.value);
-		return saved.isErr() ? err(saved.error) : ok(changed.value.clearEvents());
+		if (saved.isErr()) return err(saved.error);
+
+		const account = await this.account.load();
+		if (account.isErr()) return err(account.error);
+		const viewer = account.value?.login ?? null;
+		const imported = await this.tasks.findMatching(new ByProjectConfigSpec(configId));
+		if (imported.isErr()) return err(imported.error);
+		const running = await this.timeEntries.findRunning();
+		if (running.isErr()) return err(running.error);
+		for (const task of imported.value) {
+			if (task.isCompleted || task.id.value === running.value?.taskId.value) continue;
+			const { onlyAssignedToMe, excludedColumnOptionIds } = changed.value.importFilter;
+			const optionId = task.kanbanColumn?.optionId ?? null;
+			const columnOk = optionId === null || !excludedColumnOptionIds.includes(optionId);
+			// Sin cuenta no se sabe quién es «yo»: entonces solo cuentan las columnas.
+			const mineOk = !onlyAssignedToMe || viewer === null || task.details.assignees.some((a) => a.toLowerCase() === viewer.toLowerCase());
+			if (columnOk && mineOk) continue;
+			const removed = await this.tasks.remove(task.remove('filtered out', this.clock.now()));
+			if (removed.isErr()) return err(removed.error);
+		}
+		return ok(changed.value.clearEvents());
 	}
 }
 
