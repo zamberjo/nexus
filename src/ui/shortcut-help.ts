@@ -12,6 +12,7 @@ export const SHORTCUT_HELP: readonly ShortcutGroup[] = [
 			{ keys: ['Alt', '1'], label: 'Ir a Hoy' },
 			{ keys: ['Alt', '2'], label: 'Ir a la Bandeja' },
 			{ keys: ['Alt', '3'], label: 'Ir al Kanban' },
+			{ keys: ['Alt', '4'], label: 'Ir a «Sin estimar»' },
 			{ keys: ['Ctrl', ','], label: 'Ajustes' },
 			{ keys: ['Ctrl', '.'], label: 'Pausar o reanudar el cronómetro' },
 			{ keys: ['Ctrl', 'B'], label: 'Ocultar o mostrar la barra lateral' },
@@ -43,6 +44,15 @@ export const SHORTCUT_HELP: readonly ShortcutGroup[] = [
 			{ keys: ['/'], label: 'Buscar' },
 			{ keys: ['V', 'L'], label: 'Lista (V T tabla, V K Kanban)' },
 			{ keys: ['Esc'], label: 'Quitar la selección' }
+		]
+	},
+	{
+		title: 'Sin estimar',
+		items: [
+			{ keys: ['J'], label: 'Siguiente tarea (K, anterior)' },
+			{ keys: ['1'], label: 'Primera estimación de un clic (2, 3… las siguientes)' },
+			{ keys: ['E'], label: 'Otra estimación (horas y minutos)' },
+			{ keys: ['↵'], label: 'Abrir el detalle' }
 		]
 	},
 	{

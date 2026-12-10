@@ -11,7 +11,7 @@ describe('Ayuda de atajos de teclado', () => {
 		await blur();
 		await browser.keys('?');
 		await expect(byTestId('shortcuts-help')).toBeDisplayed();
-		expect(await textsOf('shortcuts-group-title')).toEqual(['En cualquier pantalla', 'Hoy', 'Bandeja', 'Kanban', 'Detalle de una tarea', 'Command Palette']);
+		expect(await textsOf('shortcuts-group-title')).toEqual(['En cualquier pantalla', 'Hoy', 'Bandeja', 'Sin estimar', 'Kanban', 'Detalle de una tarea', 'Command Palette']);
 		await browser.keys(KEY.escape);
 		await expect(byTestId('shortcuts-help')).not.toBeExisting();
 	});

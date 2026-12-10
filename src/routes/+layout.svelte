@@ -5,7 +5,7 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { Bookmark, Inbox as InboxIcon, X, CalendarDays, KanbanSquare, PanelLeftClose, PanelLeftOpen, Search, Settings, Hexagon, CircleCheck, RefreshCw, TriangleAlert } from '@lucide/svelte';
+	import { Gauge, Bookmark, Inbox as InboxIcon, X, CalendarDays, KanbanSquare, PanelLeftClose, PanelLeftOpen, Search, Settings, Hexagon, CircleCheck, RefreshCw, TriangleAlert } from '@lucide/svelte';
 	import type { GitHubProjectConfig } from '#core/domain/project/github-project-config';
 	import type { GitHubConnection } from '#core/application/github/github-connection';
 	import { startAutoSync } from '../ui/auto-sync';
@@ -25,6 +25,7 @@
 	import Tooltip from '../ui/components/Tooltip.svelte';
 	import { startIdleWatch } from '../ui/idle-watch.svelte';
 	import { startTray } from '../ui/tray.svelte';
+	import { unestimatedTasks } from '../ui/unestimated';
 	import Kbd from '../ui/components/Kbd.svelte';
 	import TaskDrawer from '../ui/components/TaskDrawer.svelte';
 	import Toaster from '../ui/components/Toaster.svelte';
@@ -42,6 +43,10 @@
 	let connection = $state<GitHubConnection | null>(null);
 	let savedViews = $state<readonly SavedView[]>([]);
 	let inbox = $state<Inbox | null>(null);
+	/** Tareas tuyas sin estimar: el aviso de la barra lateral. */
+	const unestimatedCount = $derived(
+		inbox === null ? 0 : unestimatedTasks(inbox.tasks, connection?.status === 'connected' ? connection.account.login : null).length
+	);
 
 	// La raíz no se desmonta al navegar: un único planificador para toda la app.
 	onMount(() => {
@@ -93,6 +98,7 @@
 		'alt+1': () => void goto('/'),
 		'alt+2': () => void goto('/inbox'),
 		'alt+3': () => void goto('/kanban'),
+		'alt+4': () => void goto('/estimate'),
 		'ctrl+,': () => void goto('/settings'),
 		'ctrl+.': () => void toggleTimer(),
 		'ctrl+b': () => (collapsed = !collapsed),
@@ -197,6 +203,21 @@
 		<a href="/inbox" class={navItem(path.startsWith('/inbox') && currentSaved === null)} data-testid="nav-inbox" data-tip="Bandeja (Alt 2)">
 			<InboxIcon size={15} strokeWidth={1.75} class="flex-none" aria-hidden="true" />
 			{#if !collapsed}<span class="flex-1 truncate">Bandeja</span><Kbd keys={['Alt', '2']} />{/if}
+		</a>
+
+		<a
+			href="/estimate"
+			class={navItem(path.startsWith('/estimate'))}
+			data-testid="nav-unestimated"
+			data-tip={unestimatedCount > 0 ? `${unestimatedCount} tareas tuyas sin estimar: no cuentan en la capacidad del día (Alt 4)` : 'Estimar tus tareas sin estimación (Alt 4)'}
+		>
+			<Gauge size={15} strokeWidth={1.75} class="flex-none {unestimatedCount > 0 ? 'text-warn' : ''}" aria-hidden="true" />
+			{#if !collapsed}<span class="flex-1 truncate">Sin estimar</span>{/if}
+			{#if unestimatedCount > 0}
+				<span class="num inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-warn-bg px-1.5 text-[11px] font-semibold text-warn" data-testid="nav-unestimated-count"
+					>{unestimatedCount}</span
+				>
+			{/if}
 		</a>
 
 		{#if !collapsed}<div class="px-2 pt-3.5 pb-1 text-[11px] font-medium text-text-3">Projects</div>{/if}
