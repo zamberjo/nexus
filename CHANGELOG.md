@@ -1,3 +1,22 @@
+## v0.2.0-alpha.3 (2026-12-10)
+
+### Feat
+
+- **github**: link a recent pull request to the task's issue
+- **github**: read and sync issue priorities from the project field
+- **planning**: estimate every unestimated task from one panel
+- **ui**: hide kanban columns that are not synced
+- **ui**: show the issue description, comments and a live total in the task detail
+
+### Fix
+
+- **github**: apply a changed import filter to the tasks already imported
+- **ui**: start the open task from the header timer and add shortcuts to the full-screen detail
+
+### Perf
+
+- **github**: fetch item details only for imported tasks and batch local reads
+
 ## v0.2.0-alpha.2 (2026-12-03)
 
 ### Feat
