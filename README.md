@@ -201,7 +201,7 @@ Para ver la ventana de `pnpm tauri dev` en tu escritorio, el contenedor usa el s
 **Rediseño 1.1** (canvas de Claude Design, a partir de las capturas de la app)
 
 - [x] Fase 1: tokens con más contraste en claro y oscuro, borde propio para campos y casillas, color por columna y sistema de botones (primario, secundario, fantasma y peligro).
-- [ ] Fase 2: Hoy (fila compacta con ocho elementos, cabecera de columnas, capacidad, estados).
+- [x] Fase 2: Hoy (fila compacta con ocho elementos, rejilla y acciones en hover, menú «Imputar», cabecera de columnas, capacidad con «Caben X más», estados de carga, vacío y error; ↵ abre el detalle y Ctrl+↵ cronometra).
 - [ ] Fase 3: Bandeja (lista, tabla y roadmap con «Sin fecha límite»).
 - [ ] Fase 4: Kanban (bandera de prioridad, Sprint y Domain, columnas de 232 px, Done plegada).
 - [ ] Fase 5: detalle (propiedades en dos columnas, una barra de acciones, pantalla completa en dos columnas).

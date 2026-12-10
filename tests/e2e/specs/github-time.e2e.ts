@@ -1,6 +1,6 @@
 import { $$, browser, expect } from '@wdio/globals';
 import { sprintBoard } from '../../support/fake-projects';
-import { byTestId, connectGitHub, fakeGitHub, openSettings } from '../support';
+import { byTestId, connectGitHub, fakeGitHub, openSettings, clickRowAction, logOnRow, KEY } from '../support';
 
 const setItemNumberRequests = () => fakeGitHub().requests.filter((r) => r.operation === 'SetItemNumber');
 
@@ -34,9 +34,16 @@ describe('Subir el tiempo imputado a GitHub', () => {
 		await expect($$('[data-testid="task-row"]')).toBeElementsArrayOfSize(1);
 	});
 
-	it('imputar sin minutos muestra un error y no guarda nada', async () => {
-		await byTestId('task-log').click();
-		await expect(byTestId('home-error')).toBeDisplayed();
+	it('imputar una cantidad que no se entiende avisa y no guarda nada', async () => {
+		// Imputar es una acción del plan: se planifica antes.
+		await clickRowAction('task-plan');
+		await clickRowAction('task-log', await byTestId('plan-row'));
+		await byTestId('task-log-other').click();
+		await byTestId('task-log-minutes').setValue('un rato');
+		await browser.keys(KEY.enter);
+		await expect(byTestId('task-log-minutes')).toHaveAttribute('aria-invalid', 'true');
+		await browser.keys(KEY.escape);
+		await expect(byTestId('capacity-tracked')).toHaveText('0m');
 	});
 
 	it('el cronómetro se inicia y se para desde la tarea', async () => {
@@ -47,8 +54,7 @@ describe('Subir el tiempo imputado a GitHub', () => {
 	});
 
 	it('al imputar se sincroniza sola y GitHub recibe la base más lo imputado en Nexus', async () => {
-		await byTestId('task-log-minutes').setValue('30');
-		await byTestId('task-log').click();
+		await logOnRow(await byTestId('plan-row'), 30);
 		await expect(byTestId('home-error')).not.toBeExisting();
 
 		await browser.waitUntil(async () => fakeGitHub().itemValue('PVTI_1', 'PVTF_spent') === 2.5, {

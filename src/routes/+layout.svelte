@@ -5,7 +5,7 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { Bell, Plus, Gauge, Bookmark, Inbox as InboxIcon, X, CalendarDays, KanbanSquare, PanelLeftClose, PanelLeftOpen, Search, Settings, Hexagon, CircleCheck, RefreshCw, TriangleAlert } from '@lucide/svelte';
+	import { WifiOff, Bell, Plus, Gauge, Bookmark, Inbox as InboxIcon, X, CalendarDays, KanbanSquare, PanelLeftClose, PanelLeftOpen, Search, Settings, Hexagon, CircleCheck, RefreshCw, TriangleAlert } from '@lucide/svelte';
 	import type { GitHubProjectConfig } from '#core/domain/project/github-project-config';
 	import type { GitHubConnection } from '#core/application/github/github-connection';
 	import { startAutoSync } from '../ui/auto-sync';
@@ -372,9 +372,9 @@
 			<TimerBar />
 			{#if syncStatus.problem !== null}
 				<span
-					class="inline-flex h-[26px] max-w-[360px] items-center gap-1.5 truncate rounded-full bg-warn-bg px-2.5 text-xs text-warn"
+					class="inline-flex h-[26px] max-w-[360px] items-center gap-1.5 truncate rounded-full bg-err-bg px-2.5 text-xs text-err"
 					data-tip={syncStatus.problem}
-					data-testid="sync-problem"><TriangleAlert size={13} strokeWidth={1.75} class="flex-none" aria-hidden="true" />{syncStatus.problem}</span
+					data-testid="sync-problem"><WifiOff size={14} strokeWidth={1.75} class="flex-none" aria-hidden="true" />{syncStatus.problem}</span
 				>
 			{/if}
 			{#if syncStatus.running}
@@ -383,7 +383,7 @@
 				>
 			{:else if syncStatus.lastRunAt !== null}
 				<span class="inline-flex h-[26px] items-center gap-1.5 px-2 text-xs text-ok" data-testid="sync-status"
-					><CircleCheck size={13} strokeWidth={1.75} aria-hidden="true" />sincronizado a las {formatTime(syncStatus.lastRunAt)}</span
+					><CircleCheck size={13} strokeWidth={1.75} aria-hidden="true" />Sincronizado a las {formatTime(syncStatus.lastRunAt)}</span
 				>
 			{/if}
 		</header>

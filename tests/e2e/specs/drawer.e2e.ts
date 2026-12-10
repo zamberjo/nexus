@@ -1,5 +1,5 @@
 import { browser, expect } from '@wdio/globals';
-import { KEY, allByTestId, appReady, blur, byTestId, commitInput, pickDayFromToday, reloadApp, textsOf, openTimeLog } from '../support';
+import { KEY, allByTestId, appReady, blur, byTestId, commitInput, pickDayFromToday, reloadApp, textsOf, openTimeLog, clickRowAction } from '../support';
 
 const taskParam = async () => new URL(await browser.getUrl()).searchParams.get('task');
 /** Ruta de la URL; en Tauri (`tauri://localhost?…`) la raíz llega como `''`. */
@@ -89,7 +89,7 @@ describe('Drawer de detalle y deshacer', () => {
 	});
 
 	it('completar avisa con «Deshacer», que la reabre', async () => {
-		await (await rowOf('Uno')).$('[data-testid="task-plan"]').click();
+		await clickRowAction('task-plan', await rowOf('Uno'));
 		await expect(allByTestId('plan-row')).toBeElementsArrayOfSize(1);
 		await (await rowOf('Uno')).$('[data-testid="task-complete"]').click();
 		await expect(byTestId('toast-message')).toHaveText('Completada «Uno»');
@@ -99,7 +99,7 @@ describe('Drawer de detalle y deshacer', () => {
 	});
 
 	it('Ctrl+Z deshace quitar una tarea del plan', async () => {
-		await (await rowOf('Uno')).$('[data-testid="plan-remove"]').click();
+		await clickRowAction('plan-remove', await rowOf('Uno'));
 		await expect(byTestId('plan-empty')).toBeDisplayed();
 		await blur();
 		await browser.keys([KEY.ctrl, 'z']);

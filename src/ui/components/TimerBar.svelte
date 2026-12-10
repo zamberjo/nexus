@@ -38,7 +38,7 @@
 		<div class="flex h-7 items-center gap-2 rounded-full bg-ok-bg pr-1 pl-2.5 text-ok">
 			<span class="size-[7px] flex-none rounded-full bg-ok" aria-hidden="true"></span>
 			<span class="num text-[12.5px] font-medium" data-testid="timer-elapsed">{formatClock(now - timer.running.startedAtEpochMs)}</span>
-			<a href={taskHref(timer.running.taskId)} class="max-w-[180px] truncate text-xs text-text-2 hover:underline" data-tip="Abrir la tarea cronometrada" data-testid="timer-task"
+			<a href={taskHref(timer.running.taskId)} class="max-w-[110px] truncate text-xs text-text-2 hover:underline" data-tip="Abrir la tarea cronometrada" data-testid="timer-task"
 				>{timer.running.title}</a
 			>
 			<button

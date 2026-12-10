@@ -1,7 +1,7 @@
 import { browser, expect } from '@wdio/globals';
 import type { FakeProjectItem, FakePullRequest } from '../../support/fake-github';
 import { sprintBoard } from '../../support/fake-projects';
-import { KEY, allByTestId, appReady, byTestId, connectGitHub, fakeGitHub, openSettings } from '../support';
+import { KEY, allByTestId, appReady, byTestId, connectGitHub, fakeGitHub, openSettings, clickRowAction } from '../support';
 
 const pr = (number: number, state: FakePullRequest['state']): FakePullRequest => ({
 	id: `PR_${number}`,
@@ -57,7 +57,7 @@ describe('Cursores, tooltips y filas con muchas PRs', () => {
 		await expect(byTestId('project-sync-result')).toHaveText(expect.stringContaining('1 nuevas'));
 		await byTestId('nav-home').click();
 		await appReady();
-		await byTestId('task-plan').click();
+		await clickRowAction('task-plan');
 		await expect(allByTestId('plan-row')).toBeElementsArrayOfSize(1);
 	});
 
@@ -83,7 +83,8 @@ describe('Cursores, tooltips y filas con muchas PRs', () => {
 	it('enlaces y botones llevan tooltip: el título de una tarea, la barra lateral y los botones de solo icono', async () => {
 		expect(await hoverTip('[data-testid="plan-row"] [data-testid="task-title"]')).toBe('Refactor del cliente HTTP · abrir el detalle');
 		expect(await hoverTip('[data-testid="nav-home"]')).toBe('Hoy (Alt 1)');
-		expect(await hoverTip('[data-testid="plan-remove"]')).toBe('Quitar del plan de este día; la tarea sigue en Pendientes (p)');
+		await byTestId('plan-row').moveTo();
+		expect(await hoverTip('[data-testid="plan-remove"]')).toBe('Quitar del plan de este día; la tarea sigue en Pendientes (P)');
 		expect(await hoverTip('[data-testid="plan-row"] [data-testid="task-pr"]')).toContain('PR #103');
 		// Al salir del elemento, se va.
 		await byTestId('day-title').moveTo();

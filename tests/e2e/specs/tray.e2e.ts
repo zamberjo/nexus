@@ -1,5 +1,5 @@
 import { browser, expect } from '@wdio/globals';
-import { KEY, allByTestId, appReady, byTestId, expectTextContent, invokeTauri, traySnapshot, trayMenu } from '../support';
+import { KEY, allByTestId, appReady, byTestId, expectTextContent, invokeTauri, traySnapshot, trayMenu, clickRowAction } from '../support';
 
 const menuIds = async () => (await traySnapshot()).entries.flatMap((e) => (e.id === null ? [] : [e.id]));
 const windowVisible = () => invokeTauri<boolean>('plugin:window|is_visible', { label: 'main' });
@@ -24,7 +24,7 @@ describe('Bandeja del sistema', () => {
 			await browser.keys(KEY.enter);
 		}
 		await expect(allByTestId('task-row')).toBeElementsArrayOfSize(2);
-		for (const title of ['Informe trimestral', 'Revisar contrato']) await (await rowOf(title)).$('[data-testid="task-plan"]').click();
+		for (const title of ['Informe trimestral', 'Revisar contrato']) await clickRowAction('task-plan', await rowOf(title));
 		await expect(allByTestId('plan-row')).toBeElementsArrayOfSize(2);
 	});
 

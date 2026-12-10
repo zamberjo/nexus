@@ -1,5 +1,5 @@
 import { browser, expect } from '@wdio/globals';
-import { KEY, allByTestId, appReady, byTestId } from '../support';
+import { KEY, allByTestId, appReady, byTestId, clickRowAction } from '../support';
 
 /** Valor resuelto de un token `--nx-*` (en minúsculas, como lo da el navegador). */
 const token = (name: string) => browser.execute((n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim().toLowerCase(), name);
@@ -41,12 +41,14 @@ describe('Sistema visual del rediseño 1.1', () => {
 		expect(await token('--nx-col-prog')).toBe('#1c60c4');
 	});
 
-	it('«Proponer plan» es el primario: relleno de acento', async () => {
-		expect(await style('plan-propose', 'background-color')).toBe(await resolved('var(--nx-accent-solid)', 'background-color'));
+	it('un solo primario por zona: con el plan vacío, «Proponer plan» del bloque vacío; el de la cabecera, secundario', async () => {
+		const accent = await resolved('var(--nx-accent-solid)', 'background-color');
+		expect(await style('plan-empty-propose', 'background-color')).toBe(accent);
+		expect(await style('plan-propose', 'background-color')).not.toBe(accent);
 	});
 
 	it('las casillas usan el borde de control y, marcadas, el acento', async () => {
-		await byTestId('task-plan').click();
+		await clickRowAction('task-plan');
 		await expect(byTestId('task-complete')).toBeDisplayed();
 		expect(await style('task-complete', 'border-top-color')).toBe(await resolved('var(--nx-control)', 'border-top-color'));
 		await byTestId('task-complete').click();

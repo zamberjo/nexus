@@ -1,7 +1,7 @@
 import { browser, expect } from '@wdio/globals';
 import type { FakeProjectItem } from '../../support/fake-github';
 import { sprintBoard } from '../../support/fake-projects';
-import { KEY, allByTestId, appReady, blur, byTestId, connectGitHub, fakeGitHub, openSettings, queryAppDatabase, reloadApp, textsOf } from '../support';
+import { KEY, allByTestId, appReady, blur, byTestId, connectGitHub, fakeGitHub, openSettings, queryAppDatabase, reloadApp, textsOf, clickRowAction } from '../support';
 
 const issue: FakeProjectItem = {
 	id: 'PVTI_7',
@@ -50,7 +50,7 @@ describe('Densidad compacta y cómoda', () => {
 		await expect(byTestId('project-sync-result')).toHaveText(expect.stringContaining('1 nuevas'));
 		await byTestId('nav-home').click();
 		await appReady();
-		await byTestId('task-plan').click();
+		await clickRowAction('task-plan');
 		await expect(allByTestId('plan-row')).toBeElementsArrayOfSize(1);
 	});
 
@@ -68,8 +68,9 @@ describe('Densidad compacta y cómoda', () => {
 		expect(await textsOf('task-pr-state')).toEqual(['Abierta']);
 		await expect(byTestId('checks')).toHaveText(expect.stringContaining('3/3'));
 		await expect(byTestId('task-comments')).toHaveText('2');
-		await expect(byTestId('task-tracked-label')).toHaveText('hoy');
-		await expect(byTestId('priority-glyph')).toExist();
+		await expect(byTestId('task-tracked-label')).toHaveText('sin imputar');
+		// En Hoy solo se pinta la prioridad P0 o P1; esta issue no tiene.
+		await expect(byTestId('priority-glyph')).not.toExist();
 		expect((await storedPreferences())['viewDensities']).toEqual({ today: 'comfortable' });
 	});
 

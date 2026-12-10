@@ -114,7 +114,7 @@ describe('Sincronizar las issues de un Project', () => {
 		fakeGitHub().updateItem('PVTI_1', () => issue(1, 'Arreglar login', 'opt_doing'));
 		const before = fakeGitHub().requests.length;
 		await reloadApp();
-		await expect(byTestId('sync-status')).toHaveText(expect.stringContaining('sincronizado a las'));
+		await expect(byTestId('sync-status')).toHaveText(expect.stringContaining('Sincronizado a las'));
 		await expect($$('[data-testid="task-row"]')).toBeElementsArrayOfSize(2);
 		expect(await texts('task-issue')).toEqual(['acme/api#1', 'acme/api#4']);
 		expect(await texts('task-column')).toEqual(['In Progress', 'In Progress']);

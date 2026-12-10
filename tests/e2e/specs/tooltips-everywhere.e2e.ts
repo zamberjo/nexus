@@ -1,7 +1,7 @@
 import { browser, expect } from '@wdio/globals';
 import type { FakeProjectItem } from '../../support/fake-github';
 import { sprintBoard } from '../../support/fake-projects';
-import { KEY, allByTestId, appReady, blur, byTestId, connectGitHub, fakeGitHub, openTimeLog } from '../support';
+import { KEY, allByTestId, appReady, blur, byTestId, connectGitHub, fakeGitHub, openTimeLog, clickRowAction } from '../support';
 
 const issue: FakeProjectItem = {
 	id: 'PVTI_5',
@@ -60,7 +60,7 @@ describe('Tooltips en todos los botones y enlaces', () => {
 		await byTestId('task-new-title').setValue('Tarea local');
 		await browser.keys(KEY.enter);
 		await expect(allByTestId('task-row')).toBeElementsArrayOfSize(2);
-		await (await allByTestId('task-row'))[0]!.$('[data-testid="task-plan"]').click();
+		await clickRowAction('task-plan', (await allByTestId('task-row'))[0]!);
 		await expect(allByTestId('plan-row')).toBeElementsArrayOfSize(1);
 	});
 

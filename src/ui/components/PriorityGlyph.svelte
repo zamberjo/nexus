@@ -1,27 +1,27 @@
 <script lang="ts">
+	import { Flag } from '@lucide/svelte';
 	import type { PriorityLevel } from '#core/domain/task/task-priority';
 
 	/**
-	 * Prioridad en 14 px: barras de 1 a 3 (baja, media, alta) y un «!» rojo si
-	 * es urgente. Sin prioridad, el hueco queda vacío para que no se descuadre la fila.
+	 * Prioridad como chip con bandera (rediseño 1.1): P0 (urgente) en rojo, P1
+	 * (alta) en ámbar y el resto neutro. El texto es el nombre de GitHub si lo
+	 * hay (P0, P1…) o el nivel de Nexus. Con `onlyHigh`, solo se ven P0 y P1
+	 * (en Hoy); sin prioridad no se pinta nada.
 	 */
-	let { level, name }: { level: PriorityLevel; /** Nombre que enseña el tooltip (el de GitHub si lo hay). */ name: string } = $props();
-	const active = $derived(level === 'low' ? 1 : level === 'medium' ? 2 : level === 'high' ? 3 : 0);
+	let { level, name, onlyHigh = false }: { level: PriorityLevel; name: string; onlyHigh?: boolean } = $props();
+	const SHORT: Record<PriorityLevel, string> = { none: '', urgent: 'P0', high: 'P1', medium: 'P2', low: 'P3' };
+	const label = $derived(/^p\d$/i.test(name.trim()) ? name.trim().toUpperCase() : SHORT[level]);
+	const tone = $derived(
+		level === 'urgent' ? 'bg-err/14 text-err' : level === 'high' ? 'bg-warn/14 text-warn' : 'border border-border text-text-2'
+	);
+	const visible = $derived(level !== 'none' && (!onlyHigh || level === 'urgent' || level === 'high'));
 </script>
 
-{#if level === 'urgent'}
+{#if visible}
 	<span
-		class="inline-flex size-3.5 flex-none cursor-help items-center justify-center rounded-[3px] bg-err text-[10px] leading-none font-bold text-on-err"
+		class="num inline-flex h-5 flex-none cursor-help items-center gap-1 rounded-sm px-1.5 text-[11px] leading-none font-semibold {tone}"
 		data-tip="Prioridad {name}"
 		data-testid="priority-glyph"
-		data-level={level}>!</span
+		data-level={level}><Flag size={11} strokeWidth={2} aria-hidden="true" />{label}</span
 	>
-{:else if level === 'none'}
-	<span class="size-3.5 flex-none" data-testid="priority-glyph" data-level={level}></span>
-{:else}
-	<svg class="size-3.5 flex-none cursor-help" viewBox="0 0 14 14" aria-label="Prioridad {name}" data-tip="Prioridad {name}" data-testid="priority-glyph" data-level={level}>
-		{#each [5, 8, 11] as height, i (i)}
-			<rect x={1 + i * 4.5} y={13 - height} width="3" {height} rx="0.8" fill={i < active ? 'var(--nx-text-2)' : 'var(--nx-border-strong)'} />
-		{/each}
-	</svg>
 {/if}

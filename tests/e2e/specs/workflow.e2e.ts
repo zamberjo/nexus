@@ -1,6 +1,6 @@
 import { browser, expect } from '@wdio/globals';
 import type { FakeProject, FakeProjectItem } from '../../support/fake-github';
-import { KEY, appReady, blur, byTestId, connectGitHub, expectTextContent, fakeGitHub } from '../support';
+import { KEY, appReady, blur, byTestId, connectGitHub, expectTextContent, fakeGitHub, clickRowAction, logOnRow } from '../support';
 
 const board: FakeProject = {
 	id: 'PVT_flow',
@@ -90,8 +90,9 @@ describe('Flujo de trabajo de una issue', () => {
 	});
 
 	it('con el cronómetro en marcha no se sube el tiempo; al pausar, sí', async () => {
-		await byTestId('task-log-minutes').setValue('20');
-		await browser.keys(KEY.enter);
+		// Imputar es una acción del plan: se planifica antes.
+		await clickRowAction('task-plan');
+		await logOnRow(await byTestId('plan-row'), 20);
 		await browser.pause(3_000);
 		expect(spent()).toBeUndefined();
 		await byTestId('timer-pause').click();

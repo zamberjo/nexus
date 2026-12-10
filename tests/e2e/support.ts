@@ -275,3 +275,32 @@ export async function openTimeLog(): Promise<void> {
 	if (!(await byTestId('quick-log').isExisting())) await byTestId('detail-log-toggle').click();
 	await byTestId('quick-log').waitForDisplayed();
 }
+
+/**
+ * Pulsa una acción de fila que solo se ve en hover (rediseño 1.1: «+ día»,
+ * «Quitar del plan», «Imputar tiempo»): pasa antes el ratón por su fila. Sin
+ * `row`, la primera acción con ese `testId`.
+ */
+export async function clickRowAction(testId: string, row?: WebdriverIO.Element): Promise<void> {
+	const target = row === undefined ? await byTestId(testId) : await row.$(`[data-testid="${testId}"]`);
+	await target.waitForExist();
+	const li = await target.$('./ancestor::li[1]');
+	await li.scrollIntoView({ block: 'center' });
+	await li.moveTo();
+	await target.waitForDisplayed();
+	await target.click();
+}
+
+/** Imputa tiempo desde el menú de la fila: 15, 30 o 60 con sus opciones; otra cantidad, escrita («20», «1h30»). */
+export async function logOnRow(row: WebdriverIO.Element, minutes: number | string): Promise<void> {
+	await clickRowAction('task-log', row);
+	await byTestId('task-log-menu').waitForDisplayed();
+	if (typeof minutes === 'number' && [15, 30, 60].includes(minutes)) {
+		await browser.$(`[data-testid="task-log-option"][data-minutes="${minutes}"]`).click();
+	} else {
+		await byTestId('task-log-other').click();
+		await byTestId('task-log-minutes').setValue(String(minutes));
+		await browser.keys(KEY.enter);
+	}
+	await byTestId('task-log-menu').waitForExist({ reverse: true });
+}

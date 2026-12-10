@@ -78,8 +78,8 @@
 				? 'border-transparent font-sans text-[13px] font-semibold text-warn'
 				: 'border-transparent text-[14px] font-semibold tracking-[-0.01em] text-text'
 			: value === null
-				? 'border-dashed border-border text-xs text-text-3'
-				: 'border-transparent text-xs text-text-2'} hover:border-border-strong hover:text-text {compact || emphasis ? '' : 'h-7 px-2 text-[12.5px]'}"
+				? 'border-dashed border-warn font-sans text-[11px] font-medium text-warn'
+				: 'border-transparent text-[12.5px] font-medium text-text'} hover:border-border-strong hover:text-text {compact || emphasis ? '' : 'h-7 px-2 text-[12.5px]'}"
 		onclick={toggle}
 		aria-haspopup="dialog"
 		aria-expanded={open}

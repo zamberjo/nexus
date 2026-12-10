@@ -1,5 +1,5 @@
 import { browser, expect } from '@wdio/globals';
-import { KEY, allByTestId, appReady, byTestId, commitInput, expectTextContent, openSettings, setSystemIdle, textsOf } from '../support';
+import { KEY, allByTestId, appReady, byTestId, commitInput, expectTextContent, openSettings, setSystemIdle, textsOf, clickRowAction } from '../support';
 
 /** Simula que el usuario se fue `ms` y ha vuelto: la app pregunta cada 2 s al sistema. */
 async function awayAndBack(ms: number): Promise<void> {
@@ -29,7 +29,7 @@ describe('Rato sin actividad', () => {
 			await browser.keys(KEY.enter);
 		}
 		await expect(allByTestId('task-row')).toBeElementsArrayOfSize(2);
-		await (await rowOf('Reunión de equipo')).$('[data-testid="task-plan"]').click();
+		await clickRowAction('task-plan', await rowOf('Reunión de equipo'));
 		await expect(allByTestId('plan-row')).toBeElementsArrayOfSize(1);
 	});
 

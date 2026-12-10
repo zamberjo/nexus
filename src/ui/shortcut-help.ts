@@ -31,7 +31,11 @@ export const SHORTCUT_HELP: readonly ShortcutGroup[] = [
 		items: [
 			{ keys: ['J'], label: 'Siguiente tarea (también ↓)' },
 			{ keys: ['K'], label: 'Tarea anterior (también ↑)' },
-			{ keys: ['↵'], label: 'Cronometrar la seleccionada' },
+			{ keys: ['↵'], label: 'Abrir el detalle' },
+			{ keys: ['Ctrl', '↵'], label: 'Cronometrar la seleccionada' },
+			{ keys: ['I'], label: 'Imputar tiempo (1 +15 min · 2 +30 min · 3 +1 h · T otra)' },
+			{ keys: ['←'], label: 'Día anterior (→ siguiente)' },
+			{ keys: ['R'], label: 'Reintentar la sincronización si falló' },
 			{ keys: ['X'], label: 'Completar o reabrir' },
 			{ keys: ['P'], label: 'Planificar o quitar del día' },
 			{ keys: ['E'], label: 'Estimar' },

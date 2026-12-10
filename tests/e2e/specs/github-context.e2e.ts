@@ -48,11 +48,15 @@ describe('Contexto de GitHub en filas y tarjetas', () => {
 		await expect(byTestId('project-sync-result')).toHaveText(expect.stringContaining('1 nuevas'));
 	});
 
-	it('la fila de Hoy enseña la PR y el estado de sus checks', async () => {
+	it('la fila de Hoy enseña la PR; en cómoda, también el estado de sus checks', async () => {
 		await byTestId('nav-home').click();
 		await expect(allByTestId('task-row')).toBeElementsArrayOfSize(1);
 		expect(await textsOf('task-pr')).toEqual(['#31 abierta']);
+		// La compacta deja los checks fuera (rediseño 1.1): salen en la cómoda.
+		await expect(byTestId('checks')).not.toExist();
+		await byTestId('density-comfortable').click();
 		await expect(byTestId('checks')).toHaveAttribute('data-state', 'pending');
+		await byTestId('density-compact').click();
 	});
 
 	it('la tarjeta del Kanban enseña labels, asignados, rama, checks y comentarios', async () => {

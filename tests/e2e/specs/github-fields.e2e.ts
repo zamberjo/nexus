@@ -63,7 +63,7 @@ describe('Columna y estimación sincronizadas con GitHub', () => {
 	it('lo que se cambia en GitHub llega a Nexus al abrir la app', async () => {
 		fakeGitHub().updateItem('PVTI_1', () => issue('opt_todo', 3));
 		await reloadApp();
-		await expect(byTestId('sync-status')).toHaveText(expect.stringContaining('sincronizado a las'));
+		await expect(byTestId('sync-status')).toHaveText(expect.stringContaining('Sincronizado a las'));
 		await expect(byTestId('task-column-select')).toHaveValue('opt_todo');
 		await expect(byTestId('task-estimate')).toHaveAttribute('data-minutes', '180');
 	});
