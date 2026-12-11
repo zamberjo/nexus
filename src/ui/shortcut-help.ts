@@ -94,8 +94,11 @@ export const SHORTCUT_HELP: readonly ShortcutGroup[] = [
 		title: 'Kanban',
 		screen: 'kanban',
 		items: [
-			{ keys: ['←'], label: 'Mover la tarjeta con foco a la columna anterior (→ siguiente)' },
+			{ keys: ['Alt', '←'], label: 'Mover la tarjeta con foco a la columna anterior (Alt → siguiente)' },
 			{ keys: ['↵'], label: 'Abrir la tarjeta' },
+			{ keys: ['Ctrl', '↵'], label: 'Cronometrar la tarjeta' },
+			{ keys: ['P'], label: 'Planificar la tarjeta para hoy' },
+			{ keys: ['Shift', '→'], label: 'Columnas siguientes o desplegar la plegada (Shift ← anteriores)' },
 			{ keys: ['O'], label: 'Abrir la issue en GitHub' }
 		]
 	},

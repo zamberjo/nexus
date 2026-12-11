@@ -59,12 +59,13 @@ describe('Contexto de GitHub en filas y tarjetas', () => {
 		await byTestId('density-compact').click();
 	});
 
-	it('la tarjeta del Kanban enseña labels, asignados, rama, checks y comentarios', async () => {
+	it('la tarjeta del Kanban enseña labels, asignados, PR con checks y comentarios (la rama ya no)', async () => {
 		await byTestId('nav-kanban').click();
 		await expect(allByTestId('kanban-card')).toBeElementsArrayOfSize(1);
 		expect(await textsOf('label')).toEqual(['bug', 'auth']);
 		expect(await allByTestId('avatar').map((a) => a.getAttribute('data-login'))).toEqual(['octo-nexus', 'marta-r']);
-		expect(await textsOf('branch')).toEqual(['fix/sso-login']);
+		await expect(byTestId('branch')).not.toExist();
+		expect(await textsOf('card-pr')).toEqual([expect.stringContaining('#31')]);
 		expect((await textsOf('checks'))[0]).toContain('2/4');
 		expect(await textsOf('comments')).toEqual(['4']);
 	});
