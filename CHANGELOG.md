@@ -1,3 +1,9 @@
+## v0.2.0-alpha.9 (2026-12-11)
+
+### Feat
+
+- **ui**: redesign 1.1 Kanban with flags, fields and a folded Done column
+
 ## v0.2.0-alpha.8 (2026-12-10)
 
 ### Feat
