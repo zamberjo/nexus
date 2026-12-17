@@ -147,10 +147,22 @@ describe('Inbox de GitHub: triaje', () => {
 		unwrap(await nexus.inbox.triage.execute(['acme/api#421'], { kind: 'snooze', untilEpochMs: at('2026-12-10T17:00:00Z').epochMs }));
 		const snoozed = unwrap(await nexus.inbox.get.execute()).view;
 		expect(snoozed.entries).toHaveLength(1);
-		expect(snoozed.snoozed).toEqual({ count: 1, nextEpochMs: at('2026-12-10T17:00:00Z').epochMs });
+		expect([snoozed.snoozed.count, snoozed.snoozed.nextEpochMs]).toEqual([1, at('2026-12-10T17:00:00Z').epochMs]);
+		expect(snoozed.snoozed.entries.map((s) => [s.entry.item.key, s.untilEpochMs])).toEqual([['acme/api#421', at('2026-12-10T17:00:00Z').epochMs]]);
 		clock.set('2026-12-10T17:00:01Z');
 		expect(unwrap(await nexus.inbox.get.execute()).view.entries).toHaveLength(2);
 		expect(unwrapErr(await nexus.inbox.triage.execute(['acme/api#421'], { kind: 'snooze', untilEpochMs: at('2026-12-10T08:00:00Z').epochMs })).kind).toBe('ValidationError');
+	});
+
+	it('un pospuesto se puede devolver al Inbox antes de su hora', async () => {
+		unwrap(await nexus.inbox.refresh.execute());
+		unwrap(await nexus.inbox.triage.execute(['acme/api#421'], { kind: 'snooze', untilEpochMs: at('2026-12-11T09:00:00Z').epochMs }));
+		expect(unwrap(await nexus.inbox.get.execute()).view.entries).toHaveLength(1);
+		unwrap(await nexus.inbox.triage.execute(['acme/api#421'], { kind: 'unsnooze' }));
+		const view = unwrap(await nexus.inbox.get.execute()).view;
+		expect(view.entries).toHaveLength(2);
+		expect(view.snoozed.count).toBe(0);
+		expect(view.snoozed.entries).toEqual([]);
 	});
 
 	it('silenciar lo esconde para siempre y deja de seguir el hilo en GitHub', async () => {

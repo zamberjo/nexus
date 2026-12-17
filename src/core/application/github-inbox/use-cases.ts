@@ -157,6 +157,8 @@ export type TriageAction =
 	| { readonly kind: 'done' }
 	| { readonly kind: 'mute' }
 	| { readonly kind: 'snooze'; readonly untilEpochMs: number }
+	/** Devuelve ya al Inbox un elemento pospuesto. */
+	| { readonly kind: 'unsnooze' }
 	| { readonly kind: 'read' }
 	| { readonly kind: 'unread' }
 	/** Deshacer: vuelve al estado anterior que devolvió la acción. */
@@ -219,6 +221,8 @@ export class TriageInboxItems {
 				return { ...previous, muted: true };
 			case 'snooze':
 				return { ...previous, snoozedUntilEpochMs: action.untilEpochMs };
+			case 'unsnooze':
+				return { ...previous, snoozedUntilEpochMs: null };
 			case 'read':
 				return { ...previous, readVersion: item.version };
 			case 'unread':

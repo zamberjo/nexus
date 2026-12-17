@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { InboxItem } from '#core/application/github-inbox/inbox-items';
-import { age, badge, reasonChip, refOf, snoozeOptions } from '../../../src/ui/github-inbox-format';
+import { age, badge, reasonChip, refOf, returnsAt, snoozeOptions } from '../../../src/ui/github-inbox-format';
 
 const NOW = Date.parse('2026-12-10T12:00:00Z');
 const DAY = 24 * 60 * 60 * 1000;
@@ -57,5 +57,14 @@ describe('Textos del Inbox de GitHub', () => {
 		const evening = snoozeOptions(new Date(2026, 11, 14, 18, 0));
 		expect(evening.map((o) => o.label)).toEqual(['Mañana · 09:00', 'La semana que viene · lun 09:00', 'Elegir fecha y hora…']);
 		expect(evening[1]!.at).toBe(new Date(2026, 11, 21, 9, 0).getTime());
+	});
+});
+
+describe('Cuándo vuelve un pospuesto', () => {
+	const now = new Date(2026, 11, 17, 20, 0);
+	it('hoy, mañana o el día con su nombre, siempre con la hora', () => {
+		expect(returnsAt(new Date(2026, 11, 17, 22, 30).getTime(), now)).toBe('hoy a las 22:30');
+		expect(returnsAt(new Date(2026, 11, 18, 9, 0).getTime(), now)).toBe('mañana a las 09:00');
+		expect(returnsAt(new Date(2026, 11, 21, 9, 0).getTime(), now)).toMatch(/^lun,? 21 dic a las 09:00$/);
 	});
 });

@@ -137,3 +137,14 @@ export function snoozeOptions(now: Date): readonly SnoozeOption[] {
 export function badge(count: number): string {
 	return count > 99 ? '99+' : String(count);
 }
+
+/** Cuándo vuelve un pospuesto: «hoy a las 17:00», «mañana a las 09:00» o «lun 21 dic a las 09:00». */
+export function returnsAt(untilEpochMs: number, now: Date): string {
+	const until = new Date(untilEpochMs);
+	const clock = `${String(until.getHours()).padStart(2, '0')}:${String(until.getMinutes()).padStart(2, '0')}`;
+	const startOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+	const days = Math.round((startOf(until) - startOf(now)) / 86_400_000);
+	if (days === 0) return `hoy a las ${clock}`;
+	if (days === 1) return `mañana a las ${clock}`;
+	return `${until.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' })} a las ${clock}`;
+}
