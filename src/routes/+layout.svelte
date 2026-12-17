@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { settingsSection } from '../ui/settings-sections';
 	import './layout.css';
 	import favicon from '#lib/assets/favicon.svg';
 	import type { LayoutProps } from './$types';
@@ -174,7 +175,7 @@
 					: path.startsWith('/github')
 						? ['Inbox', ...(currentSearch === null ? [] : ['Búsquedas guardadas', savedSearches.find((s) => s.id === currentSearch)?.name ?? ''])]
 					: path.startsWith('/settings')
-						? ['Ajustes']
+						? ['Ajustes', ...[settingsSection(path.split('/')[2])?.title].filter((t): t is NonNullable<typeof t> => t !== undefined)]
 						: path.startsWith('/tasks')
 							? ['Tarea']
 							: []
@@ -307,7 +308,7 @@
 		{#if !collapsed && savedSearches.length > 0}
 			<div class="flex items-center px-2 pt-3.5 pb-1 text-[11px] font-medium text-text-3">
 				<span class="flex-1">Búsquedas guardadas</span>
-				<a href="/settings#github-inbox" class="inline-flex size-5 items-center justify-center rounded-sm hover:bg-hover hover:text-text" aria-label="Nueva búsqueda guardada" data-tip="Nueva búsqueda guardada (en Ajustes)" data-testid="nav-search-new"><Plus size={12} strokeWidth={2} /></a>
+				<a href="/settings/inbox" class="inline-flex size-5 items-center justify-center rounded-sm hover:bg-hover hover:text-text" aria-label="Nueva búsqueda guardada" data-tip="Nueva búsqueda guardada (en Ajustes)" data-testid="nav-search-new"><Plus size={12} strokeWidth={2} /></a>
 			</div>
 			{#each savedSearches as search (search.id)}
 				<a href="/github?search={search.id}" class={navItem(currentSearch === search.id)} data-tip="Búsqueda guardada «{search.name}»: {search.query}" data-testid="nav-saved-search">

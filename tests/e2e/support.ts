@@ -50,31 +50,43 @@ export async function appReady(): Promise<void> {
  * aún arranca su enrutador se pierde, y al abrir la app también arranca la
  * sincronización automática, que lo retrasa.
  */
-export async function openSettings(): Promise<void> {
-	await appReady();
-	// Con la máquina cargada, un clic puede perderse (un aviso que se va, el enrutador ocupado): se repite.
+/** Subpáginas de Ajustes (rediseño 1.1), en el orden de sus atajos 1–6. */
+export type SettingsSection = 'apariencia' | 'preferencias' | 'cuenta' | 'projects' | 'inbox' | 'datos';
+
+/**
+ * Abre Ajustes en la subpágina `section`. Con la máquina cargada, un clic
+ * puede perderse (un aviso que se va, el enrutador ocupado): se repite.
+ */
+export async function openSettings(section: SettingsSection = 'apariencia'): Promise<void> {
+	// Recién arrancada, la app pierde los clics hasta que Hoy ha cargado.
+	if (new URL(await browser.getUrl()).pathname === '/') await appReady();
+	const at = async () => new URL(await browser.getUrl()).pathname === `/settings/${section}`;
 	await browser.waitUntil(
 		async () => {
-			if ((await browser.getUrl()).endsWith('/settings')) return true;
-			await byTestId('nav-settings').click();
+			if (await at()) return true;
+			if (!new URL(await browser.getUrl()).pathname.startsWith('/settings/')) await byTestId('nav-settings').click();
+			else await byTestId(`settings-nav-${section}`).click();
 			await browser.pause(300);
-			return (await browser.getUrl()).endsWith('/settings');
+			return at();
 		},
-		{ timeout: 15_000, interval: 500, timeoutMsg: 'the settings screen did not open' }
+		{ timeout: 15_000, interval: 500, timeoutMsg: `the settings section ${section} did not open` }
 	);
+	await expect(byTestId('settings-section')).toHaveAttribute('data-section', section);
 }
 
 /**
- * Va a Ajustes y conecta la cuenta con `token` (que el spec habrá aceptado en
- * el GitHub falso). Espera a que el formulario se vea antes de escribir: al
- * arrancar, la sincronización automática compite con la carga de Ajustes.
+ * Va a Ajustes › Cuenta y conecta la cuenta con `token` (que el spec habrá
+ * aceptado en el GitHub falso), y acaba en Ajustes › Projects, el paso
+ * siguiente. Espera a que el formulario se vea antes de escribir.
  */
 export async function connectGitHub(token: string): Promise<void> {
-	await openSettings();
+	await openSettings('cuenta');
 	await expect(byTestId('github-token-input')).toBeDisplayed();
 	await byTestId('github-token-input').setValue(token);
 	await byTestId('github-connect').click();
 	await expect(byTestId('github-account')).toBeDisplayed();
+	await openSettings('projects');
+	await expect(byTestId('project-add')).toBeDisplayed();
 }
 
 /** Recarga la webview: la app vuelve a leer todo de SQLite y del llavero. */

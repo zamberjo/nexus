@@ -1,5 +1,5 @@
 /** Atajos de teclado para la ayuda de `?`, por pantalla. Las teclas son las de `Kbd`. */
-export type HelpScreen = 'global' | 'today' | 'inbox' | 'github' | 'estimate' | 'kanban' | 'detail' | 'palette';
+export type HelpScreen = 'global' | 'today' | 'inbox' | 'github' | 'estimate' | 'kanban' | 'detail' | 'settings' | 'palette';
 export interface ShortcutGroup {
 	readonly title: string;
 	/** Pantalla a la que pertenece: la ayuda resalta las de la pantalla activa. `global`: siempre visibles. */
@@ -118,6 +118,13 @@ export const SHORTCUT_HELP: readonly ShortcutGroup[] = [
 		]
 	},
 	{
+		title: 'Ajustes',
+		screen: 'settings',
+		items: [
+			{ keys: ['1'], label: 'Apariencia (2 Preferencias, 3 Cuenta, 4 Projects, 5 Inbox, 6 Datos)' }
+		]
+	},
+	{
 		title: 'Command Palette',
 		screen: 'palette',
 		items: [
@@ -139,6 +146,7 @@ export function activeScreen(path: string, drawerOpen: boolean): HelpScreen | nu
 	if (path.startsWith('/github')) return 'github';
 	if (path.startsWith('/estimate')) return 'estimate';
 	if (path.startsWith('/kanban')) return 'kanban';
+	if (path.startsWith('/settings')) return 'settings';
 	return null;
 }
 

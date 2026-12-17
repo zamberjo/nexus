@@ -105,10 +105,12 @@ describe('Cursores, tooltips y filas con muchas PRs', () => {
 		expect(await cursorOf('[data-testid="task-new-title"]')).toBe('text');
 		expect(await cursorOf('[data-testid="plan-row"]')).toBe('grab');
 		expect(await cursorOf('[data-testid="plan-row"] [data-testid="task-pr-more"]')).toBe('help');
-		await openSettings();
+		await openSettings('datos');
 		await byTestId('reset-open').scrollIntoView();
 		await byTestId('reset-open').click();
 		expect(await cursorOf('[data-testid="reset-confirm"]')).toBe('not-allowed');
+		await byTestId('reset-cancel').click();
+		await openSettings('preferencias');
 		expect(await cursorOf('[data-testid="pref-stop-on-close"]')).toBe('pointer');
 	});
 });

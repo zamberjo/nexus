@@ -69,7 +69,7 @@ describe('Subir el tiempo imputado a GitHub', () => {
 
 	it('volver a sincronizar sin imputar más no escribe otra vez', async () => {
 		const before = setItemNumberRequests().length;
-		await openSettings();
+		await openSettings('projects');
 		await byTestId('project-sync').click();
 		await expect(byTestId('project-sync-result')).toHaveText('0 nuevas · 0 actualizadas · 0 quitadas · 0 fuera del filtro');
 		expect(setItemNumberRequests().length).toBe(before);

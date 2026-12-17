@@ -1,6 +1,6 @@
 import { browser, expect } from '@wdio/globals';
 import type { FakeProject, FakeProjectItem } from '../../support/fake-github';
-import { appReady, byTestId, connectGitHub, fakeGitHub } from '../support';
+import { appReady, byTestId, connectGitHub, fakeGitHub, openSettings } from '../support';
 
 const board: FakeProject = {
 	id: 'PVT_order',
@@ -29,7 +29,7 @@ const todoTitles = () =>
 	});
 
 async function syncFromSettings() {
-	await byTestId('nav-settings').click();
+	await openSettings('projects');
 	await byTestId('project-sync').click();
 	await expect(byTestId('project-sync-result')).toBeDisplayed();
 }

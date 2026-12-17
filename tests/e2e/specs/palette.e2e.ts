@@ -75,7 +75,7 @@ describe('Command Palette y atajos', () => {
 
 		await blur();
 		await browser.keys([KEY.ctrl, ',']);
-		await browser.waitUntil(async () => (await urlPath()) === '/settings');
+		await browser.waitUntil(async () => (await urlPath()) === '/settings/apariencia');
 		await browser.keys([KEY.alt, '1']);
 		await browser.waitUntil(async () => (await urlPath()) === '/');
 		await expect(byTestId('day-title')).toBeDisplayed();

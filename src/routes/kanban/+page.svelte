@@ -374,7 +374,7 @@
 			<span class="inline-flex size-11 items-center justify-center rounded-[10px] bg-hover text-text-2"><KanbanSquare size={22} strokeWidth={1.75} aria-hidden="true" /></span>
 			<p class="text-sm font-semibold">Todavía no sigues ningún Project de GitHub</p>
 			<p class="text-[12.5px] leading-normal text-text-2">Añade uno en Ajustes y sus columnas aparecerán aquí.</p>
-			<a href="/settings" class="nx-btn nx-btn-primary mt-1" data-tip="Ir a Ajustes (Ctrl ,)">Añadir Project en Ajustes</a>
+			<a href="/settings/projects" class="nx-btn nx-btn-primary mt-1" data-tip="Ir a Ajustes › Projects">Añadir Project en Ajustes</a>
 		</div>
 	{/if}
 

@@ -77,7 +77,7 @@ describe('Ayuda de atajos según la pantalla', () => {
 	it('en Hoy resalta los globales y los de Hoy; el resto queda aparte', () => {
 		const help = helpFor('/', false);
 		expect(titles(help.active)).toEqual(['En cualquier pantalla', 'Hoy']);
-		expect(titles(help.others)).toEqual(['Bandeja', 'Inbox de GitHub', 'Sin estimar', 'Kanban', 'Detalle de una tarea', 'Command Palette']);
+		expect(titles(help.others)).toEqual(['Bandeja', 'Inbox de GitHub', 'Sin estimar', 'Kanban', 'Detalle de una tarea', 'Ajustes', 'Command Palette']);
 	});
 
 	it('con el detalle abierto sobre la Bandeja, los del detalle y los de la Bandeja', () => {
@@ -85,8 +85,8 @@ describe('Ayuda de atajos según la pantalla', () => {
 		expect(titles(helpFor('/tasks/abc', false).active)).toEqual(['En cualquier pantalla', 'Detalle de una tarea']);
 	});
 
-	it('en Ajustes solo los globales; Tauri da la raíz como cadena vacía', () => {
-		expect(titles(helpFor('/settings', false).active)).toEqual(['En cualquier pantalla']);
+	it('en Ajustes, los globales y los de sus subpáginas; Tauri da la raíz como cadena vacía', () => {
+		expect(titles(helpFor('/settings/cuenta', false).active)).toEqual(['En cualquier pantalla', 'Ajustes']);
 		expect(activeScreen('', false)).toBe('today');
 		expect(activeScreen('/kanban', false)).toBe('kanban');
 		expect(activeScreen('/estimate', false)).toBe('estimate');

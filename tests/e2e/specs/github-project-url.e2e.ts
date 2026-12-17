@@ -47,6 +47,7 @@ describe('Añadir un Project v2 por su URL', () => {
 	it('y se guarda como cualquier otro', async () => {
 		await byTestId('project-save').click();
 		await expect(byTestId('project-name')).toHaveText('acme#7 · Sprint board');
-		await expect(byTestId('project-columns')).toHaveText('Todo · In Progress · Done');
+		await expect(byTestId('project-columns-chips')).toBeDisplayed();
+		expect(String(await byTestId('project-columns').getProperty('textContent'))).toBe('Todo · In Progress · Done');
 	});
 });

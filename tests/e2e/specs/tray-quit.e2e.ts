@@ -1,5 +1,5 @@
 import { browser, expect } from '@wdio/globals';
-import { KEY, allByTestId, appReady, byTestId, eventually, expectTextContent, queryAppDatabase, trayMenu } from '../support';
+import { KEY, allByTestId, appReady, byTestId, eventually, expectTextContent, queryAppDatabase, trayMenu, openSettings } from '../support';
 
 const running = () => queryAppDatabase('SELECT id FROM time_entries WHERE ended_at IS NULL AND deleted_at IS NULL');
 
@@ -17,7 +17,7 @@ describe('Salir desde la bandeja', () => {
 	});
 
 	it('la preferencia viene activada y habla de salir', async () => {
-		await byTestId('nav-settings').click();
+		await openSettings('preferencias');
 		await expect(byTestId('pref-stop-on-close')).toBeSelected();
 		await byTestId('nav-home').click();
 		await appReady();

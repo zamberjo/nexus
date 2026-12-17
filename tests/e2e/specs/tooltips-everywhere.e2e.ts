@@ -1,7 +1,7 @@
 import { browser, expect } from '@wdio/globals';
 import type { FakeProjectItem } from '../../support/fake-github';
 import { sprintBoard } from '../../support/fake-projects';
-import { KEY, allByTestId, appReady, blur, byTestId, connectGitHub, fakeGitHub, openTimeLog, clickRowAction } from '../support';
+import { KEY, allByTestId, appReady, blur, byTestId, connectGitHub, fakeGitHub, openTimeLog, clickRowAction, openSettings } from '../support';
 
 const issue: FakeProjectItem = {
 	id: 'PVTI_5',
@@ -107,10 +107,12 @@ describe('Tooltips en todos los botones y enlaces', () => {
 		await expectAllTipped('Kanban');
 	});
 
-	it('Ajustes', async () => {
-		await byTestId('nav-settings').click();
-		await expect(byTestId('project-sync')).toBeDisplayed();
-		await expectAllTipped('Ajustes');
+	it('Ajustes, en cada una de sus seis subpáginas', async () => {
+		for (const section of ['apariencia', 'preferencias', 'cuenta', 'projects', 'inbox', 'datos'] as const) {
+			await openSettings(section);
+			if (section === 'projects') await expect(byTestId('project-sync')).toBeDisplayed();
+			await expectAllTipped(`Ajustes · ${section}`);
+		}
 		await byTestId('reset-open').scrollIntoView();
 		await byTestId('reset-open').click();
 		await expectAllTipped('Ajustes · borrar datos');

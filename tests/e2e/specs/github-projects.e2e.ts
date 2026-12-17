@@ -50,7 +50,8 @@ describe('Projects v2 de GitHub desde Ajustes', () => {
 		await byTestId('field-time-unit').selectByAttribute('value', 'minutes');
 		await byTestId('project-save').click();
 		await expect(byTestId('project-name')).toHaveText('acme#7 · Sprint board');
-		await expect(byTestId('project-columns')).toHaveText('Todo · In Progress · Done');
+		await expect(byTestId('project-columns-chips')).toBeDisplayed();
+		expect(String(await byTestId('project-columns').getProperty('textContent'))).toBe('Todo · In Progress · Done');
 		await expect(byTestId('project-time-field')).toHaveText('Tiempo imputado: se sincroniza en minutos');
 		await expect(byTestId('project-filter')).toHaveText('Importa las asignadas a mí, salvo en Done');
 		await expect(byTestId('projects-empty')).not.toBeExisting();
@@ -70,7 +71,8 @@ describe('Projects v2 de GitHub desde Ajustes', () => {
 		const before = fakeGitHub().requests.length;
 		await reloadApp();
 		await expect(byTestId('project-name')).toHaveText('acme#7 · Sprint board');
-		await expect(byTestId('project-columns')).toHaveText('Todo · In Progress · Done');
+		await expect(byTestId('project-columns-chips')).toBeDisplayed();
+		expect(String(await byTestId('project-columns').getProperty('textContent'))).toBe('Todo · In Progress · Done');
 		await expect(byTestId('project-filter')).toHaveText('Importa las de cualquiera, salvo en Todo, Done');
 		expect(nonSyncRequestsSince(before)).toEqual([]);
 	});

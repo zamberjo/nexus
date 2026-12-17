@@ -1,7 +1,7 @@
 import { browser, expect } from '@wdio/globals';
 import type { FakeProjectItem, FakeSearchItem } from '../../support/fake-github';
 import { sprintBoard } from '../../support/fake-projects';
-import { KEY, allByTestId, appReady, blur, byTestId, connectGitHub, fakeGitHub, openedInBrowser, textsOf } from '../support';
+import { KEY, allByTestId, appReady, blur, byTestId, connectGitHub, fakeGitHub, openedInBrowser, textsOf, openSettings } from '../support';
 
 const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
 
@@ -199,7 +199,7 @@ describe('Inbox de GitHub', () => {
 
 	it('en Ajustes se sigue un repo y sus releases llegan a «Seguimiento»', async () => {
 		fakeGitHub().releases.set('acme/infra', [{ tagName: 'v2.14.0', name: 'v2.14.0 · nodos GKE', publishedAt: ago(30) }]);
-		await byTestId('nav-settings').click();
+		await openSettings('inbox');
 		await byTestId('follow-new').setValue('acme/infra');
 		await byTestId('follow-add').click();
 		await expect(byTestId('follow-row')).toHaveAttribute('data-repo', 'acme/infra');
@@ -211,7 +211,7 @@ describe('Inbox de GitHub', () => {
 	});
 
 	it('una búsqueda guardada se valida mientras se escribe, sale en la barra lateral y enseña sus resultados', async () => {
-		await byTestId('nav-settings').click();
+		await openSettings('inbox');
 		await byTestId('search-query').setValue('is:issue is:open label:bug no:assignee');
 		await expect(byTestId('search-check')).toHaveText(expect.stringContaining('2'));
 		await byTestId('search-name').setValue('Bugs sin asignar');

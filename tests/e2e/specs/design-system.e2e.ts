@@ -1,5 +1,5 @@
 import { browser, expect } from '@wdio/globals';
-import { KEY, allByTestId, appReady, byTestId, clickRowAction } from '../support';
+import { KEY, allByTestId, appReady, byTestId, clickRowAction, openSettings } from '../support';
 
 /** Valor resuelto de un token `--nx-*` (en minúsculas, como lo da el navegador). */
 const token = (name: string) => browser.execute((n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim().toLowerCase(), name);
@@ -70,7 +70,7 @@ describe('Sistema visual del rediseño 1.1', () => {
 	});
 
 	it('en oscuro suben el gris atenuado y las etiquetas, con el tinte al 16 %', async () => {
-		await byTestId('nav-settings').click();
+		await openSettings('apariencia');
 		await byTestId('theme-dark').click();
 		await browser.waitUntil(async () => (await browser.execute(() => document.documentElement.dataset['theme'])) === 'dark');
 		expect(await token('--nx-text-3')).toBe('#9099ac');

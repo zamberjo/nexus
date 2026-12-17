@@ -103,7 +103,7 @@
 				<p class="text-xs text-text-3">Búsqueda guardada{result.state === 'ready' ? ' · actualizada ahora' : ''}</p>
 			</div>
 			{#if result.state === 'ready'}<span class="num rounded-full bg-accent-bg px-2 py-0.5 text-xs font-semibold text-accent" data-testid="gh-search-count">{result.total}</span>{/if}
-			<a href="/settings#github-inbox" class={button} data-tip="Cambiar el nombre o la consulta en Ajustes" data-testid="gh-search-edit"><Pencil size={14} strokeWidth={1.75} aria-hidden="true" />Editar</a>
+			<a href="/settings/inbox" class={button} data-tip="Cambiar el nombre o la consulta en Ajustes" data-testid="gh-search-edit"><Pencil size={14} strokeWidth={1.75} aria-hidden="true" />Editar</a>
 			<button type="button" class="inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-[13px] text-text-2 hover:bg-hover hover:text-err" data-tip="Quitar esta búsqueda guardada (en GitHub no cambia nada)" onclick={remove} data-testid="gh-search-remove"
 				><Trash2 size={14} strokeWidth={1.75} aria-hidden="true" />Quitar</button
 			>

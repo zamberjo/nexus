@@ -536,7 +536,7 @@
 				</p>
 			</div>
 			<a
-				href="/settings#github-inbox"
+				href="/settings/inbox"
 				class={narrow ? 'nx-icon-btn border border-border-strong' : 'nx-btn nx-btn-secondary'}
 				aria-label="Configurar qué seguir"
 				data-tip="Configurar qué seguir: los repos, cuánto ruido quieres y los avisos"
@@ -654,7 +654,7 @@
 			<div class="mx-auto mt-16 flex max-w-[420px] flex-col items-center gap-2.5 text-center" data-testid="gh-not-connected">
 				<Bell size={28} strokeWidth={1.5} class="text-text-3" aria-hidden="true" />
 				<p class="text-[13px] text-text-2">Conecta tu cuenta de GitHub en Ajustes para ver lo que te piden.</p>
-				<a href="/settings" class="{smallButton} h-7 px-2.5 text-[13px]" data-tip="Ir a Ajustes (Ctrl ,)">Ir a Ajustes</a>
+				<a href="/settings/cuenta" class="{smallButton} h-7 px-2.5 text-[13px]" data-tip="Ir a Ajustes › Cuenta de GitHub">Ir a Ajustes</a>
 			</div>
 		{:else if inbox === null || (inbox.fetchedAtEpochMs === null && githubInbox.error === null)}
 			<div data-testid="gh-loading">
@@ -718,7 +718,7 @@
 							><Eye size={14} strokeWidth={1.75} aria-hidden="true" />Ver seguimiento <span class="num text-text-3">{inbox.view.counts.following}</span></button
 						>
 					{/if}
-					<a href="/settings#github-inbox" class="nx-btn nx-btn-secondary" data-tip="Elegir qué repos sigues y cuánto ruido quieres"><SlidersHorizontal size={14} strokeWidth={1.75} aria-hidden="true" />Configurar qué seguir</a>
+					<a href="/settings/inbox" class="nx-btn nx-btn-secondary" data-tip="Elegir qué repos sigues y cuánto ruido quieres"><SlidersHorizontal size={14} strokeWidth={1.75} aria-hidden="true" />Configurar qué seguir</a>
 				</div>
 				{#if inbox.view.snoozed.count > 0 && inbox.view.snoozed.nextEpochMs !== null}
 					<div class="mt-2 flex items-center gap-2.5 rounded-lg border border-border bg-elevated px-3.5 py-2.5 text-[12.5px] text-text-2" data-testid="gh-snoozed-note">

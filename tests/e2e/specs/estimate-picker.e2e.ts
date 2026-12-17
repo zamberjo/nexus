@@ -56,7 +56,7 @@ describe('Selector de estimación', () => {
 	});
 
 	it('en Ajustes se eligen las píldoras, que se usan en filas y paleta', async () => {
-		await openSettings();
+		await openSettings('preferencias');
 		await expect(byTestId('estimate-presets')).toHaveValue('1h, 2h, 4h, 6h, 8h');
 		await byTestId('estimate-presets').setValue('dos horas');
 		await browser.keys(KEY.tab);

@@ -34,7 +34,7 @@ describe('Rato sin actividad', () => {
 	});
 
 	it('viene activado a los 10 minutos y se puede cambiar en Ajustes', async () => {
-		await openSettings();
+		await openSettings('preferencias');
 		await expect(byTestId('pref-idle-enabled')).toBeSelected();
 		await expect(byTestId('pref-idle-minutes')).toHaveValue('10');
 		await expect(byTestId('pref-idle-unavailable')).not.toBeExisting();

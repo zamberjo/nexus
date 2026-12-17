@@ -82,7 +82,7 @@ describe('Sincronizar las issues de un Project', () => {
 				{ id: 'PR_7', number: 7, title: 'API v2', repository: 'acme/api', state: 'MERGED', updatedAt: '2026-11-03T10:00:00Z' }
 			])
 		);
-		await openSettings();
+		await openSettings('projects');
 		await byTestId('project-sync').click();
 		await expect(byTestId('project-sync-result')).toHaveText('0 nuevas · 1 actualizadas · 1 quitadas · 2 fuera del filtro');
 
@@ -94,7 +94,7 @@ describe('Sincronizar las issues de un Project', () => {
 
 	it('si vuelve a pasar el filtro, vuelve a aparecer', async () => {
 		fakeGitHub().updateItem('PVTI_1', () => issue(1, 'Arreglar login', 'opt_todo'));
-		await openSettings();
+		await openSettings('projects');
 		await byTestId('project-sync').click();
 		await expect(byTestId('project-sync-result')).toHaveText('1 nuevas · 0 actualizadas · 0 quitadas · 2 fuera del filtro');
 		await byTestId('nav-home').click();
@@ -102,7 +102,7 @@ describe('Sincronizar las issues de un Project', () => {
 		expect(await texts('task-issue')).toEqual(['acme/api#1', 'acme/api#4']);
 
 		fakeGitHub().updateItem('PVTI_1', () => issue(1, 'Arreglar login', 'opt_done', ['octo-nexus'], 'CLOSED'));
-		await openSettings();
+		await openSettings('projects');
 		await byTestId('project-sync').click();
 		await expect(byTestId('project-sync-result')).toHaveText(expect.stringContaining('1 quitadas'));
 		await byTestId('nav-home').click();

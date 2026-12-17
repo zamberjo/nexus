@@ -8,7 +8,7 @@ import { byTestId, fakeGitHub, openSettings, reloadApp } from '../support';
 describe('Conexión con GitHub desde Ajustes', () => {
 	before(async () => {
 		fakeGitHub().acceptToken('ghp_e2e_valid', { login: 'octo-nexus', name: 'Octo Nexus' });
-		await openSettings();
+		await openSettings('cuenta');
 	});
 
 	it('sin cuenta conectada pide un token', async () => {
