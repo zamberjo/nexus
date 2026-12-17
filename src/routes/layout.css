@@ -564,3 +564,8 @@
 	border-top: 1px solid var(--nx-border);
 	margin: 1em 0;
 }
+
+/* Con un panel de detalle abierto, los avisos salen a su izquierda: abajo a la derecha taparían «Completar». */
+html:has([data-testid='drawer'], [data-testid='gh-drawer']) [data-testid='toasts'] {
+	right: calc(min(540px, 92vw) + 16px);
+}

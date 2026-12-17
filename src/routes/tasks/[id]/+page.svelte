@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { ArrowLeft } from '@lucide/svelte';
+	import { ArrowLeft, Minimize2 } from '@lucide/svelte';
 	import Kbd from '../../../ui/components/Kbd.svelte';
 	import TaskDetail from '../../../ui/components/TaskDetail.svelte';
 	import { actionFor } from '../../../ui/shortcuts';
@@ -34,9 +34,19 @@
 
 <svelte:window onkeydown={onKeydown} />
 
-<main class="mx-auto max-w-[760px] px-8 pt-6 pb-12">
-	<button data-tip="Salir de la pantalla completa y volver a donde estabas (F o Esc)" type="button" class="mb-4 inline-flex items-center gap-1.5 text-xs text-text-3 hover:text-text" onclick={() => history.back()} data-testid="detail-back"
-		><ArrowLeft size={13} strokeWidth={2} aria-hidden="true" />Volver <Kbd keys={['F']} /> <Kbd keys={['Esc']} /></button
-	>
-	{#key taskId}<TaskDetail {taskId} />{/key}
+<main class="flex h-full flex-col">
+	<div class="flex h-11 flex-none items-center gap-2 border-b border-border px-5">
+		<button data-tip="Salir de la pantalla completa y volver a donde estabas (Esc)" type="button" class="nx-btn nx-btn-ghost" onclick={() => history.back()} data-testid="detail-back"
+			><ArrowLeft size={14} strokeWidth={1.75} aria-hidden="true" />Volver <Kbd keys={['Esc']} /></button
+		>
+		<div class="flex-1"></div>
+		<button data-tip="Volver al panel o a la pantalla de antes (F)" type="button" class="nx-icon-btn" aria-label="Volver al panel (F)" onclick={() => history.back()} data-testid="detail-collapse"
+			><Minimize2 size={15} strokeWidth={1.75} /></button
+		>
+	</div>
+	<div class="min-h-0 flex-1 overflow-y-auto px-8 pt-6">
+		<div class="mx-auto max-w-[1200px]">
+			{#key taskId}<TaskDetail {taskId} />{/key}
+		</div>
+	</div>
 </main>

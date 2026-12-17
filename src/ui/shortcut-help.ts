@@ -107,6 +107,10 @@ export const SHORTCUT_HELP: readonly ShortcutGroup[] = [
 		screen: 'detail',
 		items: [
 			{ keys: ['J'], label: 'Tarea siguiente (K, anterior)' },
+			{ keys: ['Ctrl', '↵'], label: 'Cronometrar o pausar' },
+			{ keys: ['P'], label: 'Añadir al plan de hoy' },
+			{ keys: ['I'], label: 'Imputar tiempo a mano' },
+			{ keys: ['X'], label: 'Completar o reabrir' },
 			{ keys: ['O'], label: 'Abrir la issue en GitHub' },
 			{ keys: ['F'], label: 'Pantalla completa' },
 			{ keys: ['Esc'], label: 'Cerrar (a pantalla completa, F o Esc vuelve al panel)' }

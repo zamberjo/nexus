@@ -77,7 +77,7 @@ describe('Ayuda de atajos de teclado', () => {
 	});
 
 	it('F pasa el detalle a pantalla completa y F lo devuelve al panel', async () => {
-		await expect(byTestId('drawer-expand')).toHaveText(expect.stringContaining('F'));
+		await expect(byTestId('drawer-expand')).toHaveAttribute('aria-label', expect.stringContaining('(F)'));
 		await blur();
 		await browser.keys('f');
 		await browser.waitUntil(async () => new URL(await browser.getUrl()).pathname.startsWith('/tasks/'), { timeoutMsg: 'F did not open the full screen' });
