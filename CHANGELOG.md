@@ -1,3 +1,9 @@
+## v0.2.0-alpha.12 (2026-12-17)
+
+### Feat
+
+- **ui**: redesign 1.1 estimate panel and command palette
+
 ## v0.2.0-alpha.11 (2026-12-17)
 
 ### Feat
