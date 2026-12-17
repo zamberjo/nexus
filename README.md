@@ -206,7 +206,7 @@ Para ver la ventana de `pnpm tauri dev` en tu escritorio, el contenedor usa el s
 - [x] Fase 4: Kanban (columnas de 232 px con la suma de lo estimado, tarjeta con prioridad en bandera, Sprint y Domain, acciones al pasar el ratón, Done plegada en una pestaña, leyenda para plegar columnas, Alt ←/→ para mover, Ctrl ↵ y P).
 - [x] Fase 5: detalle (barra de acciones arriba, propiedades en dos columnas, descripción recortada con «Mostrar todo», tiempo con +15m/+30m/+1h/+2h, comentar en la issue, «Completar» fijo abajo, pantalla completa en dos columnas y atajos X, P, I y Ctrl ↵).
 - [x] Fase 6: Inbox (con el panel abierto, filtros en iconos con contador y filas de dos líneas de 52 px; filtro por repositorio; «Estás al día» con «Ver seguimiento» y «Ver pospuestos», y devolver un pospuesto antes de su hora).
-- [ ] Fase 7: Sin estimar y Command Palette.
+- [x] Fase 7: Sin estimar (las estimadas se quedan con su check, progreso, «otra…», «Omitir» y «Todo está estimado») y Command Palette (pestañas por tipo con Tab, coincidencias resaltadas, vista previa de la tarea, atajos en cada acción y estados de carga y sin coincidencias).
 - [ ] Fase 8: Ajustes en seis subpáginas.
 
 **Después del MVP**

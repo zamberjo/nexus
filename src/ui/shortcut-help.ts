@@ -86,7 +86,8 @@ export const SHORTCUT_HELP: readonly ShortcutGroup[] = [
 		items: [
 			{ keys: ['J'], label: 'Siguiente tarea (K, anterior)' },
 			{ keys: ['1'], label: 'Primera estimación de un clic (2, 3… las siguientes)' },
-			{ keys: ['E'], label: 'Otra estimación (horas y minutos)' },
+			{ keys: ['E'], label: 'Escribir otra cantidad (1h30, 45m)' },
+			{ keys: ['S'], label: 'Omitir la tarea y pasar a la siguiente' },
 			{ keys: ['↵'], label: 'Abrir el detalle' }
 		]
 	},
@@ -124,6 +125,7 @@ export const SHORTCUT_HELP: readonly ShortcutGroup[] = [
 			{ keys: ['Ctrl', '↵'], label: 'Cronometrar la tarea' },
 			{ keys: ['Alt', '↵'], label: 'Planificarla para hoy' },
 			{ keys: ['Shift', '↵'], label: 'Crear una tarea con lo escrito' },
+			{ keys: ['Tab'], label: 'Filtrar por tipo: todo, tareas, acciones o pantallas' },
 			{ keys: ['Esc'], label: 'Volver atrás o cerrar' }
 		]
 	}

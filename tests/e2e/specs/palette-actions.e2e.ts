@@ -49,7 +49,7 @@ describe('Acciones de la Command Palette', () => {
 	it('ofrece acciones sobre la tarea encontrada', async () => {
 		await paletteFor('login');
 		expect(await allByTestId('palette-action').map((a) => a.getAttribute('data-value'))).toEqual([
-			'Abrir en el drawer',
+			'Abrir en el panel',
 			'Cronometrar',
 			'Planificar para hoy',
 			'Mover a columna…',

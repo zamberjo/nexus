@@ -80,4 +80,40 @@ describe('Command Palette y atajos', () => {
 		await browser.waitUntil(async () => (await urlPath()) === '/');
 		await expect(byTestId('day-title')).toBeDisplayed();
 	});
+
+	it('resalta lo buscado, enseña la tarea elegida a la derecha y Tab filtra por tipo', async () => {
+		await appReady();
+		await openPalette();
+		await browser.keys('informe');
+		await expectTaskResults(['Escribir informe']);
+		expect(await textsOf('palette-mark')).toEqual(['informe']);
+		await expect(byTestId('palette-preview-title')).toHaveText('Escribir informe');
+		await expect(byTestId('palette-preview-estimate')).toHaveText('sin estimar');
+		await browser.keys(KEY.tab);
+		await expect(byTestId('palette')).toHaveAttribute('data-tab', 'tasks');
+		await expect(allByTestId('palette-command')).toBeElementsArrayOfSize(0);
+		await expect(allByTestId('palette-task')).toBeElementsArrayOfSize(1);
+		await browser.keys(KEY.tab);
+		await expect(byTestId('palette')).toHaveAttribute('data-tab', 'actions');
+		await expect(allByTestId('palette-task')).toBeElementsArrayOfSize(0);
+		expect(await allByTestId('palette-action').map((a) => a.getAttribute('data-value'))).toContain('Planificar para hoy');
+		await browser.keys(KEY.tab);
+		await expect(byTestId('palette')).toHaveAttribute('data-tab', 'nav');
+		// «Ir a» también filtra por lo escrito: sin texto, todas las pantallas.
+		await expect(allByTestId('palette-command')).toBeElementsArrayOfSize(0);
+		for (let i = 0; i < 'informe'.length; i++) await browser.keys(KEY.backspace);
+		await browser.waitUntil(async () => (await allByTestId('palette-command').map((c) => c.getAttribute('data-value'))).includes('Ir a Inbox de GitHub'), { timeoutMsg: 'the screens were not listed' });
+		await expect(byTestId('palette-preview')).not.toExist();
+		await browser.keys(KEY.escape);
+	});
+
+	it('sin coincidencias lo dice, ofrece crear la tarea y sugiere qué probar', async () => {
+		await openPalette();
+		await browser.keys('zxqw');
+		await expect(byTestId('palette-no-results')).toHaveText('Sin coincidencias para «zxqw»');
+		await expect(byTestId('palette-command')).toHaveAttribute('data-value', 'Crear tarea «zxqw»');
+		await expect(byTestId('palette-tips')).toBeDisplayed();
+		await expect(byTestId('palette-preview')).not.toExist();
+		await browser.keys(KEY.escape);
+	});
 });

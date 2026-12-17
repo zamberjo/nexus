@@ -92,7 +92,8 @@ export const KEY = {
 	arrowLeft: '',
 	arrowUp: '',
 	arrowRight: '',
-	arrowDown: ''
+	arrowDown: '',
+	backspace: ''
 } as const;
 
 /** Todos los elementos con ese `data-testid`. */

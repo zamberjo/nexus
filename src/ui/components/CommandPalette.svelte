@@ -15,14 +15,31 @@
 	import { timer, toggleTimer } from '../timer.svelte';
 	import { setTheme, theme } from '../theme.svelte';
 	import Kbd from './Kbd.svelte';
+	import PrBadge from './PrBadge.svelte';
+	import ChecksBadge from './ChecksBadge.svelte';
+	import LabelChip from './LabelChip.svelte';
+	import Avatar from './Avatar.svelte';
+	import PriorityGlyph from './PriorityGlyph.svelte';
+	import { paletteMarks } from '../palette-marks';
+	import { PRIORITY_LABEL } from '../inbox-query';
 
 	// Ctrl+K: buscar tareas (#42, repo:, status:, is:open), actuar sobre ellas sin ratón y navegar.
 	let { open = $bindable(), onHelp = null }: { open: boolean; onHelp?: (() => void) | null } = $props();
 
 	type ItemKind = 'task' | 'action' | 'command' | 'option';
+	/** Pestañas de la paleta (Tab las recorre): todo, tareas, acciones o pantallas. */
+	type Tab = 'all' | 'tasks' | 'actions' | 'nav';
+	const TABS: readonly { id: Tab; label: string }[] = [
+		{ id: 'all', label: 'Todo' },
+		{ id: 'tasks', label: 'Tareas' },
+		{ id: 'actions', label: 'Acciones' },
+		{ id: 'nav', label: 'Ir a' }
+	];
 	interface Item {
 		readonly id: string;
 		readonly kind: ItemKind;
+		/** Comando que lleva a una pantalla («Ir a»). */
+		readonly nav?: boolean;
 		readonly label: string;
 		readonly hint: string;
 		readonly task: Task | null;
@@ -35,6 +52,7 @@
 	type Mode = { kind: 'root' } | { kind: 'move' | 'assign' | 'estimate'; task: Task };
 
 	let mode = $state<Mode>({ kind: 'root' });
+	let tab = $state<Tab>('all');
 	let query = $state('');
 	let tasks = $state<readonly Task[]>([]);
 	let selected = $state(0);
@@ -55,10 +73,12 @@
 
 	const commands = $derived.by((): Item[] => {
 		const list: Item[] = [
-			{ id: 'go-today', kind: 'command', label: 'Ir a Hoy', hint: 'Alt+1', task: null, run: nav('/') },
-			{ id: 'go-inbox', kind: 'command', label: 'Ir a Bandeja', hint: 'Alt+2', task: null, run: nav('/inbox') },
-			{ id: 'go-kanban', kind: 'command', label: 'Ir a Kanban', hint: 'Alt+3', task: null, run: nav('/kanban') },
-			{ id: 'go-settings', kind: 'command', label: 'Ir a Ajustes', hint: 'Ctrl+,', task: null, run: nav('/settings') },
+			{ id: 'go-today', kind: 'command', nav: true, label: 'Ir a Hoy', hint: 'Alt+1', task: null, run: nav('/') },
+			{ id: 'go-inbox', kind: 'command', nav: true, label: 'Ir a Bandeja', hint: 'Alt+2', task: null, run: nav('/inbox') },
+			{ id: 'go-kanban', kind: 'command', nav: true, label: 'Ir a Kanban', hint: 'Alt+3', task: null, run: nav('/kanban') },
+			{ id: 'go-github', kind: 'command', nav: true, label: 'Ir a Inbox de GitHub', hint: 'Alt+4', task: null, run: nav('/github') },
+			{ id: 'go-estimate', kind: 'command', nav: true, label: 'Ir a Sin estimar', hint: 'Alt+5', task: null, run: nav('/estimate') },
+			{ id: 'go-settings', kind: 'command', nav: true, label: 'Ir a Ajustes', hint: 'Ctrl+,', task: null, run: nav('/settings') },
 			{
 				id: 'theme',
 				kind: 'command',
@@ -106,14 +126,14 @@
 		const task = tasks[0];
 		if (task === undefined || query.trim() === '') return [];
 		const list: Item[] = [
-			{ id: 'a-open', kind: 'action', label: 'Abrir en el drawer', hint: '↵', task, run: done(() => openTask(task.id.value)) },
+			{ id: 'a-open', kind: 'action', label: 'Abrir en el panel', hint: '↵', task, run: done(() => openTask(task.id.value)) },
 			{ id: 'a-timer', kind: 'action', label: 'Cronometrar', hint: 'Ctrl+↵', task, run: () => toggleTaskTimer(task.id.value) },
 			{ id: 'a-plan', kind: 'action', label: 'Planificar para hoy', hint: 'Alt+↵', task, run: () => planForDay([task.id.value], null) }
 		];
 		if (task.github?.projectConfigId) list.push({ id: 'a-move', kind: 'action', label: 'Mover a columna…', hint: '', task, run: enter('move', task) });
 		if (task.github !== null) list.push({ id: 'a-assign', kind: 'action', label: 'Asignar a…', hint: '', task, run: enter('assign', task) });
-		if (task.github !== null) list.push({ id: 'a-github', kind: 'action', label: 'Abrir en GitHub', hint: 'o', task, run: () => openOnGitHub(task.id.value) });
-		list.push({ id: 'a-estimate', kind: 'action', label: 'Estimar…', hint: 'e', task, run: enter('estimate', task) });
+		if (task.github !== null) list.push({ id: 'a-github', kind: 'action', label: 'Abrir en GitHub', hint: '', task, run: () => openOnGitHub(task.id.value) });
+		list.push({ id: 'a-estimate', kind: 'action', label: 'Estimar…', hint: '', task, run: enter('estimate', task) });
 		return list;
 	});
 
@@ -170,22 +190,38 @@
 		return list;
 	});
 
+	const taskItems = $derived<Item[]>(
+		tasks.map((task) => ({
+			id: `task-${task.id.value}`,
+			kind: 'task' as const,
+			label: task.title.value,
+			hint: task.github?.issue.toString() ?? 'local',
+			task,
+			run: done(() => openTask(task.id.value))
+		}))
+	);
+	/** Cuántos hay de cada pestaña, para enseñarlo en ella. */
+	const tabCounts = $derived<Record<Tab, number>>({
+		all: taskItems.length + actions.length + commands.length,
+		tasks: taskItems.length,
+		actions: actions.length + commands.filter((c) => !c.nav).length,
+		nav: commands.filter((c) => c.nav).length
+	});
 	const items = $derived<Item[]>(
 		mode.kind !== 'root'
 			? options
-			: [
-					...tasks.map((task) => ({
-						id: `task-${task.id.value}`,
-						kind: 'task' as const,
-						label: task.title.value,
-						hint: task.github?.issue.toString() ?? 'local',
-						task,
-						run: done(() => openTask(task.id.value))
-					})),
-					...actions,
-					...commands
-				]
+			: tab === 'tasks'
+				? taskItems
+				: tab === 'actions'
+					? [...actions, ...commands.filter((c) => !c.nav)]
+					: tab === 'nav'
+						? commands.filter((c) => c.nav)
+						: [...taskItems, ...actions, ...commands]
 	);
+	/** Tarea que se previsualiza a la derecha: la del elemento elegido. */
+	const preview = $derived(mode.kind === 'root' ? (items[selected]?.task ?? null) : null);
+	const plainQuery = $derived(/^[^:#]+$/.test(query.trim()) ? query.trim() : '');
+	const noResults = $derived(mode.kind === 'root' && !searching && query.trim() !== '' && tasks.length === 0 && tab !== 'nav');
 
 	function enter(kind: 'move' | 'assign' | 'estimate', task: Task) {
 		return async (): Promise<AppError | null | 'keep-open'> => {
@@ -228,6 +264,7 @@
 	$effect(() => {
 		if (open) {
 			mode = { kind: 'root' };
+			tab = 'all';
 			query = '';
 			error = null;
 			queueMicrotask(() => input?.focus());
@@ -256,6 +293,13 @@
 	}
 
 	function onKeydown(event: KeyboardEvent) {
+		if (event.key === 'Tab' && mode.kind === 'root') {
+			event.preventDefault();
+			const index = TABS.findIndex((t) => t.id === tab);
+			tab = TABS[(index + (event.shiftKey ? TABS.length - 1 : 1)) % TABS.length]!.id;
+			selected = 0;
+			return;
+		}
 		if (event.key === 'Escape') {
 			event.preventDefault();
 			if (mode.kind !== 'root') {
@@ -281,13 +325,15 @@
 
 	const TEST_ID: Record<ItemKind, string> = { task: 'palette-task', action: 'palette-action', command: 'palette-command', option: 'palette-option' };
 	const MODE_LABEL = { move: 'Mover a columna', assign: 'Asignar a', estimate: 'Estimar' } as const;
-	const sectionOf = (kind: ItemKind) => (kind === 'task' ? 'Tareas' : kind === 'action' ? 'Acciones' : kind === 'command' ? 'Navegación y comandos' : '');
+	const sectionOf = (item: Item) =>
+		item.kind === 'task' ? (query.trim() === '' ? 'Tareas abiertas' : `Tareas · ${tasks.length}`) : item.kind === 'action' ? `Acciones sobre «${item.task?.title.value ?? ''}»` : item.nav ? 'Ir a' : item.kind === 'command' ? 'Comandos' : '';
+	const sectionKey = (item: Item) => (item.kind === 'command' ? (item.nav ? 'nav' : 'command') : item.kind);
 </script>
 
 {#if open}
-	<div class="nx-scrim-in fixed inset-0 z-50 flex items-start justify-center bg-scrim pt-24" role="presentation" onclick={() => (open = false)}>
+	<div class="nx-scrim-in fixed inset-0 z-50 flex items-start justify-center bg-scrim pt-[76px]" role="presentation" onclick={() => (open = false)}>
 		<div
-			class="nx-palette-in w-[640px] max-w-[90vw] overflow-hidden rounded-lg border border-border bg-elevated text-xs shadow-2"
+			class="nx-palette-in {preview !== null ? 'w-[800px]' : 'w-[640px]'} max-w-[92vw] overflow-hidden rounded-lg border border-border-strong bg-elevated text-xs shadow-2"
 			role="dialog"
 			aria-label="Command Palette"
 			tabindex="-1"
@@ -295,8 +341,9 @@
 			onkeydown={() => {}}
 			data-testid="palette"
 			data-mode={mode.kind}
+			data-tab={tab}
 		>
-			<div class="flex items-center gap-2 border-b border-border px-4">
+			<div class="flex h-12 items-center gap-2.5 border-b border-border px-4">
 				{#if mode.kind !== 'root'}
 					<span class="inline-flex h-6 flex-none items-center gap-1 rounded-md bg-active px-2 text-[12px] font-medium" data-testid="palette-mode"
 						>{MODE_LABEL[mode.kind]} <ArrowRight size={12} strokeWidth={2} aria-hidden="true" /> <span class="max-w-40 truncate text-text-2">{mode.task.title.value}</span></span
@@ -306,55 +353,124 @@
 					bind:this={input}
 					bind:value={query}
 					onkeydown={onKeydown}
-					placeholder={mode.kind === 'root'
-						? 'Busca tareas (#42, repo:acme/api, status:"In Progress") o escribe un comando…'
-						: mode.kind === 'estimate'
-							? 'Minutos, o elige una opción…'
-							: 'Filtrar…'}
-					class="h-12 min-w-0 flex-1 bg-transparent text-[15px] text-text outline-none placeholder:text-text-3"
+					placeholder={mode.kind === 'root' ? 'Busca tareas (#42, repo:acme/api, status:"In Progress") o escribe una acción…' : mode.kind === 'estimate' ? 'Minutos, o elige una opción…' : 'Filtrar…'}
+					class="h-full min-w-0 flex-1 bg-transparent text-[15px] text-text outline-none placeholder:text-text-3"
 					data-testid="palette-input"
 				/>
+				<Kbd keys={['Esc']} />
 			</div>
-			<ul class="max-h-96 overflow-y-auto py-1">
-				{#if searching && tasks.length === 0 && mode.kind === 'root'}
-					{#each [0, 1, 2] as i (i)}
-						<li class="flex items-center gap-3 px-4 py-2" data-testid="palette-loading"><div class="nx-skeleton h-3.5 flex-1"></div><div class="nx-skeleton h-3 w-16"></div></li>
+			{#if mode.kind === 'root'}
+				<div class="flex items-center gap-0.5 border-b border-border px-3 py-1.5" role="tablist" aria-label="Tipo de resultado">
+					{#each TABS as t (t.id)}
+						<button
+							type="button"
+							role="tab"
+							aria-selected={tab === t.id}
+							class="inline-flex h-6 items-center gap-1.5 rounded-md px-[9px] text-xs {tab === t.id ? 'bg-active font-medium text-text' : 'text-text-2 hover:bg-hover hover:text-text'}"
+							data-tip="Ver {t.id === 'all' ? 'todos los resultados' : t.label.toLowerCase()} (Tab cambia de pestaña)"
+							onclick={() => ((tab = t.id), (selected = 0), input?.focus())}
+							data-testid="palette-tab"
+							data-tab-id={t.id}>{t.label} <span class="num text-[11px] text-text-3">{tabCounts[t.id]}</span></button
+						>
 					{/each}
-				{/if}
-				{#each items as item, i (item.id)}
-					{#if mode.kind === 'root' && (i === 0 || items[i - 1]!.kind !== item.kind)}
-						<li class="px-4 pt-2 pb-1 text-[11px] font-medium text-text-3">
-							{item.kind === 'action' ? `Acciones sobre «${item.task?.title.value ?? ''}»` : sectionOf(item.kind)}
+				</div>
+			{/if}
+			<div class="flex min-h-[300px]">
+				<ul class="max-h-[420px] min-w-0 flex-1 overflow-y-auto px-1.5 py-1">
+					{#if searching && tasks.length === 0 && mode.kind === 'root' && tab !== 'nav'}
+						<li class="px-3 pt-2 pb-1 text-[11px] font-medium text-text-3">Buscando…</li>
+						{#each [0, 1, 2] as i (i)}
+							<li class="flex h-[34px] items-center gap-3 px-3" data-testid="palette-loading"><div class="nx-skeleton h-3" style="width: {[58, 44, 66][i]}%"></div><div class="flex-1"></div><div class="nx-skeleton h-3 w-20"></div></li>
+						{/each}
+					{/if}
+					{#if noResults}
+						<li class="px-3 pt-4 pb-2 text-[13px] text-text-2" data-testid="palette-no-results">Sin coincidencias para «{query.trim()}»</li>
+					{/if}
+					{#each items as item, i (item.id)}
+						{#if mode.kind === 'root' && (i === 0 || sectionKey(items[i - 1]!) !== sectionKey(item))}
+							<li class="px-3 pt-2 pb-1 text-[11px] font-medium text-text-3">{sectionOf(item)}</li>
+						{/if}
+						<li>
+							<button
+								data-tip={item.hint === '' || item.kind === 'task' ? item.label : `${item.label} (${item.hint})`}
+								type="button"
+								class="flex w-full items-center gap-2.5 rounded-md px-3 text-left text-[13px] {item.kind === 'task' ? 'h-[34px]' : 'h-8'} {i === selected
+									? 'bg-active text-text shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--nx-accent)_30%,transparent)]'
+									: 'text-text-2'}"
+								onclick={() => choose(item, 'open')}
+								onmouseenter={() => (selected = i)}
+								data-testid={TEST_ID[item.kind]}
+								data-selected={i === selected}
+								data-value={item.label}
+							>
+								{#if item.kind === 'option'}
+									<span class="inline-flex w-4 flex-none justify-center text-accent">{#if item.checked}<Check size={14} strokeWidth={2.25} />{/if}</span>
+									{#if item.tone}<span class="size-[7px] flex-none rounded-full" style="background: {item.tone}" aria-hidden="true"></span>{/if}
+								{/if}
+								<span class="min-w-0 flex-1 truncate {item.kind === 'task' && i === selected ? 'font-medium' : ''}"
+									>{#if item.kind === 'task'}{#each paletteMarks(item.label, plainQuery) as part, p (p)}{#if part.hit}<mark class="rounded-[2px] bg-accent-bg font-semibold text-accent" data-testid="palette-mark">{part.text}</mark>{:else}{part.text}{/if}{/each}{:else}{item.label}{/if}</span
+								>
+								{#if item.kind === 'task' && item.task?.kanbanColumn}
+									<span class="inline-flex h-5 flex-none items-center gap-[5px] rounded-sm px-[7px] text-[11.5px] font-medium text-text" style="background: color-mix(in srgb, {columnTone(item.task.kanbanColumn.name)} 12%, transparent)"
+										><span class="size-[7px] rounded-full" style="background: {columnTone(item.task.kanbanColumn.name)}"></span>{item.task.kanbanColumn.name}</span
+									>
+								{/if}
+								{#if item.hint !== ''}
+									{#if item.kind === 'task' || item.kind === 'option'}<span class="num w-[100px] flex-none truncate text-right text-[11.5px] text-text-3">{item.hint}</span>
+									{:else}<Kbd keys={item.hint.split('+')} />{/if}
+								{/if}
+							</button>
+						</li>
+					{:else}
+						{#if mode.kind !== 'root'}<li class="px-4 py-3 text-text-3" data-testid="palette-empty">Nada que elegir aquí.</li>{/if}
+					{/each}
+					{#if noResults}
+						<li class="mx-3 mt-3 mb-2 flex flex-col gap-1 border-t border-border pt-3 text-xs text-text-3" data-testid="palette-tips">
+							<span class="font-medium">Prueba con</span>
+							<span>«Ir a…» Hoy, Bandeja, Kanban, Inbox o Ajustes</span>
+							<span>#número para saltar a una issue, repo:owner/nombre o status:"In Progress"</span>
 						</li>
 					{/if}
-					<li>
-						<button data-tip={item.hint === '' ? item.label : `${item.label} (${item.hint})`}
-							type="button"
-							class="flex w-full items-center gap-3 px-4 py-2 text-left text-[13px] {i === selected ? 'bg-active text-text' : 'text-text-2'}"
-							onclick={() => choose(item, 'open')}
-							onmouseenter={() => (selected = i)}
-							data-testid={TEST_ID[item.kind]}
-							data-selected={i === selected}
-							data-value={item.label}
-						>
-							{#if item.kind === 'option'}
-								<span class="inline-flex w-4 flex-none justify-center text-accent">{#if item.checked}<Check size={14} strokeWidth={2.25} />{/if}</span>
-								{#if item.tone}<span class="size-[7px] flex-none rounded-full" style="background: {item.tone}" aria-hidden="true"></span>{/if}
+				</ul>
+				{#if preview !== null}
+					{@const t = preview}
+					{@const pr = t.linkedPullRequests.find((p) => p.isActive) ?? t.linkedPullRequests[0] ?? null}
+					<aside class="flex w-[268px] flex-none flex-col gap-2.5 border-l border-border bg-surface px-4 py-3.5" data-testid="palette-preview">
+						<span class="num text-[11.5px] text-text-3">{t.github?.issue.toString() ?? 'tarea local'}</span>
+						<p class="text-sm leading-snug font-semibold" data-testid="palette-preview-title">{t.title.value}</p>
+						<div class="flex flex-wrap items-center gap-1.5">
+							{#if t.kanbanColumn !== null}
+								<span class="inline-flex h-5 items-center gap-[5px] rounded-sm px-[7px] text-[11.5px] font-medium" style="background: color-mix(in srgb, {columnTone(t.kanbanColumn.name)} 12%, transparent)"
+									><span class="size-[7px] rounded-full" style="background: {columnTone(t.kanbanColumn.name)}"></span>{t.kanbanColumn.name}</span
+								>
 							{/if}
-							<span class="flex-1 truncate">{item.label}</span>
-							{#if item.hint !== ''}<span class="num flex-none text-[11px] text-text-3">{item.hint}</span>{/if}
-						</button>
-					</li>
-				{:else}
-					{#if mode.kind !== 'root'}<li class="px-4 py-3 text-text-3" data-testid="palette-empty">Nada que elegir aquí.</li>{/if}
-				{/each}
-			</ul>
-			<p class="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border px-4 py-2 text-[11.5px] text-text-3">
+							<PriorityGlyph level={t.priority.level} name={PRIORITY_LABEL[t.priority.level] ?? t.priority.level} />
+							{#each t.details.labels as label (label.name)}<LabelChip {label} />{/each}
+						</div>
+						<div class="h-px bg-border"></div>
+						<div class="flex gap-4">
+							<div class="flex flex-col gap-px"><span class="text-[11px] text-text-3">Estimado</span><span class="num text-sm font-semibold {t.estimate === null ? 'text-text-3' : ''}" data-testid="palette-preview-estimate">{t.estimate === null ? 'sin estimar' : formatMinutes(t.estimate.minutes)}</span></div>
+							{#if timer.running?.taskId === t.id.value}<div class="flex flex-col gap-px"><span class="text-[11px] text-text-3">Ahora</span><span class="text-sm font-semibold text-ok">cronometrando</span></div>{/if}
+						</div>
+						{#if pr !== null}
+							<div class="flex items-center gap-1.5"><PrBadge {pr} taskId={t.id.value} />{#if pr.checks}<ChecksBadge checks={pr.checks} />{/if}</div>
+						{/if}
+						{#if t.details.assignees.length > 0}
+							<div class="flex items-center gap-1.5 text-xs text-text-3">
+								<span class="flex">{#each t.details.assignees.slice(0, 3) as login, i (login)}<span class={i > 0 ? '-ml-1.5' : ''}><Avatar {login} size={18} /></span>{/each}</span>
+								<span class="truncate">{t.details.assignees.join(', ')}</span>
+							</div>
+						{/if}
+					</aside>
+				{/if}
+			</div>
+			<p class="flex h-[34px] flex-wrap items-center gap-x-3.5 border-t border-border bg-surface px-4 text-xs text-text-3">
 				<span class="inline-flex items-center gap-1.5"><Kbd keys={['↑', '↓']} /> navegar</span>
 				<span class="inline-flex items-center gap-1.5"><CornerDownLeft size={12} strokeWidth={2} aria-hidden="true" /> {mode.kind === 'root' ? 'abrir' : 'aplicar'}</span>
 				{#if mode.kind === 'root'}
 					<span class="inline-flex items-center gap-1.5"><Kbd keys={['Ctrl', '↵']} /> cronometrar</span>
 					<span class="inline-flex items-center gap-1.5"><Kbd keys={['Alt', '↵']} /> planificar hoy</span>
+					<span class="inline-flex items-center gap-1.5"><Kbd keys={['Tab']} /> filtrar por tipo</span>
 				{/if}
 				<span class="inline-flex items-center gap-1.5"><Kbd keys={['Esc']} /> {mode.kind === 'root' ? 'cerrar' : 'volver'}</span>
 			</p>
