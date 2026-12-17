@@ -1,3 +1,9 @@
+## v0.2.0-alpha.13 (2026-12-17)
+
+### Feat
+
+- **ui**: redesign 1.1 settings in six subpages
+
 ## v0.2.0-alpha.12 (2026-12-17)
 
 ### Feat
