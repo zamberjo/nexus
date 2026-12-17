@@ -1,3 +1,9 @@
+## v0.2.0-alpha.10 (2026-12-17)
+
+### Feat
+
+- **ui**: redesign 1.1 task detail with an action bar and two columns
+
 ## v0.2.0-alpha.9 (2026-12-11)
 
 ### Feat
