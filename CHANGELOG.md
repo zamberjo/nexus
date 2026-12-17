@@ -1,3 +1,9 @@
+## v0.2.0-alpha.11 (2026-12-17)
+
+### Feat
+
+- **ui**: redesign 1.1 GitHub inbox with a narrow list, repo filter and snoozed view
+
 ## v0.2.0-alpha.10 (2026-12-17)
 
 ### Feat
