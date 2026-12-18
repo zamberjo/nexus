@@ -1,0 +1,113 @@
+# Comprobaciones de cada push a main y de cada PR (y de la release, que lo
+# llama antes de publicar): mensajes de commit, tipos y estilo, tests de
+# Vitest y de Rust, y los e2e sobre la app de escritorio real bajo Xvfb.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # renovate: datasource=pypi depName=commitizen
+  COMMITIZEN_VERSION: 4.20.1
+  # renovate: datasource=crate depName=tauri-driver
+  TAURI_DRIVER_VERSION: 2.2.0
+  # Lo que Tauri v2 necesita en Linux (el mismo paquete que el Dockerfile del devcontainer).
+  LINUX_DEPS: >-
+    build-essential file pkg-config libwebkit2gtk-4.1-dev libgtk-3-dev libsoup-3.0-dev
+    libdbus-1-dev librsvg2-dev libayatana-appindicator3-dev libxdo-dev libssl-dev
+
+jobs:
+  commits:
+    name: Mensajes de commit
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - run: pip install "commitizen==${COMMITIZEN_VERSION}"
+      - name: Conventional Commits (commitizen)
+        run: cz check --rev-range "${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}"
+
+  lint:
+    name: Tipos y estilo
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends $LINUX_DEPS
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: svelte-check y tsc (app, core y e2e)
+        run: pnpm check
+      - run: rustup component add rustfmt clippy
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: src-tauri
+      - name: rustfmt
+        run: cargo fmt --manifest-path src-tauri/Cargo.toml --check
+      - name: clippy
+        run: cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
+
+  test:
+    name: Tests (Vitest y Rust)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends $LINUX_DEPS
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Vitest (unit e integración contra SQLite real)
+        run: pnpm test
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: src-tauri
+      - name: cargo test (puente SQLite, migraciones)
+        run: cargo test --manifest-path src-tauri/Cargo.toml
+
+  e2e:
+    name: E2E (app de escritorio)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: WebKitGTK, WebKitWebDriver, Xvfb y un llavero (gnome-keyring)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends $LINUX_DEPS \
+            webkit2gtk-driver xvfb xauth dbus gnome-keyring libsecret-tools
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: src-tauri
+          cache-bin: true
+      - run: cargo install tauri-driver --version "${TAURI_DRIVER_VERSION}" --locked
+      - name: pnpm test:e2e (binario de debug + WebdriverIO bajo Xvfb)
+        env:
+          WEBKIT_DISABLE_DMABUF_RENDERER: '1'
+        run: pnpm test:e2e

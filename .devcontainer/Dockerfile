@@ -1,11 +1,18 @@
 # Entorno de desarrollo y tests de Nexus: todo lo que Tauri v2 necesita en Linux,
 # sin instalar nada en la máquina del desarrollador.
-FROM node:24-bookworm
+FROM node:24-bookworm@sha256:2eff7bfe375e165896a9398f15ec98647a1882909c9fb31fca16dd3e1dfe3624
 
 ARG DEBIAN_FRONTEND=noninteractive
+# renovate: datasource=npm depName=pnpm
 ARG PNPM_VERSION=11.5.1
+# renovate: datasource=npm depName=@anthropic-ai/claude-code
 ARG CLAUDE_CODE_VERSION=2.1.332
+# renovate: datasource=npm depName=@colbymchenry/codegraph
 ARG CODEGRAPH_VERSION=1.6.4
+# renovate: datasource=crate depName=tauri-driver
+ARG TAURI_DRIVER_VERSION=2.2.0
+# renovate: datasource=pypi depName=commitizen
+ARG COMMITIZEN_VERSION=4.20.1
 
 # Cabeceras de WebKitGTK/GTK para compilar el shell de Tauri, WebKitWebDriver
 # para los tests e2e (tauri-driver), Xvfb para ejecutarlos sin pantalla y
@@ -35,9 +42,9 @@ ENV CARGO_HOME=/home/node/.cargo \
 
 RUN curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable \
         --component clippy,rustfmt \
-    && cargo install tauri-driver --locked \
+    && cargo install tauri-driver --version ${TAURI_DRIVER_VERSION} --locked \
     && rm -rf /home/node/.cargo/registry \
-    && pipx install commitizen \
+    && pipx install commitizen==${COMMITIZEN_VERSION} \
     # Claude Code (instalador nativo en ~/.local/bin). Su configuración, login y sesiones
     # viven en CLAUDE_CONFIG_DIR, que es un volumen: sobreviven a reconstruir la imagen.
     && curl -fsSL https://claude.ai/install.sh | bash -s ${CLAUDE_CODE_VERSION} \

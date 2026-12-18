@@ -1,0 +1,52 @@
+{
+	"$schema": "https://docs.renovatebot.com/renovate-schema.json",
+	"description": "Dependencias de Nexus. Las actions van fijadas por SHA con su versión completa en un comentario (# v7.0.1), y Renovate sube el SHA y el comentario juntos, también en los parches.",
+	"extends": [
+		"config:recommended",
+		"helpers:pinGitHubActionDigestsToSemver",
+		"docker:pinDigests",
+		":pinAllExceptPeerDependencies",
+		":semanticCommits",
+		":semanticCommitScopeDisabled"
+	],
+	"timezone": "Europe/Madrid",
+	"labels": ["dependencies"],
+	"semanticCommitType": "build",
+	"minimumReleaseAge": "3 days",
+	"lockFileMaintenance": {
+		"enabled": true,
+		"schedule": ["before 9am on monday"]
+	},
+	"packageRules": [
+		{
+			"description": "Tauri: la parte de npm y la de Rust tienen que ir a la par",
+			"groupName": "tauri",
+			"matchPackageNames": ["@tauri-apps/{/,}**", "tauri", "tauri-build", "tauri-plugin-{/,}**", "tauri-driver"]
+		},
+		{
+			"description": "WebdriverIO: sus paquetes se publican juntos",
+			"groupName": "webdriverio",
+			"matchPackageNames": ["@wdio/{/,}**", "webdriverio"]
+		},
+		{
+			"description": "Svelte y SvelteKit",
+			"groupName": "svelte",
+			"matchPackageNames": ["svelte", "svelte-check", "@sveltejs/{/,}**"]
+		},
+		{
+			"description": "Actions de GitHub en un solo PR",
+			"groupName": "github actions",
+			"matchManagers": ["github-actions"]
+		}
+	],
+	"customManagers": [
+		{
+			"description": "Versiones anotadas con «# renovate: datasource=… depName=…» en el Dockerfile y los workflows",
+			"customType": "regex",
+			"managerFilePatterns": ["/(^|/)Dockerfile$/", "/^\\.github/workflows/.+\\.ya?ml$/"],
+			"matchStrings": [
+				"# renovate: datasource=(?<datasource>[a-z-]+) depName=(?<depName>\\S+)\\s+(?:ARG\\s+)?[A-Za-z0-9_]+[=:]\\s*['\"]?(?<currentValue>[^'\"\\s]+)"
+			]
+		}
+	]
+}

@@ -1,0 +1,38 @@
+# Renovate con una GitHub App: abre PRs para subir las dependencias de npm,
+# Cargo, las actions (fijadas por SHA con la versión en un comentario), la
+# imagen del devcontainer (por digest) y las versiones anotadas con
+# «# renovate:». La configuración está en renovate.json.
+name: Renovate
+
+on:
+  schedule:
+    - cron: '0 5 * * 1-5'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: renovate
+  cancel-in-progress: false
+
+jobs:
+  renovate:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Token de la GitHub App de Renovate
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RENOVATE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RENOVATE_APP_PRIVATE_KEY }}
+      - uses: renovatebot/github-action@cd01a7e29b5091242878d716318b19d554f7ee30 # v48.0.3
+        with:
+          token: ${{ steps.app.outputs.token }}
+        env:
+          RENOVATE_REPOSITORIES: ${{ github.repository }}
+          RENOVATE_ONBOARDING: 'false'
+          RENOVATE_REQUIRE_CONFIG: required
+          # Commits firmados por la App (verificados en GitHub).
+          RENOVATE_PLATFORM_COMMIT: enabled
+          LOG_LEVEL: info

@@ -1,0 +1,170 @@
+# Publica una versión: pasa el CI, sube la versión con commitizen (commit
+# «bump», tag vX.Y.Z y CHANGELOG), crea la release en borrador, compila los
+# instaladores de Linux (.deb, .rpm, AppImage), Windows (.exe y .msi) y macOS
+# (.dmg universal) y los adjunta, y al final la publica como la última.
+#
+# Cada instalador se sube dos veces: con su nombre versionado y con un nombre
+# fijo (Nexus_windows_x64-setup.exe…), que es al que apuntan los enlaces de
+# descarga del README (releases/latest/download/<nombre fijo>).
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      increment:
+        description: Qué versión sacar
+        type: choice
+        default: alpha
+        options: [alpha, beta, rc, patch, minor, major]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  # renovate: datasource=pypi depName=commitizen
+  COMMITIZEN_VERSION: 4.20.1
+
+jobs:
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yml
+
+  bump:
+    name: Versión, tag y release en borrador
+    needs: ci
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    outputs:
+      version: ${{ steps.bump.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - run: pip install "commitizen==${COMMITIZEN_VERSION}"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - name: cz bump
+        id: bump
+        env:
+          INCREMENT: ${{ inputs.increment }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          case "$INCREMENT" in
+            alpha|beta|rc) args="--prerelease $INCREMENT" ;;
+            patch) args="--increment PATCH" ;;
+            minor) args="--increment MINOR" ;;
+            major) args="--increment MAJOR" ;;
+          esac
+          version=$(scripts/release-bump.sh $args)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+          git push origin "v$version"
+      - name: Release en borrador con las notas del CHANGELOG
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.bump.outputs.version }}
+        run: |
+          scripts/release-notes.sh "$VERSION" > notes.md
+          gh release create "v$VERSION" --draft --verify-tag --title "Nexus $VERSION" --notes-file notes.md
+
+  build:
+    name: Instaladores (${{ matrix.platform }})
+    needs: bump
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux
+            # 22.04: el glibc más antiguo con WebKitGTK 4.1, para que el .deb y el AppImage valgan en más distros.
+            os: ubuntu-22.04
+            bundles: deb,rpm,appimage
+            target: ''
+          - platform: windows
+            os: windows-2025
+            bundles: nsis,msi
+            target: ''
+          - platform: macos
+            os: macos-15
+            bundles: dmg
+            target: universal-apple-darwin
+    runs-on: ${{ matrix.os }}
+    env:
+      VERSION: ${{ needs.bump.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: v${{ needs.bump.outputs.version }}
+      - name: Dependencias de Tauri en Linux
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential file pkg-config libwebkit2gtk-4.1-dev \
+            libgtk-3-dev libsoup-3.0-dev libdbus-1-dev librsvg2-dev libayatana-appindicator3-dev libxdo-dev libssl-dev \
+            libfuse2 rpm
+      - name: Rust para Intel y Apple Silicon
+        if: matrix.platform == 'macos'
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: src-tauri
+          key: ${{ matrix.platform }}
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: pnpm tauri build
+        shell: bash
+        run: pnpm tauri build --bundles "${{ matrix.bundles }}" ${{ matrix.target != '' && format('--target {0}', matrix.target) || '' }}
+      - name: Adjuntar los instaladores a la release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          set -euo pipefail
+          out=src-tauri/target/release/bundle
+          [ "$PLATFORM" = macos ] && out=src-tauri/target/universal-apple-darwin/release/bundle
+          mkdir -p dist
+          copy() { cp "$1" "dist/$(basename "$1")"; cp "$1" "dist/$2"; }
+          case "$PLATFORM" in
+            linux)
+              copy "$(ls $out/deb/*.deb)" Nexus_linux_amd64.deb
+              copy "$(ls $out/rpm/*.rpm)" Nexus_linux_x86_64.rpm
+              copy "$(ls $out/appimage/*.AppImage)" Nexus_linux_x86_64.AppImage ;;
+            windows)
+              copy "$(ls $out/nsis/*-setup.exe)" Nexus_windows_x64-setup.exe
+              copy "$(ls $out/msi/*.msi)" Nexus_windows_x64.msi ;;
+            macos)
+              copy "$(ls $out/dmg/*.dmg)" Nexus_macos_universal.dmg ;;
+          esac
+          ls -la dist
+          gh release upload "v$VERSION" dist/* --clobber
+
+  publish:
+    name: Publicar la release
+    needs: [bump, build]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Quitar el borrador y marcarla como la última
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.bump.outputs.version }}
+        # Las alfas se publican como «latest» (no como prerelease): si no,
+        # releases/latest no las encuentra y los enlaces del README fallan.
+        run: gh release edit "v$VERSION" --repo "$GITHUB_REPOSITORY" --draft=false --latest
