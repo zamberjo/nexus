@@ -1,6 +1,5 @@
 {
 	"$schema": "https://docs.renovatebot.com/renovate-schema.json",
-	"description": "Dependencias de Nexus. Las actions van fijadas por SHA con su versión completa en un comentario (# v7.0.1), y Renovate sube el SHA y el comentario juntos, también en los parches.",
 	"extends": [
 		"config:recommended",
 		"helpers:pinGitHubActionDigestsToSemver",
@@ -24,17 +23,14 @@
 			"matchPackageNames": ["@tauri-apps/{/,}**", "tauri", "tauri-build", "tauri-plugin-{/,}**", "tauri-driver"]
 		},
 		{
-			"description": "WebdriverIO: sus paquetes se publican juntos",
 			"groupName": "webdriverio",
 			"matchPackageNames": ["@wdio/{/,}**", "webdriverio"]
 		},
 		{
-			"description": "Svelte y SvelteKit",
 			"groupName": "svelte",
 			"matchPackageNames": ["svelte", "svelte-check", "@sveltejs/{/,}**"]
 		},
 		{
-			"description": "Actions de GitHub en un solo PR",
 			"groupName": "github actions",
 			"matchManagers": ["github-actions"]
 		}

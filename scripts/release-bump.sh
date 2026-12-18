@@ -1,11 +1,7 @@
 #!/bin/sh
-# Sube la versión con commitizen y deja el commit y el tag listos para publicar.
-# Lo usa el workflow «Release» y vale igual a mano. Los argumentos van a
-# `cz bump`: `--prerelease alpha`, `--increment PATCH`, etc.
-#
-# cz (proveedor npm) reescribe package.json con dos espacios, y el repo usa
-# tabuladores; y Cargo.lock guarda la versión del crate. Las dos cosas se
-# arreglan aquí y entran en el mismo commit de bump. Imprime la versión nueva.
+# Uso: scripts/release-bump.sh --prerelease alpha (los argumentos van a `cz bump`).
+# cz reescribe package.json con dos espacios (el repo usa tabuladores) y no toca
+# la versión del crate en Cargo.lock: se arreglan aquí, dentro del commit de bump.
 set -eu
 cd "$(dirname "$0")/.."
 

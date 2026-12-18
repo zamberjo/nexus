@@ -1,11 +1,3 @@
-# Publica una versión: pasa el CI, sube la versión con commitizen (commit
-# «bump», tag vX.Y.Z y CHANGELOG), crea la release en borrador, compila los
-# instaladores de Linux (.deb, .rpm, AppImage), Windows (.exe y .msi) y macOS
-# (.dmg universal) y los adjunta, y al final la publica como la última.
-#
-# Cada instalador se sube dos veces: con su nombre versionado y con un nombre
-# fijo (Nexus_windows_x64-setup.exe…), que es al que apuntan los enlaces de
-# descarga del README (releases/latest/download/<nombre fijo>).
 name: Release
 
 on:
@@ -69,7 +61,7 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           git push origin "HEAD:${GITHUB_REF_NAME}"
           git push origin "v$version"
-      - name: Release en borrador con las notas del CHANGELOG
+      - name: Release en borrador
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.bump.outputs.version }}
@@ -106,15 +98,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: v${{ needs.bump.outputs.version }}
-      - name: Dependencias de Tauri en Linux
-        if: matrix.platform == 'linux'
+      - if: matrix.platform == 'linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends build-essential file pkg-config libwebkit2gtk-4.1-dev \
             libgtk-3-dev libsoup-3.0-dev libdbus-1-dev librsvg2-dev libayatana-appindicator3-dev libxdo-dev libssl-dev \
             libfuse2 rpm
-      - name: Rust para Intel y Apple Silicon
-        if: matrix.platform == 'macos'
+      - if: matrix.platform == 'macos'
         run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
@@ -126,10 +116,11 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: pnpm tauri build
-        shell: bash
+      - shell: bash
         run: pnpm tauri build --bundles "${{ matrix.bundles }}" ${{ matrix.target != '' && format('--target {0}', matrix.target) || '' }}
-      - name: Adjuntar los instaladores a la release
+      # Cada instalador va también con un nombre fijo: los enlaces del README
+      # apuntan a releases/latest/download/<nombre fijo>.
+      - name: Adjuntar los instaladores
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -161,10 +152,9 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Quitar el borrador y marcarla como la última
-        env:
+      - env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.bump.outputs.version }}
-        # Las alfas se publican como «latest» (no como prerelease): si no,
-        # releases/latest no las encuentra y los enlaces del README fallan.
+        # Las alfas van como «latest» y no como prerelease: releases/latest
+        # ignora las prereleases y los enlaces del README fallarían.
         run: gh release edit "v$VERSION" --repo "$GITHUB_REPOSITORY" --draft=false --latest
