@@ -12,7 +12,42 @@ Planificador diario y time-tracker **local-first**, minimalista y pensado para u
 [![Svelte 5](https://img.shields.io/badge/Svelte-5_runes-FF3E00?logo=svelte&logoColor=white)](https://svelte.dev)
 [![TypeScript strict](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![SQLite](https://img.shields.io/badge/SQLite-local--first-003B57?logo=sqlite&logoColor=white)](https://sqlite.org)
-[![Estado](https://img.shields.io/badge/estado-Hito_2-7c5cff)](#-roadmap)
+[![Estado](https://img.shields.io/badge/estado-alpha-7c5cff)](#-roadmap)
+
+[![CI](https://github.com/heligrafics/nexus/actions/workflows/ci.yml/badge.svg)](https://github.com/heligrafics/nexus/actions/workflows/ci.yml)
+[![Última versión](https://img.shields.io/github/v/release/heligrafics/nexus?label=versi%C3%B3n&color=4F5CE0)](https://github.com/heligrafics/nexus/releases/latest)
+
+<br />
+
+### ⬇️ Descargar la última versión
+
+<table>
+<tr>
+<td align="center" width="33%">
+<h3>🪟</h3>
+<b>Windows</b><br />
+<sub>10 y 11 · x64</sub><br /><br />
+<a href="https://github.com/heligrafics/nexus/releases/latest/download/Nexus_windows_x64-setup.exe"><img src="https://img.shields.io/badge/Instalador-.exe-0078D4?style=for-the-badge" alt="Descargar el instalador .exe para Windows" /></a><br />
+<sub><a href="https://github.com/heligrafics/nexus/releases/latest/download/Nexus_windows_x64.msi">o el paquete .msi</a></sub>
+</td>
+<td align="center" width="33%">
+<h3>🍎</h3>
+<b>macOS</b><br />
+<sub>Apple Silicon e Intel</sub><br /><br />
+<a href="https://github.com/heligrafics/nexus/releases/latest/download/Nexus_macos_universal.dmg"><img src="https://img.shields.io/badge/Imagen-.dmg-1D1D1F?style=for-the-badge" alt="Descargar el .dmg universal para macOS" /></a><br />
+<sub>universal: un solo .dmg para los dos</sub>
+</td>
+<td align="center" width="33%">
+<h3>🐧</h3>
+<b>Linux</b><br />
+<sub>x86_64</sub><br /><br />
+<a href="https://github.com/heligrafics/nexus/releases/latest/download/Nexus_linux_amd64.deb"><img src="https://img.shields.io/badge/Debian%20%C2%B7%20Ubuntu-.deb-E95420?style=for-the-badge" alt="Descargar el .deb para Debian y Ubuntu" /></a><br />
+<sub><a href="https://github.com/heligrafics/nexus/releases/latest/download/Nexus_linux_x86_64.AppImage">AppImage</a> · <a href="https://github.com/heligrafics/nexus/releases/latest/download/Nexus_linux_x86_64.rpm">.rpm (Fedora, openSUSE)</a></sub>
+</td>
+</tr>
+</table>
+
+<sub>Todas las versiones y sus notas, en <a href="https://github.com/heligrafics/nexus/releases">Releases</a>. Los instaladores aún no van firmados: la primera vez, Windows SmartScreen pide «Más información › Ejecutar de todas formas», y en macOS hay que abrir la app con clic derecho › Abrir (o <code>xattr -cr /Applications/Nexus.app</code>).</sub>
 
 </div>
 
@@ -116,13 +151,23 @@ cd src-tauri && cargo test   # puente SQLite del shell de Rust
 
 pnpm dev             # solo la UI en el navegador
 pnpm tauri dev       # app de escritorio (ver abajo para la ventana)
-pnpm tauri build     # binarios para Linux
+pnpm tauri build     # binarios para Linux (los de Windows y macOS los compila el workflow «Release»)
 xvfb-run -a src-tauri/target/debug/nexus   # arrancar la app sin pantalla
 ```
 
 Para ver la ventana de `pnpm tauri dev` en tu escritorio, el contenedor usa el socket X11 del host (en Wayland también vale, vía XWayland). Hay que permitirlo una vez por sesión ejecutando en el host `xhost +SI:localuser:$USER`.
 
 **Sin contenedor:** Node ≥ 22.13 (los tests usan `node:sqlite`), pnpm ≥ 10, Rust estable y las [dependencias de Tauri v2](https://v2.tauri.app/start/prerequisites/) instaladas en el sistema.
+
+## 🔁 Integración continua y versiones
+
+Tres workflows en `.github/workflows/`, con cada action fijada por SHA y su versión en un comentario:
+
+- **CI** (`ci.yml`), en cada push a `main` y en cada PR: mensajes de commit con commitizen (en las PRs), `pnpm check`, `rustfmt` y `clippy` sin warnings, Vitest, `cargo test` y los e2e sobre la app real bajo Xvfb.
+- **Release** (`release.yml`), a mano desde la pestaña Actions eligiendo el incremento (alpha, beta, rc, patch, minor o major): pasa el CI, sube la versión con `scripts/release-bump.sh` (commitizen: commit `bump`, tag `vX.Y.Z` y CHANGELOG), crea la release con las notas, compila los instaladores de Linux, Windows y macOS, los adjunta y la publica como la última.
+- **Renovate** (`renovate.yml`), los días laborables con una GitHub App: PRs para npm, Cargo, las actions, la imagen del devcontainer (por digest) y las versiones anotadas con `# renovate:` en el Dockerfile y los workflows. La configuración está en `renovate.json`.
+
+Para que funcionen en el repositorio hacen falta la variable `RENOVATE_APP_CLIENT_ID` y el secreto `RENOVATE_APP_PRIVATE_KEY` de la App de Renovate, y que el workflow «Release» pueda empujar el commit de versión a `main`.
 
 ## 🗺️ Roadmap
 
