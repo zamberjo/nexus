@@ -1,6 +1,6 @@
 /**
- * Copia texto al portapapeles. Usa la API del navegador y, si la webview no
- * la deja (sin foco o sin permiso), el `execCommand('copy')` de siempre.
+ * Copies text to the clipboard. Uses the browser API and, when the webview
+ * refuses it (no focus or no permission), falls back to `execCommand('copy')`.
  */
 export async function copyText(text: string): Promise<boolean> {
 	try {

@@ -10,7 +10,7 @@ import { t } from './i18n';
 
 const reference = (task: Task) => task.github?.issue.toString() ?? t('shell.localReference');
 
-/** Lo que la bandeja tiene que enseñar ahora: la tarea en marcha, a cuál volver y el plan de hoy. */
+/** What the tray has to show now: the running task, which one to go back to, and today's plan. */
 async function pushState(): Promise<void> {
 	const app = await nexus();
 	if (app.isErr()) return;
@@ -58,10 +58,10 @@ async function run(action: TrayAction): Promise<void> {
 }
 
 /**
- * Icono en la bandeja del sistema: se actualiza cada vez que cambian el
- * cronómetro o los datos, y sus opciones usan las mismas acciones que la
- * ventana. «Salir» hace lo de cerrar la app (`onQuit`) y sale.
- * Devuelve si hay bandeja y cómo dejar de escuchar.
+ * System tray icon: updated whenever the timer or the data change, and its
+ * options use the same actions as the window. «Salir» does what closing the
+ * app does (`onQuit`) and exits.
+ * Returns whether there is a tray and how to stop listening.
  */
 export async function startTray(onQuit: () => Promise<void>): Promise<{ available: boolean; stop: () => void }> {
 	const available = await trayAvailable();

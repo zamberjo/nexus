@@ -1,7 +1,7 @@
 import type { AppError } from '#core/shared/errors';
 import { t } from './i18n';
 
-/** Mensaje para el usuario de cualquier error tipado del core. */
+/** User-facing message for any typed error from the core. */
 export function errorMessage(error: AppError): string {
 	switch (error.kind) {
 		case 'ValidationError':

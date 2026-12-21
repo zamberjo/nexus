@@ -1,7 +1,7 @@
 /**
- * Trozos de un texto con lo que coincide con la búsqueda marcado, para
- * resaltarlo en la paleta. Sin distinguir mayúsculas; sin búsqueda, el
- * texto entero sin marcar.
+ * Pieces of a text with the parts matching the search marked, to highlight
+ * them in the palette. Case-insensitive; with no search, the whole text
+ * unmarked.
  */
 export function paletteMarks(text: string, query: string): readonly { text: string; hit: boolean }[] {
 	const needle = query.trim().toLowerCase();

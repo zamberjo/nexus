@@ -1,14 +1,14 @@
 /**
- * Dónde cae un bloque imputado solo con su duración («1h 30m» en el día X):
- * hoy termina ahora; otro día empieza donde acaba el último bloque de ese
- * día, o a las 09:00 si no hay ninguno, para no pisar lo ya imputado.
+ * Where a block logged only by its duration («1h 30m» on day X) lands: today
+ * it ends now; on another day it starts where that day's last block ends, or
+ * at 09:00 if there is none, so it doesn't overlap what is already logged.
  */
 export interface QuickBlockInput {
-	/** `YYYY-MM-DD` local. */
+	/** Local `YYYY-MM-DD`. */
 	readonly date: string;
 	readonly minutes: number;
 	readonly nowEpochMs: number;
-	/** Bloques ya cerrados de la tarea (epoch ms). */
+	/** The task's closed blocks (epoch ms). */
 	readonly entries: readonly { readonly start: number; readonly end: number }[];
 }
 

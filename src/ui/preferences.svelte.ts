@@ -3,7 +3,7 @@ import type { PreferencesChange } from '#core/application/settings/preferences';
 import type { AppError } from '#core/shared/errors';
 import { nexus } from './nexus';
 
-/** Preferencias de uso, compartidas por todas las pantallas. Mientras cargan, las de por defecto. */
+/** Usage preferences, shared by every screen. The defaults while they load. */
 export const preferences = $state<{ value: UserPreferences }>({ value: DEFAULT_PREFERENCES });
 
 export async function loadPreferences(): Promise<void> {

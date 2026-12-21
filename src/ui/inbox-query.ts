@@ -4,10 +4,10 @@ import { PR_STATE_LABEL } from './tones';
 import { t } from './i18n';
 
 /**
- * Consulta de la Bandeja: filtros combinables (AND entre tipos, OR dentro de
- * cada tipo), búsqueda, agrupación y orden. Vive en la URL (`?repo=…&label=…`)
- * para que cambiar entre Lista, Tabla y Roadmap la conserve, y es lo que se
- * guarda en una vista guardada.
+ * Bandeja query: combinable filters (AND across kinds, OR within a kind),
+ * search, grouping and order. It lives in the URL (`?repo=…&label=…`) so
+ * switching between Lista, Tabla and Roadmap keeps it, and it is what a saved
+ * view stores.
  */
 export const GROUP_BY = ['none', 'column', 'repo', 'priority', 'assignee'] as const;
 export type GroupBy = (typeof GROUP_BY)[number];
@@ -21,10 +21,10 @@ export interface InboxQuery {
 	readonly assignees: readonly string[];
 	readonly columns: readonly string[];
 	readonly prStates: readonly PullRequestState[];
-	/** `true`: solo las planificadas hoy; `false`: solo las no planificadas; `null`: todas. */
+	/** `true`: only tasks planned today; `false`: only unplanned ones; `null`: all. */
 	readonly planned: boolean | null;
 	readonly unestimated: boolean;
-	/** Incluir completadas (por defecto solo abiertas). */
+	/** Include completed tasks (by default only open ones). */
 	readonly completed: boolean;
 	readonly groupBy: GroupBy;
 	readonly sort: { readonly key: SortKey; readonly dir: 'asc' | 'desc' } | null;
@@ -44,7 +44,7 @@ export const EMPTY_QUERY: InboxQuery = {
 	sort: null
 };
 
-/** Contexto que dan los datos de la Bandeja y no la tarea. */
+/** Context that comes from the Bandeja's data, not from the task. */
 export interface InboxContext {
 	readonly plannedToday: ReadonlySet<string>;
 	readonly trackedMinutes: ReadonlyMap<string, number>;
@@ -87,7 +87,7 @@ export function parseQuery(search: string): InboxQuery {
 	};
 }
 
-/** Representación estable (mismo orden de claves), sin los valores por defecto. */
+/** Stable representation (same key order), without default values. */
 export function serializeQuery(q: InboxQuery): string {
 	const p = new URLSearchParams();
 	if (q.text.trim() !== '') p.set('q', q.text.trim());
@@ -136,7 +136,7 @@ export interface TaskGroup {
 	readonly tasks: readonly Task[];
 }
 
-/** Agrupa respetando el orden natural de cada criterio (columnas como en GitHub, prioridad de mayor a menor). */
+/** Groups following each criterion's natural order (columns as in GitHub, priority from high to low). */
 export function groupTasks(tasks: readonly Task[], groupBy: GroupBy, columnOrder: readonly string[]): TaskGroup[] {
 	if (groupBy === 'none') return [{ key: 'all', label: ALL, tasks }];
 	const keyOf = (t: Task): string[] => {
@@ -201,7 +201,7 @@ export function sortTasks(tasks: readonly Task[], sort: InboxQuery['sort'], ctx:
 	});
 }
 
-/** Valores que aparecen en las tareas, para ofrecerlos en "+ Filtro". */
+/** Values present in the tasks, to offer them in "+ Filtro". */
 export function filterOptions(tasks: readonly Task[]) {
 	const uniq = (values: string[]) => [...new Set(values)].sort((a, b) => a.localeCompare(b));
 	return {
@@ -229,7 +229,7 @@ export const FILTER_LABEL: Record<FilterKind, string> = {
 	pr: t('inbox.filters.kind.pr')
 };
 
-/** Activa o desactiva un valor de un filtro. */
+/** Toggles one value of a filter. */
 export function toggleValue(q: InboxQuery, kind: FilterKind, value: string): InboxQuery {
 	const field = FIELD[kind];
 	const current = q[field] as readonly string[];
@@ -244,7 +244,7 @@ export interface Chip {
 	readonly remove: (q: InboxQuery) => InboxQuery;
 }
 
-/** Un chip por filtro activo, con lo necesario para quitarlo. */
+/** One chip per active filter, with what is needed to remove it. */
 export function chipsOf(q: InboxQuery): Chip[] {
 	const chips: Chip[] = [];
 	for (const kind of Object.keys(FIELD) as FilterKind[]) {
@@ -263,5 +263,5 @@ export function chipsOf(q: InboxQuery): Chip[] {
 	return chips;
 }
 
-/** Quita todos los filtros y la búsqueda, conservando agrupación y orden. */
+/** Clears every filter and the search, keeping grouping and order. */
 export const clearFilters = (q: InboxQuery): InboxQuery => ({ ...EMPTY_QUERY, groupBy: q.groupBy, sort: q.sort });

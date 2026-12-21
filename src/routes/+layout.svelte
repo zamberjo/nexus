@@ -54,8 +54,9 @@
 	let inbox = $state<Inbox | null>(null);
 	let savedSearches = $state<readonly SavedSearch[]>([]);
 	/**
-	 * Contador del Inbox: resaltado con lo urgente (menciones y reviews pedidas);
-	 * sin urgentes, en gris con lo que no has leído; a cero, sin contador.
+	 * Inbox counter: highlighted with what is urgent (mentions and requested
+	 * reviews); with nothing urgent, grey with what you haven't read; at zero, no
+	 * counter.
 	 */
 	const inboxBadge = $derived.by(() => {
 		const view = githubInbox.value?.view;
@@ -69,22 +70,22 @@
 		return t('shell.nav.githubCountsTip', view.urgent, view.unread);
 	});
 	const inboxAria = $derived(githubInbox.value?.view.urgent ? t('shell.nav.githubUrgentAria', { count: githubInbox.value.view.urgent }) : t('shell.nav.github'));
-	/** Tareas tuyas sin estimar: el aviso de la barra lateral. */
+	/** Your unestimated tasks: the sidebar badge. */
 	const unestimatedCount = $derived(
 		inbox === null ? 0 : unestimatedTasks(inbox.tasks, connection?.status === 'connected' ? connection.account.login : null).length
 	);
 
-	// La raíz no se desmonta al navegar: un único planificador para toda la app.
+	// The root is not unmounted on navigation: one scheduler for the whole app.
 	onMount(() => {
 		void initTheme();
 		void loadPreferences();
-		// Salir de la app: parar el cronómetro si la preferencia lo pide y subir lo que quede (máximo 4 s).
+		// Quitting the app: stop the timer if the preference says so and push what is left (4 s at most).
 		const leaveApp = async () => {
 			const app = await nexus();
 			if (app.isOk()) await app.value.timer.onAppClose.execute();
 			await Promise.race([syncAllProjects(), new Promise((resolve) => setTimeout(resolve, CLOSE_SYNC_TIMEOUT_MS))]);
 		};
-		// Con icono en la bandeja, cerrar la ventana solo la esconde (lo hace Rust) y se sale desde «Salir».
+		// With a tray icon, closing the window only hides it (Rust does that) and the app quits from «Salir».
 		const tray = startTray(leaveApp);
 		const unlisten = onWindowClose(async () => {
 			if ((await tray).available) return 'keep';
@@ -104,7 +105,7 @@
 		};
 	});
 
-	// Projects y cuenta de la barra lateral; se releen cuando cambian datos.
+	// Sidebar Projects and account; reread when data changes.
 	$effect(() => {
 		void dataVersion.value;
 		void (async () => {
@@ -123,7 +124,7 @@
 		})();
 	});
 
-	/** Atajos globales; los de cada vista (j/k, x...) los gestiona la vista. */
+	/** Global shortcuts; each view handles its own (j/k, x...). */
 	const GLOBAL_SHORTCUTS: Record<string, () => void> = {
 		'ctrl+k': () => (paletteOpen = !paletteOpen),
 		'alt+1': () => void goto('/'),
@@ -139,7 +140,7 @@
 	};
 
 	function onKeydown(event: KeyboardEvent) {
-		// En un campo, Ctrl+Z es el deshacer del propio texto.
+		// In a field, Ctrl+Z is the text's own undo.
 		if (shortcutOf(event) === 'ctrl+z' && isTyping(event.target)) return;
 		const action = actionFor(GLOBAL_SHORTCUTS, event);
 		if (action === null) return;
@@ -154,9 +155,9 @@
 	const currentGroup = $derived(path.startsWith('/github') ? page.url.searchParams.get('group') : null);
 	const currentSaved = $derived(savedViews.find((v) => v.id === page.url.searchParams.get('saved')) ?? null);
 
-	/** Enlace de una vista guardada: su vista y su consulta, más `saved` para marcarla activa. */
+	/** Link to a saved view: its view and query, plus `saved` to mark it active. */
 	const savedHref = (view: SavedView) => `/inbox?view=${view.layout}&saved=${view.id}${view.query === '' ? '' : `&${view.query}`}`;
-	/** Tareas que cumple una vista guardada ahora mismo. */
+	/** Tasks matching a saved view right now. */
 	const savedCount = (view: SavedView) =>
 		inbox === null ? null : applyQuery(inbox.tasks, parseQuery(view.query), { plannedToday: inbox.plannedToday, trackedMinutes: inbox.trackedMinutes }).length;
 

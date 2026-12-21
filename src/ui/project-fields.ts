@@ -2,10 +2,10 @@ import type { Task } from '#core/domain/task/task';
 import { t } from './i18n';
 
 /**
- * Campos del Project que la tarjeta del Kanban enseña en chips (rediseño
- * 1.1): el Sprint (o iteración) abreviado y el Domain (o área) tal cual.
- * Salen de `task.details.fields`, que trae la descarga con el nombre de
- * GitHub de cada campo.
+ * Project fields the Kanban card shows as chips (redesign 1.1): the Sprint
+ * (or iteration) abbreviated and the Domain (or area) as is. They come from
+ * `task.details.fields`, which the download fills with each field's GitHub
+ * name.
  */
 export interface FieldChips {
 	readonly sprint: string | null;
@@ -15,7 +15,7 @@ export interface FieldChips {
 const SPRINT = /^(sprint|iteraci|iteration|ciclo|cycle)/i;
 const DOMAIN = /^(domain|dominio|área|area|component|componente|team|equipo)/i;
 
-/** «Sprint 24» → «S24»; sin número, el valor tal cual. */
+/** «Sprint 24» → «S24»; without a number, the value as is. */
 export function shortSprint(value: string): string {
 	const numbers = value.match(/\d+/g);
 	return numbers === null ? value : t('kanban.chips.sprintShort', { number: numbers[numbers.length - 1]! });

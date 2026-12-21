@@ -1,10 +1,10 @@
 import { t } from './i18n';
 
-/** Atajos de teclado para la ayuda de `?`, por pantalla. Las teclas son las de `Kbd`. */
+/** Keyboard shortcuts for the `?` help, per screen. Keys are those of `Kbd`. */
 export type HelpScreen = 'global' | 'today' | 'inbox' | 'github' | 'estimate' | 'kanban' | 'detail' | 'settings' | 'palette';
 export interface ShortcutGroup {
 	readonly title: string;
-	/** Pantalla a la que pertenece: la ayuda resalta las de la pantalla activa. `global`: siempre visibles. */
+	/** Screen it belongs to: the help highlights the active screen's. `global`: always shown. */
 	readonly screen: HelpScreen;
 	readonly items: readonly { readonly keys: readonly string[]; readonly label: string }[];
 }
@@ -140,7 +140,7 @@ export const SHORTCUT_HELP: readonly ShortcutGroup[] = [
 	}
 ];
 
-/** Pantalla activa según la ruta; con el detalle abierto (drawer o pantalla completa) manda el detalle. */
+/** Active screen from the route; with the detail open (drawer or full screen) the detail wins. */
 export function activeScreen(path: string, drawerOpen: boolean): HelpScreen | null {
 	if (drawerOpen || path.startsWith('/tasks/')) return 'detail';
 	if (path === '/' || path === '') return 'today';
@@ -153,9 +153,8 @@ export function activeScreen(path: string, drawerOpen: boolean): HelpScreen | nu
 }
 
 /**
- * Qué enseña la ayuda: los atajos globales y los de la pantalla activa (si el
- * detalle está abierto sobre una lista, también los de esa lista); el resto,
- * solo al pedirlos.
+ * What the help shows: the global shortcuts and the active screen's (if the
+ * detail is open over a list, that list's too); the rest only on request.
  */
 export function helpFor(path: string, drawerOpen: boolean): { readonly active: readonly ShortcutGroup[]; readonly others: readonly ShortcutGroup[] } {
 	const screen = activeScreen(path, drawerOpen);

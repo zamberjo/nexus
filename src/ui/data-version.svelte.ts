@@ -1,7 +1,7 @@
 /**
- * Sube cada vez que cambian datos que otras pantallas muestran (una
- * sincronización, una acción de la paleta, el cronómetro). Las vistas leen
- * `dataVersion.value` en un `$effect` y vuelven a cargar.
+ * Bumped whenever data that other screens show changes (a sync, a palette
+ * action, the timer). Views read `dataVersion.value` in an `$effect` and
+ * reload.
  */
 export const dataVersion = $state({ value: 0 });
 

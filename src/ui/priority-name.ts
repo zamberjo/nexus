@@ -3,8 +3,8 @@ import type { Task } from '#core/domain/task/task';
 import { PRIORITY_LABEL } from './inbox-query';
 
 /**
- * Cómo se llama la prioridad de una tarea: el nombre de la opción en GitHub
- * (P0, P1…) si su Project tiene campo de prioridad; si no, el de Nexus.
+ * Name of a task's priority: the GitHub option's name (P0, P1…) if its
+ * Project has a priority field; otherwise Nexus's.
  */
 export function priorityName(task: Task, projects: readonly GitHubProjectConfig[]): string {
 	const config = task.github?.projectConfigId ? projects.find((p) => p.id.value === task.github?.projectConfigId) : undefined;

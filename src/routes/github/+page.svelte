@@ -55,19 +55,19 @@
 	import { t } from '#ui/i18n';
 
 	/**
-	 * Inbox de GitHub: lo que te piden, tus PRs que necesitan algo, lo que
-	 * espera y lo que sigues. Triaje con el teclado (j/k, e, s, m) y detalle en
-	 * un panel a la derecha. La copia descargada se ve también sin red.
+	 * GitHub Inbox: what is asked of you, your PRs that need something, what is
+	 * waiting and what you follow. Keyboard triage (j/k, e, s, m) and the detail
+	 * in a panel on the right. The downloaded copy is shown offline too.
 	 */
 	type ViewMode = 'grouped' | 'list';
 	const view = $derived<ViewMode>(page.url.searchParams.get('view') === 'list' ? 'list' : 'grouped');
 	const groupFilter = $derived<InboxGroup | null>(INBOX_GROUPS.find((g) => g === page.url.searchParams.get('group')) ?? null);
 	const unreadOnly = $derived(page.url.searchParams.get('unread') === '1');
-	/** `?repo=owner/name` deja solo ese repositorio; `?snoozed=1` enseña los pospuestos. */
+	/** `?repo=owner/name` keeps only that repository; `?snoozed=1` shows the snoozed items. */
 	const repoFilter = $derived(page.url.searchParams.get('repo'));
 	const showSnoozed = $derived(page.url.searchParams.get('snoozed') === '1');
 	let repoMenu = $state(false);
-	/** Con el panel abierto la búsqueda es un icono; se despliega al pulsarlo o con /. */
+	/** With the panel open the search is an icon; it expands on click or with /. */
 	let searchOpen = $state(false);
 	let text = $state('');
 	let selectedKey = $state<string | null>(null);
@@ -83,7 +83,7 @@
 	const AGE_REFRESH_MS = 30_000;
 	let now = $state(Date.now());
 	let tasksByKey = $state<ReadonlyMap<string, Task>>(new Map());
-	/** Con `?search=<id>` se ve esa búsqueda guardada en vez del Inbox. */
+	/** With `?search=<id>` that saved search is shown instead of the Inbox. */
 	const searchId = $derived(page.url.searchParams.get('search'));
 	let savedSearches = $state<readonly SavedSearch[] | null>(null);
 	const savedSearch = $derived(searchId === null ? null : (savedSearches?.find((s) => s.id === searchId) ?? null));
@@ -98,7 +98,7 @@
 		void refreshGitHubInbox();
 	});
 
-	// Tareas de Nexus por issue: «Planificar hoy» y «Cronometrar» solo valen para lo que ya es tarea.
+	// Nexus tasks by issue: «Planificar hoy» and «Cronometrar» only apply to what is already a task.
 	$effect(() => {
 		void dataVersion.value;
 		void (async () => {
@@ -124,23 +124,23 @@
 				(q === '' || e.item.title.toLowerCase().includes(q) || refOf(e.item).toLowerCase().includes(q) || (e.item.actor ?? '').toLowerCase().includes(q))
 		);
 	});
-	/** En orden de pantalla: lo de los grupos plegados no se recorre con j/k. */
+	/** In screen order: items in collapsed groups are skipped by j/k. */
 	const navigable = $derived(view === 'grouped' ? entries.filter((e) => !collapsedGroups.has(e.item.group)) : entries);
 	const selected = $derived(navigable.find((e) => e.item.key === selectedKey) ?? navigable[0] ?? null);
 	const opened = $derived(openKey === null ? null : (entries.find((e) => e.item.key === openKey) ?? null));
-	/** Con el panel abierto la lista se estrecha: filtros en iconos con contador y filas de dos líneas. */
+	/** With the panel open the list narrows: icon filters with counters and two-line rows. */
 	const narrow = $derived(opened !== null);
-	/** Repos con algo en el Inbox, con cuántos elementos tiene cada uno. */
+	/** Repos with something in the Inbox, with how many items each has. */
 	const repos = $derived.by(() => {
 		const counts = new Map<string, number>();
 		for (const e of inbox?.view.entries ?? []) counts.set(e.item.repository, (counts.get(e.item.repository) ?? 0) + 1);
 		return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 	});
-	/** Al día: sin filtros, no queda nada que pida acción (lo de «Seguimiento» se ve aparte). */
+	/** Caught up: without filters, nothing left asks for action («Seguimiento» is shown apart). */
 	const caughtUp = $derived(
 		inbox !== null && groupFilter === null && !unreadOnly && repoFilter === null && text.trim() === '' && inbox.view.entries.every((e) => e.item.group === 'following')
 	);
-	/** Tarea de Nexus de un elemento; en una PR, la de la issue que cierra (lo que hay que hacer). */
+	/** Nexus task for an item; for a PR, the one of the issue it closes (the actual work). */
 	const taskOf = (item: InboxItem): Task | null => {
 		if (item.number === null) return null;
 		const own = tasksByKey.get(item.key.toLowerCase()) ?? null;
@@ -151,11 +151,11 @@
 		}
 		return null;
 	};
-	/** Issues que cierra una PR, con su tarea de Nexus si la hay. */
+	/** Issues a PR closes, with their Nexus task if there is one. */
 	const linkedOf = (item: InboxItem) =>
 		(item.pullRequest?.linkedIssues ?? []).map((l) => ({ ...l, taskId: tasksByKey.get(l.key.toLowerCase())?.id.value ?? null }));
 
-	/** Abre la issue vinculada: su detalle en Nexus si es tarea; si no, en GitHub. */
+	/** Opens the linked issue: its Nexus detail if it is a task; otherwise on GitHub. */
 	async function openLinked(linked: { url: string; taskId: string | null }) {
 		if (linked.taskId !== null) {
 			openKey = null;
@@ -200,7 +200,7 @@
 		if (entry.unread) await triage([entry.item.key], { kind: 'read' });
 	}
 
-	/** Tras quitar el seleccionado (hecho, posponer, silenciar), la selección pasa al siguiente. */
+	/** After removing the selected item (done, snooze, mute), the selection moves to the next one. */
 	function nextAfter(keys: readonly string[]): string | null {
 		const index = selected === null ? -1 : navigable.indexOf(selected);
 		const rest = navigable.filter((e) => !keys.includes(e.item.key));

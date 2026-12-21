@@ -8,10 +8,10 @@ import { showUndo } from './toasts.svelte';
 import { t } from './i18n';
 
 /**
- * Acciones sobre tareas que comparten Hoy, Kanban, el detalle y la paleta.
- * Cada una devuelve el error para mostrarlo, o `null`. Tras un cambio avisa
- * a las vistas, y si el cambio hay que subirlo a GitHub (columna,
- * estimación, tiempo) lanza una sincronización sin esperarla.
+ * Task actions shared by Hoy, Kanban, the detail and the palette. Each returns
+ * the error to show, or `null`. After a change it notifies the views, and if
+ * the change has to go up to GitHub (column, estimate, time) it starts a sync
+ * without waiting for it.
  */
 type Action = (app: Nexus) => Promise<AppError | null>;
 
@@ -26,7 +26,7 @@ async function run(action: Action, sync: boolean): Promise<AppError | null> {
 
 const errorOf = (r: { isErr(): boolean; error?: unknown }): AppError | null => (r.isErr() ? (r.error as AppError) : null);
 
-/** Mueve de columna; con `undo`, avisa con "Deshacer" para volver a la columna de antes. */
+/** Moves to another column; with `undo`, shows "Deshacer" to go back to the previous column. */
 export async function moveTask(taskId: string, optionId: string, undo: { fromOptionId: string; toName: string } | null = null) {
 	const failure = await run(async (app) => errorOf(await app.tasks.moveToColumn.execute({ taskId, optionId })), true);
 	if (failure === null && undo !== null) showUndo(t('shell.undo.moved', { column: undo.toName }), () => moveTask(taskId, undo.fromOptionId));
@@ -39,23 +39,23 @@ export const setEstimate = (taskId: string, raw: string) =>
 		return errorOf(await app.tasks.edit.execute({ taskId, estimateMinutes }));
 	}, true);
 
-/** Imputa `minutes` terminando ahora. */
+/** Logs `minutes` ending now. */
 export const logMinutes = (taskId: string, minutes: number) =>
 	run(async (app) => {
 		const end = Date.now();
 		return errorOf(await app.timer.logManual.execute({ taskId, startedAtEpochMs: end - minutes * 60_000, endedAtEpochMs: end, note: null }));
 	}, true);
 
-/** Inicia el cronómetro de la tarea, o lo para si ya era el suyo. */
+/** Starts the task's timer, or stops it if it was already this task's. */
 export async function toggleTaskTimer(taskId: string): Promise<AppError | null> {
-	// pauseTimer y startTimer ya sincronizan.
+	// pauseTimer and startTimer already sync.
 	return timer.running?.taskId === taskId ? pauseTimer() : startTimer(taskId);
 }
 
 export const planForDay = (taskIds: readonly string[], date: string | null) =>
 	run(async (app) => errorOf(await app.planning.schedule.execute({ date, taskIds })), false);
 
-/** Quita del plan; deshacer la vuelve a poner en su posición. */
+/** Removes from the plan; undo puts it back in its position. */
 export async function unplan(taskId: string, date: string | null, position: number | null = null) {
 	const failure = await run(async (app) => errorOf(await app.planning.unschedule.execute({ date, taskId })), false);
 	if (failure === null) {
@@ -72,7 +72,7 @@ export const reorder = (taskId: string, toIndex: number, date: string | null) =>
 export const changeCapacity = (minutes: number, date: string | null) =>
 	run(async (app) => errorOf(await app.planning.changeCapacity.execute({ date, minutes })), false);
 
-/** Completa la tarea y avisa con "Deshacer" (reabrirla). */
+/** Completes the task and shows "Deshacer" (reopen it). */
 export async function completeTask(taskId: string, title: string | null = null) {
 	const failure = await run(async (app) => errorOf(await app.tasks.complete.execute(taskId)), true);
 	if (failure === null) showUndo(title === null ? t('shell.undo.completed') : t('shell.undo.completedTitle', { title }), () => reopenTask(taskId));
@@ -81,7 +81,7 @@ export async function completeTask(taskId: string, title: string | null = null) 
 
 export const reopenTask = (taskId: string) => run(async (app) => errorOf(await app.tasks.reopen.execute(taskId)), true);
 
-/** Crea una tarea local; devuelve su id o el error. */
+/** Creates a local task; returns its id or the error. */
 export async function createTask(title: string): Promise<{ id: string } | { error: AppError }> {
 	const app = await nexus();
 	if (app.isErr()) return { error: app.error };
@@ -90,14 +90,14 @@ export async function createTask(title: string): Promise<{ id: string } | { erro
 	return created.isErr() ? { error: created.error } : { id: created.value.id.value };
 }
 
-/** Añade un bloque de tiempo a mano (`start`/`end` en epoch ms). */
+/** Adds a time block by hand (`start`/`end` in epoch ms). */
 export const logBlock = (taskId: string, start: number, end: number, note: string | null) =>
 	run(async (app) => errorOf(await app.timer.logManual.execute({ taskId, startedAtEpochMs: start, endedAtEpochMs: end, note })), true);
 
 export const adjustBlock = (entryId: string, start: number, end: number, note: string | null) =>
 	run(async (app) => errorOf(await app.timer.adjust.execute({ entryId, startedAtEpochMs: start, endedAtEpochMs: end, note })), true);
 
-/** Borra un bloque; deshacer lo vuelve a imputar con el mismo inicio, fin y nota. */
+/** Deletes a block; undo logs it again with the same start, end and note. */
 export async function deleteBlock(entryId: string, restore: { taskId: string; start: number; end: number; note: string | null } | null = null) {
 	const failure = await run(async (app) => errorOf(await app.timer.remove.execute(entryId)), true);
 	if (failure === null && restore !== null) {
@@ -106,16 +106,18 @@ export async function deleteBlock(entryId: string, restore: { taskId: string; st
 	return failure;
 }
 
-/** Cambia prioridad, fecha límite o título (los campos que no se pasan no cambian). */
-/** Edita la tarea; si cambia la prioridad se sincroniza (en un Project con campo de prioridad, se sube). */
+/**
+ * Changes priority, due date or title (fields not passed stay as they are).
+ * Syncs if the priority changes (in a Project with a priority field, it is pushed).
+ */
 export const editTask = (taskId: string, changes: { priority?: string; dueDate?: string | null; title?: string }) =>
 	run(async (app) => errorOf(await app.tasks.edit.execute({ taskId, ...changes })), changes.priority !== undefined);
 
-/** Cambia a quién está asignada la issue (se escribe en GitHub en el momento). */
+/** Changes who the issue is assigned to (written to GitHub right away). */
 export const assignTask = (taskId: string, logins: readonly string[]) =>
 	run(async (app) => errorOf(await app.tasks.assign.execute({ taskId, logins })), false);
 
-/** Completa varias tareas; un solo «Deshacer» las reabre todas. */
+/** Completes several tasks; a single «Deshacer» reopens them all. */
 export async function completeMany(taskIds: readonly string[]) {
 	const failure = await run(async (app) => {
 		for (const taskId of taskIds) {
@@ -132,7 +134,7 @@ export async function completeMany(taskIds: readonly string[]) {
 	return failure;
 }
 
-/** Mueve varias tareas del mismo Project a una columna. */
+/** Moves several tasks of the same Project to a column. */
 export const moveMany = (taskIds: readonly string[], optionId: string) =>
 	run(async (app) => {
 		for (const taskId of taskIds) {
@@ -142,6 +144,6 @@ export const moveMany = (taskIds: readonly string[], optionId: string) =>
 		return null;
 	}, true);
 
-/** Abre en el navegador la issue de la tarea o, con `pullRequestNumber`, una de sus PRs. */
+/** Opens the task's issue in the browser or, with `pullRequestNumber`, one of its PRs. */
 export const openOnGitHub = (taskId: string, pullRequestNumber: number | null = null) =>
 	run(async (app) => errorOf(await app.tasks.openOnGitHub.execute({ taskId, pullRequestNumber })), false);

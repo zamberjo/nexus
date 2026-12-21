@@ -1,17 +1,17 @@
 /**
- * Detecta, muestra a muestra, que el usuario se fue y ha vuelto. Cada muestra
- * dice cuánto lleva el sistema sin actividad. Al pasar del umbral se anota
- * desde cuándo (ahora − inactividad); cuando vuelve a haber actividad, el rato
- * inactivo va de ese momento hasta la última actividad.
+ * Detects, sample by sample, that the user left and came back. Each sample
+ * says how long the system has been idle. Crossing the threshold records
+ * since when (now − idle time); when there is activity again, the idle period
+ * runs from that moment to the last activity.
  */
 export interface IdleWatchState {
-	/** Desde cuándo está ausente (epoch ms), o `null` si está activo. */
+	/** Since when the user is away (epoch ms), or `null` if active. */
 	readonly awaySinceEpochMs: number | null;
 }
 
 export interface IdleSample {
 	readonly nowEpochMs: number;
-	/** `null`: el escritorio no dice la inactividad. */
+	/** `null`: the desktop does not report idle time. */
 	readonly idleMs: number | null;
 }
 

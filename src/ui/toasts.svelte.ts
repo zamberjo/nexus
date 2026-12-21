@@ -1,6 +1,6 @@
 import { t } from './i18n';
 
-/** Aviso breve abajo a la derecha, con una acción opcional (Deshacer, Reintentar). */
+/** Short notice at the bottom right, with an optional action (Deshacer, Reintentar). */
 export interface Toast {
 	readonly id: number;
 	readonly kind: 'info' | 'error';
@@ -11,10 +11,10 @@ export interface Toast {
 export const toasts = $state({ list: [] as Toast[] });
 
 let nextId = 1;
-/** Deshacer de la última acción reversible, para Ctrl+Z. */
+/** Undo of the last reversible action, for Ctrl+Z. */
 let lastUndo: { toastId: number; run: () => Promise<unknown> } | null = null;
 
-/** Muestra un aviso: 6 s, u 8 s si lleva acción (especificación de movimiento del diseño). */
+/** Shows a notice: 6 s, or 8 s if it has an action (the design's motion spec). */
 export function showToast(toast: Omit<Toast, 'id'>): number {
 	const id = nextId++;
 	toasts.list = [...toasts.list.slice(-3), { ...toast, id }];
@@ -27,13 +27,13 @@ export function dismissToast(id: number): void {
 	if (lastUndo?.toastId === id) lastUndo = null;
 }
 
-/** Aviso de una acción hecha con su "Deshacer"; Ctrl+Z hace lo mismo. */
+/** Notice for a done action with its "Deshacer"; Ctrl+Z does the same. */
 export function showUndo(message: string, undo: () => Promise<unknown>): void {
 	const toastId = showToast({ kind: 'info', message, action: { label: t('shell.toasts.undo'), run: undo } });
 	lastUndo = { toastId, run: undo };
 }
 
-/** Deshace la última acción reversible, si su aviso sigue a la vista. */
+/** Undoes the last reversible action, if its notice is still visible. */
 export async function undoLast(): Promise<boolean> {
 	if (lastUndo === null) return false;
 	const { toastId, run } = lastUndo;
@@ -42,7 +42,7 @@ export async function undoLast(): Promise<boolean> {
 	return true;
 }
 
-/** Ejecuta la acción de un aviso y lo cierra. */
+/** Runs a notice's action and closes it. */
 export async function runToastAction(toast: Toast): Promise<void> {
 	dismissToast(toast.id);
 	await toast.action?.run();

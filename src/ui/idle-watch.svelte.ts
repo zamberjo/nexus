@@ -2,15 +2,15 @@ import { nexus } from './nexus';
 import { preferences } from './preferences.svelte';
 import { ACTIVE, observeIdle, type IdlePeriod, type IdleWatchState } from './idle-watch';
 
-/** Rato sin actividad pendiente de resolver (lo enseña `IdlePrompt`) y si el escritorio dice la inactividad. */
+/** Idle period waiting to be resolved (shown by `IdlePrompt`) and whether the desktop reports idle time. */
 export const idle = $state<{ pending: IdlePeriod | null; available: boolean | null }>({ pending: null, available: null });
 
 const POLL_MS = 2_000;
 
 /**
- * Pregunta al sistema cada 2 s cuánto lleva sin actividad. Cuando el usuario
- * vuelve tras más minutos de los que dice la preferencia, deja el rato en
- * `idle.pending`. Devuelve cómo pararlo.
+ * Asks the system every 2 s how long it has been idle. When the user comes
+ * back after more minutes than the preference says, leaves the period in
+ * `idle.pending`. Returns how to stop it.
  */
 export function startIdleWatch(): () => void {
 	let state: IdleWatchState = ACTIVE;

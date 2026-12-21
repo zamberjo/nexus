@@ -5,14 +5,14 @@ import { errorMessage } from './error-message';
 import { showToast, showUndo } from './toasts.svelte';
 import { t } from './i18n';
 
-/** Cada cuánto se refresca el Inbox mientras la app está abierta, y cuánto se espera para reintentar sin red. */
+/** How often the Inbox refreshes while the app is open, and how long to wait before retrying without network. */
 export const INBOX_REFRESH_MS = 5 * 60_000;
 export const INBOX_RETRY_MS = 30_000;
 
 /**
- * Inbox de GitHub compartido por la pantalla, la barra lateral y la bandeja
- * del sistema. `value` es lo último descargado (también sin red); `error`, el
- * último fallo al refrescar, y `retryAt`, cuándo se reintenta solo.
+ * GitHub Inbox shared by the screen, the sidebar and the system tray. `value`
+ * is the last download (also offline); `error`, the last refresh failure; and
+ * `retryAt`, when it retries on its own.
  */
 export const githubInbox = $state<{
 	value: GitHubInbox | null;
@@ -32,7 +32,7 @@ export async function loadGitHubInbox(): Promise<void> {
 let retryTimer: ReturnType<typeof setTimeout> | null = null;
 let running: Promise<void> | null = null;
 
-/** Descarga el Inbox de GitHub. Sin red deja la copia y reintenta en 30 s. Nunca hay dos a la vez. */
+/** Downloads the GitHub Inbox. Offline it keeps the copy and retries in 30 s. Never two at once. */
 export function refreshGitHubInbox(): Promise<void> {
 	running ??= (async () => {
 		const app = await nexus();
@@ -74,9 +74,9 @@ const ACTION_TEXT: Record<'done' | 'mute' | 'snooze', (n: number) => string> = {
 };
 
 /**
- * Triaje desde la UI: lo aplica, relee el Inbox y, en hecho, silenciar y
- * posponer, avisa con «Deshacer» (también Ctrl+Z). Si no se pudo reflejar en
- * GitHub por falta de red, lo dice.
+ * Triage from the UI: applies it, rereads the Inbox and, for done, mute and
+ * snooze, shows «Deshacer» (also Ctrl+Z). Says so if it could not be
+ * mirrored on GitHub for lack of network.
  */
 export async function triage(keys: readonly string[], action: TriageAction): Promise<AppError | null> {
 	if (keys.length === 0) return null;

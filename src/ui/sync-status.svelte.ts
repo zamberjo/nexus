@@ -4,14 +4,13 @@ import { notifyDataChanged } from './data-version.svelte';
 import { showToast } from './toasts.svelte';
 
 /**
- * Estado de la sincronización con GitHub compartido por todas las pantallas.
- * `revision` sube tras cada sincronización para que quien muestre tareas
- * las vuelva a leer.
+ * GitHub sync state shared by every screen. `revision` goes up after each
+ * sync so whoever shows tasks rereads them.
  */
 export const syncStatus = $state({
 	running: false,
 	lastRunAt: null as number | null,
-	/** Mensaje si algún Project falló en la última sincronización. */
+	/** Message if any Project failed in the last sync. */
 	problem: null as string | null,
 	revision: 0
 });
@@ -21,10 +20,10 @@ let again = false;
 let lock: Promise<unknown> = Promise.resolve();
 
 /**
- * Ejecuta `fn` sin intercalarse con una sincronización (ni con otra llamada a
- * esto): espera a que acabe la que esté en marcha. Para cambios de
- * configuración que la descarga lee, como el filtro de importación: si no,
- * una descarga ya empezada con el filtro viejo restauraría lo que se acaba de quitar.
+ * Runs `fn` without interleaving with a sync (or another call to this): it
+ * waits for the running one to finish. For configuration changes the download
+ * reads, such as the import filter: otherwise a download already started with
+ * the old filter would restore what was just removed.
  */
 export function withSyncLock<T>(fn: () => Promise<T>): Promise<T> {
 	const run = lock.then(fn, fn);
@@ -33,10 +32,10 @@ export function withSyncLock<T>(fn: () => Promise<T>): Promise<T> {
 }
 
 /**
- * Sincroniza todos los Projects y deja el resultado en `syncStatus`. Nunca
- * corren dos a la vez: la reconciliación en tres vías necesita que descarga
- * y subida no se intercalen. Si se pide otra mientras hay una en marcha (un
- * cambio local justo después de otro), se hace una más al terminar.
+ * Syncs every Project and leaves the result in `syncStatus`. Two never run at
+ * once: the three-way reconciliation needs download and upload not to
+ * interleave. If another is requested while one is running (a local change
+ * right after another), one more runs when it finishes.
  */
 export function syncAllProjects(): Promise<void> {
 	if (inFlight !== null) {
@@ -66,7 +65,7 @@ async function syncOnce(): Promise<void> {
 		const failed = result.value.projects.filter((p) => p.status === 'failed');
 		syncStatus.lastRunAt = Date.now();
 		const problem = failed.length === 0 ? null : failed.map((p) => (p.status === 'failed' ? errorMessage(p.error) : '')).join(' · ');
-		// Un problema nuevo se avisa una vez, con "Reintentar"; si se repite en el siguiente turno, no.
+		// A new problem is reported once, with "Reintentar"; if it repeats on the next turn, it isn't.
 		if (problem !== null && problem !== syncStatus.problem) {
 			showToast({ kind: 'error', message: problem, action: { label: 'Reintentar', run: syncAllProjects } });
 		}

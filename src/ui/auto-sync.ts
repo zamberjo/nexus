@@ -1,11 +1,11 @@
-/** Cada cuánto se sincronizan los Projects mientras la app está abierta. */
+/** How often the Projects sync while the app is open. */
 export const AUTO_SYNC_INTERVAL_MS = 10 * 60_000;
 
 /**
- * Lanza `run` ahora y después cada `intervalMs`, sin solapar ejecuciones:
- * si la anterior sigue en marcha (GitHub lento), ese turno se salta. Una
- * excepción en `run` se registra y no detiene los turnos siguientes.
- * Devuelve la función que la detiene.
+ * Runs `run` now and then every `intervalMs`, never overlapping: if the
+ * previous run is still going (slow GitHub), that turn is skipped. An
+ * exception in `run` is logged and does not stop later turns.
+ * Returns the function that stops it.
  */
 export function startAutoSync(run: () => Promise<void>, intervalMs: number = AUTO_SYNC_INTERVAL_MS): () => void {
 	let running = false;
@@ -15,7 +15,7 @@ export function startAutoSync(run: () => Promise<void>, intervalMs: number = AUT
 		try {
 			await run();
 		} catch (error) {
-			// Una excepción inesperada no debe parar el planificador; el siguiente turno lo reintenta.
+			// An unexpected exception must not stop the scheduler; the next turn retries.
 			console.error('auto sync failed', error);
 		} finally {
 			running = false;

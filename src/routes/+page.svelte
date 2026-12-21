@@ -37,7 +37,7 @@
 	import { densityOf, toggleDensity } from '#ui/density.svelte';
 	import { t } from '#ui/i18n';
 
-	// Vista Hoy: el plan del día con su capacidad, la propuesta automática y lo pendiente.
+	// Hoy: the day's plan with its capacity, the automatic proposal and what is pending.
 	let date = $state<string | null>(null);
 	let view = $state<DayView | null>(null);
 	let openTasks = $state<readonly Task[]>([]);
@@ -61,7 +61,7 @@
 	const planIds = $derived(new Set(view?.tasks.map((t) => t.id.value) ?? []));
 	const pending = $derived(openTasks.filter((t) => !planIds.has(t.id.value)));
 	const isToday = $derived(date === null);
-	/** Orden de navegación con j/k: primero el plan, luego lo pendiente. */
+	/** j/k navigation order: the plan first, then pending tasks. */
 	const ordered = $derived([...(view?.tasks ?? []), ...pending]);
 
 	async function load(day: string | null) {
@@ -97,7 +97,7 @@
 		});
 	}
 
-	// Al montar, al cambiar de día y cada vez que cambian datos (sincronización, paleta, cronómetro).
+	// On mount, on day change and whenever data changes (sync, palette, timer).
 	$effect(() => {
 		void dataVersion.value;
 		void load(date);
@@ -135,7 +135,7 @@
 		if (await act(() => planForDay(ids, date))) proposal = null;
 	}
 
-	/** Alta rápida en Pendientes: Enter crea la tarea (al plan se añade con `PlanAdd`). */
+	/** Quick add in Pendientes: Enter creates the task (adding to the plan goes through `PlanAdd`). */
 	async function addTask(event: SubmitEvent) {
 		event.preventDefault();
 		const title = newTitle.trim();
@@ -170,11 +170,11 @@
 		});
 	}
 
-	/** Quita del plan recordando la posición, para que "Deshacer" la deje donde estaba. */
+	/** Removes from the plan remembering the position, so "Deshacer" puts it back where it was. */
 	const unplanTask = (task: Task) =>
 		unplan(task.id.value, date, view?.tasks.findIndex((t) => t.id.value === task.id.value) ?? null);
 
-	/** Mueve de columna con "Deshacer" a la columna de antes. */
+	/** Moves to another column with "Deshacer" back to the previous one. */
 	const moveWithUndo = (task: Task, optionId: string) =>
 		moveTask(
 			task.id.value,
@@ -183,8 +183,8 @@
 		);
 
 	/**
-	 * Soltar una fila del plan sobre otra: el plan se reordena en pantalla al
-	 * momento y después se guarda; si falla, se vuelve a leer lo guardado.
+	 * Dropping a plan row on another: the plan reorders on screen at once and is
+	 * saved afterwards; if saving fails, the stored plan is read again.
 	 */
 	async function dropInPlan(draggedId: string, toIndex: number) {
 		if (view === null) return;
@@ -231,9 +231,9 @@
 	};
 
 	function onKeydown(event: KeyboardEvent) {
-		// Con la paleta o el drawer abiertos, las teclas son suyas.
+		// With the palette or the drawer open, keys belong to them.
 		if (document.querySelector('[data-testid="palette"], [data-testid="drawer"]') !== null) return;
-		// Enter sobre un enlace o botón con foco hace lo suyo.
+		// Enter on a focused link or button does its own thing.
 		if (event.key === 'Enter' && event.target instanceof HTMLElement && event.target.closest('a, button') !== null) return;
 		if (pendingV && !event.ctrlKey && !event.altKey && event.key.toLowerCase() === 'd') {
 			pendingV = false;
@@ -331,7 +331,7 @@
 								class="num w-9 bg-transparent text-[15px] font-semibold outline-none"
 								value={capacity / 60}
 								onchange={(e) => {
-									// Vacío no es "0 h": es que el usuario aún está escribiendo o lo ha borrado sin querer.
+									// Empty is not "0 h": the user is still typing or cleared it by accident.
 									const raw = e.currentTarget.value.trim();
 									if (raw !== '') void act(() => changeCapacity(Math.round(Number(raw) * 60), date));
 								}}

@@ -1,9 +1,9 @@
 import { t } from './i18n';
 
 /**
- * Subpáginas de Ajustes (rediseño 1.1), en el orden de la navegación lateral:
- * cada una con su atajo (1–6), título y subtítulo. La ruta es
- * `/settings/<id>`; `/settings` lleva a la primera.
+ * Ajustes subpages (redesign 1.1), in sidebar navigation order, each with its
+ * shortcut (1–6), title and subtitle. The route is `/settings/<id>`;
+ * `/settings` goes to the first one.
  */
 export const SETTINGS_SECTIONS = [
 	{ id: 'apariencia', title: t('settings.sections.appearance.title'), subtitle: t('settings.sections.appearance.subtitle') },
@@ -20,7 +20,7 @@ export function settingsSection(id: string | undefined): (typeof SETTINGS_SECTIO
 	return SETTINGS_SECTIONS.find((s) => s.id === id) ?? null;
 }
 
-/** Sección que abre la tecla `1`–`6`, o `null`. */
+/** Section opened by key `1`–`6`, or `null`. */
 export function sectionForKey(key: string): SettingsSectionId | null {
 	const digit = /^[1-6]$/.test(key) ? Number(key) : null;
 	return digit === null ? null : SETTINGS_SECTIONS[digit - 1]!.id;

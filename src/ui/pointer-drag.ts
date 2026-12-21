@@ -1,23 +1,24 @@
 /**
- * Arrastrar y soltar con eventos de puntero. El drag & drop de HTML5 no sirve
- * en la app de escritorio: en Linux, el gestor nativo de Tauri se queda con
- * los eventos de arrastre antes de que lleguen a la página. Con el puntero
- * funciona igual en todas partes y se prueba con acciones reales de WebDriver.
+ * Drag and drop with pointer events. HTML5 drag & drop does not work in the
+ * desktop app: on Linux, Tauri's native drag handler grabs the drag events
+ * before they reach the page. Pointer events behave the same everywhere and
+ * can be tested with real WebDriver actions.
  *
- * `dragSource` marca lo que se arrastra (con el id que se entrega al soltar) y
- * `dropZone` dónde se suelta. El arrastre empieza al mover más de unos píxeles
- * con el botón pulsado; un clic sin mover sigue siendo un clic. Esc lo cancela.
+ * `dragSource` marks what is dragged (with the id handed over on drop) and
+ * `dropZone` where it is dropped. The drag starts after moving more than a few
+ * pixels with the button held; a click without moving is still a click. Esc
+ * cancels it.
  */
 
 interface DragSourceParams {
 	readonly id: string;
-	/** `false` desactiva el arrastre (p. ej. una fila fuera del plan). */
+	/** `false` disables dragging (e.g. a row outside the plan). */
 	readonly enabled?: boolean;
 }
 
 interface DropZoneParams {
 	readonly onDrop: (id: string) => void;
-	/** No aceptar este id (p. ej. soltar una fila sobre sí misma). */
+	/** Reject this id (e.g. dropping a row onto itself). */
 	readonly accepts?: (id: string) => boolean;
 }
 
@@ -96,7 +97,7 @@ function finish(drop: boolean) {
 	const zone = d.over;
 	zone?.removeAttribute('data-drop-over');
 	if (!d.started) return;
-	// El clic que sigue a soltar no debe abrir el enlace que había debajo del puntero.
+	// The click that follows the drop must not open the link that was under the pointer.
 	window.addEventListener('click', swallow, { capture: true, once: true });
 	setTimeout(() => window.removeEventListener('click', swallow, true), 0);
 	if (drop && zone !== null) zones.get(zone)?.onDrop(d.id);
@@ -130,7 +131,7 @@ function onKey(e: KeyboardEvent) {
 	finish(false);
 }
 
-/** Lo que se puede arrastrar. */
+/** Something that can be dragged. */
 export function dragSource(node: HTMLElement, params: DragSourceParams) {
 	let current = params;
 	const apply = () => {
@@ -139,14 +140,14 @@ export function dragSource(node: HTMLElement, params: DragSourceParams) {
 	};
 	const onDown = (e: PointerEvent) => {
 		if (current.enabled === false || e.button !== 0 || drag !== null) return;
-		// Los controles de dentro (botones, campos, selects) se usan, no arrastran.
+		// Controls inside (buttons, fields, selects) are used, not dragged.
 		if ((e.target as Element).closest('button, input, select, textarea') !== null) return;
 		drag = { id: current.id, source: node, startX: e.clientX, startY: e.clientY, started: false, ghost: null, over: null, offsetX: 0, offsetY: 0 };
 		window.addEventListener('pointermove', onMove);
 		window.addEventListener('pointerup', onUp);
 		window.addEventListener('keydown', onKey, true);
 	};
-	// Que el navegador no empiece su propio arrastre de enlaces o texto.
+	// Stop the browser from starting its own link or text drag.
 	const onNativeDrag = (e: DragEvent) => e.preventDefault();
 	apply();
 	node.addEventListener('pointerdown', onDown);
@@ -164,7 +165,7 @@ export function dragSource(node: HTMLElement, params: DragSourceParams) {
 	};
 }
 
-/** Dónde se puede soltar. Mientras algo pasa por encima lleva `data-drop-over="true"`. */
+/** Where something can be dropped. While something hovers over it, it carries `data-drop-over="true"`. */
 export function dropZone(node: HTMLElement, params: DropZoneParams) {
 	zones.set(node, params);
 	node.setAttribute('data-drop-zone', 'true');

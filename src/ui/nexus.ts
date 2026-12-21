@@ -5,7 +5,7 @@ import type { Nexus } from '#infrastructure/di/container';
 
 let instance: Promise<Result<Nexus, StorageError>> | null = null;
 
-/** Nexus de la app, creado una sola vez y compartido por todas las pantallas. */
+/** The app's Nexus, created once and shared by every screen. */
 export function nexus(): Promise<Result<Nexus, StorageError>> {
 	instance ??= createDesktopNexus();
 	return instance;

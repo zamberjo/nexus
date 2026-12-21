@@ -1,10 +1,10 @@
-/** Descripción de una combinación: `ctrl+k`, `alt+1`, `ctrl+.`, `j`, `alt+arrowup`... */
+/** A key combination: `ctrl+k`, `alt+1`, `ctrl+.`, `j`, `alt+arrowup`... */
 export type Shortcut = string;
 
-/** Representación normalizada de una pulsación, comparable con un `Shortcut`. */
+/** Normalized keypress, comparable with a `Shortcut`. */
 export function shortcutOf(event: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey'>): Shortcut {
 	const parts: string[] = [];
-	// Cmd en macOS hace de Ctrl.
+	// Cmd on macOS acts as Ctrl.
 	if (event.ctrlKey || event.metaKey) parts.push('ctrl');
 	if (event.altKey) parts.push('alt');
 	if (event.shiftKey && event.key.length > 1) parts.push('shift');
@@ -12,7 +12,7 @@ export function shortcutOf(event: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaK
 	return parts.join('+');
 }
 
-/** ¿El foco está en un campo donde las teclas sueltas son texto y no atajos? */
+/** Is focus in a field where single keys are text rather than shortcuts? */
 export function isTyping(target: EventTarget | null): boolean {
 	if (target === null || typeof target !== 'object') return false;
 	const el = target as { tagName?: string; isContentEditable?: boolean };
@@ -20,9 +20,8 @@ export function isTyping(target: EventTarget | null): boolean {
 }
 
 /**
- * Busca la acción de una pulsación. Las combinaciones con Ctrl o Alt
- * funcionan siempre; las teclas sueltas (`j`, `x`) solo fuera de los campos
- * de texto.
+ * Finds the action for a keypress. Combinations with Ctrl or Alt always work;
+ * single keys (`j`, `x`) only outside text fields.
  */
 export function actionFor<T>(
 	bindings: Readonly<Record<Shortcut, T>>,

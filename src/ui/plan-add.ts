@@ -1,28 +1,28 @@
 import type { Task } from '#core/domain/task/task';
 import { t } from './i18n';
 
-/** Qué hace Enter en «Añadir al plan…»: planificar una tarea que ya existe o crear una local. */
+/** What Enter does in «Añadir al plan…»: plan an existing task or create a local one. */
 export type PlanAddOption = { readonly kind: 'task'; readonly task: Task } | { readonly kind: 'create'; readonly title: string };
 
 export interface PlanAddChoice {
 	readonly options: readonly PlanAddOption[];
-	/** Opción que elige Enter si no se ha movido la selección; `-1` si no hay ninguna. */
+	/** Option Enter picks if the selection hasn't moved; `-1` if there is none. */
 	readonly selected: number;
-	/** Por qué no hay nada que elegir (p. ej. una issue que no está importada). */
+	/** Why there is nothing to pick (e.g. an issue that is not imported). */
 	readonly message: string | null;
 }
 
 const MAX_SUGGESTIONS = 6;
 
-/** `#773` u `owner/repo#773`: se busca la issue, nunca se crea una tarea con ese título. */
+/** `#773` or `owner/repo#773`: looks up the issue, never creates a task with that title. */
 export const isIssueRef = (text: string) => /^(?:[\w.-]+\/[\w.-]+)?#\d+$/.test(text.trim());
 
 /**
- * Opciones de «Añadir al plan…» para lo escrito, a partir de las tareas
- * abiertas que encuentra la búsqueda (`found`). Las que ya están en el plan
- * no se ofrecen. Enter elige por defecto la tarea de esa issue o la de título
- * idéntico; si no hay ninguna, crear una tarea local con ese título. Las
- * coincidencias parciales se ofrecen, pero hay que elegirlas.
+ * «Añadir al plan…» options for the typed text, from the open tasks the
+ * search finds (`found`). Tasks already in the plan are not offered. Enter
+ * picks that issue's task or the one with an identical title by default; if
+ * there is none, it creates a local task with that title. Partial matches are
+ * offered but have to be picked explicitly.
  */
 export function planAddChoice(text: string, found: readonly Task[], plannedIds: ReadonlySet<string>): PlanAddChoice {
 	const title = text.trim();

@@ -9,7 +9,7 @@
 	import { errorMessage } from '#ui/error-message';
 	import { t } from '#ui/i18n';
 
-	// Detalle a pantalla completa: lo mismo que el drawer, con más espacio, y sus atajos.
+	// Full-screen detail: the same as the drawer, with more room, and its shortcuts.
 	const taskId = $derived(page.params.id ?? '');
 
 	async function openWithToast() {
@@ -20,7 +20,7 @@
 	const SHORTCUTS: Record<string, () => void> = {
 		o: () => void openWithToast(),
 		escape: () => history.back(),
-		// Quitar la pantalla completa: vuelve a donde estabas, con el panel abierto si venías de él.
+		// Leaving full screen: goes back to where you were, with the panel open if you came from it.
 		f: () => history.back()
 	};
 

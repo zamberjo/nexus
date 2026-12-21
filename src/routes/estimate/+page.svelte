@@ -19,14 +19,14 @@
 	import { t } from '#ui/i18n';
 
 	/**
-	 * Estimar de un tirón lo que te toca y no tiene estimación (rediseño 1.1):
-	 * una fila por tarea con las estimaciones de un clic y «otra…». Lo que
-	 * estimas se queda en la lista con su check mientras sigas aquí, y arriba
-	 * se ve el progreso. Con el teclado: J/K para moverse, 1–9 para estimar,
-	 * S para omitir y E para escribir otra cantidad.
+	 * Estimate in one go what is yours and has no estimate (redesign 1.1): one row
+	 * per task with the one-click estimates and «otra…». What you estimate stays
+	 * in the list with its check while you stay here, and the progress shows at
+	 * the top. Keyboard: J/K to move, 1–9 to estimate, S to skip and E to type
+	 * another amount.
 	 */
 	let rows = $state<readonly Task[] | null>(null);
-	/** Tareas de esta sesión, en el orden en que aparecieron: las estimadas no se van de la lista. */
+	/** This session's tasks, in the order they appeared: estimated ones don't leave the list. */
 	let seen: string[] = [];
 	let skipped = $state<ReadonlySet<string>>(new Set());
 	let selected = $state(0);
@@ -57,7 +57,7 @@
 	const estimatedMinutes = $derived(estimated.reduce((sum, t) => sum + (t.estimate?.minutes ?? 0), 0));
 	const presets = $derived(preferences.value.estimatePresetsMinutes);
 
-	/** La siguiente fila sin estimar ni omitir después de `from` (o la misma si no hay). */
+	/** The next row neither estimated nor skipped after `from` (or the same one if there is none). */
 	function nextPending(from: number): number {
 		const list = rows ?? [];
 		for (let i = 1; i <= list.length; i++) {

@@ -52,7 +52,7 @@
 	import { timer } from '#ui/timer.svelte';
 	import { t } from '#ui/i18n';
 
-	// Bandeja: todas las tareas en Lista, Tabla o Roadmap, con filtros combinables y vistas guardadas.
+	// Bandeja: every task in Lista, Tabla or Roadmap, with combinable filters and saved views.
 	let inbox = $state<Inbox | null>(null);
 	let error = $state<string | null>(null);
 	let filterMenu = $state<FilterKind | 'other' | 'root' | null>(null);
@@ -61,9 +61,9 @@
 	let searchInput = $state<HTMLInputElement | null>(null);
 	let pendingV = false;
 	const density = $derived(densityOf('inbox'));
-	/** Tareas marcadas para acciones en lote. */
+	/** Tasks selected for bulk actions. */
 	let selection = $state<ReadonlySet<string>>(new Set());
-	/** Grupos plegados de la Lista, por clave. */
+	/** Collapsed groups of the Lista, by key. */
 	let folded = $state<ReadonlySet<string>>(new Set());
 	let undatedOpen = $state(true);
 
@@ -76,7 +76,7 @@
 	const options = $derived(filterOptions(inbox?.tasks ?? []));
 	const chips = $derived(chipsOf(query));
 	const columnsByConfig = $derived(Object.fromEntries((inbox?.projects ?? []).map((p) => [p.id.value, p.columns])));
-	/** Suma de lo estimado de unas tareas, como texto («10h 30m»); `null` si ninguna está estimada. */
+	/** Sum of some tasks' estimates as text («10h 30m»); `null` if none is estimated. */
 	const estimatedOf = (tasks: readonly Task[]) => {
 		const minutes = tasks.reduce((sum, t) => sum + (t.estimate?.minutes ?? 0), 0);
 		return minutes === 0 ? null : formatMinutes(minutes);
@@ -94,7 +94,7 @@
 		})();
 	});
 
-	/** Navega a la misma Bandeja con otra consulta o vista, conservando el drawer abierto. */
+	/** Navigates to the same Bandeja with another query or view, keeping the drawer open. */
 	function navigate(next: { query?: InboxQuery; layout?: InboxLayout }) {
 		const params = new URLSearchParams(serializeQuery(next.query ?? query));
 		params.set('view', next.layout ?? layout);
@@ -125,7 +125,7 @@
 
 	const visible = $derived(groups.flatMap((g) => (folded.has(g.key) ? [] : g.tasks)));
 	const selectedTasks = $derived(visible.filter((t) => selection.has(t.id.value)));
-	/** Columnas comunes de la selección: solo si todas son del mismo Project. */
+	/** Columns common to the selection: only if all tasks belong to the same Project. */
 	const batchColumns = $derived.by(() => {
 		const configs = new Set(selectedTasks.map((t) => t.github?.projectConfigId ?? null));
 		const only = [...configs][0];
@@ -210,7 +210,7 @@
 		action();
 	}
 
-	// Roadmap: 6 semanas desde el lunes de esta semana; una barra por tarea con fecha límite.
+	// Roadmap: 6 weeks from this week's Monday; one bar per task with a due date.
 	const DAY = 86_400_000;
 	const weekStart = $derived.by(() => {
 		const d = new Date();
@@ -219,7 +219,7 @@
 		return d.getTime();
 	});
 	const ROADMAP_DAYS = 42;
-	/** Fecha civil (`YYYY-MM-DD`) del lunes de la semana `week` del roadmap: lo que recibe una tarea soltada ahí. */
+	/** Civil date (`YYYY-MM-DD`) of the Monday of roadmap week `week`: what a task dropped there gets. */
 	const weekDate = (week: number) => {
 		const d = new Date(weekStart + week * 7 * DAY);
 		return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -234,7 +234,7 @@
 	function bar(task: Task): { left: number; width: number } {
 		const [y, m, d] = task.dueDate!.iso.split('-').map(Number) as [number, number, number];
 		const end = new Date(y, m - 1, d).getTime() + DAY;
-		// Días de trabajo según la estimación, con 6 h por día; mínimo uno.
+		// Working days from the estimate, at 6 h per day; at least one.
 		const days = Math.max(1, Math.ceil((task.estimate?.minutes ?? 0) / 360));
 		const start = end - days * DAY;
 		const clamp = (v: number) => Math.min(Math.max(v, 0), ROADMAP_DAYS);

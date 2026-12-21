@@ -1,7 +1,7 @@
 import type { InboxGroup, InboxItem, InboxReason } from '#core/application/github-inbox/inbox-items';
 import { t } from './i18n';
 
-/** Textos y tono de cada grupo del Inbox, en su orden (1–4). */
+/** Label and tone of each Inbox group, in order (1–4). */
 export const GROUP_INFO: Readonly<Record<InboxGroup, { title: string; chip: string; nav: string; subtitle: string; number: number }>> = {
 	asks: { title: t('githubInbox.groups.asks.title'), chip: t('githubInbox.groups.asks.chip'), nav: t('githubInbox.groups.asks.nav'), subtitle: t('githubInbox.groups.asks.subtitle'), number: 1 },
 	my_prs: { title: t('githubInbox.groups.myPrs.title'), chip: t('githubInbox.groups.myPrs.chip'), nav: t('githubInbox.groups.myPrs.nav'), subtitle: t('githubInbox.groups.myPrs.subtitle'), number: 2 },
@@ -13,12 +13,12 @@ export type ReasonTone = 'accent' | 'err' | 'warn' | 'ok' | 'neutral';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** Días enteros de espera desde `since`. */
+/** Whole days waited since `since`. */
 export function waitingDays(sinceEpochMs: number, nowEpochMs: number): number {
 	return Math.max(0, Math.floor((nowEpochMs - sinceEpochMs) / DAY_MS));
 }
 
-/** Chip del motivo: texto literal del diseño y su tono. «Esperando review» escala a aviso a los 3 días y a error a los 5. */
+/** Reason chip: the design's literal text and its tone. «Esperando review» escalates to warning at 3 days and to error at 5. */
 export function reasonChip(item: InboxItem, nowEpochMs: number): { text: string; tone: ReasonTone } {
 	const r: InboxReason = item.reason;
 	switch (r.kind) {
@@ -59,7 +59,7 @@ export function reasonChip(item: InboxItem, nowEpochMs: number): { text: string;
 	}
 }
 
-/** Frase de «Por qué lo ves» del detalle. */
+/** The «Por qué lo ves» sentence in the detail. */
 export function whyText(item: InboxItem): string {
 	const who = item.actor === null ? t('githubInbox.why.someone') : `@${item.actor}`;
 	switch (item.reason.kind) {
@@ -95,20 +95,20 @@ export function whyText(item: InboxItem): string {
 	}
 }
 
-/** Referencia que enseña la fila: `owner/repo#n`, o `owner/repo · tag` en una release. */
+/** Reference shown on the row: `owner/repo#n`, or `owner/repo · tag` for a release. */
 export function refOf(item: InboxItem): string {
 	return item.number === null ? `${item.repository} · ${item.key.split('@')[1] ?? ''}` : `${item.repository}#${item.number}`;
 }
 
 export interface SnoozeOption {
 	readonly label: string;
-	/** `null`: hay que elegir fecha y hora. */
+	/** `null`: the user has to pick a date and time. */
 	readonly at: number | null;
 }
 
 /**
- * Opciones de «Posponer» en hora local: esta tarde a las 17:00 (si aún no han
- * dado), mañana a las 09:00, el lunes que viene a las 09:00 y elegir.
+ * «Posponer» options in local time: this afternoon at 17:00 (if it hasn't
+ * passed yet), tomorrow at 09:00, next Monday at 09:00, and pick one.
  */
 export function snoozeOptions(now: Date): readonly SnoozeOption[] {
 	const at = (days: number, hour: number) => {
@@ -124,12 +124,12 @@ export function snoozeOptions(now: Date): readonly SnoozeOption[] {
 	return options;
 }
 
-/** «99+» a partir de 100. */
+/** «99+» from 100 up. */
 export function badge(count: number): string {
 	return count > 99 ? '99+' : String(count);
 }
 
-/** Cuándo vuelve un pospuesto: «hoy a las 17:00», «mañana a las 09:00» o «lun 21 dic a las 09:00». */
+/** When a snoozed item comes back: «hoy a las 17:00», «mañana a las 09:00» or «lun 21 dic a las 09:00». */
 export function returnsAt(untilEpochMs: number, now: Date): string {
 	const until = new Date(untilEpochMs);
 	const clock = `${String(until.getHours()).padStart(2, '0')}:${String(until.getMinutes()).padStart(2, '0')}`;

@@ -1,10 +1,10 @@
 import type { ThemePreference } from '#core/application/ports/appearance-settings';
 import { nexus } from './nexus';
 
-/** Copia local del tema para pintarlo antes de que cargue la app (la lee app.html). */
+/** Local copy of the theme so it is painted before the app loads (app.html reads it). */
 const CACHE_KEY = 'nexus.theme';
 
-/** Tema elegido y el que se está mostrando. */
+/** Chosen theme and the one being shown. */
 export const theme = $state({ preference: 'system' as ThemePreference, resolved: 'light' as 'light' | 'dark' });
 
 const systemDark = () => typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches;
@@ -16,11 +16,11 @@ function apply(preference: ThemePreference): void {
 	try {
 		localStorage.setItem(CACHE_KEY, preference);
 	} catch {
-		// Sin almacenamiento local solo se pierde el pintado anticipado.
+		// Without local storage only the early paint is lost.
 	}
 }
 
-/** Lee el tema guardado y sigue los cambios del sistema mientras sea `system`. */
+/** Reads the saved theme and follows system changes while it is `system`. */
 export async function initTheme(): Promise<void> {
 	if (typeof matchMedia === 'function') {
 		matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {

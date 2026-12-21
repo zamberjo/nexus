@@ -10,10 +10,10 @@ export interface RunningTimer {
 	readonly startedAtEpochMs: number;
 }
 
-/** Cronómetro en marcha, compartido por la barra superior y las vistas. */
+/** Running timer, shared by the top bar and the views. */
 export const timer = $state({ running: null as RunningTimer | null });
 
-/** Vuelve a leer qué cronómetro está en marcha. */
+/** Rereads which timer is running. */
 export async function refreshTimer(): Promise<void> {
 	const app = await nexus();
 	if (app.isErr()) return;
@@ -32,7 +32,7 @@ export async function refreshTimer(): Promise<void> {
 	};
 }
 
-/** Arranca el cronómetro de una tarea (para el que corriera). */
+/** Starts a task's timer (stopping whichever was running). */
 export async function startTimer(taskId: string): Promise<AppError | null> {
 	return act(async (app) => {
 		const r = await app.timer.start.execute({ taskId, note: null });
@@ -40,7 +40,7 @@ export async function startTimer(taskId: string): Promise<AppError | null> {
 	});
 }
 
-/** Pausa: para el cronómetro en marcha. */
+/** Pause: stops the running timer. */
 export async function pauseTimer(): Promise<AppError | null> {
 	return act(async (app) => {
 		const r = await app.timer.stop.execute();
@@ -48,7 +48,7 @@ export async function pauseTimer(): Promise<AppError | null> {
 	});
 }
 
-/** Reanuda la última tarea cronometrada. */
+/** Resumes the last timed task. */
 export async function resumeTimer(): Promise<AppError | null> {
 	return act(async (app) => {
 		const r = await app.timer.resume.execute();
@@ -57,9 +57,9 @@ export async function resumeTimer(): Promise<AppError | null> {
 }
 
 /**
- * Tarea que se está viendo en detalle (drawer `?task=` o `/tasks/<id>`), o
- * `null`. Con una abierta, arrancar el cronómetro sin decir cuál es arrancar el
- * suyo, no reanudar el último.
+ * Task being viewed in detail (drawer `?task=` or `/tasks/<id>`), or `null`.
+ * With one open, starting the timer without saying which starts that task's,
+ * not the last one.
  */
 export function focusedTaskId(): string | null {
 	if (typeof location === 'undefined') return null;
@@ -67,13 +67,13 @@ export function focusedTaskId(): string | null {
 	return url.searchParams.get('task') ?? /^\/tasks\/([^/]+)/.exec(url.pathname)?.[1] ?? null;
 }
 
-/** Sin cronómetro: arranca el de la tarea abierta en detalle, o reanuda el último. */
+/** With no timer running: starts the task open in detail, or resumes the last one. */
 export function startFocusedOrResume(): Promise<AppError | null> {
 	const focused = focusedTaskId();
 	return focused === null ? resumeTimer() : startTimer(decodeURIComponent(focused));
 }
 
-/** Pausa si corre; si no, arranca la tarea abierta o reanuda la última: lo que hace Ctrl+. */
+/** Pauses if running; otherwise starts the open task or resumes the last one. This is Ctrl+. */
 export function toggleTimer(): Promise<AppError | null> {
 	return timer.running === null ? startFocusedOrResume() : pauseTimer();
 }
@@ -84,7 +84,7 @@ async function act(action: (app: Nexus) => Promise<AppError | null>): Promise<Ap
 	const failure = await action(app.value);
 	await refreshTimer();
 	notifyDataChanged();
-	// Al cerrar o abrir un bloque se sube a GitHub: el tiempo (cerrado ya) y la columna si el flujo la ha movido.
+	// Closing or opening a block pushes to GitHub: the time (now closed) and the column if the workflow moved it.
 	if (failure === null) void syncAllProjects();
 	return failure;
 }

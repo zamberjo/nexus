@@ -2,8 +2,8 @@ import type { PullRequestState } from '#core/domain/task/linked-pull-request';
 import { t } from './i18n';
 
 /**
- * Variable CSS del color de una columna, por su nombre (GitHub no da el
- * color): el punto y el tinte del chip. Sin columna (tarea local), la de Backlog.
+ * CSS variable for a column's colour, by its name (GitHub does not provide the
+ * colour): the dot and the chip tint. Without a column (local task), Backlog's.
  */
 export function columnTone(name: string | null): string {
 	const n = (name ?? '').toLowerCase();
@@ -23,7 +23,7 @@ export const PR_STATE_LABEL: Record<PullRequestState, string> = {
 	closed: t('labels.prState.closed')
 };
 
-/** Variable CSS del color de un estado de PR. */
+/** CSS variable for a PR state's colour. */
 export const PR_STATE_TONE: Record<PullRequestState, string> = {
 	draft: 'var(--nx-pr-draft)',
 	open: 'var(--nx-pr-open)',

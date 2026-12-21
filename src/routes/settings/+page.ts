@@ -1,6 +1,6 @@
 import { redirect } from '@sveltejs/kit';
 
-// `/settings` (Ctrl+,) abre la primera subpágina.
+// `/settings` (Ctrl+,) opens the first subpage.
 export function load(): never {
 	redirect(307, '/settings/apariencia');
 }

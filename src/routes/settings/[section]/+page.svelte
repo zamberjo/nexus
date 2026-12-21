@@ -22,7 +22,7 @@
 		{ value: 'dark', label: t('settings.theme.dark.label'), hint: t('settings.theme.dark.hint'), tip: t('settings.theme.dark.tip'), icon: Moon }
 	];
 
-	/** Projects e Inbox necesitan la cuenta conectada. */
+	/** Projects and Inbox need the account connected. */
 	let connection = $state<GitHubConnection | null>(null);
 	$effect(() => {
 		void page.params.section;

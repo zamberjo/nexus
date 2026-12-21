@@ -33,10 +33,10 @@
 	import { t } from '#ui/i18n';
 
 	/**
-	 * Tablero de un Project (rediseño 1.1): columnas de 232 px con su suma de
-	 * estimaciones, tarjetas con prioridad en bandera, Sprint y Domain, y la
-	 * columna de completadas plegada en una pestaña. Alt ←/→ mueve la tarjeta
-	 * con foco, Ctrl ↵ la cronometra y P la planifica para hoy.
+	 * A Project's board (redesign 1.1): 232 px columns with their estimate sum,
+	 * cards with a priority flag, Sprint and Domain, and the completed column
+	 * collapsed into a tab. Alt ←/→ moves the focused card, Ctrl ↵ times it and P
+	 * plans it for today.
 	 */
 	/** Must match the board markup: columns are w-[232px] with gap-3. */
 	const COLUMN_WIDTH_PX = 232;
@@ -46,9 +46,9 @@
 	let board = $state<KanbanBoard | null>(null);
 	let loaded = $state(false);
 	let error = $state<string | null>(null);
-	/** Tarjeta a la que devolver el foco tras moverla con el teclado, y su columna de destino. */
+	/** Card to give focus back to after moving it with the keyboard, and its target column. */
 	let focusAfterMove = $state<{ taskId: string; optionId: string } | null>(null);
-	/** Columnas plegadas en pestaña (por defecto, las de completadas) y las que el usuario ha desplegado. */
+	/** Columns collapsed into a tab (by default, the completed ones) and the ones the user has expanded. */
 	let expanded = $state<ReadonlySet<string>>(new Set());
 	let folded = $state<ReadonlySet<string>>(new Set());
 	let scroller = $state<HTMLElement | null>(null);
@@ -68,7 +68,7 @@
 		}
 		board = result.value;
 		if (focusAfterMove !== null) {
-			// La tarjeta movida se vuelve a pintar en otra columna: se le devuelve el foco cuando ya está en el DOM.
+			// The moved card is redrawn in another column: focus goes back to it once it is in the DOM.
 			await tick();
 			const { taskId, optionId } = focusAfterMove;
 			const card = document.querySelector<HTMLElement>(`[data-testid="kanban-column"][data-option-id="${optionId}"] [data-testid="kanban-card"][data-task-id="${taskId}"]`);
@@ -89,7 +89,7 @@
 		error = failure === null ? null : errorMessage(failure);
 	}
 
-	/** Mueve la tarjeta a la columna desplegada vecina (`offset` -1 o +1). */
+	/** Moves the card to the neighbouring expanded column (`offset` -1 or +1). */
 	function shift(task: Task, offset: number) {
 		if (board === null) return;
 		const columns = openColumns.map((c) => c.column);
@@ -119,7 +119,7 @@
 			event
 		);
 		if (action === null) return;
-		// Enter sobre el enlace del título ya abre el detalle por su cuenta.
+		// Enter on the title link already opens the detail by itself.
 		if (event.key === 'Enter' && !event.ctrlKey && event.target instanceof HTMLAnchorElement) return;
 		event.preventDefault();
 		event.stopPropagation();
@@ -127,9 +127,9 @@
 	}
 
 	/**
-	 * Soltar una tarjeta en otra columna: se mueve en pantalla en el mismo
-	 * frame (optimista) y después se guarda. Si falla, el tablero vuelve a lo
-	 * guardado y un aviso ofrece reintentar.
+	 * Dropping a card in another column: it moves on screen in the same frame
+	 * (optimistic) and is saved afterwards. If saving fails, the board goes back
+	 * to what is stored and a notice offers a retry.
 	 */
 	async function dropOn(taskId: string, target: KanbanColumn) {
 		if (board === null) return;
@@ -157,11 +157,11 @@
 	}
 
 	const isExcluded = (column: KanbanColumn) => board?.project.importFilter.excludedColumnOptionIds.includes(column.optionId) ?? false;
-	/** Las columnas excluidas del filtro no se sincronizan: se ocultan salvo que se pida verlas. */
+	/** Columns excluded by the filter are not synced: hidden unless asked for. */
 	const visibleColumns = $derived(board === null ? [] : board.columns.filter((c) => preferences.value.showExcludedColumns || !isExcluded(c.column)));
 	const hiddenCount = $derived(board === null ? 0 : board.columns.length - visibleColumns.length);
 	const excludedCount = $derived(board === null ? 0 : board.columns.filter((c) => isExcluded(c.column)).length);
-	/** Plegada: la ha plegado el usuario, o es de completadas y no la ha desplegado. */
+	/** Collapsed: the user collapsed it, or it is a completed column the user hasn't expanded. */
 	const isFolded = (column: KanbanColumn) =>
 		folded.has(column.optionId) || (columnTone(column.name) === 'var(--nx-col-done)' && !expanded.has(column.optionId));
 	const openColumns = $derived(visibleColumns.filter((c) => !isFolded(c.column)));
@@ -180,7 +180,7 @@
 		expanded = nextExpanded;
 	}
 
-	/** Shift →: despliega la primera columna plegada o, si no hay, se desplaza una columna. */
+	/** Shift →: expands the first collapsed column or, if there is none, scrolls one column. */
 	function stepColumns(offset: number) {
 		if (offset > 0) {
 			const firstFolded = visibleColumns.find((c) => isFolded(c.column));

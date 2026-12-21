@@ -3,9 +3,10 @@
 @import '@fontsource-variable/jetbrains-mono';
 
 /*
- * Tokens del sistema visual de Nexus (canvas «Nexus · sistema de diseño y
- * pantallas»). Tema claro por defecto; el oscuro con data-theme="dark" en
- * <html>, que fija src/ui/theme.ts antes del primer pintado.
+ * Nexus visual system tokens (canvas «Nexus · sistema de diseño y
+ * pantallas»). Light theme by default; dark with data-theme="dark" on
+ * <html>, which app.html sets before the first paint (src/ui/theme.svelte.ts
+ * keeps it in sync).
  */
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
@@ -58,7 +59,7 @@
 	--nx-lb-purple: #5b38bc;
 	--nx-lb-teal: #0b6b63;
 	--nx-lb-pink: #a5205f;
-	/* Tinte de fondo de las etiquetas, borde de campos y casillas (3:1) y color de cada columna. */
+	/* Label background tint, field and checkbox border (3:1) and each column's colour. */
 	--nx-lbt: 12%;
 	--nx-control: #858b97;
 	--nx-col-todo: #5f6674;
@@ -184,8 +185,8 @@
 
 @layer base {
 	/*
-	 * Cursores. Tailwind 4 ya no pone `pointer` en los botones: aquí se dice qué
-	 * se puede pulsar, qué se arrastra, qué está deshabilitado y qué solo informa.
+	 * Cursors. Tailwind 4 no longer puts `pointer` on buttons: this says what can
+	 * be clicked, what is dragged, what is disabled and what only informs.
 	 */
 	a[href],
 	button,
@@ -207,7 +208,7 @@
 	[data-drag-source='true'] {
 		cursor: grab;
 	}
-	/* Mientras se arrastra (`pointer-drag.ts`), en toda la ventana. */
+	/* While dragging (`pointer-drag.ts`), across the whole window. */
 	html[data-dragging='true'],
 	html[data-dragging='true'] * {
 		cursor: grabbing !important;
@@ -215,7 +216,7 @@
 	[data-dragging='true'][data-drag-source] {
 		opacity: 0.4;
 	}
-	/* Elementos que solo informan, con su tooltip (no son enlaces ni botones). */
+	/* Elements that only inform, with their tooltip (not links or buttons). */
 	[data-tip]:not(a, button, input, select, label, [role='button']) {
 		cursor: help;
 	}
@@ -231,7 +232,7 @@
 		font: 400 13px/1.4 var(--nx-sans);
 		-webkit-font-smoothing: antialiased;
 	}
-	/* Cifras y IDs: monoespaciada con números tabulares. */
+	/* Figures and IDs: monospace with tabular numbers. */
 	.num {
 		font-family: var(--nx-mono);
 		font-variant-numeric: tabular-nums;
@@ -250,9 +251,9 @@
 		outline-offset: 1px;
 	}
 	/*
-	 * Casillas propias (rediseño 1.1): borde `--nx-control` (3:1 frente a la
-	 * superficie) y, marcadas, relleno de acento con el check blanco. El tamaño
-	 * lo dan las clases de cada sitio (16 px por defecto).
+	 * Custom checkboxes (redesign 1.1): `--nx-control` border (3:1 against the
+	 * surface) and, when checked, accent fill with a white check. Size comes from
+	 * the classes at each use site (16 px by default).
 	 */
 	input[type='checkbox'] {
 		appearance: none;
@@ -276,9 +277,9 @@
 }
 
 /*
- * Botones (rediseño 1.1): cuatro variantes y dos tamaños, iguales en todas las
- * pantallas. Un primario por zona; la tecla va dentro del botón o en su
- * tooltip, no en ambos.
+ * Buttons (redesign 1.1): four variants and two sizes, the same on every
+ * screen. One primary per area; the key goes inside the button or in its
+ * tooltip, not both.
  */
 @layer components {
 	.nx-btn {
@@ -331,7 +332,7 @@
 	.nx-btn-danger:hover:not(:disabled) {
 		background: color-mix(in srgb, var(--nx-err) 18%, transparent);
 	}
-	/* Solo icono: 28 o 24, siempre con tooltip. */
+	/* Icon only: 28 or 24, always with a tooltip. */
 	.nx-icon-btn {
 		display: inline-flex;
 		flex: none;
@@ -366,7 +367,7 @@
 			0 0 0 2px var(--nx-surface),
 			0 0 0 4px var(--nx-accent-solid);
 	}
-	/* Campos: borde `--nx-control` y anillo de acento al enfocar. */
+	/* Fields: `--nx-control` border and an accent ring on focus. */
 	.nx-field {
 		height: 32px;
 		padding: 0 10px;
@@ -472,8 +473,8 @@
 }
 
 /*
- * Markdown de GitHub (descripción y comentarios de una issue), ya saneado.
- * Legible y con los tokens de la app, sin heredar estilos de GitHub.
+ * GitHub markdown (an issue's description and comments), already sanitized.
+ * Readable and using the app's tokens, without inheriting GitHub's styles.
  */
 .nx-markdown {
 	font-size: 13px;
@@ -565,7 +566,7 @@
 	margin: 1em 0;
 }
 
-/* Con un panel de detalle abierto, los avisos salen a su izquierda: abajo a la derecha taparían «Completar». */
+/* With a detail panel open, toasts go to its left: at the bottom right they would cover «Completar». */
 html:has([data-testid='drawer'], [data-testid='gh-drawer']) [data-testid='toasts'] {
 	right: calc(min(540px, 92vw) + 16px);
 }

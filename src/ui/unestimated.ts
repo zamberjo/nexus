@@ -1,9 +1,9 @@
 import type { Task } from '#core/domain/task/task';
 
 /**
- * Tareas que piden estimación: abiertas, sin estimar y tuyas (las locales lo
- * son siempre; las de GitHub, si estás entre sus asignados). `viewer` es tu
- * login; sin cuenta conectada, solo cuentan las locales y las sin asignar.
+ * Tasks that need an estimate: open, unestimated and yours (local ones always
+ * are; GitHub ones if you are among the assignees). `viewer` is your login;
+ * with no account connected, only local and unassigned tasks count.
  */
 export function unestimatedTasks(tasks: readonly Task[], viewer: string | null): Task[] {
 	return tasks.filter((t) => {

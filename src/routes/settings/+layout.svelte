@@ -10,8 +10,8 @@
 	import { t } from '#ui/i18n';
 
 	/**
-	 * Ajustes en seis subpáginas (rediseño 1.1) con su navegación a la
-	 * izquierda; 1–6 cambian de subpágina y «Atajos de teclado» abre la ayuda.
+	 * Ajustes in six subpages (redesign 1.1) with their navigation on the left;
+	 * 1–6 switch subpage and «Atajos de teclado» opens the help.
 	 */
 	let { children }: { children: Snippet } = $props();
 	const current = $derived(page.params.section ?? '');
