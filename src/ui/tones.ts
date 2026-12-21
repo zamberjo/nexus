@@ -1,4 +1,5 @@
 import type { PullRequestState } from '#core/domain/task/linked-pull-request';
+import { t } from './i18n';
 
 /**
  * Variable CSS del color de una columna, por su nombre (GitHub no da el
@@ -15,11 +16,11 @@ export function columnTone(name: string | null): string {
 }
 
 export const PR_STATE_LABEL: Record<PullRequestState, string> = {
-	draft: 'borrador',
-	open: 'abierta',
-	in_review: 'en revisión',
-	merged: 'fusionada',
-	closed: 'cerrada'
+	draft: t('labels.prState.draft'),
+	open: t('labels.prState.open'),
+	in_review: t('labels.prState.inReview'),
+	merged: t('labels.prState.merged'),
+	closed: t('labels.prState.closed')
 };
 
 /** Variable CSS del color de un estado de PR. */

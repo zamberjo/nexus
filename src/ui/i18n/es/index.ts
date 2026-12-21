@@ -7,10 +7,12 @@ import { detail } from './detail';
 import { githubInbox } from './githubInbox';
 import { settings } from './settings';
 import { shell } from './shell';
+import { labels } from './labels';
 
 /** Spanish catalog, one section per screen or shared area. */
 export const es = {
 	common,
+	labels,
 	today,
 	inbox,
 	kanban,

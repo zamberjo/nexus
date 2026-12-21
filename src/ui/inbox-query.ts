@@ -1,6 +1,7 @@
 import type { Task } from '#core/domain/task/task';
 import type { PullRequestState } from '#core/domain/task/linked-pull-request';
 import { PR_STATE_LABEL } from './tones';
+import { t } from './i18n';
 
 /**
  * Consulta de la Bandeja: filtros combinables (AND entre tipos, OR dentro de
@@ -51,7 +52,13 @@ export interface InboxContext {
 
 const PR_STATES: readonly PullRequestState[] = ['draft', 'open', 'in_review', 'merged', 'closed'];
 const PRIORITY_RANK: Record<string, number> = { urgent: 4, high: 3, medium: 2, low: 1, none: 0 };
-export const PRIORITY_LABEL: Record<string, string> = { urgent: 'Urgente', high: 'Alta', medium: 'Media', low: 'Baja', none: 'Sin prioridad' };
+export const PRIORITY_LABEL: Record<string, string> = {
+	urgent: t('labels.priority.urgent'),
+	high: t('labels.priority.high'),
+	medium: t('labels.priority.medium'),
+	low: t('labels.priority.low'),
+	none: t('labels.priority.none')
+};
 
 const list = (params: URLSearchParams, key: string) => params.getAll(key).filter((v) => v !== '');
 
