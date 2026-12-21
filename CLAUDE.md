@@ -122,6 +122,7 @@ Otras reglas del esquema:
 - Quitar una tarea es un tombstone (`deleted_at`): conserva sus `time_entries`, y la descarga la restaura si su issue vuelve a pasar el filtro.
 - Borrar todos los datos (`ResetAllData`, en Ajustes) vacía las tablas de `WIPED_TABLES` (`src/infrastructure/settings/sqlite-local-data.ts`), deja `app_settings` como la deja la migración inicial y quita el token del llavero. Una tabla nueva hay que añadirla a `WIPED_TABLES`: `tests/integration/application/reset.test.ts` compara la lista con el esquema.
 - `PRAGMA foreign_keys = ON` lo activa el adaptador en cada conexión.
+- The webview runs under a Content Security Policy (`app.security.csp` in `tauri.conf.json`): scripts only from the app (Tauri hashes the inline theme script in `app.html` at build time), inline styles allowed because Svelte uses `style` attributes, images from `https:` for GitHub Markdown, and IPC through `ipc:`. `dangerousDisableAssetCspModification` keeps Tauri from adding hashes to `style-src`, which would make the browser ignore `'unsafe-inline'`. `security.e2e.ts` checks that an injected script or inline handler does not run.
 - Las credenciales de GitHub van al keychain del sistema y nunca a SQLite. El token lo guarda y lo lee Rust (`src-tauri/src/secrets.rs`), y las llamadas a GitHub también salen de Rust (`github_graphql` en `src-tauri/src/github.rs`): la webview nunca ve el token. TypeScript construye las consultas e interpreta las respuestas (`src/infrastructure/github/`).
 
 ### Tests
