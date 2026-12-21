@@ -7,7 +7,10 @@
 	"imports": {
 		"#lib/*": "./src/lib/*",
 		"#core/*": "./src/core/*.ts",
-		"#infrastructure/*": "./src/infrastructure/*.ts"
+		"#infrastructure/*": "./src/infrastructure/*.ts",
+		"#ui/i18n": "./src/ui/i18n/index.ts",
+		"#ui/components/*": "./src/ui/components/*",
+		"#ui/*": "./src/ui/*.ts"
 	},
 	"scripts": {
 		"dev": "vite dev",
