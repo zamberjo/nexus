@@ -1,3 +1,5 @@
+import { t } from './i18n';
+
 /** Aviso breve abajo a la derecha, con una acción opcional (Deshacer, Reintentar). */
 export interface Toast {
 	readonly id: number;
@@ -27,7 +29,7 @@ export function dismissToast(id: number): void {
 
 /** Aviso de una acción hecha con su "Deshacer"; Ctrl+Z hace lo mismo. */
 export function showUndo(message: string, undo: () => Promise<unknown>): void {
-	const toastId = showToast({ kind: 'info', message, action: { label: 'Deshacer', run: undo } });
+	const toastId = showToast({ kind: 'info', message, action: { label: t('shell.toasts.undo'), run: undo } });
 	lastUndo = { toastId, run: undo };
 }
 

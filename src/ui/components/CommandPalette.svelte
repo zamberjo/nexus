@@ -24,6 +24,7 @@
 	import { paletteMarks } from '../palette-marks';
 	import { rememberFocus } from '../focus-return';
 	import { PRIORITY_LABEL } from '../inbox-query';
+	import { t } from '../i18n';
 
 	// Ctrl+K: buscar tareas (#42, repo:, status:, is:open), actuar sobre ellas sin ratón y navegar.
 	let { open = $bindable(), onHelp = null }: { open: boolean; onHelp?: (() => void) | null } = $props();
@@ -32,10 +33,10 @@
 	/** Pestañas de la paleta (Tab las recorre): todo, tareas, acciones o pantallas. */
 	type Tab = 'all' | 'tasks' | 'actions' | 'nav';
 	const TABS: readonly { id: Tab; label: string }[] = [
-		{ id: 'all', label: 'Todo' },
-		{ id: 'tasks', label: 'Tareas' },
-		{ id: 'actions', label: 'Acciones' },
-		{ id: 'nav', label: 'Ir a' }
+		{ id: 'all', label: t('shell.palette.tabs.all') },
+		{ id: 'tasks', label: t('shell.palette.tabs.tasks') },
+		{ id: 'actions', label: t('shell.palette.tabs.actions') },
+		{ id: 'nav', label: t('shell.palette.tabs.nav') }
 	];
 	interface Item {
 		readonly id: string;
@@ -75,26 +76,26 @@
 
 	const commands = $derived.by((): Item[] => {
 		const list: Item[] = [
-			{ id: 'go-today', kind: 'command', nav: true, label: 'Ir a Hoy', hint: 'Alt+1', task: null, run: nav('/') },
-			{ id: 'go-inbox', kind: 'command', nav: true, label: 'Ir a Bandeja', hint: 'Alt+2', task: null, run: nav('/inbox') },
-			{ id: 'go-kanban', kind: 'command', nav: true, label: 'Ir a Kanban', hint: 'Alt+3', task: null, run: nav('/kanban') },
-			{ id: 'go-github', kind: 'command', nav: true, label: 'Ir a Inbox de GitHub', hint: 'Alt+4', task: null, run: nav('/github') },
-			{ id: 'go-estimate', kind: 'command', nav: true, label: 'Ir a Sin estimar', hint: 'Alt+5', task: null, run: nav('/estimate') },
-			{ id: 'go-settings', kind: 'command', nav: true, label: 'Ir a Ajustes', hint: 'Ctrl+,', task: null, run: nav('/settings') },
+			{ id: 'go-today', kind: 'command', nav: true, label: t('shell.palette.commands.goToday'), hint: 'Alt+1', task: null, run: nav('/') },
+			{ id: 'go-inbox', kind: 'command', nav: true, label: t('shell.palette.commands.goInbox'), hint: 'Alt+2', task: null, run: nav('/inbox') },
+			{ id: 'go-kanban', kind: 'command', nav: true, label: t('shell.palette.commands.goKanban'), hint: 'Alt+3', task: null, run: nav('/kanban') },
+			{ id: 'go-github', kind: 'command', nav: true, label: t('shell.palette.commands.goGitHub'), hint: 'Alt+4', task: null, run: nav('/github') },
+			{ id: 'go-estimate', kind: 'command', nav: true, label: t('shell.palette.commands.goEstimate'), hint: 'Alt+5', task: null, run: nav('/estimate') },
+			{ id: 'go-settings', kind: 'command', nav: true, label: t('shell.palette.commands.goSettings'), hint: 'Ctrl+,', task: null, run: nav('/settings') },
 			{
 				id: 'theme',
 				kind: 'command',
-				label: theme.resolved === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro',
+				label: theme.resolved === 'dark' ? t('shell.palette.commands.lightTheme') : t('shell.palette.commands.darkTheme'),
 				hint: '',
 				task: null,
 				run: done(() => setTheme(theme.resolved === 'dark' ? 'light' : 'dark'))
 			},
-			{ id: 'sync', kind: 'command', label: 'Sincronizar con GitHub', hint: '', task: null, run: done(syncAllProjects) },
-			{ id: 'timer', kind: 'command', label: timer.running === null ? 'Reanudar cronómetro' : 'Pausar cronómetro', hint: 'Ctrl+.', task: null, run: toggleTimer },
+			{ id: 'sync', kind: 'command', label: t('shell.palette.commands.sync'), hint: '', task: null, run: done(syncAllProjects) },
+			{ id: 'timer', kind: 'command', label: timer.running === null ? t('shell.palette.commands.resumeTimer') : t('shell.palette.commands.pauseTimer'), hint: 'Ctrl+.', task: null, run: toggleTimer },
 			{
 				id: 'help',
 				kind: 'command',
-				label: 'Atajos de teclado',
+				label: t('shell.palette.commands.help'),
 				hint: '?',
 				task: null,
 				run: async () => {
@@ -108,7 +109,7 @@
 			list.push({
 				id: 'create',
 				kind: 'command',
-				label: `Crear tarea «${title}»`,
+				label: t('shell.palette.commands.create', { title }),
 				hint: 'Shift+↵',
 				task: null,
 				run: async () => {
@@ -128,14 +129,14 @@
 		const task = tasks[0];
 		if (task === undefined || query.trim() === '') return [];
 		const list: Item[] = [
-			{ id: 'a-open', kind: 'action', label: 'Abrir en el panel', hint: '↵', task, run: done(() => openTask(task.id.value)) },
-			{ id: 'a-timer', kind: 'action', label: 'Cronometrar', hint: 'Ctrl+↵', task, run: () => toggleTaskTimer(task.id.value) },
-			{ id: 'a-plan', kind: 'action', label: 'Planificar para hoy', hint: 'Alt+↵', task, run: () => planForDay([task.id.value], null) }
+			{ id: 'a-open', kind: 'action', label: t('shell.palette.actions.open'), hint: '↵', task, run: done(() => openTask(task.id.value)) },
+			{ id: 'a-timer', kind: 'action', label: t('shell.palette.actions.timer'), hint: 'Ctrl+↵', task, run: () => toggleTaskTimer(task.id.value) },
+			{ id: 'a-plan', kind: 'action', label: t('shell.palette.actions.plan'), hint: 'Alt+↵', task, run: () => planForDay([task.id.value], null) }
 		];
-		if (task.github?.projectConfigId) list.push({ id: 'a-move', kind: 'action', label: 'Mover a columna…', hint: '', task, run: enter('move', task) });
-		if (task.github !== null) list.push({ id: 'a-assign', kind: 'action', label: 'Asignar a…', hint: '', task, run: enter('assign', task) });
-		if (task.github !== null) list.push({ id: 'a-github', kind: 'action', label: 'Abrir en GitHub', hint: '', task, run: () => openOnGitHub(task.id.value) });
-		list.push({ id: 'a-estimate', kind: 'action', label: 'Estimar…', hint: '', task, run: enter('estimate', task) });
+		if (task.github?.projectConfigId) list.push({ id: 'a-move', kind: 'action', label: t('shell.palette.actions.move'), hint: '', task, run: enter('move', task) });
+		if (task.github !== null) list.push({ id: 'a-assign', kind: 'action', label: t('shell.palette.actions.assign'), hint: '', task, run: enter('assign', task) });
+		if (task.github !== null) list.push({ id: 'a-github', kind: 'action', label: t('shell.palette.actions.github'), hint: '', task, run: () => openOnGitHub(task.id.value) });
+		list.push({ id: 'a-estimate', kind: 'action', label: t('shell.palette.actions.estimate'), hint: '', task, run: enter('estimate', task) });
 		return list;
 	});
 
@@ -168,7 +169,7 @@
 					id: `assign-${login}`,
 					kind: 'option' as const,
 					label: `@${login}`,
-					hint: current.includes(login) ? 'quitar' : 'asignar',
+					hint: current.includes(login) ? t('shell.palette.assignHint.remove') : t('shell.palette.assignHint.add'),
 					task,
 					checked: current.includes(login),
 					run: () => assignTask(task.id.value, current.includes(login) ? current.filter((l) => l !== login) : [...current, login])
@@ -176,7 +177,7 @@
 		}
 		// Lo escrito: minutos (`90`) u horas (`1h30`, `1,5h`).
 		const typed = parseDuration(query);
-		const presets: [string, number | null][] = [...preferences.value.estimatePresetsMinutes.map((m): [string, number] => [formatMinutes(m), m]), ['Sin estimar', null]];
+		const presets: [string, number | null][] = [...preferences.value.estimatePresetsMinutes.map((m): [string, number] => [formatMinutes(m), m]), [t('shell.palette.estimateNone'), null]];
 		const list: Item[] = presets.map(([label, minutes]) => ({
 			id: `est-${label}`,
 			kind: 'option',
@@ -187,7 +188,7 @@
 			run: () => setEstimate(task.id.value, minutes === null ? '' : String(minutes))
 		}));
 		if (typed !== null) {
-			list.unshift({ id: 'est-typed', kind: 'option', label: `${typed} minutos (${formatMinutes(typed)})`, hint: '↵', task, run: () => setEstimate(task.id.value, String(typed)) });
+			list.unshift({ id: 'est-typed', kind: 'option', label: t('shell.palette.estimateTyped', { minutes: typed, duration: formatMinutes(typed) }), hint: '↵', task, run: () => setEstimate(task.id.value, String(typed)) });
 		}
 		return list;
 	});
@@ -197,7 +198,7 @@
 			id: `task-${task.id.value}`,
 			kind: 'task' as const,
 			label: task.title.value,
-			hint: task.github?.issue.toString() ?? 'local',
+			hint: task.github?.issue.toString() ?? t('shell.localReference'),
 			task,
 			run: done(() => openTask(task.id.value))
 		}))
@@ -328,9 +329,19 @@
 	}
 
 	const TEST_ID: Record<ItemKind, string> = { task: 'palette-task', action: 'palette-action', command: 'palette-command', option: 'palette-option' };
-	const MODE_LABEL = { move: 'Mover a columna', assign: 'Asignar a', estimate: 'Estimar' } as const;
+	const MODE_LABEL = { move: t('shell.palette.modes.move'), assign: t('shell.palette.modes.assign'), estimate: t('shell.palette.modes.estimate') } as const;
 	const sectionOf = (item: Item) =>
-		item.kind === 'task' ? (query.trim() === '' ? 'Tareas abiertas' : `Tareas · ${tasks.length}`) : item.kind === 'action' ? `Acciones sobre «${item.task?.title.value ?? ''}»` : item.nav ? 'Ir a' : item.kind === 'command' ? 'Comandos' : '';
+		item.kind === 'task'
+			? query.trim() === ''
+				? t('shell.palette.sections.openTasks')
+				: t('shell.palette.sections.tasks', { count: tasks.length })
+			: item.kind === 'action'
+				? t('shell.palette.sections.actionsOn', { title: item.task?.title.value ?? '' })
+				: item.nav
+					? t('shell.palette.sections.nav')
+					: item.kind === 'command'
+						? t('shell.palette.sections.commands')
+						: '';
 	const sectionKey = (item: Item) => (item.kind === 'command' ? (item.nav ? 'nav' : 'command') : item.kind);
 </script>
 
@@ -341,7 +352,7 @@
 			bind:this={dialog}
 			role="dialog"
 			aria-modal="true"
-			aria-label="Command Palette"
+			aria-label={t('shell.palette.aria')}
 			tabindex="-1"
 			onclick={(e) => e.stopPropagation()}
 			onkeydown={() => {}}
@@ -359,24 +370,24 @@
 					bind:this={input}
 					bind:value={query}
 					onkeydown={onKeydown}
-					placeholder={mode.kind === 'root' ? 'Busca tareas (#42, repo:acme/api, status:"In Progress") o escribe una acción…' : mode.kind === 'estimate' ? 'Minutos, o elige una opción…' : 'Filtrar…'}
+					placeholder={mode.kind === 'root' ? t('shell.palette.placeholder.root') : mode.kind === 'estimate' ? t('shell.palette.placeholder.estimate') : t('shell.palette.placeholder.filter')}
 					class="h-full min-w-0 flex-1 bg-transparent text-[15px] text-text outline-none placeholder:text-text-3"
 					data-testid="palette-input"
 				/>
 				<Kbd keys={['Esc']} />
 			</div>
 			{#if mode.kind === 'root'}
-				<div class="flex items-center gap-0.5 border-b border-border px-3 py-1.5" role="tablist" aria-label="Tipo de resultado">
-					{#each TABS as t (t.id)}
+				<div class="flex items-center gap-0.5 border-b border-border px-3 py-1.5" role="tablist" aria-label={t('shell.palette.tabsAria')}>
+					{#each TABS as tabItem (tabItem.id)}
 						<button
 							type="button"
 							role="tab"
-							aria-selected={tab === t.id}
-							class="inline-flex h-6 items-center gap-1.5 rounded-md px-[9px] text-xs {tab === t.id ? 'bg-active font-medium text-text' : 'text-text-2 hover:bg-hover hover:text-text'}"
-							data-tip="Ver {t.id === 'all' ? 'todos los resultados' : t.label.toLowerCase()} (Tab cambia de pestaña)"
-							onclick={() => ((tab = t.id), (selected = 0), input?.focus())}
+							aria-selected={tab === tabItem.id}
+							class="inline-flex h-6 items-center gap-1.5 rounded-md px-[9px] text-xs {tab === tabItem.id ? 'bg-active font-medium text-text' : 'text-text-2 hover:bg-hover hover:text-text'}"
+							data-tip={t('shell.palette.tabTip', { what: tabItem.id === 'all' ? t('shell.palette.allResults') : tabItem.label.toLowerCase() })}
+							onclick={() => ((tab = tabItem.id), (selected = 0), input?.focus())}
 							data-testid="palette-tab"
-							data-tab-id={t.id}>{t.label} <span class="num text-[11px] text-text-3">{tabCounts[t.id]}</span></button
+							data-tab-id={tabItem.id}>{tabItem.label} <span class="num text-[11px] text-text-3">{tabCounts[tabItem.id]}</span></button
 						>
 					{/each}
 				</div>
@@ -384,13 +395,13 @@
 			<div class="flex min-h-[300px]">
 				<ul class="max-h-[420px] min-w-0 flex-1 overflow-y-auto px-1.5 py-1">
 					{#if searching && tasks.length === 0 && mode.kind === 'root' && tab !== 'nav'}
-						<li class="px-3 pt-2 pb-1 text-[11px] font-medium text-text-3">Buscando…</li>
+						<li class="px-3 pt-2 pb-1 text-[11px] font-medium text-text-3">{t('shell.palette.searching')}</li>
 						{#each [0, 1, 2] as i (i)}
 							<li class="flex h-[34px] items-center gap-3 px-3" data-testid="palette-loading"><div class="nx-skeleton h-3" style="width: {[58, 44, 66][i]}%"></div><div class="flex-1"></div><div class="nx-skeleton h-3 w-20"></div></li>
 						{/each}
 					{/if}
 					{#if noResults}
-						<li class="px-3 pt-4 pb-2 text-[13px] text-text-2" data-testid="palette-no-results">Sin coincidencias para «{query.trim()}»</li>
+						<li class="px-3 pt-4 pb-2 text-[13px] text-text-2" data-testid="palette-no-results">{t('shell.palette.noResults', { query: query.trim() })}</li>
 					{/if}
 					{#each items as item, i (item.id)}
 						{#if mode.kind === 'root' && (i === 0 || sectionKey(items[i - 1]!) !== sectionKey(item))}
@@ -426,55 +437,55 @@
 							</button>
 						</li>
 					{:else}
-						{#if mode.kind !== 'root'}<li class="px-4 py-3 text-text-3" data-testid="palette-empty">Nada que elegir aquí.</li>{/if}
+						{#if mode.kind !== 'root'}<li class="px-4 py-3 text-text-3" data-testid="palette-empty">{t('shell.palette.empty')}</li>{/if}
 					{/each}
 					{#if noResults}
 						<li class="mx-3 mt-3 mb-2 flex flex-col gap-1 border-t border-border pt-3 text-xs text-text-3" data-testid="palette-tips">
-							<span class="font-medium">Prueba con</span>
-							<span>«Ir a…» Hoy, Bandeja, Kanban, Inbox o Ajustes</span>
-							<span>#número para saltar a una issue, repo:owner/nombre o status:"In Progress"</span>
+							<span class="font-medium">{t('shell.palette.tips.title')}</span>
+							<span>{t('shell.palette.tips.goTo')}</span>
+							<span>{t('shell.palette.tips.syntax')}</span>
 						</li>
 					{/if}
 				</ul>
 				{#if preview !== null}
-					{@const t = preview}
-					{@const pr = t.linkedPullRequests.find((p) => p.isActive) ?? t.linkedPullRequests[0] ?? null}
+					{@const pv = preview}
+					{@const pr = pv.linkedPullRequests.find((p) => p.isActive) ?? pv.linkedPullRequests[0] ?? null}
 					<aside class="flex w-[268px] flex-none flex-col gap-2.5 border-l border-border bg-surface px-4 py-3.5" data-testid="palette-preview">
-						<span class="num text-[11.5px] text-text-3">{t.github?.issue.toString() ?? 'tarea local'}</span>
-						<p class="text-sm leading-snug font-semibold" data-testid="palette-preview-title">{t.title.value}</p>
+						<span class="num text-[11.5px] text-text-3">{pv.github?.issue.toString() ?? t('common.localTask')}</span>
+						<p class="text-sm leading-snug font-semibold" data-testid="palette-preview-title">{pv.title.value}</p>
 						<div class="flex flex-wrap items-center gap-1.5">
-							{#if t.kanbanColumn !== null}
-								<ColumnChip current={t.kanbanColumn} />
+							{#if pv.kanbanColumn !== null}
+								<ColumnChip current={pv.kanbanColumn} />
 							{/if}
-							<PriorityGlyph level={t.priority.level} name={PRIORITY_LABEL[t.priority.level] ?? t.priority.level} />
-							{#each t.details.labels as label (label.name)}<LabelChip {label} />{/each}
+							<PriorityGlyph level={pv.priority.level} name={PRIORITY_LABEL[pv.priority.level] ?? pv.priority.level} />
+							{#each pv.details.labels as label (label.name)}<LabelChip {label} />{/each}
 						</div>
 						<div class="h-px bg-border"></div>
 						<div class="flex gap-4">
-							<div class="flex flex-col gap-px"><span class="text-[11px] text-text-3">Estimado</span><span class="num text-sm font-semibold {t.estimate === null ? 'text-text-3' : ''}" data-testid="palette-preview-estimate">{t.estimate === null ? 'sin estimar' : formatMinutes(t.estimate.minutes)}</span></div>
-							{#if timer.running?.taskId === t.id.value}<div class="flex flex-col gap-px"><span class="text-[11px] text-text-3">Ahora</span><span class="text-sm font-semibold text-ok">cronometrando</span></div>{/if}
+							<div class="flex flex-col gap-px"><span class="text-[11px] text-text-3">{t('shell.palette.preview.estimated')}</span><span class="num text-sm font-semibold {pv.estimate === null ? 'text-text-3' : ''}" data-testid="palette-preview-estimate">{pv.estimate === null ? t('common.unestimated') : formatMinutes(pv.estimate.minutes)}</span></div>
+							{#if timer.running?.taskId === pv.id.value}<div class="flex flex-col gap-px"><span class="text-[11px] text-text-3">{t('shell.palette.preview.now')}</span><span class="text-sm font-semibold text-ok">{t('shell.palette.preview.tracking')}</span></div>{/if}
 						</div>
 						{#if pr !== null}
-							<div class="flex items-center gap-1.5"><PrBadge {pr} taskId={t.id.value} />{#if pr.checks}<ChecksBadge checks={pr.checks} />{/if}</div>
+							<div class="flex items-center gap-1.5"><PrBadge {pr} taskId={pv.id.value} />{#if pr.checks}<ChecksBadge checks={pr.checks} />{/if}</div>
 						{/if}
-						{#if t.details.assignees.length > 0}
+						{#if pv.details.assignees.length > 0}
 							<div class="flex items-center gap-1.5 text-xs text-text-3">
-								<span class="flex">{#each t.details.assignees.slice(0, 3) as login, i (login)}<span class={i > 0 ? '-ml-1.5' : ''}><Avatar {login} size={18} /></span>{/each}</span>
-								<span class="truncate">{t.details.assignees.join(', ')}</span>
+								<span class="flex">{#each pv.details.assignees.slice(0, 3) as login, i (login)}<span class={i > 0 ? '-ml-1.5' : ''}><Avatar {login} size={18} /></span>{/each}</span>
+								<span class="truncate">{pv.details.assignees.join(', ')}</span>
 							</div>
 						{/if}
 					</aside>
 				{/if}
 			</div>
 			<p class="flex h-[34px] flex-wrap items-center gap-x-3.5 border-t border-border bg-surface px-4 text-xs text-text-3">
-				<span class="inline-flex items-center gap-1.5"><Kbd keys={['↑', '↓']} /> navegar</span>
-				<span class="inline-flex items-center gap-1.5"><CornerDownLeft size={12} strokeWidth={2} aria-hidden="true" /> {mode.kind === 'root' ? 'abrir' : 'aplicar'}</span>
+				<span class="inline-flex items-center gap-1.5"><Kbd keys={['↑', '↓']} /> {t('shell.palette.footer.navigate')}</span>
+				<span class="inline-flex items-center gap-1.5"><CornerDownLeft size={12} strokeWidth={2} aria-hidden="true" /> {mode.kind === 'root' ? t('shell.palette.footer.open') : t('shell.palette.footer.apply')}</span>
 				{#if mode.kind === 'root'}
-					<span class="inline-flex items-center gap-1.5"><Kbd keys={['Ctrl', '↵']} /> cronometrar</span>
-					<span class="inline-flex items-center gap-1.5"><Kbd keys={['Alt', '↵']} /> planificar hoy</span>
-					<span class="inline-flex items-center gap-1.5"><Kbd keys={['Tab']} /> filtrar por tipo</span>
+					<span class="inline-flex items-center gap-1.5"><Kbd keys={['Ctrl', '↵']} /> {t('shell.palette.footer.timer')}</span>
+					<span class="inline-flex items-center gap-1.5"><Kbd keys={['Alt', '↵']} /> {t('shell.palette.footer.plan')}</span>
+					<span class="inline-flex items-center gap-1.5"><Kbd keys={['Tab']} /> {t('shell.palette.footer.filter')}</span>
 				{/if}
-				<span class="inline-flex items-center gap-1.5"><Kbd keys={['Esc']} /> {mode.kind === 'root' ? 'cerrar' : 'volver'}</span>
+				<span class="inline-flex items-center gap-1.5"><Kbd keys={['Esc']} /> {mode.kind === 'root' ? t('shell.palette.footer.close') : t('shell.palette.footer.back')}</span>
 			</p>
 			{#if error !== null}
 				<p class="px-4 pb-2 text-err" role="alert" data-testid="palette-error">{error}</p>

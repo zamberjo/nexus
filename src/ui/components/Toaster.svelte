@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { CircleAlert, Info, X } from '@lucide/svelte';
 	import { dismissToast, runToastAction, toasts } from '../toasts.svelte';
+	import { t } from '../i18n';
 </script>
 
 <div class="pointer-events-none fixed right-4 bottom-4 z-50 flex w-[380px] max-w-[90vw] flex-col gap-2" aria-live="polite" data-testid="toasts">
@@ -16,11 +17,11 @@
 			{#if toast.kind === 'error'}<CircleAlert size={15} strokeWidth={2} class="flex-none" aria-hidden="true" />{:else}<Info size={15} strokeWidth={2} class="flex-none opacity-70" aria-hidden="true" />{/if}
 			<span class="min-w-0 flex-1" data-testid="toast-message">{toast.message}</span>
 			{#if toast.action !== null}
-				<button data-tip={toast.action.label === 'Deshacer' ? 'Deshacer la acción (Ctrl Z)' : toast.action.label} type="button" class="flex-none rounded-md px-2 py-0.5 font-semibold underline-offset-2 hover:underline" onclick={() => runToastAction(toast)} data-testid="toast-action"
+				<button data-tip={toast.action.label === t('shell.toasts.undo') ? t('shell.toasts.undoTip') : toast.action.label} type="button" class="flex-none rounded-md px-2 py-0.5 font-semibold underline-offset-2 hover:underline" onclick={() => runToastAction(toast)} data-testid="toast-action"
 					>{toast.action.label}</button
 				>
 			{/if}
-			<button type="button" data-tip="Cerrar el aviso" class="flex-none opacity-60 hover:opacity-100" aria-label="Cerrar aviso" onclick={() => dismissToast(toast.id)}><X size={14} strokeWidth={2} /></button>
+			<button type="button" data-tip={t('shell.toasts.closeTip')} class="flex-none opacity-60 hover:opacity-100" aria-label={t('shell.toasts.closeAria')} onclick={() => dismissToast(toast.id)}><X size={14} strokeWidth={2} /></button>
 		</div>
 	{/each}
 </div>

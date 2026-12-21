@@ -4,6 +4,7 @@
 	import { helpFor, type ShortcutGroup } from '../shortcut-help';
 	import Kbd from './Kbd.svelte';
 	import { rememberFocus } from '../focus-return';
+	import { t } from '../i18n';
 
 	/**
 	 * Ayuda de atajos de teclado: se abre con `?` y se cierra con Esc, `?` o
@@ -44,12 +45,12 @@
 			data-testid="shortcuts-help"
 		>
 			<div class="flex items-center justify-between">
-				<h2 id="shortcuts-title" class="text-[15px] font-semibold">Atajos de teclado</h2>
-				<button data-tip="Cerrar la ayuda (Esc)" type="button" class="grid size-7 place-items-center rounded-md text-text-3 hover:bg-hover hover:text-text" onclick={() => (open = false)} aria-label="Cerrar" data-testid="shortcuts-close"
+				<h2 id="shortcuts-title" class="text-[15px] font-semibold">{t('shell.shortcutsHelp.title')}</h2>
+				<button data-tip={t('shell.shortcutsHelp.closeTip')} type="button" class="grid size-7 place-items-center rounded-md text-text-3 hover:bg-hover hover:text-text" onclick={() => (open = false)} aria-label={t('common.close')} data-testid="shortcuts-close"
 					><X size={15} aria-hidden="true" /></button
 				>
 			</div>
-			<p class="mt-1 text-[12.5px] text-text-3">Las teclas sueltas no cuentan mientras escribes en un campo.</p>
+			<p class="mt-1 text-[12.5px] text-text-3">{t('shell.shortcutsHelp.note')}</p>
 			{#snippet groups(list: readonly ShortcutGroup[], muted: boolean)}
 				<div class="mt-4 grid gap-x-8 gap-y-5 sm:grid-cols-2 {muted ? 'opacity-70' : ''}">
 					{#each list as group (group.title)}
@@ -74,9 +75,9 @@
 						type="button"
 						class="text-[12.5px] text-text-2 underline-offset-2 hover:text-text hover:underline"
 						aria-expanded={showAll}
-						data-tip={showAll ? 'Ver solo los atajos de esta pantalla' : 'Ver también los atajos del resto de pantallas'}
+						data-tip={showAll ? t('shell.shortcutsHelp.onlyThisTip') : t('shell.shortcutsHelp.allTip')}
 						onclick={() => (showAll = !showAll)}
-						data-testid="shortcuts-show-all">{showAll ? 'Ocultar los de otras pantallas' : `Ver los de otras pantallas (${help.others.length})`}</button
+						data-testid="shortcuts-show-all">{showAll ? t('shell.shortcutsHelp.hideOthers') : t('shell.shortcutsHelp.showOthers', { count: help.others.length })}</button
 					>
 					{#if showAll}{@render groups(help.others, true)}{/if}
 				</div>

@@ -13,15 +13,7 @@ const READ_ATTRIBUTES = new Set(['data-tip', 'aria-label', 'placeholder', 'title
 const LETTERS = /\p{L}{2,}/u;
 
 /** Components not migrated yet. The list only shrinks; empty means done. */
-const PENDING = new Set<string>([
-	'src/routes/+layout.svelte',
-	'src/ui/components/CommandPalette.svelte',
-	'src/ui/components/IdlePrompt.svelte',
-	'src/ui/components/ShortcutsHelp.svelte',
-	'src/ui/components/SyncErrorBanner.svelte',
-	'src/ui/components/TimerBar.svelte',
-	'src/ui/components/Toaster.svelte',
-]);
+const PENDING = new Set<string>([]);
 
 function svelteFiles(dir: string): string[] {
 	return readdirSync(dir).flatMap((name) => {

@@ -5,6 +5,7 @@ import { notifyDataChanged } from './data-version.svelte';
 import { syncAllProjects } from './sync-status.svelte';
 import { pauseTimer, startTimer, timer } from './timer.svelte';
 import { showUndo } from './toasts.svelte';
+import { t } from './i18n';
 
 /**
  * Acciones sobre tareas que comparten Hoy, Kanban, el detalle y la paleta.
@@ -28,7 +29,7 @@ const errorOf = (r: { isErr(): boolean; error?: unknown }): AppError | null => (
 /** Mueve de columna; con `undo`, avisa con "Deshacer" para volver a la columna de antes. */
 export async function moveTask(taskId: string, optionId: string, undo: { fromOptionId: string; toName: string } | null = null) {
 	const failure = await run(async (app) => errorOf(await app.tasks.moveToColumn.execute({ taskId, optionId })), true);
-	if (failure === null && undo !== null) showUndo(`Movida a ${undo.toName}`, () => moveTask(taskId, undo.fromOptionId));
+	if (failure === null && undo !== null) showUndo(t('shell.undo.moved', { column: undo.toName }), () => moveTask(taskId, undo.fromOptionId));
 	return failure;
 }
 
@@ -58,7 +59,7 @@ export const planForDay = (taskIds: readonly string[], date: string | null) =>
 export async function unplan(taskId: string, date: string | null, position: number | null = null) {
 	const failure = await run(async (app) => errorOf(await app.planning.unschedule.execute({ date, taskId })), false);
 	if (failure === null) {
-		showUndo('Quitada del plan', async () => {
+		showUndo(t('shell.undo.unplanned'), async () => {
 			if ((await planForDay([taskId], date)) === null && position !== null) await reorder(taskId, position, date);
 		});
 	}
@@ -74,7 +75,7 @@ export const changeCapacity = (minutes: number, date: string | null) =>
 /** Completa la tarea y avisa con "Deshacer" (reabrirla). */
 export async function completeTask(taskId: string, title: string | null = null) {
 	const failure = await run(async (app) => errorOf(await app.tasks.complete.execute(taskId)), true);
-	if (failure === null) showUndo(title === null ? 'Tarea completada' : `Completada «${title}»`, () => reopenTask(taskId));
+	if (failure === null) showUndo(title === null ? t('shell.undo.completed') : t('shell.undo.completedTitle', { title }), () => reopenTask(taskId));
 	return failure;
 }
 
@@ -100,7 +101,7 @@ export const adjustBlock = (entryId: string, start: number, end: number, note: s
 export async function deleteBlock(entryId: string, restore: { taskId: string; start: number; end: number; note: string | null } | null = null) {
 	const failure = await run(async (app) => errorOf(await app.timer.remove.execute(entryId)), true);
 	if (failure === null && restore !== null) {
-		showUndo('Bloque borrado', () => logBlock(restore.taskId, restore.start, restore.end, restore.note));
+		showUndo(t('shell.undo.blockDeleted'), () => logBlock(restore.taskId, restore.start, restore.end, restore.note));
 	}
 	return failure;
 }
@@ -124,7 +125,7 @@ export async function completeMany(taskIds: readonly string[]) {
 		return null;
 	}, true);
 	if (failure === null) {
-		showUndo(`${taskIds.length} tareas completadas`, async () => {
+		showUndo(t('shell.undo.completedMany', { count: taskIds.length }), async () => {
 			for (const taskId of taskIds) await reopenTask(taskId);
 		});
 	}

@@ -1,3 +1,5 @@
+import { t } from './i18n';
+
 /** `0m`, `45m`, `2h`, `1h 30m` (mismo formato que `DurationMinutes.format`). */
 export function formatMinutes(minutes: number): string {
 	const total = Math.max(0, Math.round(minutes));
@@ -91,9 +93,9 @@ export function parseDuration(text: string): number | null {
 /** Antigüedad corta: «ahora», «14 min», «2 h», «5 d». */
 export function age(atEpochMs: number, nowEpochMs: number): string {
 	const minutes = Math.max(0, Math.floor((nowEpochMs - atEpochMs) / 60_000));
-	if (minutes < 1) return 'ahora';
-	if (minutes < 60) return `${minutes} min`;
+	if (minutes < 1) return t('shell.age.now');
+	if (minutes < 60) return t('shell.age.minutes', { count: minutes });
 	const hours = Math.floor(minutes / 60);
-	if (hours < 24) return `${hours} h`;
-	return `${Math.floor(hours / 24)} d`;
+	if (hours < 24) return t('shell.age.hours', { count: hours });
+	return t('shell.age.days', { count: Math.floor(hours / 24) });
 }

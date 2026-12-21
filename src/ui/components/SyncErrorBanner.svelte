@@ -3,6 +3,7 @@
 	import { syncAllProjects, syncStatus } from '../sync-status.svelte';
 	import { formatTime } from '../format';
 	import Kbd from './Kbd.svelte';
+	import { t } from '../i18n';
 
 	/**
 	 * Shown while the last GitHub sync failed; renders nothing otherwise. Each
@@ -40,16 +41,16 @@
 			<span class="min-w-0 flex-1">{lead ?? ''}{syncStatus.problem}.{saved} {onReconnect}</span>
 		{:else}
 			<div class="flex min-w-0 flex-1 flex-col">
-				<span class="font-semibold">No se pudo sincronizar con GitHub</span>
+				<span class="font-semibold">{t('common.syncFailed')}</span>
 				<span class="text-text-2">{syncStatus.problem}.{saved} {onReconnect}</span>
 			</div>
 		{/if}
 		<button
 			type="button"
 			class="nx-btn nx-btn-secondary {compact ? 'nx-btn-sm' : ''}"
-			data-tip="Volver a sincronizar con GitHub ahora (R)"
+			data-tip={t('common.syncRetryTip')}
 			onclick={() => syncAllProjects()}
-			data-testid={retryTestId ?? undefined}><RotateCcw size={compact ? 13 : 14} strokeWidth={1.75} aria-hidden="true" />Reintentar <Kbd keys={['R']} /></button
+			data-testid={retryTestId ?? undefined}><RotateCcw size={compact ? 13 : 14} strokeWidth={1.75} aria-hidden="true" />{t('common.retry')} <Kbd keys={['R']} /></button
 		>
 	</div>
 {/if}

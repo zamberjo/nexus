@@ -6,8 +6,9 @@ import { nexus } from './nexus';
 import { completeTask } from './task-actions';
 import { pauseTimer, resumeTimer, startTimer, timer } from './timer.svelte';
 import { showToast } from './toasts.svelte';
+import { t } from './i18n';
 
-const reference = (task: Task) => task.github?.issue.toString() ?? 'local';
+const reference = (task: Task) => task.github?.issue.toString() ?? t('shell.localReference');
 
 /** Lo que la bandeja tiene que enseñar ahora: la tarea en marcha, a cuál volver y el plan de hoy. */
 async function pushState(): Promise<void> {
@@ -25,7 +26,17 @@ async function pushState(): Promise<void> {
 		canResume: last.isOk() && last.value !== null,
 		plan: view.isOk()
 			? view.value.tasks.filter((t) => !t.isCompleted && t.id.value !== runningId).map((t) => ({ taskId: t.id.value, reference: reference(t), title: t.title.value }))
-			: []
+			: [],
+		labels: {
+			pause: t('shell.tray.pause'),
+			// Rust fills in the shortened title, so the placeholder goes through as is.
+			complete: t('shell.tray.complete', { title: '{title}' }),
+			stopped: t('shell.tray.stopped'),
+			resume: t('shell.tray.resume'),
+			plan: t('shell.tray.plan'),
+			open: t('shell.tray.open'),
+			quit: t('shell.tray.quit')
+		}
 	});
 }
 

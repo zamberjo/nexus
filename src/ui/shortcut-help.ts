@@ -1,3 +1,5 @@
+import { t } from './i18n';
+
 /** Atajos de teclado para la ayuda de `?`, por pantalla. Las teclas son las de `Kbd`. */
 export type HelpScreen = 'global' | 'today' | 'inbox' | 'github' | 'estimate' | 'kanban' | 'detail' | 'settings' | 'palette';
 export interface ShortcutGroup {
@@ -9,131 +11,131 @@ export interface ShortcutGroup {
 
 export const SHORTCUT_HELP: readonly ShortcutGroup[] = [
 	{
-		title: 'En cualquier pantalla',
+		title: t('shell.shortcuts.global.title'),
 		screen: 'global',
 		items: [
-			{ keys: ['Ctrl', 'K'], label: 'Command Palette' },
-			{ keys: ['Alt', '1'], label: 'Ir a Hoy' },
-			{ keys: ['Alt', '2'], label: 'Ir a la Bandeja' },
-			{ keys: ['Alt', '3'], label: 'Ir al Kanban' },
-			{ keys: ['Alt', '4'], label: 'Ir al Inbox de GitHub' },
-			{ keys: ['Alt', '5'], label: 'Ir a «Sin estimar»' },
-			{ keys: ['Ctrl', ','], label: 'Ajustes' },
-			{ keys: ['Ctrl', '.'], label: 'Pausar o reanudar el cronómetro' },
-			{ keys: ['Ctrl', 'B'], label: 'Ocultar o mostrar la barra lateral' },
-			{ keys: ['Ctrl', 'Z'], label: 'Deshacer la última acción' },
-			{ keys: ['?'], label: 'Esta ayuda' }
+			{ keys: ['Ctrl', 'K'], label: t('shell.shortcuts.global.palette') },
+			{ keys: ['Alt', '1'], label: t('shell.shortcuts.global.today') },
+			{ keys: ['Alt', '2'], label: t('shell.shortcuts.global.inbox') },
+			{ keys: ['Alt', '3'], label: t('shell.shortcuts.global.kanban') },
+			{ keys: ['Alt', '4'], label: t('shell.shortcuts.global.github') },
+			{ keys: ['Alt', '5'], label: t('shell.shortcuts.global.estimate') },
+			{ keys: ['Ctrl', ','], label: t('shell.shortcuts.global.settings') },
+			{ keys: ['Ctrl', '.'], label: t('shell.shortcuts.global.timer') },
+			{ keys: ['Ctrl', 'B'], label: t('shell.shortcuts.global.sidebar') },
+			{ keys: ['Ctrl', 'Z'], label: t('shell.shortcuts.global.undo') },
+			{ keys: ['?'], label: t('shell.shortcuts.global.help') }
 		]
 	},
 	{
-		title: 'Hoy',
+		title: t('shell.shortcuts.today.title'),
 		screen: 'today',
 		items: [
-			{ keys: ['J'], label: 'Siguiente tarea (también ↓)' },
-			{ keys: ['K'], label: 'Tarea anterior (también ↑)' },
-			{ keys: ['↵'], label: 'Abrir el detalle' },
-			{ keys: ['Ctrl', '↵'], label: 'Cronometrar la seleccionada' },
-			{ keys: ['I'], label: 'Imputar tiempo (1 +15 min · 2 +30 min · 3 +1 h · T otra)' },
-			{ keys: ['←'], label: 'Día anterior (→ siguiente)' },
-			{ keys: ['R'], label: 'Reintentar la sincronización si falló' },
-			{ keys: ['X'], label: 'Completar o reabrir' },
-			{ keys: ['P'], label: 'Planificar o quitar del día' },
-			{ keys: ['E'], label: 'Estimar' },
-			{ keys: ['O'], label: 'Abrir la issue en GitHub' },
-			{ keys: ['C'], label: 'Editar la capacidad del día' },
-			{ keys: ['Alt', '↑'], label: 'Subir en el plan (Alt+↓ baja)' },
-			{ keys: ['V', 'D'], label: 'Alternar densidad compacta / cómoda' }
+			{ keys: ['J'], label: t('shell.shortcuts.today.next') },
+			{ keys: ['K'], label: t('shell.shortcuts.today.previous') },
+			{ keys: ['↵'], label: t('shell.shortcuts.today.open') },
+			{ keys: ['Ctrl', '↵'], label: t('shell.shortcuts.today.timer') },
+			{ keys: ['I'], label: t('shell.shortcuts.today.log') },
+			{ keys: ['←'], label: t('shell.shortcuts.today.day') },
+			{ keys: ['R'], label: t('shell.shortcuts.today.retry') },
+			{ keys: ['X'], label: t('shell.shortcuts.today.complete') },
+			{ keys: ['P'], label: t('shell.shortcuts.today.plan') },
+			{ keys: ['E'], label: t('shell.shortcuts.today.estimate') },
+			{ keys: ['O'], label: t('shell.shortcuts.today.github') },
+			{ keys: ['C'], label: t('shell.shortcuts.today.capacity') },
+			{ keys: ['Alt', '↑'], label: t('shell.shortcuts.today.reorder') },
+			{ keys: ['V', 'D'], label: t('shell.shortcuts.today.density') }
 		]
 	},
 	{
-		title: 'Bandeja',
+		title: t('shell.shortcuts.inbox.title'),
 		screen: 'inbox',
 		items: [
-			{ keys: ['J'], label: 'Siguiente (K, anterior)' },
-			{ keys: ['↵'], label: 'Abrir en el drawer' },
-			{ keys: ['O'], label: 'Abrir la issue en GitHub' },
-			{ keys: ['Espacio'], label: 'Seleccionar para acciones en lote' },
-			{ keys: ['/'], label: 'Buscar' },
-			{ keys: ['V', 'L'], label: 'Lista (V T tabla, V R roadmap, V K Kanban)' },
-			{ keys: ['V', 'D'], label: 'Alternar densidad compacta / cómoda' },
-			{ keys: ['Esc'], label: 'Quitar la selección' }
+			{ keys: ['J'], label: t('shell.shortcuts.inbox.next') },
+			{ keys: ['↵'], label: t('shell.shortcuts.inbox.open') },
+			{ keys: ['O'], label: t('shell.shortcuts.inbox.github') },
+			{ keys: ['Espacio'], label: t('shell.shortcuts.inbox.select') },
+			{ keys: ['/'], label: t('shell.shortcuts.inbox.search') },
+			{ keys: ['V', 'L'], label: t('shell.shortcuts.inbox.views') },
+			{ keys: ['V', 'D'], label: t('shell.shortcuts.inbox.density') },
+			{ keys: ['Esc'], label: t('shell.shortcuts.inbox.clearSelection') }
 		]
 	},
 	{
-		title: 'Inbox de GitHub',
+		title: t('shell.shortcuts.github.title'),
 		screen: 'github',
 		items: [
-			{ keys: ['J'], label: 'Siguiente (K, anterior)' },
-			{ keys: ['↵'], label: 'Abrir el detalle' },
-			{ keys: ['O'], label: 'Abrir en GitHub' },
-			{ keys: ['E'], label: 'Marcar como hecho (Shift+E, todo el grupo)' },
-			{ keys: ['S'], label: 'Posponer (1 tarde · 2 mañana · 3 semana · 4 elegir)' },
-			{ keys: ['M'], label: 'Silenciar el hilo' },
-			{ keys: ['U'], label: 'Marcar como leído o no leído' },
-			{ keys: ['P'], label: 'Planificar hoy (en una PR, la issue que cierra)' },
-			{ keys: ['I'], label: 'Abrir la issue que cierra la PR' },
-			{ keys: ['Ctrl', '↵'], label: 'Cronometrar (si ya es tarea)' },
-			{ keys: ['1'], label: 'Filtrar por grupo (2, 3, 4; otra vez, todos)' },
-			{ keys: ['V', 'G'], label: 'Agrupada (V L, lista densa)' },
-			{ keys: ['/'], label: 'Buscar' },
-			{ keys: ['R'], label: 'Responder en el detalle o reintentar sin red' },
-			{ keys: ['Esc'], label: 'Cerrar el detalle' }
+			{ keys: ['J'], label: t('shell.shortcuts.github.next') },
+			{ keys: ['↵'], label: t('shell.shortcuts.github.open') },
+			{ keys: ['O'], label: t('shell.shortcuts.github.github') },
+			{ keys: ['E'], label: t('shell.shortcuts.github.done') },
+			{ keys: ['S'], label: t('shell.shortcuts.github.snooze') },
+			{ keys: ['M'], label: t('shell.shortcuts.github.mute') },
+			{ keys: ['U'], label: t('shell.shortcuts.github.read') },
+			{ keys: ['P'], label: t('shell.shortcuts.github.plan') },
+			{ keys: ['I'], label: t('shell.shortcuts.github.issue') },
+			{ keys: ['Ctrl', '↵'], label: t('shell.shortcuts.github.timer') },
+			{ keys: ['1'], label: t('shell.shortcuts.github.group') },
+			{ keys: ['V', 'G'], label: t('shell.shortcuts.github.layout') },
+			{ keys: ['/'], label: t('shell.shortcuts.github.search') },
+			{ keys: ['R'], label: t('shell.shortcuts.github.reply') },
+			{ keys: ['Esc'], label: t('shell.shortcuts.github.close') }
 		]
 	},
 	{
-		title: 'Sin estimar',
+		title: t('shell.shortcuts.estimate.title'),
 		screen: 'estimate',
 		items: [
-			{ keys: ['J'], label: 'Siguiente tarea (K, anterior)' },
-			{ keys: ['1'], label: 'Primera estimación de un clic (2, 3… las siguientes)' },
-			{ keys: ['E'], label: 'Escribir otra cantidad (1h30, 45m)' },
-			{ keys: ['S'], label: 'Omitir la tarea y pasar a la siguiente' },
-			{ keys: ['↵'], label: 'Abrir el detalle' }
+			{ keys: ['J'], label: t('shell.shortcuts.estimate.next') },
+			{ keys: ['1'], label: t('shell.shortcuts.estimate.preset') },
+			{ keys: ['E'], label: t('shell.shortcuts.estimate.other') },
+			{ keys: ['S'], label: t('shell.shortcuts.estimate.skip') },
+			{ keys: ['↵'], label: t('shell.shortcuts.estimate.open') }
 		]
 	},
 	{
-		title: 'Kanban',
+		title: t('shell.shortcuts.kanban.title'),
 		screen: 'kanban',
 		items: [
-			{ keys: ['Alt', '←'], label: 'Mover la tarjeta con foco a la columna anterior (Alt → siguiente)' },
-			{ keys: ['↵'], label: 'Abrir la tarjeta' },
-			{ keys: ['Ctrl', '↵'], label: 'Cronometrar la tarjeta' },
-			{ keys: ['P'], label: 'Planificar la tarjeta para hoy' },
-			{ keys: ['Shift', '→'], label: 'Columnas siguientes o desplegar la plegada (Shift ← anteriores)' },
-			{ keys: ['O'], label: 'Abrir la issue en GitHub' }
+			{ keys: ['Alt', '←'], label: t('shell.shortcuts.kanban.move') },
+			{ keys: ['↵'], label: t('shell.shortcuts.kanban.open') },
+			{ keys: ['Ctrl', '↵'], label: t('shell.shortcuts.kanban.timer') },
+			{ keys: ['P'], label: t('shell.shortcuts.kanban.plan') },
+			{ keys: ['Shift', '→'], label: t('shell.shortcuts.kanban.columns') },
+			{ keys: ['O'], label: t('shell.shortcuts.kanban.github') }
 		]
 	},
 	{
-		title: 'Detalle de una tarea',
+		title: t('shell.shortcuts.detail.title'),
 		screen: 'detail',
 		items: [
-			{ keys: ['J'], label: 'Tarea siguiente (K, anterior)' },
-			{ keys: ['Ctrl', '↵'], label: 'Cronometrar o pausar' },
-			{ keys: ['P'], label: 'Añadir al plan de hoy' },
-			{ keys: ['I'], label: 'Imputar tiempo a mano' },
-			{ keys: ['X'], label: 'Completar o reabrir' },
-			{ keys: ['O'], label: 'Abrir la issue en GitHub' },
-			{ keys: ['F'], label: 'Pantalla completa' },
-			{ keys: ['Esc'], label: 'Cerrar (a pantalla completa, F o Esc vuelve al panel)' }
+			{ keys: ['J'], label: t('shell.shortcuts.detail.next') },
+			{ keys: ['Ctrl', '↵'], label: t('shell.shortcuts.detail.timer') },
+			{ keys: ['P'], label: t('shell.shortcuts.detail.plan') },
+			{ keys: ['I'], label: t('shell.shortcuts.detail.log') },
+			{ keys: ['X'], label: t('shell.shortcuts.detail.complete') },
+			{ keys: ['O'], label: t('shell.shortcuts.detail.github') },
+			{ keys: ['F'], label: t('shell.shortcuts.detail.fullScreen') },
+			{ keys: ['Esc'], label: t('shell.shortcuts.detail.close') }
 		]
 	},
 	{
-		title: 'Ajustes',
+		title: t('shell.shortcuts.settings.title'),
 		screen: 'settings',
 		items: [
-			{ keys: ['1'], label: 'Apariencia (2 Preferencias, 3 Cuenta, 4 Projects, 5 Inbox, 6 Datos)' }
+			{ keys: ['1'], label: t('shell.shortcuts.settings.sections') }
 		]
 	},
 	{
-		title: 'Command Palette',
+		title: t('shell.shortcuts.palette.title'),
 		screen: 'palette',
 		items: [
-			{ keys: ['↵'], label: 'Abrir la tarea o elegir' },
-			{ keys: ['Ctrl', '↵'], label: 'Cronometrar la tarea' },
-			{ keys: ['Alt', '↵'], label: 'Planificarla para hoy' },
-			{ keys: ['Shift', '↵'], label: 'Crear una tarea con lo escrito' },
-			{ keys: ['Tab'], label: 'Filtrar por tipo: todo, tareas, acciones o pantallas' },
-			{ keys: ['Esc'], label: 'Volver atrás o cerrar' }
+			{ keys: ['↵'], label: t('shell.shortcuts.palette.open') },
+			{ keys: ['Ctrl', '↵'], label: t('shell.shortcuts.palette.timer') },
+			{ keys: ['Alt', '↵'], label: t('shell.shortcuts.palette.plan') },
+			{ keys: ['Shift', '↵'], label: t('shell.shortcuts.palette.create') },
+			{ keys: ['Tab'], label: t('shell.shortcuts.palette.filter') },
+			{ keys: ['Esc'], label: t('shell.shortcuts.palette.back') }
 		]
 	}
 ];

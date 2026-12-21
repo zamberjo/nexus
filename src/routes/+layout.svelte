@@ -40,6 +40,7 @@
 	import { INBOX_GROUPS } from '#core/application/github-inbox/inbox-items';
 	import { githubInbox, loadGitHubInbox, refreshGitHubInbox, INBOX_REFRESH_MS } from '#ui/github-inbox.svelte';
 	import { GROUP_INFO, badge } from '#ui/github-inbox-format';
+	import { t } from '#ui/i18n';
 
 	/** On quit, how long to wait for the last sync before closing anyway. */
 	const CLOSE_SYNC_TIMEOUT_MS = 4_000;
@@ -64,10 +65,10 @@
 	});
 	const inboxTip = $derived.by(() => {
 		const view = githubInbox.value?.view;
-		if (view === undefined || (view.urgent === 0 && view.unread === 0)) return 'Inbox de GitHub: lo que te piden, tus PRs y lo que sigues (Alt 4)';
-		return `Inbox · ${view.urgent} ${view.urgent === 1 ? 'urgente' : 'urgentes'} · ${view.unread} sin leer (Alt 4)`;
+		if (view === undefined || (view.urgent === 0 && view.unread === 0)) return t('shell.nav.githubTip');
+		return t('shell.nav.githubCountsTip', view.urgent, view.unread);
 	});
-	const inboxAria = $derived(githubInbox.value?.view.urgent ? `Inbox, ${githubInbox.value.view.urgent} urgentes` : 'Inbox');
+	const inboxAria = $derived(githubInbox.value?.view.urgent ? t('shell.nav.githubUrgentAria', { count: githubInbox.value.view.urgent }) : t('shell.nav.github'));
 	/** Tareas tuyas sin estimar: el aviso de la barra lateral. */
 	const unestimatedCount = $derived(
 		inbox === null ? 0 : unestimatedTasks(inbox.tasks, connection?.status === 'connected' ? connection.account.login : null).length
@@ -164,23 +165,23 @@
 		if (app.isErr()) return;
 		const removed = await app.value.savedViews.remove.execute(view.id);
 		if (removed.isOk()) {
-			showToast({ kind: 'info', message: `Vista «${view.name}» borrada`, action: null });
+			showToast({ kind: 'info', message: t('shell.nav.viewDeleted', { name: view.name }), action: null });
 			notifyDataChanged();
 		}
 	}
 	const crumb = $derived(
 		path === '/' || path === ''
-			? ['Hoy']
+			? [t('shell.crumb.today')]
 			: path.startsWith('/inbox')
-				? ['Bandeja', ...(currentSaved === null ? [] : [currentSaved.name])]
+				? [t('shell.crumb.inbox'), ...(currentSaved === null ? [] : [currentSaved.name])]
 				: path.startsWith('/kanban')
-					? ['Projects', 'Kanban']
+					? [t('shell.crumb.projects'), t('shell.crumb.kanban')]
 					: path.startsWith('/github')
-						? ['Inbox', ...(currentSearch === null ? [] : ['Búsquedas guardadas', savedSearches.find((s) => s.id === currentSearch)?.name ?? ''])]
+						? [t('shell.crumb.github'), ...(currentSearch === null ? [] : [t('shell.crumb.savedSearches'), savedSearches.find((s) => s.id === currentSearch)?.name ?? ''])]
 					: path.startsWith('/settings')
-						? ['Ajustes', ...[settingsSection(path.split('/')[2])?.title].filter((t): t is NonNullable<typeof t> => t !== undefined)]
+						? [t('shell.crumb.settings'), ...[settingsSection(path.split('/')[2])?.title].filter((title): title is NonNullable<typeof title> => title !== undefined)]
 						: path.startsWith('/tasks')
-							? ['Tarea']
+							? [t('shell.crumb.task')]
 							: []
 	);
 
@@ -190,7 +191,7 @@
 
 <svelte:head>
 	<link rel="icon" href={favicon} />
-	<title>Nexus</title>
+	<title>{t('shell.appName')}</title>
 </svelte:head>
 
 <svelte:window onkeydown={onKeydown} />
@@ -203,12 +204,12 @@
 	>
 		<div class="flex h-11 items-center gap-2 px-1">
 			<Hexagon size={16} strokeWidth={1.75} class="flex-none text-accent" aria-hidden="true" />
-			{#if !collapsed}<span class="flex-1 text-sm font-semibold tracking-tight">Nexus</span>{/if}
+			{#if !collapsed}<span class="flex-1 text-sm font-semibold tracking-tight">{t('shell.appName')}</span>{/if}
 			<button
 				type="button"
 				class="inline-flex size-6 flex-none items-center justify-center rounded-md text-text-2 hover:bg-hover"
-				aria-label={collapsed ? 'Expandir barra lateral (Ctrl B)' : 'Colapsar barra lateral (Ctrl B)'}
-				data-tip="Ocultar o mostrar la barra lateral (Ctrl B)"
+				aria-label={collapsed ? t('shell.sidebar.expand') : t('shell.sidebar.collapse')}
+				data-tip={t('shell.sidebar.toggleTip')}
 				onclick={() => (collapsed = !collapsed)}
 				data-testid="sidebar-toggle"
 			>
@@ -216,28 +217,28 @@
 			</button>
 		</div>
 
-		<button data-tip="Buscar tareas o ejecutar comandos (Ctrl K)"
+		<button data-tip={t('shell.sidebar.searchTip')}
 			type="button"
 			class="mb-2 flex h-7 items-center gap-2 rounded-md border border-border bg-surface px-2 text-text-3 hover:border-border-strong"
 			onclick={() => (paletteOpen = true)}
-			aria-label="Buscar o ejecutar (Ctrl K)"
+			aria-label={t('shell.sidebar.searchAria')}
 			data-testid="palette-open"
 		>
 			<Search size={14} strokeWidth={1.75} class="flex-none" aria-hidden="true" />
 			{#if !collapsed}
-				<span class="flex-1 text-left text-[12.5px]">Buscar o ejecutar…</span>
+				<span class="flex-1 text-left text-[12.5px]">{t('shell.sidebar.search')}</span>
 				<Kbd keys={['Ctrl', 'K']} />
 			{/if}
 		</button>
 
-		<a href="/" class={navItem(path === '/')} data-testid="nav-home" data-tip="Hoy (Alt 1)">
+		<a href="/" class={navItem(path === '/')} data-testid="nav-home" data-tip={t('shell.nav.todayTip')}>
 			<CalendarDays size={15} strokeWidth={1.75} class="flex-none" aria-hidden="true" />
-			{#if !collapsed}<span class="flex-1 truncate">Hoy</span><Kbd keys={['Alt', '1']} />{/if}
+			{#if !collapsed}<span class="flex-1 truncate">{t('shell.nav.today')}</span><Kbd keys={['Alt', '1']} />{/if}
 		</a>
 
-		<a href="/inbox" class={navItem(path.startsWith('/inbox') && currentSaved === null)} data-testid="nav-inbox" data-tip="Bandeja (Alt 2)">
+		<a href="/inbox" class={navItem(path.startsWith('/inbox') && currentSaved === null)} data-testid="nav-inbox" data-tip={t('shell.nav.inboxTip')}>
 			<InboxIcon size={15} strokeWidth={1.75} class="flex-none" aria-hidden="true" />
-			{#if !collapsed}<span class="flex-1 truncate">Bandeja</span><Kbd keys={['Alt', '2']} />{/if}
+			{#if !collapsed}<span class="flex-1 truncate">{t('shell.nav.inbox')}</span><Kbd keys={['Alt', '2']} />{/if}
 		</a>
 
 		<a
@@ -248,7 +249,7 @@
 			aria-label={inboxAria}
 		>
 			<Bell size={15} strokeWidth={1.75} class="flex-none {inboxBadge?.urgent ? 'text-accent' : ''}" aria-hidden="true" />
-			{#if !collapsed}<span class="flex-1 truncate">Inbox</span>{/if}
+			{#if !collapsed}<span class="flex-1 truncate">{t('shell.nav.github')}</span>{/if}
 			{#if inboxBadge !== null}
 				{#if collapsed}
 					<span class="num absolute -top-0.5 right-0 inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold {inboxBadge.urgent ? 'bg-accent-solid text-on-accent' : 'bg-hover text-text-2'}" data-testid="nav-github-count" data-urgent={inboxBadge.urgent}>{inboxBadge.text}</span>
@@ -263,7 +264,7 @@
 				<a
 					href="/github?group={group}"
 					class="{navItem(currentGroup === group)} pl-[30px] text-[12.5px]"
-					data-tip="Ver solo «{GROUP_INFO[group].title}» ({GROUP_INFO[group].number})"
+					data-tip={t('shell.nav.githubGroupTip', { title: GROUP_INFO[group].title, number: GROUP_INFO[group].number })}
 					data-testid="nav-github-group"
 					data-group={group}
 				>
@@ -277,10 +278,10 @@
 			href="/estimate"
 			class={navItem(path.startsWith('/estimate'))}
 			data-testid="nav-unestimated"
-			data-tip={unestimatedCount > 0 ? `${unestimatedCount} tareas tuyas sin estimar: no cuentan en la capacidad del día (Alt 5)` : 'Estimar tus tareas sin estimación (Alt 5)'}
+			data-tip={unestimatedCount > 0 ? t('shell.nav.unestimatedCountTip', { count: unestimatedCount }) : t('shell.nav.unestimatedTip')}
 		>
 			<Gauge size={15} strokeWidth={1.75} class="flex-none {unestimatedCount > 0 ? 'text-warn' : ''}" aria-hidden="true" />
-			{#if !collapsed}<span class="flex-1 truncate">Sin estimar</span>{/if}
+			{#if !collapsed}<span class="flex-1 truncate">{t('shell.nav.unestimated')}</span>{/if}
 			{#if unestimatedCount > 0}
 				<span class="num inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-warn-bg px-1.5 text-[11px] font-semibold text-warn" data-testid="nav-unestimated-count"
 					>{unestimatedCount}</span
@@ -289,17 +290,17 @@
 			{#if !collapsed}<Kbd keys={['Alt', '5']} />{/if}
 		</a>
 
-		{#if !collapsed}<div class="px-2 pt-3.5 pb-1 text-[11px] font-medium text-text-3">Projects</div>{/if}
-		<a href="/kanban" class={navItem(path.startsWith('/kanban') && currentProject === null)} data-testid="nav-kanban" data-tip="Kanban (Alt 3)">
+		{#if !collapsed}<div class="px-2 pt-3.5 pb-1 text-[11px] font-medium text-text-3">{t('shell.nav.projects')}</div>{/if}
+		<a href="/kanban" class={navItem(path.startsWith('/kanban') && currentProject === null)} data-testid="nav-kanban" data-tip={t('shell.nav.kanbanTip')}>
 			<KanbanSquare size={15} strokeWidth={1.75} class="flex-none" aria-hidden="true" />
-			{#if !collapsed}<span class="flex-1 truncate">Kanban</span><Kbd keys={['Alt', '3']} />{/if}
+			{#if !collapsed}<span class="flex-1 truncate">{t('shell.nav.kanban')}</span><Kbd keys={['Alt', '3']} />{/if}
 		</a>
 		{#if !collapsed}
 			{#each projects as project (project.id.value)}
 				<a
 					href="/kanban?project={project.id.value}"
 					class={navItem(currentProject === project.id.value)}
-					data-tip="Kanban de {project.project.ownerLogin} · {project.project.title}"
+					data-tip={t('shell.nav.projectTip', { owner: project.project.ownerLogin, title: project.project.title })}
 					data-testid="nav-project"
 				>
 					<span class="ml-0.5 size-2 flex-none rounded-full bg-lb-blue" aria-hidden="true"></span>
@@ -310,11 +311,11 @@
 
 		{#if !collapsed && savedSearches.length > 0}
 			<div class="flex items-center px-2 pt-3.5 pb-1 text-[11px] font-medium text-text-3">
-				<span class="flex-1">Búsquedas guardadas</span>
-				<a href="/settings/inbox" class="inline-flex size-5 items-center justify-center rounded-sm hover:bg-hover hover:text-text" aria-label="Nueva búsqueda guardada" data-tip="Nueva búsqueda guardada (en Ajustes)" data-testid="nav-search-new"><Plus size={12} strokeWidth={2} /></a>
+				<span class="flex-1">{t('shell.nav.savedSearches')}</span>
+				<a href="/settings/inbox" class="inline-flex size-5 items-center justify-center rounded-sm hover:bg-hover hover:text-text" aria-label={t('shell.nav.newSearch')} data-tip={t('shell.nav.newSearchTip')} data-testid="nav-search-new"><Plus size={12} strokeWidth={2} /></a>
 			</div>
 			{#each savedSearches as search (search.id)}
-				<a href="/github?search={search.id}" class={navItem(currentSearch === search.id)} data-tip="Búsqueda guardada «{search.name}»: {search.query}" data-testid="nav-saved-search">
+				<a href="/github?search={search.id}" class={navItem(currentSearch === search.id)} data-tip={t('shell.nav.savedSearchTip', { name: search.name, query: search.query })} data-testid="nav-saved-search">
 					<Search size={14} strokeWidth={1.75} class="flex-none" aria-hidden="true" />
 					<span class="flex-1 truncate">{search.name}</span>
 				</a>
@@ -322,18 +323,18 @@
 		{/if}
 
 		{#if !collapsed && savedViews.length > 0}
-			<div class="px-2 pt-3.5 pb-1 text-[11px] font-medium text-text-3">Vistas guardadas</div>
+			<div class="px-2 pt-3.5 pb-1 text-[11px] font-medium text-text-3">{t('shell.nav.savedViews')}</div>
 			{#each savedViews as view (view.id)}
 				<div class="group relative">
-					<a href={savedHref(view)} class="{navItem(currentSaved?.id === view.id)} pr-7" data-tip="Vista guardada «{view.name}»" data-testid="nav-saved-view">
+					<a href={savedHref(view)} class="{navItem(currentSaved?.id === view.id)} pr-7" data-tip={t('shell.nav.savedViewTip', { name: view.name })} data-testid="nav-saved-view">
 						<Bookmark size={14} strokeWidth={1.75} class="flex-none" aria-hidden="true" />
 						<span class="flex-1 truncate" data-testid="saved-view-name">{view.name}</span>
 						<span class="num text-[11px] text-text-3 group-hover:invisible" data-testid="saved-view-count">{savedCount(view) ?? ''}</span>
 					</a>
-					<button data-tip="Borrar esta vista guardada (las tareas no se tocan)"
+					<button data-tip={t('shell.nav.deleteViewTip')}
 						type="button"
 						class="absolute top-1 right-1 hidden size-5 items-center justify-center rounded-sm text-text-3 group-hover:inline-flex hover:bg-hover hover:text-err"
-						aria-label="Borrar la vista {view.name}"
+						aria-label={t('shell.nav.deleteViewAria', { name: view.name })}
 						onclick={() => deleteView(view)}
 						data-testid="saved-view-delete"><X size={12} strokeWidth={2} /></button
 					>
@@ -343,9 +344,9 @@
 
 		<div class="flex-1"></div>
 
-		<a href="/settings" class={navItem(path.startsWith('/settings'))} data-testid="nav-settings" data-tip="Ajustes (Ctrl ,)">
+		<a href="/settings" class={navItem(path.startsWith('/settings'))} data-testid="nav-settings" data-tip={t('shell.nav.settingsTip')}>
 			<Settings size={15} strokeWidth={1.75} class="flex-none" aria-hidden="true" />
-			{#if !collapsed}<span class="flex-1 truncate">Ajustes</span><Kbd keys={['Ctrl', ',']} />{/if}
+			{#if !collapsed}<span class="flex-1 truncate">{t('shell.nav.settings')}</span><Kbd keys={['Ctrl', ',']} />{/if}
 		</a>
 		{#if !collapsed}
 			<div class="mt-1.5 flex items-center gap-2 border-t border-border p-2" data-testid="sidebar-account">
@@ -356,10 +357,10 @@
 					>
 					<div class="min-w-0">
 						<div class="truncate text-[12.5px] font-medium">{connection.account.login}</div>
-						<div class="flex items-center gap-1.5 text-[11px] text-text-3"><span class="size-1.5 rounded-full bg-ok"></span>GitHub conectado</div>
+						<div class="flex items-center gap-1.5 text-[11px] text-text-3"><span class="size-1.5 rounded-full bg-ok"></span>{t('shell.sidebar.accountConnected')}</div>
 					</div>
 				{:else}
-					<div class="flex items-center gap-1.5 text-[11px] text-text-3"><span class="size-1.5 rounded-full bg-text-3"></span>GitHub sin conectar</div>
+					<div class="flex items-center gap-1.5 text-[11px] text-text-3"><span class="size-1.5 rounded-full bg-text-3"></span>{t('shell.sidebar.accountDisconnected')}</div>
 				{/if}
 			</div>
 		{/if}
@@ -383,11 +384,11 @@
 			{/if}
 			{#if syncStatus.running}
 				<span class="inline-flex h-[26px] items-center gap-1.5 px-2 text-xs text-text-2" data-testid="sync-status"
-					><RefreshCw size={13} strokeWidth={1.75} class="animate-spin" aria-hidden="true" />Sincronizando…</span
+					><RefreshCw size={13} strokeWidth={1.75} class="animate-spin" aria-hidden="true" />{t('shell.sync.running')}</span
 				>
 			{:else if syncStatus.lastRunAt !== null}
 				<span class="inline-flex h-[26px] items-center gap-1.5 px-2 text-xs text-ok" data-testid="sync-status"
-					><CircleCheck size={13} strokeWidth={1.75} aria-hidden="true" />Sincronizado a las {formatTime(syncStatus.lastRunAt)}</span
+					><CircleCheck size={13} strokeWidth={1.75} aria-hidden="true" />{t('common.syncedAt', { time: formatTime(syncStatus.lastRunAt) })}</span
 				>
 			{/if}
 		</header>

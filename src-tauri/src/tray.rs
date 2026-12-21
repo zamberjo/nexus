@@ -37,6 +37,20 @@ pub struct PlanTask {
     pub title: String,
 }
 
+/// Menu texts in the user's language: the webview owns the catalog, Rust only renders them.
+#[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct TrayLabels {
+    pub pause: String,
+    /// `{title}` is replaced with the running task's title, shortened.
+    pub complete: String,
+    pub stopped: String,
+    pub resume: String,
+    pub plan: String,
+    pub open: String,
+    pub quit: String,
+}
+
 /// Lo que la webview cuenta de su estado.
 #[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -46,6 +60,7 @@ pub struct TrayState {
     pub can_resume: bool,
     /// Tareas abiertas del plan de hoy (sin la que está en marcha).
     pub plan: Vec<PlanTask>,
+    pub labels: TrayLabels,
 }
 
 /// Una línea del menú.
@@ -98,19 +113,18 @@ pub fn elapsed(started: u64, now: u64) -> String {
 /// Texto junto al icono: la tarea en marcha y su tiempo, o nada.
 pub fn title(state: &TrayState, now: u64) -> Option<String> {
     state.running.as_ref().map(|r| {
-        let name = if r.reference == "local" {
-            short(&r.title, 24)
-        } else {
-            r.reference
-                .rsplit_once('#')
-                .map_or(r.reference.clone(), |(_, n)| format!("#{n}"))
-        };
+        // A GitHub reference (`acme/api#773`) shows its number; a local task, its title.
+        let name = r
+            .reference
+            .rsplit_once('#')
+            .map_or_else(|| short(&r.title, 24), |(_, n)| format!("#{n}"));
         format!("{name} · {}", elapsed(r.started_at_epoch_ms, now))
     })
 }
 
 /// Las líneas del menú para ese estado.
 pub fn entries(state: &TrayState, now: u64) -> Vec<Entry> {
+    let labels = &state.labels;
     let mut list = Vec::new();
     match &state.running {
         Some(r) => {
@@ -120,22 +134,22 @@ pub fn entries(state: &TrayState, now: u64) -> Vec<Entry> {
                 short(&r.title, 40),
                 elapsed(r.started_at_epoch_ms, now)
             )));
-            list.push(item("pause", "Pausar".into()));
+            list.push(item("pause", labels.pause.clone()));
             list.push(item(
                 "complete",
-                format!("Completar «{}»", short(&r.title, 30)),
+                labels.complete.replace("{title}", &short(&r.title, 30)),
             ));
         }
         None => {
-            list.push(info("Sin cronómetro en marcha".into()));
+            list.push(info(labels.stopped.clone()));
             if state.can_resume {
-                list.push(item("resume", "Reanudar la última tarea".into()));
+                list.push(item("resume", labels.resume.clone()));
             }
         }
     }
     if !state.plan.is_empty() {
         list.push(separator());
-        list.push(info("Plan de hoy".into()));
+        list.push(info(labels.plan.clone()));
         for task in state.plan.iter().take(8) {
             list.push(item(
                 &format!("start:{}", task.task_id),
@@ -144,8 +158,8 @@ pub fn entries(state: &TrayState, now: u64) -> Vec<Entry> {
         }
     }
     list.push(separator());
-    list.push(item("open", "Abrir Nexus".into()));
-    list.push(item("quit", "Salir".into()));
+    list.push(item("open", labels.open.clone()));
+    list.push(item("quit", labels.quit.clone()));
     list
 }
 
@@ -270,7 +284,7 @@ pub fn setup(app: &AppHandle) -> tauri::Result<()> {
         builder = builder.icon(icon.clone());
     }
     builder.build(app)?;
-    refresh(app)?;
+    // No menu until the webview sends its first state: the labels come from it.
     let handle = app.clone();
     std::thread::spawn(move || {
         loop {
@@ -351,6 +365,15 @@ mod tests {
                 reference: "local".into(),
                 title: "Escribir informe".into(),
             }],
+            labels: TrayLabels {
+                pause: "Pausar".into(),
+                complete: "Completar «{title}»".into(),
+                stopped: "Sin cronómetro en marcha".into(),
+                resume: "Reanudar la última tarea".into(),
+                plan: "Plan de hoy".into(),
+                open: "Abrir Nexus".into(),
+                quit: "Salir".into(),
+            },
         }
     }
 
@@ -381,6 +404,7 @@ mod tests {
     fn en_marcha_el_menu_ofrece_pausar_completar_y_el_plan() {
         let list = entries(&running(), START + 42 * 60_000);
         assert_eq!(list[0].label, "▶ acme/api#773 Migrar a Postgres · 0:42");
+        assert_eq!(list[2].label, "Completar «Migrar a Postgres»");
         assert_eq!(
             ids(&list),
             vec!["pause", "complete", "start:t2", "open", "quit"]
@@ -398,6 +422,29 @@ mod tests {
         state.can_resume = false;
         state.plan.clear();
         assert_eq!(ids(&entries(&state, START)), vec!["open", "quit"]);
+    }
+
+    #[test]
+    fn el_menu_usa_los_textos_que_manda_la_webview() {
+        let mut state = running();
+        state.running = None;
+        let labels: Vec<String> = entries(&state, START)
+            .into_iter()
+            .map(|e| e.label)
+            .collect();
+        assert_eq!(
+            labels,
+            vec![
+                "Sin cronómetro en marcha",
+                "Reanudar la última tarea",
+                "",
+                "Plan de hoy",
+                "local Escribir informe",
+                "",
+                "Abrir Nexus",
+                "Salir"
+            ]
+        );
     }
 
     #[test]
