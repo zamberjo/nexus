@@ -18,32 +18,32 @@ importers:
         specifier: 1.70.0
         version: 1.70.0(svelte@5.59.1)
       '@tauri-apps/api':
-        specifier: ^2.12.5
+        specifier: 2.12.5
         version: 2.12.5
       dompurify:
         specifier: 3.2.6
         version: 3.2.6
     devDependencies:
       '@sveltejs/adapter-static':
-        specifier: ^4.0.1
+        specifier: 4.0.1
         version: 4.0.1(@sveltejs/kit@3.4.0(@sveltejs/vite-plugin-svelte@7.3.1(svelte@5.59.1)(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)))(svelte@5.59.1)(typescript@6.0.3)(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)))
       '@sveltejs/kit':
-        specifier: ^3.2.0
+        specifier: 3.4.0
         version: 3.4.0(@sveltejs/vite-plugin-svelte@7.3.1(svelte@5.59.1)(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)))(svelte@5.59.1)(typescript@6.0.3)(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
       '@sveltejs/vite-plugin-svelte':
-        specifier: ^7.3.1
+        specifier: 7.3.1
         version: 7.3.1(svelte@5.59.1)(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
       '@tailwindcss/vite':
-        specifier: ^4.3.5
+        specifier: 4.3.5
         version: 4.3.5(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
       '@tauri-apps/cli':
-        specifier: ^2.12.6
+        specifier: 2.12.6
         version: 2.12.6
       '@types/mocha':
         specifier: 10.0.10
         version: 10.0.10
       '@types/node':
-        specifier: ^24.19.2
+        specifier: 24.19.2
         version: 24.19.2
       '@wdio/cli':
         specifier: 10.2.0
@@ -61,22 +61,22 @@ importers:
         specifier: 10.2.0
         version: 10.2.0
       svelte:
-        specifier: ^5.57.3
+        specifier: 5.59.1
         version: 5.59.1
       svelte-check:
-        specifier: ^4.7.8
+        specifier: 4.7.8
         version: 4.7.8(picomatch@4.0.7)(svelte@5.59.1)(typescript@6.0.3)
       tailwindcss:
-        specifier: ^4.3.5
+        specifier: 4.3.5
         version: 4.3.5
       typescript:
-        specifier: ^6.0.3
+        specifier: 6.0.3
         version: 6.0.3
       vite:
-        specifier: ^8.3.8
+        specifier: 8.3.8
         version: 8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)
       vitest:
-        specifier: ^5.1.0
+        specifier: 5.1.1
         version: 5.1.1(@types/node@24.19.2)(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
 
 packages:
@@ -4393,7 +4393,7 @@ snapshots:
       '@wdio/types': 10.2.0
       '@wdio/utils': 10.2.0
       archiver: 8.0.0(bare-buffer@3.7.3)
-      aria-query: 5.3.1
+      aria-query: 5.3.2
       cheerio: 1.2.0
       css-shorthand-properties: 1.1.2
       css-value: 0.0.1

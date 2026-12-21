@@ -18,18 +18,18 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2.7.6", features = [] }
 
 [dependencies]
-serde_json = "1.0"
-serde = { version = "1.0", features = ["derive"] }
-log = "0.4"
+serde_json = "1.0.154"
+serde = { version = "1.0.229", features = ["derive"] }
+log = "0.4.35"
 tauri = { version = "2.12.7", features = ["tray-icon"] }
-tauri-plugin-log = "2"
+tauri-plugin-log = "2.10.2"
 rusqlite = { version = "0.43.0", features = ["bundled"] }
-keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust"] }
-ureq = { version = "3", features = ["json"] }
+keyring = { version = "3.6.3", features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust"] }
+ureq = { version = "3.5.2", features = ["json"] }
 
 # Inactividad del escritorio por D-Bus (GNOME y freedesktop). Ya está en el árbol por el llavero.
 [target.'cfg(target_os = "linux")'.dependencies]
-dbus = "0.9"
+dbus = "0.9.12"
 
 # Sin información de depuración en las dependencias y solo números de línea en el
 # crate propio: target/ ocupa una fracción y los backtraces siguen siendo útiles.
