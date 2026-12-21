@@ -15,9 +15,9 @@ A **local-first**, keyboard-first daily planner and time tracker that works dire
 [![Status](https://img.shields.io/badge/status-alpha-7c5cff)](#-roadmap)
 [![Vibecoded](https://img.shields.io/badge/vibecoded-with_Claude_Code-D97757)](#-how-it-is-built)
 
-[![CI](https://github.com/heligrafics/nexus/actions/workflows/ci.yml/badge.svg)](https://github.com/heligrafics/nexus/actions/workflows/ci.yml)
-[![CodeQL](https://github.com/heligrafics/nexus/actions/workflows/codeql.yml/badge.svg)](https://github.com/heligrafics/nexus/actions/workflows/codeql.yml)
-[![Latest release](https://img.shields.io/github/v/release/heligrafics/nexus?label=release&color=4F5CE0)](https://github.com/heligrafics/nexus/releases/latest)
+[![CI](https://github.com/zamberjo/nexus/actions/workflows/ci.yml/badge.svg)](https://github.com/zamberjo/nexus/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/zamberjo/nexus/actions/workflows/codeql.yml/badge.svg)](https://github.com/zamberjo/nexus/actions/workflows/codeql.yml)
+[![Latest release](https://img.shields.io/github/v/release/zamberjo/nexus?label=release&color=4F5CE0)](https://github.com/zamberjo/nexus/releases/latest)
 
 <br />
 
@@ -29,27 +29,27 @@ A **local-first**, keyboard-first daily planner and time tracker that works dire
 <h3>🪟</h3>
 <b>Windows</b><br />
 <sub>10 and 11 · x64</sub><br /><br />
-<a href="https://github.com/heligrafics/nexus/releases/latest/download/Nexus_windows_x64-setup.exe"><img src="https://img.shields.io/badge/Installer-.exe-0078D4?style=for-the-badge" alt="Download the .exe installer for Windows" /></a><br />
-<sub><a href="https://github.com/heligrafics/nexus/releases/latest/download/Nexus_windows_x64.msi">or the .msi package</a></sub>
+<a href="https://github.com/zamberjo/nexus/releases/latest/download/Nexus_windows_x64-setup.exe"><img src="https://img.shields.io/badge/Installer-.exe-0078D4?style=for-the-badge" alt="Download the .exe installer for Windows" /></a><br />
+<sub><a href="https://github.com/zamberjo/nexus/releases/latest/download/Nexus_windows_x64.msi">or the .msi package</a></sub>
 </td>
 <td align="center" width="33%">
 <h3>🍎</h3>
 <b>macOS</b><br />
 <sub>Apple Silicon and Intel</sub><br /><br />
-<a href="https://github.com/heligrafics/nexus/releases/latest/download/Nexus_macos_universal.dmg"><img src="https://img.shields.io/badge/Disk_image-.dmg-1D1D1F?style=for-the-badge" alt="Download the universal .dmg for macOS" /></a><br />
+<a href="https://github.com/zamberjo/nexus/releases/latest/download/Nexus_macos_universal.dmg"><img src="https://img.shields.io/badge/Disk_image-.dmg-1D1D1F?style=for-the-badge" alt="Download the universal .dmg for macOS" /></a><br />
 <sub>universal: one .dmg for both</sub>
 </td>
 <td align="center" width="33%">
 <h3>🐧</h3>
 <b>Linux</b><br />
 <sub>x86_64</sub><br /><br />
-<a href="https://github.com/heligrafics/nexus/releases/latest/download/Nexus_linux_amd64.deb"><img src="https://img.shields.io/badge/Debian%20%C2%B7%20Ubuntu-.deb-E95420?style=for-the-badge" alt="Download the .deb for Debian and Ubuntu" /></a><br />
-<sub><a href="https://github.com/heligrafics/nexus/releases/latest/download/Nexus_linux_x86_64.AppImage">AppImage</a> · <a href="https://github.com/heligrafics/nexus/releases/latest/download/Nexus_linux_x86_64.rpm">.rpm (Fedora, openSUSE)</a></sub>
+<a href="https://github.com/zamberjo/nexus/releases/latest/download/Nexus_linux_amd64.deb"><img src="https://img.shields.io/badge/Debian%20%C2%B7%20Ubuntu-.deb-E95420?style=for-the-badge" alt="Download the .deb for Debian and Ubuntu" /></a><br />
+<sub><a href="https://github.com/zamberjo/nexus/releases/latest/download/Nexus_linux_x86_64.AppImage">AppImage</a> · <a href="https://github.com/zamberjo/nexus/releases/latest/download/Nexus_linux_x86_64.rpm">.rpm (Fedora, openSUSE)</a></sub>
 </td>
 </tr>
 </table>
 
-<sub>Every version and its notes are in <a href="https://github.com/heligrafics/nexus/releases">Releases</a>. The installers are not signed yet: the first time, Windows SmartScreen asks for «More info › Run anyway», and on macOS you open the app with right click › Open (or run <code>xattr -cr /Applications/Nexus.app</code>). The interface is in Spanish for now.</sub>
+<sub>Every version and its notes are in <a href="https://github.com/zamberjo/nexus/releases">Releases</a>. The installers are not signed yet: the first time, Windows SmartScreen asks for «More info › Run anyway», and on macOS you open the app with right click › Open (or run <code>xattr -cr /Applications/Nexus.app</code>). The interface is in Spanish for now.</sub>
 
 </div>
 
