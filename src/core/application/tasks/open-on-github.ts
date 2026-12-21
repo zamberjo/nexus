@@ -7,11 +7,11 @@ import { loadTask } from '../loaders';
 
 export interface OpenOnGitHubInput {
 	readonly taskId: string;
-	/** Número de una PR vinculada a la tarea; `null` abre la issue. */
+	/** Number of a PR linked to the task; `null` opens the issue. */
 	readonly pullRequestNumber: number | null;
 }
 
-/** Abre en el navegador la issue de una tarea, o una de sus PRs vinculadas. */
+/** Opens a task's issue, or one of its linked PRs, in the browser. */
 export class OpenOnGitHub {
 	constructor(
 		private readonly tasks: TaskRepository,

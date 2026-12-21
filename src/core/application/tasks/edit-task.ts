@@ -11,8 +11,8 @@ import { DurationMinutes } from '../../domain/timetracking/duration-minutes';
 import { loadTask } from '../loaders';
 
 /**
- * Campos editables a mano. Un campo ausente no cambia; `null` en
- * `estimateMinutes` o `dueDate` lo borra.
+ * Hand-editable fields. A missing field is left unchanged; `null` in
+ * `estimateMinutes` or `dueDate` clears it.
  */
 export interface EditTaskInput {
 	readonly taskId: string;
@@ -48,7 +48,7 @@ export class EditTask {
 		if (estimate !== undefined) task = task.estimateAs(estimate, now);
 		if (dueDate !== undefined) task = task.scheduleDueDate(dueDate, now);
 
-		// Las transiciones sin cambios no emiten evento: no hay nada que escribir.
+		// A no-op transition emits no event: nothing to write.
 		if (task.domainEvents.length === 0) return ok(task);
 		const saved = await this.tasks.update(task);
 		return saved.isErr() ? err(saved.error) : ok(task.clearEvents());

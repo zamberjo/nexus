@@ -18,7 +18,7 @@ export function parsePullRequestState(raw: string): Result<PullRequestState, Val
 export const CHECKS_STATES = ['pending', 'success', 'failure'] as const;
 export type ChecksState = (typeof CHECKS_STATES)[number];
 
-/** Resumen de checks/CI del último commit de la PR: estado global y cuántos han pasado de cuántos. */
+/** CI checks on the PR's last commit: overall state and how many passed out of how many. */
 export interface PullRequestChecks {
 	readonly state: ChecksState;
 	readonly passed: number;
@@ -41,18 +41,18 @@ export interface LinkedPullRequestProps {
 	readonly title: string;
 	readonly url: string;
 	readonly state: PullRequestState;
-	/** Última modificación del PR en GitHub, para descartar payloads más antiguos. */
+	/** Last update of the PR on GitHub, used to discard older payloads. */
 	readonly remoteUpdatedAt: Instant;
-	/** Rama de la PR (`headRefName`); `null` si GitHub no la da (rama borrada). */
+	/** PR branch (`headRefName`); `null` if GitHub doesn't return it (deleted branch). */
 	readonly branch: string | null;
-	/** Checks/CI del último commit; `null` si no tiene. */
+	/** CI checks on the last commit; `null` if there are none. */
 	readonly checks: PullRequestChecks | null;
 }
 
 /**
- * PR vinculado a la issue de una tarea (vía `closingIssuesReferences` o
- * enlace manual). Vive dentro del agregado `Task`; su identidad es `ref`
- * (repositorio + número).
+ * PR linked to a task's issue (through `closingIssuesReferences` or a
+ * manual link). Lives inside the `Task` aggregate; its identity is `ref`
+ * (repository + number).
  */
 export class LinkedPullRequest extends Entity<PullRequestRef> {
 	readonly domainEvents: readonly DomainEvent[] = [];
@@ -100,15 +100,15 @@ export class LinkedPullRequest extends Entity<PullRequestRef> {
 		return this.state === 'draft' || this.state === 'open' || this.state === 'in_review';
 	}
 
-	/** `true` si `other` describe el mismo PR con datos más recientes que los nuestros. */
+	/** `true` if `other` describes the same PR with newer data than ours. */
 	isSupersededBy(other: LinkedPullRequest): boolean {
 		return this.equals(other) && other.remoteUpdatedAt.isAfter(this.remoteUpdatedAt);
 	}
 
 	/**
-	 * `true` si `other` es el mismo PR con otros datos y no es más antiguo. Los
-	 * checks pueden cambiar sin que GitHub mueva la fecha del PR, así que no
-	 * basta con `isSupersededBy`.
+	 * `true` if `other` is the same PR with different data and is not older.
+	 * Checks can change without GitHub moving the PR's date, so
+	 * `isSupersededBy` is not enough.
 	 */
 	shouldBeReplacedBy(other: LinkedPullRequest): boolean {
 		if (!this.equals(other) || other.remoteUpdatedAt.isBefore(this.remoteUpdatedAt)) return false;

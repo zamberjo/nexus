@@ -3,7 +3,7 @@ import { ValidationError } from '../../shared/errors';
 import type { Instant } from '../../shared/time';
 import { ValueObject } from '../../shared/value-object';
 
-/** Intervalo cerrado `[start, end]` con `end >= start`. */
+/** Closed interval `[start, end]` with `end >= start`. */
 export class TimeRange extends ValueObject<{ start: Instant; end: Instant }> {
 	private constructor(start: Instant, end: Instant) {
 		super({ start, end });
@@ -28,7 +28,7 @@ export class TimeRange extends ValueObject<{ start: Instant; end: Instant }> {
 		return this.end.msSince(this.start);
 	}
 
-	/** Solape estricto: dos rangos que solo se tocan en un extremo no se solapan. */
+	/** Strict overlap: ranges that only touch at an endpoint don't overlap. */
 	overlaps(other: TimeRange): boolean {
 		return this.start.isBefore(other.end) && other.start.isBefore(this.end);
 	}

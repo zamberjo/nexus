@@ -10,13 +10,13 @@ import { loadTask } from '../loaders';
 
 export interface MoveTaskToColumnInput {
 	readonly taskId: string;
-	/** Opción del campo Status del Project de la tarea. */
+	/** Option of the Status field of the task's project. */
 	readonly optionId: string;
 }
 
 /**
- * Mueve una tarea a otra columna de su Project. El cambio es local y la
- * siguiente sincronización lo sube a GitHub.
+ * Moves a task to another column of its project. The change is local; the
+ * next sync uploads it.
  */
 export class MoveTaskToColumn {
 	constructor(

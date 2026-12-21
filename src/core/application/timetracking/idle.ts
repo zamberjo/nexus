@@ -7,7 +7,7 @@ import type { SystemIdlePort } from '../ports/system-idle';
 import type { LogManualTime } from './log-manual-time';
 import type { StartTimer, StartTimerError } from './start-timer';
 
-/** Cuánto lleva el sistema sin actividad (`null` si no se puede saber aquí). */
+/** How long the system has been idle (`null` if this platform can't tell). */
 export class ReadSystemIdle {
 	constructor(private readonly idle: SystemIdlePort) {}
 
@@ -17,8 +17,8 @@ export class ReadSystemIdle {
 }
 
 /**
- * Qué se hizo en un rato sin actividad: se siguió con lo que estaba en marcha
- * (`keep`), fue un descanso (`break`) o se dedicó a otra tarea (`assign`).
+ * What the user did during an idle period: kept working on what was running
+ * (`keep`), took a break (`break`) or worked on another task (`assign`).
  */
 export type IdleResolution = { readonly kind: 'keep' } | { readonly kind: 'break' } | { readonly kind: 'assign'; readonly taskId: string };
 
@@ -31,11 +31,10 @@ export interface ResolveIdlePeriodInput {
 type ResolveError = ValidationError | StorageError | NotFoundError | TimeEntryAlreadyStoppedError | EmptyTimeEntryError | StartTimerError;
 
 /**
- * Resuelve un rato sin actividad (`from`–`to`). Si había un cronómetro en
- * marcha desde antes de `from`, un descanso o una tarea distinta lo cortan en
- * `from` y lo vuelven a arrancar ahora en la misma tarea: el rato inactivo
- * deja de contarle. Con `assign`, ese rato se imputa como bloque manual a la
- * tarea elegida.
+ * Settles an idle period (`from`–`to`). If a timer was running since before
+ * `from`, a break or another task cuts it at `from` and restarts it now on
+ * the same task, so the idle period no longer counts for it. With `assign`,
+ * the period is logged as a manual block on the chosen task.
  */
 export class ResolveIdlePeriod {
 	constructor(

@@ -14,9 +14,9 @@ import { loadOrOpenPlan, resolveDate, savePlan, type LoadedPlan } from '../loade
 type PlanError = ValidationError | StorageError | NotFoundError;
 
 /**
- * Comandos sobre el plan de un día (`date: null` = hoy). Todos abren el plan
- * con la capacidad por defecto si aún no existía, y no escriben nada si la
- * transición no cambia el plan.
+ * Commands on a day's plan (`date: null` is today). All of them open the plan
+ * with the default capacity if it didn't exist yet, and write nothing if the
+ * transition leaves the plan unchanged.
  */
 abstract class PlanCommand {
 	constructor(
@@ -38,7 +38,7 @@ abstract class PlanCommand {
 	}
 }
 
-/** Añade tareas al final del plan, en el orden dado (también acepta una propuesta de auto-planificación). */
+/** Appends tasks to the end of the plan in the given order (also takes an auto-schedule proposal). */
 export class ScheduleTasks extends PlanCommand {
 	constructor(
 		private readonly tasks: TaskRepository,

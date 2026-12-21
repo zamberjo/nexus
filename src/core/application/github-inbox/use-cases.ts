@@ -22,15 +22,15 @@ import { classifyInbox, searchResultItems, type FollowedActivity, type InboxItem
 import { buildInboxView, type InboxView } from './inbox-view';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-/** Menciones de las últimas dos semanas; asignaciones y actividad de repos seguidos de la última. */
+/** Mentions from the last two weeks; assignments and watched-repo activity from the last one. */
 const MENTIONS_WINDOW_MS = 14 * DAY_MS;
 const RECENT_WINDOW_MS = 7 * DAY_MS;
 const PAGE = 30;
 
-/** Lo que enseña la pantalla del Inbox. */
+/** What the Inbox screen shows. */
 export interface GitHubInbox {
 	readonly view: InboxView;
-	/** Cuándo se descargó lo que se enseña; `null` si nunca. */
+	/** When the shown data was downloaded; `null` if never. */
 	readonly fetchedAtEpochMs: number | null;
 	readonly notificationsAvailable: boolean;
 }
@@ -46,7 +46,7 @@ async function present(snapshots: InboxSnapshotStore, triage: InboxTriageReposit
 	return ok({ view, fetchedAtEpochMs: snapshot.value?.fetchedAtEpochMs ?? null, notificationsAvailable: snapshot.value?.notificationsAvailable ?? true });
 }
 
-/** El Inbox con lo último descargado (sin pedir nada a GitHub): sirve sin red y al abrir la pantalla. */
+/** The Inbox from the last download, without calling GitHub: used offline and when the screen opens. */
 export class GetGitHubInbox {
 	constructor(
 		private readonly snapshots: InboxSnapshotStore,
@@ -60,10 +60,10 @@ export class GetGitHubInbox {
 }
 
 /**
- * Descarga de GitHub lo que pide tu atención: reviews pedidas, menciones,
- * asignaciones, tus PRs abiertas, las notificaciones (si el token puede) y la
- * actividad de los repos que sigues. Lo guarda como copia para verlo sin red y
- * de paso refleja en GitHub lo que quedó pendiente (hecho o silenciado sin red).
+ * Downloads from GitHub what needs your attention: review requests, mentions,
+ * assignments, your open PRs, notifications (if the token allows) and activity
+ * in watched repos. Stores it as a snapshot for offline use and, along the way,
+ * mirrors to GitHub what was left pending (done or muted while offline).
  */
 export class RefreshGitHubInbox {
 	constructor(
@@ -135,7 +135,7 @@ export class RefreshGitHubInbox {
 		return ok({ repository: follow.repository, level: follow.level, prsOpened: opened.value, prsMerged: merged.value, issuesOpened: issues.value, releases: releases.value });
 	}
 
-	/** Reintenta en GitHub lo hecho o silenciado sin red. Si GitHub lo rechaza por otra cosa, se olvida. */
+	/** Retries on GitHub what was done or muted offline. If GitHub rejects it for any other reason, it is dropped. */
 	private async pushPending(items: readonly InboxItem[]): AsyncResult<void, StorageError> {
 		const states = await this.triage.all();
 		if (states.isErr()) return err(states.error);
@@ -152,31 +152,31 @@ export class RefreshGitHubInbox {
 	}
 }
 
-/** Triaje de un elemento: hecho, posponer, silenciar, leído o no leído. */
+/** Item triage: done, snooze, mute, read or unread. */
 export type TriageAction =
 	| { readonly kind: 'done' }
 	| { readonly kind: 'mute' }
 	| { readonly kind: 'snooze'; readonly untilEpochMs: number }
-	/** Devuelve ya al Inbox un elemento pospuesto. */
+	/** Brings a snoozed item back to the Inbox now. */
 	| { readonly kind: 'unsnooze' }
 	| { readonly kind: 'read' }
 	| { readonly kind: 'unread' }
-	/** Deshacer: vuelve al estado anterior que devolvió la acción. */
+	/** Undo: restores the previous state the action returned. */
 	| { readonly kind: 'restore'; readonly previous: InboxTriage };
 
 export interface TriageResult {
-	/** Estado anterior, para deshacer. */
+	/** Previous state, for undo. */
 	readonly previous: InboxTriage;
-	/** No se pudo reflejar en GitHub por falta de red: se reintentará al refrescar. */
+	/** Couldn't be mirrored to GitHub for lack of network; retried on refresh. */
 	readonly queued: boolean;
 }
 
 const blank = (key: string): InboxTriage => ({ key, doneAtVersion: null, doneAtEpochMs: null, snoozedUntilEpochMs: null, muted: false, readVersion: null, remotePending: null });
 
 /**
- * Cambia el triaje de uno o varios elementos del Inbox en Nexus y, si el
- * elemento tiene hilo en las notificaciones de GitHub, refleja allí «hecho» y
- * «silenciar». Sin red, queda en cola.
+ * Changes the triage of one or more Inbox items in Nexus and, if an item has
+ * a GitHub notification thread, mirrors "done" and "mute" there. Offline, it
+ * stays queued.
  */
 export class TriageInboxItems {
 	constructor(
@@ -243,7 +243,7 @@ export class ListFollowedRepositories {
 
 const REPOSITORY = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 
-/** Sigue un repo (`owner/name`) con un nivel de ruido, o cambia el nivel; `null` deja de seguirlo. */
+/** Watches a repo (`owner/name`) at a noise level, or changes the level; `null` unwatches it. */
 export class FollowRepository {
 	constructor(private readonly follows: FollowedRepositoriesRepository) {}
 
@@ -264,7 +264,7 @@ export class ListSavedSearches {
 	}
 }
 
-/** Guarda una búsqueda de GitHub con nombre (nueva si `id` es `null`). */
+/** Saves a named GitHub search (new if `id` is `null`). */
 export class SaveSearch {
 	constructor(
 		private readonly searches: SavedSearchesRepository,
@@ -290,7 +290,7 @@ export class DeleteSavedSearch {
 	}
 }
 
-/** Ejecuta una búsqueda de GitHub (la de una búsqueda guardada, o una que se está escribiendo). */
+/** Runs a GitHub search (a saved one, or one being typed). */
 export class RunGitHubSearch {
 	constructor(
 		private readonly github: GitHubInboxPort,
@@ -309,7 +309,7 @@ export class RunGitHubSearch {
 	}
 }
 
-/** Comenta en una issue o PR del Inbox y, si se pide, la cierra. */
+/** Comments on an Inbox issue or PR and, if asked, closes it. */
 export class CommentOnGitHub {
 	constructor(private readonly github: GitHubInboxPort) {}
 
@@ -319,7 +319,7 @@ export class CommentOnGitHub {
 	}
 }
 
-/** Descripción y comentarios de una issue o PR del Inbox (no se guardan). */
+/** Description and comments of an Inbox issue or PR (not stored). */
 export class GetGitHubConversation {
 	constructor(private readonly github: GitHubPort) {}
 

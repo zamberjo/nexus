@@ -15,7 +15,7 @@ export interface TimeEntryProps {
 	readonly id: TimeEntryId;
 	readonly taskId: TaskId;
 	readonly startedAt: Instant;
-	/** `null` mientras el cronómetro sigue corriendo. */
+	/** `null` while the timer is still running. */
 	readonly endedAt: Instant | null;
 	readonly source: TimeEntrySource;
 	readonly note: string | null;
@@ -25,12 +25,12 @@ export interface TimeEntryProps {
 const MS_PER_MINUTE = 60_000;
 
 /**
- * Sesión de trabajo imputada a una tarea. Es auditable: pausar un cronómetro
- * cierra la entrada en curso y reanudar abre una nueva, de modo que el
- * historial refleja exactamente cuándo se trabajó.
+ * A work session logged against a task. It is auditable: pausing a timer
+ * closes the running entry and resuming opens a new one, so the history
+ * shows exactly when the work happened.
  *
- * El tiempo total de una tarea es la suma de sus entradas (ver
- * `TimeSyncPolicy`), no un contador denormalizado en `Task`.
+ * A task's total time is the sum of its entries (see `TimeSyncPolicy`),
+ * not a denormalized counter on `Task`.
  */
 export class TimeEntry extends Entity<TimeEntryId> {
 	private constructor(
@@ -40,7 +40,6 @@ export class TimeEntry extends Entity<TimeEntryId> {
 		super();
 	}
 
-	/** Arranca el cronómetro sobre una tarea. */
 	static start(input: { id: TimeEntryId; taskId: TaskId; at: Instant; note: string | null }): TimeEntry {
 		const props: TimeEntryProps = {
 			id: input.id,
@@ -62,7 +61,7 @@ export class TimeEntry extends Entity<TimeEntryId> {
 		]);
 	}
 
-	/** Imputación manual de un bloque ya trabajado ("ayer 2h en #123"). */
+	/** Manual entry for a block already worked ("2h yesterday on #123"). */
 	static logManual(input: {
 		id: TimeEntryId;
 		taskId: TaskId;
@@ -129,14 +128,14 @@ export class TimeEntry extends Entity<TimeEntryId> {
 		return this.props.endedAt === null;
 	}
 
-	/** Rango cerrado de la entrada; `null` si sigue corriendo. */
+	/** Closed range of the entry; `null` while it is running. */
 	get range(): TimeRange | null {
 		if (this.props.endedAt === null) return null;
-		// La invariante endedAt >= startedAt se valida en todas las vías de construcción.
+		// The endedAt >= startedAt invariant is checked on every construction path.
 		return TimeRange.between(this.props.startedAt, this.props.endedAt).unwrapOr(null);
 	}
 
-	/** Milisegundos trabajados; para una entrada en curso, hasta `now`. */
+	/** Milliseconds worked; for a running entry, up to `now`. */
 	elapsedMs(now: Instant): number {
 		const end = this.props.endedAt ?? now;
 		return Math.max(0, end.msSince(this.props.startedAt));
@@ -159,7 +158,7 @@ export class TimeEntry extends Entity<TimeEntryId> {
 		);
 	}
 
-	/** Edición manual del bloque (corregir un olvido de parar el cronómetro, p. ej.). */
+	/** Manual edit of the block (e.g. fixing a timer that was left running). */
 	adjust(
 		range: TimeRange,
 		at: Instant
@@ -181,9 +180,9 @@ export class TimeEntry extends Entity<TimeEntryId> {
 	}
 
 	/**
-	 * Borra el bloque (imputado por error). La persistencia lo guarda como
-	 * tombstone y deja de contar en el tiempo de la tarea. Un cronómetro en
-	 * marcha no se borra: primero hay que pararlo.
+	 * Deletes the block (logged by mistake). Persistence stores it as a
+	 * tombstone and it stops counting toward the task's time. A running timer
+	 * can't be deleted: stop it first.
 	 */
 	remove(at: Instant): Result<TimeEntry, TimeEntryStillRunningError> {
 		if (this.isRunning || this.endedAt === null) return err(new TimeEntryStillRunningError(this.id.value));

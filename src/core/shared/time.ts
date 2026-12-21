@@ -6,8 +6,8 @@ const MS_PER_MINUTE = 60_000;
 const MS_PER_DAY = 86_400_000;
 
 /**
- * Instante absoluto en el tiempo (epoch en milisegundos, UTC).
- * Sustituye a `Date`, que es mutable, dentro del dominio.
+ * Absolute point in time (epoch milliseconds, UTC). Replaces `Date`, which is
+ * mutable, inside the domain.
  */
 export class Instant extends ValueObject<{ epochMs: number }> {
 	private constructor(epochMs: number) {
@@ -43,7 +43,7 @@ export class Instant extends ValueObject<{ epochMs: number }> {
 		return this.epochMs > other.epochMs;
 	}
 
-	/** Milisegundos transcurridos desde `earlier` hasta este instante (negativo si es anterior). */
+	/** Milliseconds from `earlier` to this instant (negative if this one is earlier). */
 	msSince(earlier: Instant): number {
 		return this.epochMs - earlier.epochMs;
 	}
@@ -60,8 +60,8 @@ export class Instant extends ValueObject<{ epochMs: number }> {
 const LOCAL_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 /**
- * Fecha civil sin hora ni zona (`YYYY-MM-DD`). Identifica el "día" de un
- * `DailyPlan` tal y como lo ve el usuario, independientemente de UTC.
+ * Civil date with no time or zone (`YYYY-MM-DD`). Identifies a `DailyPlan`'s
+ * day as the user sees it, independent of UTC.
  */
 export class LocalDate extends ValueObject<{ iso: string }> {
 	private constructor(iso: string) {
@@ -88,7 +88,7 @@ export class LocalDate extends ValueObject<{ iso: string }> {
 		return new LocalDate(next.toISOString().slice(0, 10));
 	}
 
-	/** Comparación lexicográfica: válida porque el formato ISO es de ancho fijo. */
+	/** Lexicographic comparison works because the ISO format has fixed width. */
 	isBefore(other: LocalDate): boolean {
 		return this.iso < other.iso;
 	}

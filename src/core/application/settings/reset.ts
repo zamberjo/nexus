@@ -4,9 +4,9 @@ import type { LocalDataPort } from '../ports/local-data';
 import type { SecureCredentialPort } from '../ports/secure-credentials';
 
 /**
- * Borra todo lo guardado: tareas, tiempo, planes, Projects configurados,
- * preferencias y el token de GitHub del llavero. GitHub no se toca: lo que
- * ya se subió sigue allí.
+ * Wipes everything stored locally: tasks, time, plans, configured projects,
+ * preferences and the GitHub token in the keychain. GitHub is left alone:
+ * whatever was already uploaded stays there.
  */
 export class ResetAllData {
 	constructor(

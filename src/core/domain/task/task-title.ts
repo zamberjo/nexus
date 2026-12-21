@@ -2,7 +2,7 @@ import { err, ok, type Result } from '../../shared/result';
 import { ValidationError } from '../../shared/errors';
 import { ValueObject } from '../../shared/value-object';
 
-/** GitHub limita los títulos de issue a 256 caracteres; usamos el mismo tope. */
+/** GitHub caps issue titles at 256 characters; we use the same limit. */
 const MAX_LENGTH = 256;
 
 export class TaskTitle extends ValueObject<{ value: string }> {

@@ -22,18 +22,18 @@ import type { TaskTitle } from './task-title';
 export interface TaskProps {
 	readonly id: TaskId;
 	readonly title: TaskTitle;
-	/** `null`: tarea puramente local, sin issue de GitHub. */
+	/** `null`: a purely local task with no GitHub issue. */
 	readonly github: GitHubLink | null;
-	/** `null`: la tarea no está en ninguna columna de un GitHub Project. */
+	/** `null`: the task is not in any GitHub Project column. */
 	readonly kanbanColumn: KanbanColumn | null;
 	readonly priority: TaskPriority;
-	/** `null`: aún sin estimar (distinto de una estimación de 0 minutos). */
+	/** `null`: not estimated yet (not the same as a 0-minute estimate). */
 	readonly estimate: DurationMinutes | null;
 	readonly dueDate: LocalDate | null;
 	readonly linkedPullRequests: readonly LinkedPullRequest[];
-	/** Labels, asignados y comentarios de la issue en GitHub; `IssueDetails.NONE` si es local. */
+	/** The GitHub issue's labels, assignees and comments; `IssueDetails.NONE` if local. */
 	readonly details: IssueDetails;
-	/** `null` mientras la tarea está abierta. Es la única fuente de verdad de "completada". */
+	/** `null` while the task is open. The only source of truth for "completed". */
 	readonly completedAt: Instant | null;
 	readonly createdAt: Instant;
 	readonly updatedAt: Instant;
@@ -42,12 +42,12 @@ export interface TaskProps {
 type EventOf<T extends TaskEvent['type']> = Extract<TaskEvent, { type: T }>;
 
 /**
- * Agregado raíz `Task`. Puede ser una tarea local o el espejo de una issue de
- * GitHub (con su columna de Kanban y sus PRs vinculados).
+ * `Task` aggregate root. Either a local task or the mirror of a GitHub issue
+ * (with its Kanban column and linked PRs).
  *
- * Invariantes:
- * - Una tarea solo tiene columna de Kanban si su issue es item de un GitHub Project.
- * - Solo una tarea vinculada a issue puede tener PRs vinculados, y sin duplicados.
+ * Invariants:
+ * - A task has a Kanban column only if its issue is an item of a GitHub Project.
+ * - Only a task linked to an issue can have linked PRs, with no duplicates.
  * - `updatedAt >= createdAt`.
  */
 export class Task extends Entity<TaskId> {
@@ -58,7 +58,7 @@ export class Task extends Entity<TaskId> {
 		super();
 	}
 
-	/** Alta de una tarea nueva. La usa `TaskFactory`, que resuelve id y reloj. */
+	/** Creates a new task. Used by `TaskFactory`, which supplies the id and clock. */
 	static create(props: TaskProps): Result<Task, ValidationError> {
 		return Task.checkInvariants(props).map((valid) => {
 			const created: EventOf<'TaskCreated'> = {
@@ -72,7 +72,7 @@ export class Task extends Entity<TaskId> {
 		});
 	}
 
-	/** Reconstrucción desde persistencia: valida invariantes y no emite eventos. */
+	/** Rebuilds from storage: checks invariants and emits no events. */
 	static reconstitute(props: TaskProps): Result<Task, ValidationError> {
 		return Task.checkInvariants(props).map((valid) => new Task(valid, []));
 	}
@@ -94,7 +94,7 @@ export class Task extends Entity<TaskId> {
 		return ok(props);
 	}
 
-	// ── Lectura ────────────────────────────────────────────────────────────
+	// ── Reads ──────────────────────────────────────────────────────────────
 
 	get id(): TaskId {
 		return this.props.id;
@@ -136,7 +136,7 @@ export class Task extends Entity<TaskId> {
 		return this.props.completedAt !== null;
 	}
 
-	// ── Transiciones (cada una devuelve una instancia nueva) ───────────────
+	// ── Transitions (each returns a new instance) ──────────────────────────
 
 	rename(title: TaskTitle, at: Instant): Task {
 		if (title.equals(this.title)) return this;
@@ -160,7 +160,7 @@ export class Task extends Entity<TaskId> {
 
 	moveToColumn(column: KanbanColumn, at: Instant): Result<Task, TaskNotInProjectError> {
 		if (this.github?.isInProject !== true) return err(new TaskNotInProjectError(this.id.value));
-		// Misma opción con otro nombre (renombrada en GitHub): se guarda el nombre nuevo.
+		// Same option under another name (renamed on GitHub): keep the new name.
 		if (column.equals(this.kanbanColumn) && column.name === this.kanbanColumn?.name) return ok(this);
 		return ok(
 			this.next({ kanbanColumn: column }, at, 'TaskMovedToColumn', {
@@ -184,8 +184,8 @@ export class Task extends Entity<TaskId> {
 	}
 
 	/**
-	 * Actualiza el vínculo de una tarea que ya apunta a esta issue: p. ej. la
-	 * issue se ha añadido a un Project y ahora tiene item. No cambia de issue.
+	 * Updates the link of a task that already points to this issue, e.g. the
+	 * issue was added to a project and now has an item. Never changes the issue.
 	 */
 	relink(link: GitHubLink, at: Instant): Result<Task, TaskNotLinkedToIssueError | TaskAlreadyLinkedToIssueError> {
 		if (this.github === null) return err(new TaskNotLinkedToIssueError(this.id.value));
@@ -202,8 +202,8 @@ export class Task extends Entity<TaskId> {
 	}
 
 	/**
-	 * Vincula un PR o actualiza su estado si ya estaba vinculado. Un payload
-	 * más antiguo que el que ya tenemos se ignora (idempotencia del sync).
+	 * Links a PR, or updates its state if already linked. A payload older than
+	 * the one we have is ignored (keeps the sync idempotent).
 	 */
 	linkPullRequest(pr: LinkedPullRequest, at: Instant): Result<Task, TaskNotLinkedToIssueError> {
 		if (this.github === null) return err(new TaskNotLinkedToIssueError(this.id.value));
@@ -218,7 +218,7 @@ export class Task extends Entity<TaskId> {
 		);
 	}
 
-	/** Copia labels, asignados y comentarios de GitHub. Sin cambios, devuelve la misma tarea. */
+	/** Copies labels, assignees and comments from GitHub. Returns the same task when nothing changed. */
 	withIssueDetails(details: IssueDetails, at: Instant): Task {
 		if (details.equals(this.details)) return this;
 		return this.next({ details }, at, 'TaskIssueDetailsChanged', {
@@ -245,20 +245,20 @@ export class Task extends Entity<TaskId> {
 	}
 
 	/**
-	 * Saca la tarea de Nexus (p. ej. su issue ya no pasa el filtro del
-	 * Project). La persistencia la guarda como tombstone: sus entradas de
-	 * tiempo se conservan y `restore` la recupera tal cual.
+	 * Takes the task out of Nexus (e.g. its issue no longer passes the
+	 * project's filter). Persistence stores it as a tombstone: its time entries
+	 * are kept and `restore` brings it back as it was.
 	 */
 	remove(reason: string, at: Instant): Task {
 		return this.next({}, at, 'TaskRemoved', { reason });
 	}
 
-	/** Vuelve a traer a Nexus una tarea quitada con `remove`. */
+	/** Brings back a task taken out with `remove`. */
 	restore(at: Instant): Task {
 		return this.next({}, at, 'TaskRestored', {});
 	}
 
-	/** Copia sin eventos pendientes, tras haberlos publicado. */
+	/** Copy without pending events, once they have been published. */
 	clearEvents(): Task {
 		return this.domainEvents.length === 0 ? this : new Task(this.props, []);
 	}
@@ -276,7 +276,7 @@ export class Task extends Entity<TaskId> {
 			occurredAt: at,
 			payload
 		} as EventOf<T>;
-		// `updatedAt` nunca retrocede aunque el reloj del sistema lo haga.
+		// `updatedAt` never goes back, even if the system clock does.
 		const updatedAt = at.isAfter(this.updatedAt) ? at : this.updatedAt;
 		return new Task({ ...this.props, ...changes, updatedAt }, [...this.domainEvents, event]);
 	}

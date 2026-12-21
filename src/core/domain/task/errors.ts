@@ -14,7 +14,7 @@ export class TaskNotCompletedError extends AppError {
 	}
 }
 
-/** Mover de columna o escribir Custom Fields exige que la issue esté en un GitHub Project. */
+/** Moving between columns or writing custom fields requires the issue to be in a GitHub Project. */
 export class TaskNotInProjectError extends AppError {
 	readonly kind = 'TaskNotInProjectError' as const;
 	constructor(readonly taskId: string) {
@@ -22,7 +22,7 @@ export class TaskNotInProjectError extends AppError {
 	}
 }
 
-/** Solo las tareas vinculadas a una issue pueden tener PRs vinculados. */
+/** Only tasks linked to an issue can have linked PRs. */
 export class TaskNotLinkedToIssueError extends AppError {
 	readonly kind = 'TaskNotLinkedToIssueError' as const;
 	constructor(readonly taskId: string) {

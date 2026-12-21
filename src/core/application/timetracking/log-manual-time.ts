@@ -18,7 +18,7 @@ export interface LogManualTimeInput {
 	readonly note: string | null;
 }
 
-/** Imputa a mano un bloque ya trabajado ("ayer 2 h en #123"). */
+/** Logs a block already worked, by hand ("2 h on #123 yesterday"). */
 export class LogManualTime {
 	constructor(
 		private readonly tasks: TaskRepository,

@@ -5,12 +5,11 @@ import type { ValueObject } from './value-object';
 type AnyId = ValueObject<any>;
 
 /**
- * Base para entidades: la igualdad es por identidad (`id`), nunca por atributos.
+ * Equality is by identity (`id`), never by attributes.
  *
- * Las entidades son inmutables: cada transición devuelve una instancia nueva
- * que arrastra los eventos de dominio pendientes (`domainEvents`). Quien
- * persiste el agregado los publica y continúa con la copia limpia que
- * devuelve `clearEvents()`.
+ * Entities are immutable: each transition returns a new instance carrying the
+ * pending domain events (`domainEvents`). Whoever persists the aggregate
+ * publishes them and continues with the clean copy from `clearEvents()`.
  */
 export abstract class Entity<Id extends AnyId> {
 	abstract readonly id: Id;

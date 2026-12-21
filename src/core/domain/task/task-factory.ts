@@ -15,7 +15,7 @@ import { TaskPriority } from './task-priority';
 import type { LinkedPullRequestSnapshot, TaskSnapshot } from './task-snapshot';
 import { TaskTitle } from './task-title';
 
-/** Datos que aporta el usuario al crear una tarea local (Command Palette, quick-add). */
+/** What the user provides when creating a local task (Command Palette, quick-add). */
 export interface NewTaskInput {
 	readonly title: string;
 	readonly priority: string | null;
@@ -23,7 +23,7 @@ export interface NewTaskInput {
 	readonly dueDate: string | null;
 }
 
-/** Una issue de GitHub ya validada, tal como llega al descargar un Project. */
+/** A validated GitHub issue, as it arrives when pulling a project. */
 export interface NewIssueTaskInput {
 	readonly link: GitHubLink;
 	readonly title: string;
@@ -34,9 +34,9 @@ export interface NewIssueTaskInput {
 }
 
 /**
- * Construye tareas nuevas (resolviendo id y reloj) y reconstituye tareas
- * desde su snapshot persistido, validando todos los Value Objects y las
- * invariantes del agregado. Ningún adaptador instancia `Task` a mano.
+ * Builds new tasks (supplying id and clock) and reconstitutes tasks from
+ * their stored snapshot, validating every value object and the aggregate's
+ * invariants. No adapter instantiates `Task` by hand.
  */
 export class TaskFactory {
 	constructor(
@@ -70,7 +70,7 @@ export class TaskFactory {
 		);
 	}
 
-	/** Tarea espejo de una issue de GitHub (al descargar un Project). Una issue cerrada nace completada. */
+	/** Mirror task of a GitHub issue (when pulling a project). A closed issue starts completed. */
 	createFromIssue(input: NewIssueTaskInput): Result<Task, ValidationError> {
 		const now = this.clock.now();
 		return combine([TaskId.of(this.ids.next()), TaskTitle.of(input.title)]).andThen(([id, title]) =>

@@ -6,8 +6,9 @@ import type { TimeEntryRepository } from '../../domain/timetracking/time-entry-r
 import type { StartTimer, StartTimerError, StartTimerOutput } from './start-timer';
 
 /**
- * Reanuda tras una pausa: arranca el cronómetro de la tarea del último bloque
- * terminado. Pausar es parar (`StopTimer`); reanudar abre un bloque nuevo.
+ * Resumes after a pause by starting the timer on the task of the last
+ * finished block. Pausing is stopping (`StopTimer`); resuming opens a new
+ * block.
  */
 export class ResumeTimer {
 	constructor(
@@ -23,7 +24,7 @@ export class ResumeTimer {
 	}
 }
 
-/** Tarea del último bloque cronometrado (la que reanudaría `ResumeTimer`), o `null`. */
+/** Task of the last timed block (the one `ResumeTimer` would resume), or `null`. */
 export class GetLastTimedTask {
 	constructor(
 		private readonly timeEntries: TimeEntryRepository,

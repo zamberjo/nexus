@@ -10,51 +10,51 @@ import { FitsInRemainingTimeSpec, OverdueOrCarriedOverSpec, UnscheduledTasksSpec
 
 export interface AutoScheduleConfig {
 	/**
-	 * Columnas del Kanban por orden de preferencia (nombre, sin distinguir
-	 * mayúsculas). Ej: `['In Progress', 'Todo']`. Las columnas no listadas van
-	 * después; las tareas sin columna, al final.
+	 * Kanban columns in order of preference (by name, case-insensitive), e.g.
+	 * `['In Progress', 'Todo']`. Unlisted columns come after them; tasks with no
+	 * column, last.
 	 */
 	readonly preferredColumns: readonly string[];
-	/** Columnas que nunca se proponen. Ej: `['Done', 'Blocked']`. */
+	/** Columns never proposed, e.g. `['Done', 'Blocked']`. */
 	readonly excludedColumns: readonly string[];
-	/** Estimación a asumir para tareas sin estimar; `null` = no proponerlas. */
+	/** Estimate assumed for unestimated tasks; `null` = don't propose them. */
 	readonly unestimatedFallback: DurationMinutes | null;
 }
 
 export interface AutoScheduleInput {
 	readonly plan: DailyPlan;
 	readonly today: LocalDate;
-	/** Todas las tareas conocidas (incluidas las ya planificadas, para calcular la carga). */
+	/** Every known task (including those already planned, to compute the load). */
 	readonly tasks: readonly Task[];
-	/** Tareas que se quedaron sin hacer en planes anteriores. */
+	/** Tasks left undone in earlier plans. */
 	readonly carriedOverIds: ReadonlySet<string>;
 }
 
 export type AutoScheduleSkipReason = 'no_estimate' | 'does_not_fit';
 
 export interface AutoScheduleProposal {
-	/** Tareas a añadir al plan, en el orden en que deberían abordarse. */
+	/** Tasks to add to the plan, in the order they should be tackled. */
 	readonly toSchedule: readonly TaskId[];
 	readonly skipped: readonly { readonly taskId: TaskId; readonly reason: AutoScheduleSkipReason }[];
-	/** Tiempo que quedaría libre tras aplicar la propuesta. */
+	/** Time that would be left free after applying the proposal. */
 	readonly remainingAfter: DurationMinutes;
 }
 
 /**
- * Propone qué tareas encajan hoy según capacidad, estimaciones, columna del
- * Kanban y prioridad. Es pura y determinista: no modifica el plan, solo
- * devuelve una propuesta que el usuario acepta (`DailyPlan.scheduleAll`).
+ * Proposes which tasks fit today given capacity, estimates, Kanban column and
+ * priority. Pure and deterministic: it doesn't change the plan, it only
+ * returns a proposal the user accepts (`DailyPlan.scheduleAll`).
  *
- * Orden de preferencia:
- *  1. Vencidas o arrastradas de días anteriores.
- *  2. Columna del Kanban según `preferredColumns`.
- *  3. Prioridad (urgent → none).
- *  4. Fecha límite más cercana (sin fecha, al final).
- *  5. Estimación más corta (rellena mejor el hueco).
- *  6. Antigüedad, y por último id (desempate estable).
+ * Order of preference:
+ *  1. Overdue, or carried over from earlier days.
+ *  2. Kanban column per `preferredColumns`.
+ *  3. Priority (urgent → none).
+ *  4. Nearest deadline (no deadline last).
+ *  5. Shortest estimate (fills the gap better).
+ *  6. Age, then id (stable tie-break).
  *
- * Llenado voraz: si una tarea no cabe se salta y se sigue probando con las
- * siguientes, que pueden ser más pequeñas.
+ * Greedy fill: a task that doesn't fit is skipped and the next ones, which
+ * may be smaller, are still tried.
  */
 export class DailyAutoSchedulePolicy {
 	private constructor(readonly config: AutoScheduleConfig) {}
@@ -111,7 +111,7 @@ export class DailyAutoSchedulePolicy {
 		);
 	}
 
-	/** Columnas preferidas: su índice. Otras columnas: después. Sin columna: al final. */
+	/** Preferred columns: their index. Other columns: after them. No column: last. */
 	private columnRank(task: Task): number {
 		const preferred = this.config.preferredColumns.length;
 		if (task.kanbanColumn === null) return preferred + 1;

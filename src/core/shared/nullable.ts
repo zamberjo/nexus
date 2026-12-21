@@ -1,8 +1,8 @@
 import { ok, type Result } from './result';
 
 /**
- * Aplica un parser solo si el valor está presente. Conserva `null` como
- * ausencia explícita: `parseNullable(null, f)` es `Ok(null)`.
+ * Applies a parser only when the value is present. `null` stays an explicit
+ * absence: `parseNullable(null, f)` is `Ok(null)`.
  */
 export function parseNullable<In, Out, E>(
 	value: In | null,

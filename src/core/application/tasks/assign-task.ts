@@ -9,9 +9,9 @@ import type { GitHubError, GitHubPort } from '../ports/github';
 import { loadTask } from '../loaders';
 
 /**
- * Cambia a quién está asignada la issue de una tarea. Se escribe en GitHub
- * en el momento (no espera a la sincronización) y, si sale bien, en la
- * tarea; la siguiente descarga lo confirma.
+ * Changes the assignees of a task's issue. It writes to GitHub right away
+ * (not on the next sync) and, if that succeeds, to the task; the next pull
+ * confirms it.
  */
 export class AssignTask {
 	constructor(

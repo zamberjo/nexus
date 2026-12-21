@@ -1,14 +1,13 @@
 import type { FollowLevel, GitHubNotificationThread, GitHubRelease, GitHubSearchItem } from '../ports/github-inbox';
 
 /**
- * Los cuatro grupos del Inbox, en su orden: lo que te piden, tus PRs que
- * necesitan que muevas ficha, tus borradores y PRs que esperan a otros, y lo
- * que sigues.
+ * The four Inbox groups, in order: what others ask of you, your PRs waiting
+ * on you, your drafts and PRs waiting on others, and what you follow.
  */
 export type InboxGroup = 'asks' | 'my_prs' | 'waiting' | 'following';
 export const INBOX_GROUPS: readonly InboxGroup[] = ['asks', 'my_prs', 'waiting', 'following'];
 
-/** Por qué está un elemento en el Inbox. */
+/** Why an item is in the Inbox. */
 export type InboxReason =
 	| { readonly kind: 'review_requested'; readonly team: string | null }
 	| { readonly kind: 'mentioned' }
@@ -27,11 +26,11 @@ export type InboxReason =
 	| { readonly kind: 'repo_issue_opened' }
 	| { readonly kind: 'search' };
 
-/** Cómo va la review de una PR, como lo enseña la fila. */
+/** Review status of a PR, as the row shows it. */
 export type InboxReviewState = 'pending' | 'changes_requested' | 'approved' | 'conflict';
 
 export interface InboxItem {
-	/** `owner/repo#n`, o `owner/repo@tag` en una release. */
+	/** `owner/repo#n`, or `owner/repo@tag` for a release. */
 	readonly key: string;
 	readonly nodeId: string | null;
 	readonly kind: 'issue' | 'pull_request' | 'release';
@@ -41,32 +40,32 @@ export interface InboxItem {
 	readonly url: string;
 	readonly group: InboxGroup;
 	readonly reason: InboxReason;
-	/** Quién lo provocó («@asantos»); `null` si no se sabe. */
+	/** Who triggered it ("@asantos"); `null` if unknown. */
 	readonly actor: string | null;
-	/** Cuándo pasó lo que lo trae aquí. */
+	/** When the event that brought it here happened. */
 	readonly atEpochMs: number;
 	/**
-	 * Versión del elemento (su `updatedAt` en GitHub). «Hecho» y «leído» se
-	 * guardan contra ella: si sube, vuelve a aparecer sin leer.
+	 * Item version (its `updatedAt` on GitHub). "Done" and "read" are stored
+	 * against it: if it moves forward, the item reappears unread.
 	 */
 	readonly version: number;
-	/** Hilo de las notificaciones de GitHub, si lo hay: hecho y silenciar se reflejan en él. */
+	/** GitHub notification thread, if any: done and mute are mirrored to it. */
 	readonly threadId: string | null;
 	readonly labels: readonly { readonly name: string; readonly color: string }[];
 	readonly assignees: readonly string[];
 	readonly author: string | null;
-	/** Solo PRs. */
+	/** PRs only. */
 	readonly pullRequest: {
 		readonly draft: boolean;
 		readonly state: 'open' | 'closed' | 'merged';
 		readonly checks: { readonly state: 'success' | 'failure' | 'pending'; readonly passed: number; readonly total: number } | null;
 		readonly review: InboxReviewState | null;
-		/** Issues que cierra (`owner/repo#n`): la tarea en la que trabajar. */
+		/** Issues it closes (`owner/repo#n`): the task to work on. */
 		readonly linkedIssues: readonly { readonly key: string; readonly title: string; readonly url: string }[];
 	} | null;
 }
 
-/** Actividad de un repo seguido en la ventana que se mira. */
+/** Activity of a watched repo within the time window checked. */
 export interface FollowedActivity {
 	readonly repository: string;
 	readonly level: FollowLevel;
@@ -76,14 +75,14 @@ export interface FollowedActivity {
 	readonly releases: readonly GitHubRelease[];
 }
 
-/** Lo que se ha descargado de GitHub para montar el Inbox. */
+/** What was downloaded from GitHub to build the Inbox. */
 export interface InboxSources {
 	readonly viewer: string;
 	readonly reviewRequested: readonly GitHubSearchItem[];
 	readonly mentions: readonly GitHubSearchItem[];
 	readonly assigned: readonly GitHubSearchItem[];
 	readonly mine: readonly GitHubSearchItem[];
-	/** `null` si el token no puede leer las notificaciones. */
+	/** `null` if the token cannot read notifications. */
 	readonly notifications: readonly GitHubNotificationThread[] | null;
 	readonly follows: readonly FollowedActivity[];
 }
@@ -134,14 +133,14 @@ function base(item: GitHubSearchItem, group: InboxGroup, reason: InboxReason, ac
 	};
 }
 
-/** Lo último que hizo otra persona en el elemento: el último comentario si no es tuyo, o su autor. */
+/** Latest action by someone else on the item: the last comment if it isn't yours, otherwise its author. */
 function lastActor(item: GitHubSearchItem, viewer: string): { actor: string | null; at: number } {
 	const comment = item.lastComment;
 	if (comment !== null && !sameLogin(comment.author, viewer)) return { actor: comment.author, at: comment.atEpochMs };
 	return { actor: item.author, at: item.updatedAtEpochMs };
 }
 
-/** Tu PR abierta: ¿qué te toca hacer, o a quién está esperando? */
+/** Your open PR: what you have to do, or whom it is waiting on. */
 function classifyMine(item: GitHubSearchItem): InboxItem {
 	const pr = item.pullRequest!;
 	const at = item.updatedAtEpochMs;
@@ -162,9 +161,9 @@ function referenceUrl(thread: GitHubNotificationThread): string {
 }
 
 /**
- * Monta el Inbox con lo descargado: cada elemento una sola vez, en el primer
- * grupo que le toque (lo que te piden gana a lo demás), y ordenado por grupo
- * y de lo más reciente a lo más antiguo. Es puro: no mira el triaje.
+ * Builds the Inbox from the download: each item once, in the first group it
+ * qualifies for (requests to you beat everything else), sorted by group and
+ * newest first. Pure: it ignores triage.
  */
 export function classifyInbox(sources: InboxSources): readonly InboxItem[] {
 	const { viewer } = sources;
@@ -250,7 +249,7 @@ export function classifyInbox(sources: InboxSources): readonly InboxItem[] {
 		for (const item of others(follow.issuesOpened)) add(base(item, 'following', { kind: 'repo_issue_opened' }, item.author, item.createdAtEpochMs));
 	}
 
-	// El hilo de GitHub se asocia a cualquier elemento con la misma referencia, para reflejar en él hecho y silenciar.
+	// The GitHub thread is attached to any item with the same reference, so done and mute can be mirrored to it.
 	const items = [...byKey.values()].map((item) => {
 		const thread = threads.get(item.key.toLowerCase());
 		return thread === undefined || item.threadId !== null ? item : { ...item, threadId: thread.threadId };
@@ -258,7 +257,7 @@ export function classifyInbox(sources: InboxSources): readonly InboxItem[] {
 	return items.sort((a, b) => INBOX_GROUPS.indexOf(a.group) - INBOX_GROUPS.indexOf(b.group) || b.atEpochMs - a.atEpochMs);
 }
 
-/** Resultado de una búsqueda guardada como elementos del Inbox (sin grupo propio). */
+/** Saved search result as Inbox items (with no group of its own). */
 export function searchResultItems(items: readonly GitHubSearchItem[], viewer: string): readonly InboxItem[] {
 	return items.map((item) => {
 		const { actor, at } = lastActor(item, viewer);

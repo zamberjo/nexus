@@ -6,7 +6,7 @@ import type { TimeEntry } from '../../domain/timetracking/time-entry';
 import type { TimeEntryRepository } from '../../domain/timetracking/time-entry-repository';
 import { NoRunningTimerError } from '../errors';
 
-/** Para el cronómetro en marcha, sea de la tarea que sea (atajo global). */
+/** Stops the running timer, whatever its task (global shortcut). */
 export class StopTimer {
 	constructor(
 		private readonly timeEntries: TimeEntryRepository,

@@ -26,13 +26,13 @@ import type { GitHubError, GitHubPort, GitHubProjectItem } from '../ports/github
 import { loadConfig } from './github-projects';
 
 export interface PullSummary {
-	/** Issues nuevas convertidas en tareas. */
+	/** New issues turned into tasks. */
 	readonly created: number;
-	/** Tareas existentes que han cambiado (título, columna, estimación, abierta/cerrada). */
+	/** Existing tasks that changed (title, column, estimate, open/closed). */
 	readonly updated: number;
-	/** Tareas quitadas: su item ya no pasa el filtro o ya no está en el Project. */
+	/** Removed tasks: their item no longer passes the filter or left the Project. */
 	readonly removed: number;
-	/** Issues que el filtro de importación deja fuera (o cerradas sin tarea). */
+	/** Issues left out by the import filter (or closed without a task). */
 	readonly skipped: number;
 	readonly pulledAt: Instant;
 }
@@ -40,19 +40,20 @@ export interface PullSummary {
 export type PullError = ValidationError | NotFoundError | StorageError | GitHubError;
 
 /**
- * Descarga las issues de un Project v2 y deja las tareas igual que el
- * Project visto a través de su filtro de importación.
+ * Pulls the issues of a Project v2 and makes the tasks match the Project as
+ * seen through its import filter.
  *
- * - Item que pasa el filtro: su tarea se crea, se actualiza o se restaura
- *   si se había quitado. En título, columna, estimación (si está mapeada) y
- *   abierta/cerrada manda GitHub; subir los cambios locales es cosa del Outbox.
- *   Una issue cerrada sin tarea no se crea.
- * - Item que ya no pasa el filtro (p. ej. movido a una columna excluida o
- *   reasignado) o que ha salido del Project: su tarea se quita. Es un
- *   tombstone: el tiempo imputado se conserva y vuelve si la tarea vuelve.
- *   Una tarea con el cronómetro en marcha no se quita: se actualiza.
- * - Un item que no se puede leer (datos raros de GitHub) se salta: no
- *   bloquea al resto.
+ * - Item that passes the filter: its task is created, updated, or restored if
+ *   it had been removed. GitHub wins on the title and on closing; column,
+ *   estimate (if mapped) and priority are reconciled three ways (see
+ *   `applyRemote`), and pushing local changes is `PushTaskFields`' job. A
+ *   closed issue without a task is not created.
+ * - Item that no longer passes the filter (e.g. moved to an excluded column or
+ *   reassigned) or that left the Project: its task is removed. It is a
+ *   tombstone: tracked time is kept and comes back if the task comes back. A
+ *   task with the timer running is never removed, only updated.
+ * - An item that can't be read (odd data from GitHub) is skipped so it
+ *   doesn't block the rest.
  */
 export class PullGitHubProject {
 	constructor(
@@ -80,8 +81,8 @@ export class PullGitHubProject {
 
 		const running = await this.timeEntries.findRunning();
 		if (running.isErr()) return err(running.error);
-		// Lo local de este Project, leído de una vez: un Project grande tiene cientos de items
-		// que no son tuyos, y consultar la base por cada uno (un viaje a Rust) era lo que más tardaba.
+		// Local state of this Project, read in one go: a large Project has hundreds of items that
+		// aren't yours, and querying the database for each one (a round trip to Rust) was the slowest part.
 		const imported = await this.tasks.findMatching(new ByProjectConfigSpec(config.value.id.value));
 		if (imported.isErr()) return err(imported.error);
 		const ids = imported.value.map((t) => t.id);
@@ -98,12 +99,12 @@ export class PullGitHubProject {
 			withTimeState: new Set(timeStates.value.keys())
 		};
 
-		// El detalle (labels, PRs, checks) solo se pide de lo que se importa o se actualiza: el resto
-		// del Project solo hace falta para saber qué sigue en él y qué ha dejado de pasar el filtro.
+		// Details (labels, PRs, checks) are fetched only for what gets imported or updated: the rest
+		// of the Project is only needed to know what is still in it and what stopped passing the filter.
 		const items = await this.github.projectItems(config.value.project.nodeId, (item) => {
 			const local = context.byIssue.get(issueKey(item.issue.repository, item.issue.number)) ?? null;
 			const known = local !== null;
-			// La del cronómetro en marcha no se quita aunque deje de pasar el filtro: se sigue actualizando.
+			// The task with the running timer is kept even if it stops passing the filter; it keeps updating.
 			if (local !== null && local.id.value === context.runningTaskId) return true;
 			const admitted = context.config.admitsForImport(
 				{ assignees: item.issue.assignees, statusOptionId: item.singleSelectValues[context.config.fieldMapping.statusFieldId] ?? null },
@@ -114,7 +115,7 @@ export class PullGitHubProject {
 		if (items.isErr()) return err(items.error);
 		if (items.value === null) return err(new NotFoundError('GitHubProject', config.value.project.nodeId));
 
-		// Orden de las tarjetas en GitHub (la lista viene por posición): solo se escribe si cambia.
+		// Card order on GitHub (the list comes by position); written only when it changes.
 		const order = items.value.map((i) => i.itemId);
 		const savedOrder = await this.itemOrder.load(configId);
 		if (savedOrder.isErr()) return err(savedOrder.error);
@@ -132,7 +133,7 @@ export class PullGitHubProject {
 			counts[outcome.value]++;
 		}
 
-		// Tareas del Project cuyo item ya no está en él.
+		// Tasks of the Project whose item is no longer in it.
 		for (const task of imported.value) {
 			const issue = task.github?.issue;
 			if (issue === undefined || seenIssues.has(issueKey(issue.repository.slug, issue.number.value))) continue;
@@ -150,9 +151,9 @@ export class PullGitHubProject {
 	}
 
 	/**
-	 * Las columnas se guardaron al configurar el Project. Si después alguien
-	 * añade, renombra o quita opciones del campo Status, se ponen las de ahora:
-	 * si no, una issue movida a una opción nueva no cambiaría de columna aquí.
+	 * Columns were stored when the Project was configured. If someone later adds,
+	 * renames or removes Status options, the current ones replace them; otherwise
+	 * an issue moved to a new option would not change column here.
 	 */
 	private async refreshColumns(config: GitHubProjectConfig): AsyncResult<GitHubProjectConfig, PullError> {
 		const fields = await this.github.projectFields(config.project.nodeId);
@@ -162,7 +163,7 @@ export class PullGitHubProject {
 		const columns = combineAll(status.options.map((o) => KanbanColumn.of(o.id, o.name)));
 		if (columns.isErr()) return ok(config);
 		const refreshed = config.refreshColumns(columns.value, this.clock.now()).unwrapOr(config);
-		// Las opciones de prioridad también pueden cambiar en GitHub; si el campo desaparece, se deja de usar.
+		// Priority options can change on GitHub too; if the field disappears, it stops being used.
 		if (refreshed.priority.fieldId === null) return ok(refreshed);
 		const priority = fields.value?.singleSelectFields.find((f) => f.id === refreshed.priority.fieldId);
 		const options = priority === undefined || priority.options.length === 0 ? null : { fieldId: priority.id, options: priority.options.map((o) => ({ id: o.id, name: o.name })) };
@@ -176,13 +177,13 @@ export class PullGitHubProject {
 		const { link, title, statusOptionId } = remote.value;
 		const admitted = config.admitsForImport({ assignees: item.issue.assignees, statusOptionId }, viewerLogin);
 
-		// La de este Project ya está leída; si no, solo se busca cuando se importaría (la mayoría no).
+		// A task of this Project is already loaded; any other is only looked up if the item would be imported (most aren't).
 		const known = context.byIssue.get(issueKey(item.issue.repository, item.issue.number)) ?? null;
 		const existing = known !== null || !admitted ? ok<Task | null, StorageError>(known) : await this.tasks.findByIssue(link.issue);
 		if (existing.isErr()) return err(existing.error);
 
-		// Sin detalle, lo único que se puede decidir es quitarla (ya no pasa el filtro); actualizarla
-		// con labels y PRs vacíos los borraría.
+		// Without details the only possible decision is removing it (it no longer passes the filter);
+		// updating it with empty labels and PRs would wipe them.
 		if (!item.detailed) {
 			if (existing.value !== null && !admitted && existing.value.id.value !== runningTaskId) {
 				const removed = await this.tasks.remove(existing.value.remove('filtered out', this.clock.now()));
@@ -202,7 +203,7 @@ export class PullGitHubProject {
 			if (removed.isErr()) return err(removed.error);
 			if (removed.value !== null) {
 				const now = this.clock.now();
-				// Una tarea que vuelve toma lo que diga GitHub: lo local es de antes de quitarla.
+				// A returning task takes whatever GitHub says: the local state predates its removal.
 				const restored = applyRemote(removed.value.restore(now), remote.value, config, false, null, now);
 				const saved = await this.tasks.restore(restored);
 				if (saved.isErr()) return err(saved.error);
@@ -229,8 +230,8 @@ export class PullGitHubProject {
 
 		const next = applyRemote(existing.value, remote.value, config, item.issue.closed, context.references.get(existing.value.id.value) ?? null, this.clock.now());
 		if (next !== existing.value) {
-			// Si el usuario la ha cambiado mientras tanto (p. ej. la acaba de completar), no se pisa:
-			// la siguiente sincronización la reconcilia con lo que haya entonces.
+			// If the user changed it meanwhile (e.g. just completed it), don't overwrite it:
+			// the next sync reconciles it with whatever is there then.
 			const saved = await this.tasks.updateIfUnchanged(next, existing.value.updatedAt);
 			if (saved.isErr()) return err(saved.error);
 			if (!saved.value) return ok('skipped');
@@ -239,8 +240,8 @@ export class PullGitHubProject {
 	}
 
 	/**
-	 * Tras guardar la tarea: la columna y estimación de GitHub pasan a ser la
-	 * referencia de la reconciliación, y se anota la base de tiempo si falta.
+	 * After saving the task: GitHub's column and estimate become the
+	 * reconciliation reference, and the time baseline is recorded if missing.
 	 */
 	private async afterSave(context: PullContext, item: GitHubProjectItem, remote: RemoteIssue, taskId: TaskId, outcome: Outcome): AsyncResult<Outcome, StorageError> {
 		const next: RemoteFields = {
@@ -250,7 +251,7 @@ export class PullGitHubProject {
 			priorityOptionId: remote.priorityOptionId
 		};
 		const previous = context.references.get(taskId.value);
-		// Solo se escribe si cambia: en una sincronización sin cambios no hay escrituras.
+		// Written only on change, so a sync with no changes does no writes.
 		const same =
 			previous !== undefined &&
 			previous.statusOptionId === next.statusOptionId &&
@@ -266,9 +267,9 @@ export class PullGitHubProject {
 	}
 
 	/**
-	 * La primera vez que Nexus ve la tarea en un Project con campo de tiempo,
-	 * anota lo que ese campo ya tenía en GitHub como base. Las siguientes
-	 * veces no hace nada: después, el campo lo escribe Nexus.
+	 * The first time Nexus sees the task in a Project with a time field, it
+	 * records what that field already held on GitHub as the baseline. Later
+	 * calls do nothing: from then on Nexus writes the field.
 	 */
 	private async withBaseline(
 		config: GitHubProjectConfig,
@@ -295,17 +296,17 @@ type Outcome = 'created' | 'updated' | 'removed' | 'skipped' | 'unchanged';
 interface PullContext {
 	readonly config: GitHubProjectConfig;
 	readonly viewerLogin: string;
-	/** Tarea con el cronómetro en marcha: nunca se quita en una descarga. */
+	/** Task with the running timer: never removed by a pull. */
 	readonly runningTaskId: string | null;
-	/** Tareas de este Project, por issue (`issueKey`). */
+	/** Tasks of this Project, by issue (`issueKey`). */
 	readonly byIssue: ReadonlyMap<string, Task>;
-	/** Referencias de la reconciliación de esas tareas. */
+	/** Reconciliation references of those tasks. */
 	readonly references: ReadonlyMap<string, RemoteFields>;
-	/** Tareas que ya tienen estado de tiempo (su base ya está anotada). */
+	/** Tasks that already have a time state (their baseline is recorded). */
 	readonly withTimeState: ReadonlySet<string>;
 }
 
-/** Clave de una issue sin distinguir mayúsculas en el repositorio, como hace GitHub. */
+/** Issue key with a case-insensitive repository, as GitHub treats it. */
 function issueKey(repository: string, number: number): string {
 	return `${repository.toLowerCase()}#${number}`;
 }
@@ -314,14 +315,14 @@ interface RemoteIssue {
 	readonly link: GitHubLink;
 	readonly title: TaskTitle;
 	readonly statusOptionId: string | null;
-	/** Opción del campo de prioridad; `null` si no tiene o el Project no usa prioridad. */
+	/** Priority field option; `null` if unset or the Project has no priority field. */
 	readonly priorityOptionId: string | null;
-	/** `false`: el Project no mapea estimación y la local no se toca. */
+	/** `false`: the Project maps no estimate field and the local estimate is left alone. */
 	readonly estimateMapped: boolean;
 	readonly estimate: DurationMinutes | null;
-	/** PRs que cerrarán la issue; los que no se pueden validar se descartan. */
+	/** PRs that will close the issue; those that fail validation are dropped. */
 	readonly pullRequests: readonly LinkedPullRequest[];
-	/** Labels, asignados y comentarios; si GitHub da algo raro, se queda sin ellos. */
+	/** Labels, assignees and comments; if GitHub returns something odd, they are left out. */
 	readonly details: IssueDetails;
 }
 
@@ -358,7 +359,7 @@ function readItem(config: GitHubProjectConfig, item: GitHubProjectItem): Result<
 			labels: item.issue.labels,
 			assignees: item.issue.assignees,
 			commentCount: item.issue.commentCount,
-			// Columna, prioridad y estimación tienen su sitio; el resto se enseña tal cual.
+			// Column, priority and estimate have their own properties; the rest is shown as is.
 			fields: item.fieldValues
 				.filter((f) => f.fieldId !== statusFieldId && f.fieldId !== estimateFieldId && f.fieldId !== config.priority.fieldId)
 				.map(({ name, value }) => ({ name, value }))
@@ -368,7 +369,7 @@ function readItem(config: GitHubProjectConfig, item: GitHubProjectItem): Result<
 	});
 }
 
-/** Valor del campo numérico en minutos; vacío o no válido (negativo) es "sin estimar". */
+/** Number field value in minutes; empty or invalid (negative) means "not estimated". */
 function toMinutes(value: number | undefined, unit: 'hours' | 'minutes'): DurationMinutes | null {
 	if (value === undefined) return null;
 	const minutes = DurationMinutes.of(Math.round(unit === 'hours' ? value * 60 : value));
@@ -376,12 +377,12 @@ function toMinutes(value: number | undefined, unit: 'hours' | 'minutes'): Durati
 }
 
 /**
- * Aplica a la tarea lo que dice GitHub. Devuelve la misma instancia si no cambia nada.
+ * Applies what GitHub says to the task. Returns the same instance if nothing changes.
  *
- * Columna y estimación se reconcilian en tres vías con `reference`, lo último
- * en lo que GitHub y Nexus coincidían. Si GitHub ha cambiado respecto a la
- * referencia (o no hay referencia), gana GitHub. Si no ha cambiado, se
- * conserva el valor local: puede ser un cambio hecho en Nexus pendiente de subir.
+ * Column and estimate are reconciled three ways against `reference`, the last
+ * values GitHub and Nexus agreed on. If GitHub changed since the reference (or
+ * there is no reference), GitHub wins. Otherwise the local value is kept: it
+ * may be a change made in Nexus that is still to be pushed.
  */
 function applyRemote(
 	task: Task,
@@ -398,11 +399,11 @@ function applyRemote(
 	const estimateChangedInGitHub = reference === null || reference.estimateMinutes !== remoteEstimateMinutes;
 	const column = config.columnFor(remote.statusOptionId);
 	if (column !== null && columnChangedInGitHub) next = next.moveToColumn(column, at).unwrapOr(next);
-	// La columna local sigue existiendo pero GitHub la ha renombrado.
+	// The local column still exists but GitHub renamed it.
 	const renamed = next.kanbanColumn === null ? null : config.columnFor(next.kanbanColumn.optionId);
 	if (renamed !== null && renamed.name !== next.kanbanColumn?.name) next = next.moveToColumn(renamed, at).unwrapOr(next);
 	if (remote.estimateMapped && estimateChangedInGitHub) next = next.estimateAs(remote.estimate, at);
-	// Prioridad del campo del Project (P0, P1…): también en tres vías.
+	// Priority from the Project field (P0, P1…), also three-way.
 	if (config.priority.fieldId !== null && (reference === null || reference.priorityOptionId !== remote.priorityOptionId)) {
 		const level = config.priorityLevelOf(remote.priorityOptionId) ?? 'none';
 		const priority = TaskPriority.of(level);
@@ -414,8 +415,8 @@ function applyRemote(
 		if (!remote.pullRequests.some((r) => r.equals(pr))) next = next.unlinkPullRequest(pr.ref, at);
 	}
 	if (closed && !next.isCompleted) next = next.complete(at).unwrapOr(next);
-	// Completada en Nexus con la issue abierta: es lo normal (completar no cierra la issue). Solo se reabre
-	// si en GitHub se ha reabierto la issue o se ha movido de columna desde la última vez que coincidían.
+	// Completed in Nexus with the issue open is the normal case (completing doesn't close the issue). It is
+	// only reopened if the issue was reopened on GitHub or moved to another column since they last agreed.
 	const reopenedInGitHub = reference !== null && (reference.issueClosed === true || reference.statusOptionId !== remote.statusOptionId);
 	if (!closed && next.isCompleted && reopenedInGitHub) next = next.reopen(at).unwrapOr(next);
 	return next;

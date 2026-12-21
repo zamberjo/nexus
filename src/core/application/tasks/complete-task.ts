@@ -11,10 +11,9 @@ import type { GitHubProjectConfigRepository } from '../../domain/project/github-
 import { moveByWorkflow } from './workflow';
 
 /**
- * Marca la tarea como hecha. Si su cronómetro estaba en marcha lo para antes,
- * para que el tiempo imputado no siga corriendo sobre una tarea cerrada. Si
- * el flujo de trabajo de su Project lo pide, la pasa a esa columna; la
- * siguiente sincronización lo sube a GitHub.
+ * Marks the task done. A running timer on it is stopped first, so tracked
+ * time doesn't keep running on a closed task. If its project's workflow
+ * says so, the task moves to that column; the next sync uploads it.
  */
 export class CompleteTask {
 	constructor(
@@ -30,7 +29,7 @@ export class CompleteTask {
 		const loaded = await loadTask(this.tasks, taskId);
 		if (loaded.isErr()) return err(loaded.error);
 		const now = this.clock.now();
-		// Flujo de trabajo del Project: completar la pasa a su columna (p. ej. «Tech validation»).
+		// Project workflow: completing moves it to its column (e.g. «Tech validation»).
 		const moved = await moveByWorkflow(loaded.value, 'complete', this.configs, now);
 		if (moved.isErr()) return err(moved.error);
 		const completed = moved.value.complete(now);

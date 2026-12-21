@@ -5,7 +5,7 @@ import { INBOX_LAYOUTS, type SavedView, type SavedViewsPort } from '../ports/sav
 
 const MAX_NAME = 60;
 
-/** Vistas guardadas, en el orden en que se crearon. */
+/** Saved views in creation order. */
 export class ListSavedViews {
 	constructor(private readonly views: SavedViewsPort) {}
 
@@ -15,9 +15,8 @@ export class ListSavedViews {
 }
 
 /**
- * Guarda la vista actual con un nombre. Si ya hay una con ese nombre (sin
- * distinguir mayúsculas), la sustituye: guardar dos veces "Bugs" actualiza
- * la misma vista.
+ * Saves the current view under a name. An existing view with the same name
+ * (case-insensitive) is replaced: saving "Bugs" twice updates one view.
  */
 export class SaveView {
 	constructor(

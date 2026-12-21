@@ -1,12 +1,13 @@
 import type { Instant } from './time';
 
 /**
- * Hecho de negocio ya ocurrido, en pasado (`TaskCompleted`, `TimeEntryStopped`).
+ * A business fact that already happened, named in the past tense
+ * (`TaskCompleted`, `TimeEntryStopped`).
  *
- * Los eventos se acumulan en la instancia inmutable de la entidad y se
- * publican tras persistir. En la Fase 3 el mismo flujo alimentará un log
- * append-only (`domain_events`) que servirá de base para delta-sync con el
- * servidor self-hosted, por eso el `payload` es serializable (solo primitivos).
+ * Events accumulate on the immutable entity instance and are published after
+ * persisting. In Phase 3 the same flow will feed an append-only log
+ * (`domain_events`) used for delta sync with the self-hosted server, which is
+ * why `payload` is serializable (primitives only).
  */
 export interface DomainEvent<
 	Type extends string = string,

@@ -20,8 +20,8 @@ import { parseProjectUrl } from '../../domain/project/project-url';
 import type { GitHubError, GitHubPort, GitHubProjectFields, GitHubProjectListing, GitHubProjectSummary } from '../ports/github';
 
 /**
- * Projects abiertos que el token puede ver, por dueño y número, y los dueños
- * cuyos Projects no ha podido leer (para avisar de que falta un permiso).
+ * Open Projects the token can see, by owner and number, plus the owners whose
+ * Projects could not be read (to warn about a missing permission).
  */
 export class ListGitHubProjects {
 	constructor(private readonly github: GitHubPort) {}
@@ -38,9 +38,9 @@ export class ListGitHubProjects {
 }
 
 /**
- * Busca un Project por la URL que el usuario copia del navegador. Sirve cuando
- * la lista no lo trae: p. ej. un token de grano fino cuyo dueño es la
- * organización, que no aparece en las organizaciones del usuario.
+ * Finds a Project by the URL the user copies from the browser. Needed when the
+ * list doesn't include it, e.g. a fine-grained token owned by the
+ * organization, which doesn't show up among the user's organizations.
  */
 export class FindGitHubProjectByUrl {
 	constructor(private readonly github: GitHubPort) {}
@@ -58,11 +58,11 @@ export class FindGitHubProjectByUrl {
 
 export interface ProjectFieldsView {
 	readonly fields: GitHubProjectFields;
-	/** Mapeo propuesto por nombre de campo; la UI lo usa como valor inicial. */
+	/** Mapping suggested from field names; the UI uses it as the initial value. */
 	readonly suggested: ProjectFieldMapping | null;
 }
 
-/** Custom Fields de un Project para elegir el mapeo, con una propuesta por nombre. */
+/** A Project's custom fields to pick the mapping from, with a suggestion based on names. */
 export class GetGitHubProjectFields {
 	constructor(private readonly github: GitHubPort) {}
 
@@ -91,9 +91,9 @@ export type AddGitHubProjectError =
 	| StorageError;
 
 /**
- * Empieza a seguir un Project v2. Vuelve a leer sus campos de GitHub para
- * comprobar que el mapeo apunta a campos que existen y son del tipo correcto,
- * y copia las opciones de Status como columnas del Kanban.
+ * Starts following a Project v2. Re-reads its fields from GitHub to check the
+ * mapping points at fields that exist and have the right type, and copies the
+ * Status options as Kanban columns.
  */
 export class AddGitHubProject {
 	constructor(
@@ -156,7 +156,7 @@ export class AddGitHubProject {
 	}
 }
 
-/** Projects que Nexus sigue, sin llamar a GitHub. */
+/** Projects Nexus follows, without calling GitHub. */
 export class ListConfiguredProjects {
 	constructor(private readonly configs: GitHubProjectConfigRepository) {}
 
@@ -165,7 +165,7 @@ export class ListConfiguredProjects {
 	}
 }
 
-/** Cambia qué items del Project se importan como tareas. Las tareas ya importadas no se tocan. */
+/** Changes which Project items are imported as tasks. */
 export class ChangeProjectImportFilter {
 	constructor(
 		private readonly configs: GitHubProjectConfigRepository,
@@ -176,10 +176,10 @@ export class ChangeProjectImportFilter {
 	) {}
 
 	/**
-	 * Guarda el filtro y lo aplica ya a las tareas importadas: las que dejan de
-	 * pasarlo (p. ej. las de una columna que ahora se excluye) se quitan sin
-	 * esperar a la siguiente descarga, salvo la que tiene el cronómetro en
-	 * marcha. Las que ahora pasarían y no están llegan con la descarga.
+	 * Saves the filter and applies it to imported tasks right away: those that no
+	 * longer pass (e.g. in a column that is now excluded) are removed without
+	 * waiting for the next pull, except the one with the running timer. Those
+	 * that would now pass but are missing arrive with the pull.
 	 */
 	async execute(
 		configId: string,
@@ -205,7 +205,7 @@ export class ChangeProjectImportFilter {
 			const { onlyAssignedToMe, excludedColumnOptionIds } = changed.value.importFilter;
 			const optionId = task.kanbanColumn?.optionId ?? null;
 			const columnOk = optionId === null || !excludedColumnOptionIds.includes(optionId);
-			// Sin cuenta no se sabe quién es «yo»: entonces solo cuentan las columnas.
+			// Without an account there is no "me" to match, so only the columns count.
 			const mineOk = !onlyAssignedToMe || viewer === null || task.details.assignees.some((a) => a.toLowerCase() === viewer.toLowerCase());
 			if (columnOk && mineOk) continue;
 			const removed = await this.tasks.remove(task.remove('filtered out', this.clock.now()));
@@ -215,7 +215,7 @@ export class ChangeProjectImportFilter {
 	}
 }
 
-/** Deja de seguir un Project. Las tareas de sus issues se conservan, sin columna de Kanban. */
+/** Stops following a Project. Its issues' tasks are kept, without a Kanban column. */
 export class RemoveGitHubProject {
 	constructor(
 		private readonly configs: GitHubProjectConfigRepository,
@@ -229,7 +229,6 @@ export class RemoveGitHubProject {
 	}
 }
 
-/** Configuración por id, o `NotFoundError`. */
 export async function loadConfig(
 	configs: GitHubProjectConfigRepository,
 	configId: string
@@ -253,7 +252,7 @@ function suggestMapping(fields: GitHubProjectFields): ProjectFieldMapping | null
 	return { statusFieldId: status.id, estimateFieldId: estimate?.id ?? null, timeSpentFieldId: timeSpent?.id ?? null };
 }
 
-/** Campo single-select que parece de prioridad (Priority, Prioridad…), si lo hay, con sus opciones. */
+/** Single-select field that looks like a priority (Priority, Prioridad…), if any, with its options. */
 export function priorityFieldOf(
 	fields: GitHubProjectFields,
 	statusFieldId: string
@@ -262,7 +261,7 @@ export function priorityFieldOf(
 	return field === undefined ? null : { fieldId: field.id, options: field.options.map((o) => ({ id: o.id, name: o.name })) };
 }
 
-/** Elige el campo de prioridad de un Project (o ninguno). Las opciones se leen de GitHub. */
+/** Sets a Project's priority field (or none). The options are read from GitHub. */
 export class ConfigureProjectPriority {
 	constructor(
 		private readonly configs: GitHubProjectConfigRepository,

@@ -9,7 +9,7 @@ import type {
 	StorageError
 } from '../../shared/errors';
 
-/** Cualquier fallo al hablar con GitHub. `StorageError`: no se pudo leer el token del llavero. */
+/** Any failure talking to GitHub. `StorageError`: the token could not be read from the keychain. */
 export type GitHubError =
 	| NetworkError
 	| GitHubRateLimitError
@@ -18,13 +18,13 @@ export type GitHubError =
 	| GitHubApiError
 	| StorageError;
 
-/** Usuario dueño del token. */
+/** User who owns the token. */
 export interface GitHubViewer {
 	readonly login: string;
 	readonly name: string | null;
 }
 
-/** Un Project v2 visible con el token: los del usuario y los de sus organizaciones. */
+/** A Project v2 the token can see: the user's and those of their organizations. */
 export interface GitHubProjectSummary {
 	readonly nodeId: string;
 	readonly number: number;
@@ -35,9 +35,9 @@ export interface GitHubProjectSummary {
 }
 
 /**
- * Projects que se han podido leer y dueños (usuario u organización) cuyos
- * Projects el token no puede ver, p. ej. un PAT de grano fino sin permiso
- * de Projects en esa organización.
+ * Projects that could be read, plus owners (user or organization) whose
+ * Projects the token cannot see, e.g. a fine-grained PAT without Projects
+ * permission in that organization.
  */
 export interface GitHubProjectListing {
 	readonly projects: readonly GitHubProjectSummary[];
@@ -49,14 +49,14 @@ export interface GitHubSelectOption {
 	readonly name: string;
 }
 
-/** Custom Fields del Project que Nexus sabe usar. Los de otros tipos (texto, fecha, iteración) no aparecen. */
+/** Project custom fields Nexus can use. Other types (text, date, iteration) are left out. */
 export interface GitHubProjectFields {
 	readonly project: GitHubProjectSummary;
 	readonly singleSelectFields: readonly { readonly id: string; readonly name: string; readonly options: readonly GitHubSelectOption[] }[];
 	readonly numberFields: readonly { readonly id: string; readonly name: string }[];
 }
 
-/** PR que cerrará la issue al hacer merge (`closedByPullRequestsReferences`). */
+/** PR that will close the issue on merge (`closedByPullRequestsReferences`). */
 export interface GitHubPullRequest {
 	readonly nodeId: string;
 	/** `owner/name`. */
@@ -67,11 +67,11 @@ export interface GitHubPullRequest {
 	readonly state: PullRequestState;
 	readonly updatedAtEpochMs: number;
 	readonly branch: string | null;
-	/** Checks/CI del último commit; `null` si no tiene. */
+	/** Checks/CI of the last commit; `null` if it has none. */
 	readonly checks: { readonly state: 'pending' | 'success' | 'failure'; readonly passed: number; readonly total: number } | null;
 }
 
-/** Issue de un item de Project, con lo que Nexus copia en la tarea. */
+/** Issue behind a Project item, with what Nexus copies into the task. */
 export interface GitHubProjectIssue {
 	readonly nodeId: string;
 	/** `owner/name`. */
@@ -86,53 +86,52 @@ export interface GitHubProjectIssue {
 }
 
 /**
- * Item de un Project v2 cuyo contenido es una issue. Los borradores, las PRs
- * y los items de repositorios que el token no ve no aparecen.
+ * Project v2 item whose content is an issue. Drafts, PRs and items from
+ * repositories the token cannot see are left out.
  */
 export interface GitHubProjectItem {
 	readonly itemId: string;
 	readonly issue: GitHubProjectIssue;
-	/** Valor de cada campo single-select, por id de campo. */
+	/** Value of each single-select field, by field id. */
 	readonly singleSelectValues: Readonly<Record<string, string>>;
-	/** Valor de cada campo numérico, por id de campo. */
+	/** Value of each number field, by field id. */
 	readonly numberValues: Readonly<Record<string, number>>;
-	/** Todos los campos con valor (menos el título), ya como texto: «Sprint 12», «Backend», «3.5». */
+	/** Every field with a value (except the title), already as text: "Sprint 12", "Backend", "3.5". */
 	readonly fieldValues: readonly { readonly fieldId: string; readonly name: string; readonly value: string }[];
 	/**
-	 * `false`: solo lo de la lista ligera (issue, estado, asignados, campos);
-	 * labels, comentarios y PRs vienen vacíos y no hay que tomarlos por buenos.
+	 * `false`: only what the light list carries (issue, state, assignees, fields);
+	 * labels, comments and PRs come empty and must not be trusted.
 	 */
 	readonly detailed: boolean;
 }
 
-/** Un comentario (o la descripción) de una issue, ya convertido a HTML por GitHub. */
+/** A comment (or the description) of an issue, already rendered to HTML by GitHub. */
 export interface GitHubComment {
 	readonly author: string | null;
 	readonly createdAtEpochMs: number;
-	/** HTML que genera GitHub a partir del markdown. Sin sanear: lo sanea quien lo pinta. */
+	/** HTML GitHub renders from the markdown. Not sanitized: whoever renders it must sanitize it. */
 	readonly bodyHtml: string;
-	/** El markdown tal cual se escribió (para copiarlo). */
+	/** The markdown as written (for copying). */
 	readonly markdown: string;
 	readonly url: string;
 	/**
-	 * `comment`: comentario normal. `review`: una review de una PR, con lo que
-	 * decidió. `review_comment`: comentario de una review sobre una línea de
-	 * código, con su fichero.
+	 * `comment`: plain comment. `review`: a PR review, with its verdict.
+	 * `review_comment`: a review comment on a line of code, with its file.
 	 */
 	readonly kind: 'comment' | 'review' | 'review_comment';
 	readonly reviewState: 'approved' | 'changes_requested' | 'commented' | 'dismissed' | null;
 	readonly path: string | null;
 }
 
-/** Descripción y comentarios de una issue o PR. */
+/** Description and comments of an issue or PR. */
 export interface GitHubIssueConversation {
 	readonly description: GitHubComment;
-	/** Los más recientes, del más antiguo al más nuevo. En una PR incluye sus reviews y los comentarios de código. */
+	/** The most recent ones, oldest first. For a PR it includes its reviews and code comments. */
 	readonly comments: readonly GitHubComment[];
 	readonly totalComments: number;
 }
 
-/** PR reciente del usuario (de cualquier repositorio), para vincularla a una issue. */
+/** Recent PR by the user (any repository), to link it to an issue. */
 export interface RecentPullRequest {
 	readonly nodeId: string;
 	/** `owner/name`. */
@@ -144,38 +143,37 @@ export interface RecentPullRequest {
 	readonly updatedAtEpochMs: number;
 }
 
-/** Puerto hacia GitHub. Crecerá con issues, PRs y escritura de campos. */
+/** Port to GitHub. */
 export interface GitHubPort {
 	viewer(): AsyncResult<GitHubViewer, GitHubError>;
 	listProjects(): AsyncResult<GitHubProjectListing, GitHubError>;
-	/** Project por dueño y número; `null` si no existe (o GitHub lo oculta como si no existiera). */
+	/** Project by owner and number; `null` if it doesn't exist (or GitHub hides it as if it didn't). */
 	findProject(ownerType: 'organization' | 'user', ownerLogin: string, number: number): AsyncResult<GitHubProjectSummary | null, GitHubError>;
 	/**
-	 * Todos los items-issue del Project (pagina por dentro). Solo los que
-	 * cumplen `wanted` (mirando la lista ligera) vienen con detalle. `null` si
-	 * el Project no existe.
+	 * Every issue item of the Project (paginates internally). Only those that
+	 * pass `wanted` (checked against the light list) come with details. `null`
+	 * if the Project doesn't exist.
 	 */
 	projectItems(projectNodeId: string, wanted?: (item: GitHubProjectItem) => boolean): AsyncResult<readonly GitHubProjectItem[] | null, GitHubError>;
-	/** Escribe un Custom Field numérico de un item (p. ej. el tiempo imputado). */
+	/** Writes a number custom field of an item (e.g. the tracked time). */
 	setItemNumberField(projectNodeId: string, itemId: string, fieldId: string, value: number): AsyncResult<void, GitHubError>;
-	/** Elige una opción de un Custom Field single-select de un item (p. ej. mover de columna). */
+	/** Sets an option of a single-select custom field of an item (e.g. moving it to another column). */
 	setItemSingleSelectField(projectNodeId: string, itemId: string, fieldId: string, optionId: string): AsyncResult<void, GitHubError>;
-	/** Asigna la issue a esas personas (logins), además de las que ya tenga. */
+	/** Adds these people (logins) to the issue assignees, keeping the existing ones. */
 	addAssignees(issueNodeId: string, logins: readonly string[]): AsyncResult<void, GitHubError>;
-	/** Quita esas personas de la issue. */
 	removeAssignees(issueNodeId: string, logins: readonly string[]): AsyncResult<void, GitHubError>;
-	/** Vacía un Custom Field de un item (p. ej. quitar la estimación). */
+	/** Clears a custom field of an item (e.g. removing the estimate). */
 	clearItemField(projectNodeId: string, itemId: string, fieldId: string): AsyncResult<void, GitHubError>;
-	/** Tus PRs más recientes (autor tú), de cualquier repositorio, de la más reciente a la más antigua. */
+	/** The viewer's most recent PRs (as author), from any repository, newest first. */
 	recentPullRequests(): AsyncResult<readonly RecentPullRequest[], GitHubError>;
 	/**
-	 * Vincula la PR a la issue `owner/repo#n` como hace GitHub: añadiendo
-	 * «Closes owner/repo#n» a su descripción (si no lo dice ya). Así aparece en
-	 * «Development» de la issue y la cierra al mergear.
+	 * Links the PR to issue `owner/repo#n` the way GitHub does: by appending
+	 * "Closes owner/repo#n" to its description (unless it already says so). That
+	 * shows it under the issue's "Development" and closes the issue on merge.
 	 */
 	linkPullRequestToIssue(pullRequestNodeId: string, issueReference: string): AsyncResult<void, GitHubError>;
-	/** Descripción y últimos comentarios de una issue; `null` si no existe o el token no la ve. */
+	/** Description and latest comments of an issue; `null` if it doesn't exist or the token cannot see it. */
 	issueConversation(issueNodeId: string): AsyncResult<GitHubIssueConversation | null, GitHubError>;
-	/** `null` si el Project no existe o el token no puede verlo. */
+	/** `null` if the Project doesn't exist or the token cannot see it. */
 	projectFields(projectNodeId: string): AsyncResult<GitHubProjectFields | null, GitHubError>;
 }

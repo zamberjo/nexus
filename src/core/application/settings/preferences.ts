@@ -10,7 +10,7 @@ export class GetPreferences {
 	}
 }
 
-/** Cambios a las preferencias: solo los campos que vienen se tocan. */
+/** Only the fields present are changed. */
 export interface PreferencesChange {
 	readonly estimatePresetsMinutes?: readonly number[];
 	readonly stopTimerOnClose?: boolean;
@@ -26,8 +26,8 @@ const MAX_PRESET_MINUTES = 24 * 60;
 const MAX_IDLE_MINUTES = 240;
 
 /**
- * Cambia las preferencias. Las estimaciones se guardan ordenadas y sin
- * repetir; cada una entre 1 minuto y 24 horas, y como mucho ocho.
+ * Estimates are stored sorted and deduplicated, each between 1 minute and 24
+ * hours, at most eight of them.
  */
 export class UpdatePreferences {
 	constructor(private readonly preferences: UserPreferencesPort) {}

@@ -2,12 +2,12 @@ import { err, ok, type Result } from '../../shared/result';
 import { ValidationError } from '../../shared/errors';
 import { ValueObject } from '../../shared/value-object';
 
-/** Tope de seguridad: ninguna estimación ni imputación razonable supera 1000 h. */
+/** Safety cap: no reasonable estimate or logged time exceeds 1000 h. */
 const MAX_MINUTES = 1000 * 60;
 
 /**
- * Duración en minutos enteros y no negativos. Es la unidad de estimación,
- * capacidad diaria y tiempo imputado en todo el dominio.
+ * Whole, non-negative minutes. The unit for estimates, daily capacity and
+ * logged time across the domain.
  */
 export class DurationMinutes extends ValueObject<{ minutes: number }> {
 	static readonly ZERO = new DurationMinutes(0);
@@ -30,8 +30,8 @@ export class DurationMinutes extends ValueObject<{ minutes: number }> {
 	}
 
 	/**
-	 * Parsea entradas de teclado: `90`, `90m`, `1.5h`, `1h30m`, `1h 30m`.
-	 * Pensado para la Command Palette ("estimar 1h30").
+	 * Parses keyboard input: `90`, `90m`, `1.5h`, `1h30m`, `1h 30m`. Meant for
+	 * the Command Palette ("estimar 1h30").
 	 */
 	static parse(input: string): Result<DurationMinutes, ValidationError> {
 		const text = input.trim().toLowerCase().replace(/\s+/g, '');
@@ -61,7 +61,7 @@ export class DurationMinutes extends ValueObject<{ minutes: number }> {
 		return DurationMinutes.of(this.minutes + other.minutes);
 	}
 
-	/** Resta saturada en cero: "lo que queda" nunca es negativo. */
+	/** Subtraction saturating at zero: "what's left" is never negative. */
 	minusOrZero(other: DurationMinutes): DurationMinutes {
 		return new DurationMinutes(Math.max(0, this.minutes - other.minutes));
 	}
@@ -87,7 +87,7 @@ export class DurationMinutes extends ValueObject<{ minutes: number }> {
 	}
 }
 
-/** Suma una lista de duraciones; la suma de duraciones válidas solo falla si supera el tope. */
+/** Sums a list of durations; summing valid durations only fails above the cap. */
 export function sumDurations(
 	durations: readonly DurationMinutes[]
 ): Result<DurationMinutes, ValidationError> {

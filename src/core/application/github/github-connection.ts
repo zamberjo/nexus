@@ -10,9 +10,9 @@ export type GitHubConnection =
 	| { readonly status: 'disconnected' };
 
 /**
- * Conecta la cuenta de GitHub: guarda el token en el llavero y lo valida
- * preguntando a GitHub quién es su dueño. Si GitHub lo rechaza, el token se
- * borra: nunca queda guardado un token que no funciona.
+ * Connects the GitHub account: stores the token in the keychain and checks it
+ * by asking GitHub who owns it. If GitHub rejects it, the token is deleted, so
+ * a token that doesn't work is never left stored.
  */
 export class ConnectGitHub {
 	constructor(
@@ -42,7 +42,7 @@ export class ConnectGitHub {
 	}
 }
 
-/** Olvida el token y la cuenta. Es idempotente. */
+/** Forgets the token and the account. Idempotent. */
 export class DisconnectGitHub {
 	constructor(
 		private readonly credentials: SecureCredentialPort,
@@ -57,8 +57,8 @@ export class DisconnectGitHub {
 }
 
 /**
- * Estado de la conexión sin llamar a GitHub (funciona offline). Solo cuenta
- * como conectada si hay token en el llavero y cuenta recordada.
+ * Connection status without calling GitHub (works offline). Connected only
+ * if there is a token in the keychain and a remembered account.
  */
 export class GetGitHubConnection {
 	constructor(

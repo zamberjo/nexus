@@ -13,9 +13,9 @@ export type SyncAllResult =
 	| { readonly status: 'done'; readonly projects: readonly ProjectSyncOutcome[] };
 
 /**
- * Sincroniza todos los Projects que sigue Nexus: lo que lanza la
- * sincronización automática. Sin cuenta conectada no hace nada. Que falle
- * un Project (sin permiso, borrado en GitHub) no impide sincronizar el resto.
+ * Syncs every Project Nexus follows; this is what automatic sync runs. Does
+ * nothing without a connected account. A failing Project (no permission,
+ * deleted on GitHub) doesn't stop the rest from syncing.
  */
 export class SyncAllGitHubProjects {
 	constructor(

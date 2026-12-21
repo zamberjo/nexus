@@ -7,29 +7,28 @@ import type { Task } from './task';
 import type { TaskId } from './task-id';
 
 /**
- * Puerto de persistencia de tareas. Habla solo en entidades de dominio.
- * `create` y `update` son explícitos: actualizar una tarea inexistente es un
- * `NotFoundError`, nunca un alta silenciosa.
+ * Task persistence port, in domain entities only. `create` and `update`
+ * are explicit: updating a missing task is a `NotFoundError`, never a
+ * silent insert.
  */
 export interface TaskRepository {
 	create(task: Task): AsyncResult<void, StorageError>;
 	update(task: Task): AsyncResult<void, StorageError | NotFoundError>;
 	/**
-	 * `update` solo si nadie la ha cambiado desde que se leyó (su `updatedAt`
-	 * sigue siendo `readAt`). Devuelve `false`, sin escribir, si sí: lo usa la
-	 * sincronización, que corre en segundo plano, para no pisar un cambio que el
-	 * usuario hace mientras tanto.
+	 * `update` only if nobody changed the task since it was read (its
+	 * `updatedAt` is still `readAt`). Otherwise returns `false` without
+	 * writing: the background sync uses it so it doesn't overwrite a change the
+	 * user makes meanwhile.
 	 */
 	updateIfUnchanged(task: Task, readAt: Instant): AsyncResult<boolean, StorageError>;
-	/** `null` si no existe. */
 	findById(id: TaskId): AsyncResult<Task | null, StorageError>;
 	findByIssue(issue: GitHubIssueId): AsyncResult<Task | null, StorageError>;
-	/** Guarda la tarea quitada (la instancia de `remove()`) como tombstone: deja de existir para el resto de métodos. */
+	/** Stores the removed task (the instance from `remove()`) as a tombstone: every other method then treats it as missing. */
 	remove(task: Task): AsyncResult<void, StorageError | NotFoundError>;
-	/** Tarea de esa issue quitada con `remove`, o `null`. */
+	/** The task for that issue removed with `remove`, or `null`. */
 	findRemovedByIssue(issue: GitHubIssueId): AsyncResult<Task | null, StorageError>;
-	/** Recupera una tarea quitada (la instancia de `restore()`), con sus cambios. */
+	/** Brings back a removed task (the instance from `restore()`), with its changes. */
 	restore(task: Task): AsyncResult<void, StorageError | NotFoundError>;
-	/** El adaptador SQLite traduce las especificaciones conocidas a SQL y filtra el resto en memoria. */
+	/** The SQLite adapter translates the specs it knows into SQL and filters the rest in memory. */
 	findMatching(spec: Specification<Task>): AsyncResult<readonly Task[], StorageError>;
 }

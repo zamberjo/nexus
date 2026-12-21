@@ -2,7 +2,7 @@ import type { AsyncResult } from '../../shared/result';
 import type { BrowserOpenError } from '../../shared/errors';
 import type { ExternalBrowserPort } from '../ports/external-browser';
 
-/** Abre un enlace de GitHub (de una descripción o un comentario) en el navegador del sistema. */
+/** Opens a GitHub link (from an issue body or comment) in the system browser. */
 export class OpenLink {
 	constructor(private readonly browser: ExternalBrowserPort) {}
 

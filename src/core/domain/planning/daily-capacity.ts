@@ -5,7 +5,7 @@ import { DurationMinutes } from '../timetracking/duration-minutes';
 
 const MAX_MINUTES_PER_DAY = 24 * 60;
 
-/** Horas de trabajo disponibles en un día (presupuesto de tiempo del plan). */
+/** Working hours available in a day (the plan's time budget). */
 export class DailyCapacity extends ValueObject<{ available: DurationMinutes }> {
 	private constructor(available: DurationMinutes) {
 		super({ available });

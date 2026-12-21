@@ -1,13 +1,13 @@
 import type { Instant, LocalDate } from './time';
 
 /**
- * Puerto de reloj. El dominio nunca lee `Date.now()` directamente: así los
- * tests son deterministas y la zona horaria del usuario la resuelve el adaptador.
+ * The domain never reads `Date.now()` directly, so tests are deterministic
+ * and the adapter resolves the user's time zone.
  */
 export interface ClockPort {
 	now(): Instant;
-	/** Fecha civil actual en la zona horaria del usuario. */
+	/** Current civil date in the user's time zone. */
 	today(): LocalDate;
-	/** Primer instante del día civil `date` y primero del siguiente, en la zona horaria del usuario. */
+	/** First instant of civil day `date` and first instant of the next day, in the user's time zone. */
 	dayBounds(date: LocalDate): { readonly start: Instant; readonly end: Instant };
 }

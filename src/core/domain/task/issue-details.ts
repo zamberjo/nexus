@@ -2,13 +2,13 @@ import { err, ok, type Result } from '../../shared/result';
 import { ValidationError } from '../../shared/errors';
 import { ValueObject } from '../../shared/value-object';
 
-/** Label de una issue con su color de GitHub (hex sin `#`). */
+/** Issue label with its GitHub color (hex without `#`). */
 export interface IssueLabel {
 	readonly name: string;
 	readonly color: string;
 }
 
-/** Campo del Project con valor (Sprint, Domains, Spent…), ya como texto. */
+/** A project field with a value (Sprint, Domains, Spent…), already as text. */
 export interface ProjectFieldValue {
 	readonly name: string;
 	readonly value: string;
@@ -17,10 +17,9 @@ export interface ProjectFieldValue {
 const HEX = /^[0-9a-f]{6}$/i;
 
 /**
- * Contexto de GitHub de una issue que Nexus solo muestra (no lo edita):
- * labels, personas asignadas, número de comentarios y los demás campos del
- * Project (Sprint, Domains…). Una tarea local tiene
- * `IssueDetails.NONE`.
+ * GitHub context of an issue that Nexus only shows, never edits: labels,
+ * assignees, comment count and the project's other fields (Sprint,
+ * Domains…). A local task has `IssueDetails.NONE`.
  */
 export class IssueDetails extends ValueObject<{
 	labels: readonly IssueLabel[];
@@ -73,7 +72,7 @@ export class IssueDetails extends ValueObject<{
 		return this.props.fields;
 	}
 
-	/** Igualdad por contenido: las listas se comparan elemento a elemento. */
+	/** Equality by content: lists are compared element by element. */
 	override equals(other: IssueDetails | null): boolean {
 		return (
 			other !== null &&

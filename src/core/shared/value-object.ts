@@ -1,7 +1,7 @@
 /**
- * Base para Value Objects: sin identidad, inmutables y con igualdad
- * estructural (todas sus propiedades). Las propiedades anidadas que sean a su
- * vez Value Objects se comparan con su propio `equals`.
+ * Value objects have no identity, are immutable and compare structurally
+ * (all their properties). Nested value objects are compared with their own
+ * `equals`.
  */
 export abstract class ValueObject<P extends Record<string, unknown>> {
 	protected readonly props: Readonly<P>;

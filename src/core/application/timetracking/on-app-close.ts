@@ -5,9 +5,8 @@ import type { UserPreferencesPort } from '../ports/user-preferences';
 import type { StopTimer } from './stop-timer';
 
 /**
- * Lo que se hace al cerrar la app: si la preferencia lo pide, parar el
- * cronómetro en marcha, para que no siga contando con la app cerrada.
- * Devuelve si ha parado alguno.
+ * Runs on quit: if the preference says so, stops the running timer so it
+ * doesn't keep counting with the app closed. Returns whether one was stopped.
  */
 export class OnAppClose {
 	constructor(

@@ -11,21 +11,21 @@ import type { TimeSyncStateStore } from '../ports/time-sync-state';
 import { loadConfig } from './github-projects';
 
 export interface PushSummary {
-	/** Tareas cuyo tiempo se ha escrito en GitHub. */
+	/** Tasks whose time was written to GitHub. */
 	readonly pushed: number;
-	/** Tareas sin nada que subir (sin cambios, cambio menor que el mínimo, cronómetro en marcha...). */
+	/** Tasks with nothing to push (no change, change below the minimum, timer running...). */
 	readonly skipped: number;
 }
 
 /**
- * Sube el tiempo imputado de las tareas de un Project a su Custom Field de
- * tiempo. No hay cola: cada vez recalcula, con `TimeSyncPolicy`, el total de
- * cada tarea (base de GitHub + tiempo de Nexus) y lo compara con el último
- * valor subido. Como se escribe el total absoluto, repetir es idempotente y
- * un fallo a medias se arregla en la siguiente sincronización.
+ * Pushes the tracked time of a Project's tasks to its time custom field. There
+ * is no queue: each run recomputes, with `TimeSyncPolicy`, every task's total
+ * (GitHub baseline + Nexus time) and compares it with the last value pushed.
+ * Since the absolute total is written, retrying is idempotent and a partial
+ * failure is fixed by the next sync.
  *
- * Solo se suben tareas con base anotada por la descarga: sin ella, Nexus no
- * sabe cuánto tenía ya el campo y podría borrarlo.
+ * Only tasks whose baseline was recorded by the pull are pushed: without it,
+ * Nexus doesn't know what the field already held and could wipe it.
  */
 export class PushTimeSpent {
 	constructor(

@@ -10,13 +10,13 @@ import type { RemoteFieldsStore } from '../ports/remote-fields';
 import { loadConfig } from './github-projects';
 
 /**
- * Sube a GitHub la columna y la estimación que se han cambiado en Nexus.
- * Compara cada tarea con la referencia de `RemoteFieldsStore` (lo último en
- * lo que coincidían) y, tras escribir, mueve la referencia. Igual que con el
- * tiempo, no hay cola: lo pendiente se recalcula en cada sincronización, y
- * se ejecuta después de la descarga, que ya ha resuelto quién gana.
+ * Pushes to GitHub the column and estimate changed in Nexus. Compares each
+ * task with its `RemoteFieldsStore` reference (the last values both agreed on)
+ * and moves the reference after writing. As with time, there is no queue:
+ * pending changes are recomputed on every sync, and this runs after the pull,
+ * which has already decided who wins.
  *
- * Devuelve cuántos campos ha escrito.
+ * Returns how many fields it wrote.
  */
 export class PushTaskFields {
 	constructor(
@@ -66,7 +66,7 @@ export class PushTaskFields {
 				written++;
 			}
 
-			// Prioridad: se sube si el nivel local ya no es el de la opción de referencia.
+			// Priority is pushed if the local level no longer matches the reference option.
 			const priorityFieldId = config.priority.fieldId;
 			if (priorityFieldId !== null && config.priorityLevelOf(reference.priorityOptionId) !== (task.priority.level === 'none' ? null : task.priority.level)) {
 				const optionId = config.priorityOptionFor(task.priority.level);

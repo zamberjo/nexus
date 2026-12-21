@@ -1,9 +1,9 @@
 import type { Task } from './task';
 
 /**
- * Representación plana (solo primitivos) de una `Task`. Es el contrato entre
- * el dominio y los adaptadores: SQLite, el futuro servidor de sync o un
- * export JSON mapean desde/hacia esta forma sin conocer los Value Objects.
+ * Flat (primitives only) form of a `Task`. It is the contract between the
+ * domain and the adapters: SQLite, the future sync server or a JSON export
+ * map to and from this shape without knowing the value objects.
  */
 export interface TaskSnapshot {
 	readonly id: string;

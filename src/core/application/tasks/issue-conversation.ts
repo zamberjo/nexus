@@ -5,9 +5,9 @@ import type { GitHubError, GitHubIssueConversation, GitHubPort } from '../ports/
 import { loadTask } from '../loaders';
 
 /**
- * Descripción y comentarios de la issue de una tarea, pedidos a GitHub al
- * abrir su detalle (no se guardan: siempre se ve lo último). Una tarea local
- * no tiene: `null`.
+ * Body and comments of a task's issue, fetched from GitHub when its detail
+ * opens. They are not stored, so the latest is always shown. A local task
+ * has none: `null`.
  */
 export class GetIssueConversation {
 	constructor(

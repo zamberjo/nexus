@@ -20,7 +20,7 @@ export interface StartTimerInput {
 
 export interface StartTimerOutput {
 	readonly started: TimeEntry;
-	/** Cronómetro de otra tarea que se ha parado para arrancar este; `null` si no había. */
+	/** Another task's timer, stopped to start this one; `null` if there was none. */
 	readonly stopped: TimeEntry | null;
 }
 
@@ -33,13 +33,13 @@ export type StartTimerError =
 	| TimeEntryAlreadyStoppedError;
 
 /**
- * Arranca el cronómetro de una tarea. Solo puede haber uno en marcha en toda
- * la app: si corría el de otra tarea, se para en el mismo instante. Si el
- * flujo de trabajo de su Project lo pide, la tarea pasa a la columna «en curso».
+ * Starts a task's timer. Only one timer can run in the whole app: if another
+ * task's was running, it stops at the same instant. If the project's workflow
+ * says so, the task moves to the «in progress» column.
  *
- * Son dos escrituras sobre agregados distintos. Si la segunda fallara, el
- * estado que queda (el cronómetro anterior parado y ninguno en marcha) es
- * coherente, y el índice único de SQLite impide el caso contrario.
+ * These are two writes on different aggregates. If the second failed, the
+ * resulting state (previous timer stopped, none running) is consistent, and
+ * the SQLite unique index rules out the opposite case.
  */
 export class StartTimer {
 	constructor(
@@ -75,7 +75,7 @@ export class StartTimer {
 		const saved = await this.timeEntries.create(started);
 		if (saved.isErr()) return err(saved.error);
 
-		// Flujo de trabajo del Project: empezar a trabajar la pasa a «en curso».
+		// Project workflow: starting work moves it to «in progress».
 		const moved = await moveByWorkflow(task.value, 'start', this.configs, now);
 		if (moved.isErr()) return err(moved.error);
 		if (moved.value !== task.value) {

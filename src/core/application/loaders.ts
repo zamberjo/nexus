@@ -9,7 +9,6 @@ import { DailyPlan } from '../domain/planning/daily-plan';
 import type { DailyPlanRepository } from '../domain/planning/daily-plan-repository';
 import type { PlanningSettingsPort } from './ports/planning-settings';
 
-/** Carga una tarea a partir del id que llega de la UI. */
 export async function loadTask(
 	tasks: TaskRepository,
 	rawId: string
@@ -21,14 +20,15 @@ export async function loadTask(
 	return found.value === null ? err(new NotFoundError('Task', rawId)) : ok(found.value);
 }
 
-/** `null` significa "hoy" en la zona horaria del usuario. */
+/** `null` means today in the user's time zone. */
 export function resolveDate(raw: string | null, clock: ClockPort): Result<LocalDate, ValidationError> {
 	return raw === null ? ok(clock.today()) : LocalDate.parse(raw);
 }
 
 /**
- * Plan del día. Si aún no existe se abre en memoria con la capacidad por
- * defecto; `persisted` indica si al guardarlo toca `create` o `update`.
+ * If the day has no plan yet, one is opened in memory with the default
+ * capacity; `persisted` tells the caller whether saving it needs `create` or
+ * `update`.
  */
 export interface LoadedPlan {
 	readonly plan: DailyPlan;

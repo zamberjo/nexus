@@ -1,10 +1,10 @@
 /**
- * Specification Pattern.
+ * Specification pattern.
  *
- * Una especificación encapsula un predicado de negocio reutilizable y
- * componible (`and` / `or` / `not`). Los compuestos exponen su estructura
- * (`left`, `right`, `inner`) para que un adaptador de persistencia pueda
- * recorrer el árbol y traducirlo a SQL en lugar de filtrar en memoria.
+ * A specification wraps a reusable, composable business predicate
+ * (`and` / `or` / `not`). Composites expose their structure (`left`, `right`,
+ * `inner`) so a persistence adapter can walk the tree and translate it to SQL
+ * instead of filtering in memory.
  */
 export abstract class Specification<T> {
 	abstract isSatisfiedBy(candidate: T): boolean;
@@ -21,7 +21,7 @@ export abstract class Specification<T> {
 		return new NotSpecification(this);
 	}
 
-	/** Filtra una colección en memoria preservando el orden. */
+	/** Filters in memory, preserving order. */
 	filter(candidates: readonly T[]): readonly T[] {
 		return candidates.filter((c) => this.isSatisfiedBy(c));
 	}
@@ -60,7 +60,7 @@ export class NotSpecification<T> extends Specification<T> {
 	}
 }
 
-/** Especificación neutra: útil como semilla al componer filtros dinámicos. */
+/** Matches everything: the seed when composing dynamic filters. */
 export class AnySpecification<T> extends Specification<T> {
 	isSatisfiedBy(): boolean {
 		return true;

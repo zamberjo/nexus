@@ -6,9 +6,9 @@ const OWNER_RE = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
 const REPO_RE = /^[A-Za-z0-9._-]{1,100}$/;
 
 /**
- * Repositorio de GitHub (`owner/name`). GitHub trata ambos segmentos sin
- * distinguir mayúsculas, así que la igualdad también: se conserva el texto
- * original para mostrarlo.
+ * GitHub repository (`owner/name`). GitHub treats both segments as
+ * case-insensitive, and so does equality; the original text is kept for
+ * display.
  */
 export class RepositoryRef extends ValueObject<{ owner: string; name: string }> {
 	private constructor(owner: string, name: string) {
@@ -23,7 +23,7 @@ export class RepositoryRef extends ValueObject<{ owner: string; name: string }> 
 		return ok(new RepositoryRef(owner, name));
 	}
 
-	/** Acepta `owner/name`. */
+	/** Accepts `owner/name`. */
 	static parse(slug: string): Result<RepositoryRef, ValidationError> {
 		const parts = slug.trim().split('/');
 		if (parts.length !== 2) return err(new ValidationError('repository', `expected owner/name, got "${slug}"`));
@@ -57,7 +57,7 @@ function positiveInt(field: string, value: number): Result<number, ValidationErr
 		: err(new ValidationError(field, `must be a positive integer, got ${value}`));
 }
 
-/** Número de issue dentro de un repositorio (`#123`). */
+/** Issue number within a repository (`#123`). */
 export class IssueNumber extends ValueObject<{ value: number }> {
 	private constructor(value: number) {
 		super({ value });
@@ -77,9 +77,9 @@ export class IssueNumber extends ValueObject<{ value: number }> {
 }
 
 /**
- * Número de Pull Request. En GitHub issues y PRs comparten la secuencia de
- * numeración de un repositorio, pero son tipos distintos en el dominio para
- * no confundir un `#id` de issue con el de un PR.
+ * Pull request number. On GitHub, issues and PRs share a repository's
+ * numbering, but they are distinct types in the domain so an issue `#id`
+ * is never mistaken for a PR's.
  */
 export class GitHubPrNumber extends ValueObject<{ value: number }> {
 	private constructor(value: number) {
@@ -105,9 +105,9 @@ function nodeId(field: string, value: string): Result<string, ValidationError> {
 }
 
 /**
- * Identidad de una issue en GitHub: repositorio + número (lo que el usuario
- * escribe, `owner/repo#123`) junto con su `nodeId` GraphQL (lo que exige la API
- * para mutaciones). La igualdad se basa en repositorio + número.
+ * Identity of a GitHub issue: repository + number (what the user types,
+ * `owner/repo#123`) plus its GraphQL `nodeId` (what the API needs for
+ * mutations). Equality uses repository + number.
  */
 export class GitHubIssueId extends ValueObject<{ repository: RepositoryRef; number: IssueNumber; nodeId: string }> {
 	private constructor(repository: RepositoryRef, number: IssueNumber, nodeIdValue: string) {
@@ -147,7 +147,7 @@ export class GitHubIssueId extends ValueObject<{ repository: RepositoryRef; numb
 	}
 }
 
-/** Referencia a un PR: repositorio + número. Identidad de `LinkedPullRequest`. */
+/** Reference to a PR: repository + number. Identity of `LinkedPullRequest`. */
 export class PullRequestRef extends ValueObject<{ repository: RepositoryRef; number: GitHubPrNumber }> {
 	private constructor(repository: RepositoryRef, number: GitHubPrNumber) {
 		super({ repository, number });
@@ -177,11 +177,11 @@ export class PullRequestRef extends ValueObject<{ repository: RepositoryRef; num
 }
 
 /**
- * Vínculo de una tarea con GitHub: la issue y, si la issue está añadida a un
- * GitHub Project v2, el id del item del proyecto (necesario para mover de
- * columna o escribir Custom Fields) y la configuración de Nexus de ese
- * Project (`projectConfigId`), que vale `null` si el Project ya no se sigue.
- * Agruparlos evita nulos correlacionados sueltos en la entidad.
+ * A task's link to GitHub: the issue and, if the issue is in a GitHub
+ * Project v2, the project item id (needed to move columns or write custom
+ * fields) and Nexus's config for that project (`projectConfigId`), which is
+ * `null` once the project is no longer followed. Grouping them avoids loose
+ * correlated nulls on the entity.
  */
 export class GitHubLink extends ValueObject<{
 	issue: GitHubIssueId;

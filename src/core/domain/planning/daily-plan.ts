@@ -10,24 +10,24 @@ import { TaskAlreadyPlannedError, TaskNotPlannedError } from './errors';
 import { DAILY_PLAN_AGGREGATE, type DailyPlanEvent } from './events';
 
 export interface DailyPlanProps {
-	/** Identidad del plan: hay como mucho un plan por día civil. */
+	/** Plan identity: at most one plan per calendar day. */
 	readonly date: LocalDate;
 	readonly capacity: DailyCapacity;
-	/** Tareas del día, en el orden en que el usuario quiere abordarlas. */
+	/** The day's tasks, in the order the user wants to tackle them. */
 	readonly taskIds: readonly TaskId[];
 	readonly createdAt: Instant;
 	readonly updatedAt: Instant;
 }
 
-/** Resumen de la barra de capacidad de "Hoy". */
+/** Summary for the capacity bar on "Today". */
 export interface CapacityUsage {
 	readonly capacity: DurationMinutes;
-	/** Suma de estimaciones de las tareas planificadas (abiertas o ya completadas hoy). */
+	/** Sum of the estimates of planned tasks (open or completed today). */
 	readonly planned: DurationMinutes;
 	readonly remaining: DurationMinutes;
-	/** Minutos por encima de la capacidad; 0 si no hay sobrecarga. */
+	/** Minutes over capacity; 0 if not overloaded. */
 	readonly overload: DurationMinutes;
-	/** Tareas planificadas sin estimar: la barra no puede contarlas. */
+	/** Planned tasks without an estimate: the bar can't count them. */
 	readonly unestimatedCount: number;
 	readonly isOverloaded: boolean;
 }
@@ -35,8 +35,8 @@ export interface CapacityUsage {
 type EventOf<T extends DailyPlanEvent['type']> = Extract<DailyPlanEvent, { type: T }>;
 
 /**
- * Plan de un día: qué tareas se van a hacer, en qué orden y con qué
- * presupuesto de tiempo. Referencia tareas por id (agregados distintos).
+ * A day's plan: which tasks get done, in what order and with what time
+ * budget. References tasks by id (they are separate aggregates).
  */
 export class DailyPlan extends Entity<LocalDate> {
 	private constructor(
@@ -89,7 +89,7 @@ export class DailyPlan extends Entity<LocalDate> {
 		return this.props.taskIds.some((id) => id.equals(taskId));
 	}
 
-	/** Añade la tarea al final del plan. */
+	/** Appends the task to the end of the plan. */
 	schedule(taskId: TaskId, at: Instant): Result<DailyPlan, TaskAlreadyPlannedError> {
 		if (this.includes(taskId)) return err(new TaskAlreadyPlannedError(taskId.value, this.date.iso));
 		const taskIds = [...this.taskIds, taskId];
@@ -102,7 +102,7 @@ export class DailyPlan extends Entity<LocalDate> {
 		);
 	}
 
-	/** Añade varias tareas en orden; falla entera si alguna ya estaba planificada. */
+	/** Adds several tasks in order; fails as a whole if any was already planned. */
 	scheduleAll(taskIds: readonly TaskId[], at: Instant): Result<DailyPlan, TaskAlreadyPlannedError> {
 		return taskIds.reduce<Result<DailyPlan, TaskAlreadyPlannedError>>(
 			(acc, id) => acc.andThen((plan) => plan.schedule(id, at)),
@@ -120,7 +120,7 @@ export class DailyPlan extends Entity<LocalDate> {
 		);
 	}
 
-	/** Mueve una tarea a `toIndex` (se acota al rango válido). Pensado para `J/K` con modificador. */
+	/** Moves a task to `toIndex` (clamped to the valid range). Meant for `J/K` with a modifier. */
 	reorder(taskId: TaskId, toIndex: number, at: Instant): Result<DailyPlan, TaskNotPlannedError> {
 		if (!this.includes(taskId)) return err(new TaskNotPlannedError(taskId.value, this.date.iso));
 		const rest = this.taskIds.filter((id) => !id.equals(taskId));
@@ -144,8 +144,8 @@ export class DailyPlan extends Entity<LocalDate> {
 	}
 
 	/**
-	 * Calcula la barra de capacidad. `tasks` puede contener tareas ajenas al
-	 * plan (se ignoran); las tareas del plan que no aparezcan no suman.
+	 * Computes the capacity bar. `tasks` may include tasks outside the plan
+	 * (ignored); plan tasks missing from it don't count.
 	 */
 	usage(tasks: readonly Task[]): CapacityUsage {
 		const planned = tasks.filter((t) => this.includes(t.id));
@@ -162,7 +162,7 @@ export class DailyPlan extends Entity<LocalDate> {
 		};
 	}
 
-	/** Tareas del plan que quedaron sin completar: candidatas a arrastrarse al día siguiente. */
+	/** Plan tasks left unfinished: candidates to carry over to the next day. */
 	unfinishedTaskIds(tasks: readonly Task[]): readonly TaskId[] {
 		const completed = new Set(tasks.filter((t) => t.isCompleted).map((t) => t.id.value));
 		return this.taskIds.filter((id) => !completed.has(id.value));

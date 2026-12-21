@@ -5,7 +5,7 @@ import { ValueObject } from '../../shared/value-object';
 export const PRIORITY_LEVELS = ['none', 'low', 'medium', 'high', 'urgent'] as const;
 export type PriorityLevel = (typeof PRIORITY_LEVELS)[number];
 
-/** Prioridad local de la tarea. `rank` crece con la urgencia (none = 0, urgent = 4). */
+/** Local task priority. `rank` grows with urgency (none = 0, urgent = 4). */
 export class TaskPriority extends ValueObject<{ level: PriorityLevel }> {
 	static readonly NONE = new TaskPriority('none');
 

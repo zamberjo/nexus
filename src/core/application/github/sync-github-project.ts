@@ -5,16 +5,16 @@ import type { PushSummary, PushTimeSpent } from './push-time-spent';
 
 export interface SyncSummary {
 	readonly pull: PullSummary;
-	/** Columnas y estimaciones cambiadas en Nexus que se han escrito en GitHub. */
+	/** Columns and estimates changed in Nexus that were written to GitHub. */
 	readonly fieldsPushed: number;
 	readonly push: PushSummary;
 }
 
 /**
- * Sincroniza un Project: primero descarga, que resuelve en tres vías qué
- * gana en columna y estimación, anota la base de tiempo de las tareas nuevas
- * y quita las que ya no pasan el filtro. Después sube los cambios locales de
- * columna y estimación, y por último el tiempo imputado.
+ * Syncs a Project. First the pull, which settles three-way who wins on column
+ * and estimate, records the time baseline of new tasks and removes those that
+ * no longer pass the filter. Then it pushes local column and estimate changes,
+ * and finally the tracked time.
  */
 export class SyncGitHubProject {
 	constructor(

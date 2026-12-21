@@ -1,29 +1,29 @@
 import type { AsyncResult } from '../../shared/result';
 import type { StorageError } from '../../shared/errors';
 
-/** Densidad de las listas: una línea por tarea o dos con más detalle. */
+/** List density: one line per task, or two with more detail. */
 export type Density = 'compact' | 'comfortable';
 export const DENSITIES: readonly Density[] = ['compact', 'comfortable'];
 
-/** Listas que pueden tener su propia densidad. */
+/** Lists that can have their own density. */
 export type DensityView = 'today' | 'inbox' | 'github';
 export const DENSITY_VIEWS: readonly DensityView[] = ['today', 'inbox', 'github'];
 
-/** Preferencias de uso de la app (en `app_settings` en el escritorio). */
+/** App usage preferences (`app_settings` on desktop). */
 export interface UserPreferences {
-	/** Estimaciones que se eligen con un clic, en minutos y de menor a mayor. */
+	/** One-click estimates, in minutes, ascending. */
 	readonly estimatePresetsMinutes: readonly number[];
-	/** Al cerrar la app, parar el cronómetro en marcha. */
+	/** Stop the running timer when the app closes. */
 	readonly stopTimerOnClose: boolean;
-	/** Minutos sin ratón ni teclado tras los que se pregunta qué hacer con ese rato; `null` = no preguntar. */
+	/** Minutes without mouse or keyboard after which the app asks what to do with that time; `null` = never ask. */
 	readonly idleAfterMinutes: number | null;
-	/** En el Kanban, enseñar también las columnas excluidas de la sincronización. */
+	/** Show the columns excluded from sync in the Kanban too. */
 	readonly showExcludedColumns: boolean;
-	/** Densidad de todas las listas (o de las que no tienen la suya). */
+	/** Density of every list (or of those without their own). */
 	readonly density: Density;
-	/** Cada lista recuerda su densidad; si no, todas usan `density`. */
+	/** Each list remembers its own density; otherwise all use `density`. */
 	readonly densityPerView: boolean;
-	/** La densidad elegida en cada lista; solo cuenta con `densityPerView`. */
+	/** Density chosen in each list; only used with `densityPerView`. */
 	readonly viewDensities: Readonly<Partial<Record<DensityView, Density>>>;
 }
 
@@ -37,13 +37,13 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
 	viewDensities: {}
 };
 
-/** Densidad con la que se pinta una lista. */
+/** Density a list is rendered with. */
 export function densityFor(preferences: UserPreferences, view: DensityView): Density {
 	return (preferences.densityPerView ? preferences.viewDensities[view] : undefined) ?? preferences.density;
 }
 
 export interface UserPreferencesPort {
-	/** Sin nada guardado (o con campos que faltan), los de `DEFAULT_PREFERENCES`. */
+	/** With nothing stored (or missing fields), the values of `DEFAULT_PREFERENCES`. */
 	load(): AsyncResult<UserPreferences, StorageError>;
 	save(preferences: UserPreferences): AsyncResult<void, StorageError>;
 }

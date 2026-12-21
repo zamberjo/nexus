@@ -1,6 +1,6 @@
 import { AppError } from '../../shared/errors';
 
-/** El Project v2 ya está configurado en Nexus: para cambiar el mapeo hay que quitarlo y volver a añadirlo. */
+/** The Project v2 is already configured in Nexus: to change its mapping, remove it and add it again. */
 export class ProjectAlreadyConfiguredError extends AppError {
 	readonly kind = 'ProjectAlreadyConfiguredError' as const;
 	constructor(readonly projectNodeId: string) {

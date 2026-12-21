@@ -13,20 +13,20 @@ import type { TimeEntryRepository } from '../../domain/timetracking/time-entry-r
 import type { PlanningSettingsPort } from '../ports/planning-settings';
 import { loadOrOpenPlan, resolveDate } from '../loaders';
 
-/** Lo que pinta la vista "Hoy". */
+/** What the Today screen renders. */
 export interface DayView {
 	readonly date: LocalDate;
-	/** `false` si el día aún no tiene plan guardado (se muestra con la capacidad por defecto). */
+	/** `false` if the day has no saved plan yet (it is shown with the default capacity). */
 	readonly persisted: boolean;
 	readonly plan: DailyPlan;
-	/** Tareas del plan en su orden. */
+	/** Plan tasks, in plan order. */
 	readonly tasks: readonly Task[];
 	readonly usage: CapacityUsage;
-	/** Cronómetro en marcha, sea o no de una tarea del plan. */
+	/** The running timer, whether or not its task is in the plan. */
 	readonly runningEntry: TimeEntry | null;
-	/** Minutos imputados a cada tarea del plan: ese día y en total (incluye el cronómetro en marcha). */
+	/** Minutes tracked on each plan task, that day and in total (running timer included). */
 	readonly tracked: ReadonlyMap<string, { readonly day: number; readonly total: number }>;
-	/** Minutos imputados ese día a cualquier tarea del plan. */
+	/** Minutes tracked that day across all plan tasks. */
 	readonly trackedOnDay: number;
 }
 
@@ -70,7 +70,7 @@ export class GetDayView {
 	}
 }
 
-/** Milisegundos de la entrada que caen dentro de `bounds` (un cronómetro en marcha cuenta hasta `now`). */
+/** Milliseconds of the entry that fall inside `bounds` (a running timer counts up to `now`). */
 function overlapMs(entry: TimeEntry, bounds: { start: Instant; end: Instant }, now: Instant): number {
 	const start = Math.max(entry.startedAt.epochMs, bounds.start.epochMs);
 	const end = Math.min((entry.endedAt ?? now).epochMs, bounds.end.epochMs);
@@ -78,8 +78,8 @@ function overlapMs(entry: TimeEntry, bounds: { start: Instant; end: Instant }, n
 }
 
 /**
- * Propone qué tareas abiertas encajan en el día. No toca el plan: el usuario
- * acepta la propuesta con `ScheduleTasks`.
+ * Proposes which open tasks fit in the day. It doesn't touch the plan: the
+ * user accepts the proposal with `ScheduleTasks`.
  */
 export class ProposeAutoSchedule {
 	constructor(
@@ -101,7 +101,7 @@ export class ProposeAutoSchedule {
 		if (loaded.isErr()) return err(loaded.error);
 		const plan = loaded.value.plan;
 
-		// Abiertas (candidatas) + las del plan (cuentan para la capacidad aunque ya estén hechas).
+		// Open tasks (candidates) plus the plan's (they count against capacity even when done).
 		const candidates = await this.tasks.findMatching(new OpenTaskSpec().or(new ByTaskIdsSpec(plan.taskIds)));
 		if (candidates.isErr()) return err(candidates.error);
 

@@ -5,7 +5,7 @@ import type { TaskRepository } from '../../domain/task/task-repository';
 import type { GitHubError, GitHubPort, RecentPullRequest } from '../ports/github';
 import { loadTask } from '../loaders';
 
-/** Tus PRs recientes de cualquier repositorio, para vincular una a la tarea. */
+/** The user's recent PRs from any repository, to link one to the task. */
 export class ListRecentPullRequests {
 	constructor(private readonly github: GitHubPort) {}
 
@@ -15,9 +15,9 @@ export class ListRecentPullRequests {
 }
 
 /**
- * Vincula una PR a la issue de la tarea: GitHub la enlaza en «Development»
- * y la issue se cierra al mergearla. La PR aparece en la tarea con la
- * siguiente descarga.
+ * Links a PR to the task's issue: GitHub lists it under «Development» and
+ * closes the issue when the PR is merged. The PR shows up on the task after
+ * the next pull.
  */
 export class LinkPullRequestToTask {
 	constructor(

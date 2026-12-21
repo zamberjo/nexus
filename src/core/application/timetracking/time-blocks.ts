@@ -10,10 +10,10 @@ import type { TimeEntryRepository } from '../../domain/timetracking/time-entry-r
 import { TimeRange } from '../../domain/timetracking/time-range';
 import { loadTask } from '../loaders';
 
-/** Bloques de tiempo de una tarea, del más reciente al más antiguo, y su total. */
+/** A task's time blocks, newest first, and their total. */
 export interface TaskTime {
 	readonly entries: readonly TimeEntry[];
-	/** Minutos imputados, contando lo que lleva el cronómetro si está en marcha. */
+	/** Tracked minutes, including the running timer if any. */
 	readonly trackedMinutes: number;
 }
 
@@ -42,7 +42,7 @@ export interface AdjustTimeEntryInput {
 	readonly note: string | null;
 }
 
-/** Corrige un bloque ya terminado: inicio, fin y nota. */
+/** Edits a finished block: start, end and note. */
 export class AdjustTimeEntry {
 	constructor(
 		private readonly timeEntries: TimeEntryRepository,
@@ -67,7 +67,7 @@ export class AdjustTimeEntry {
 	}
 }
 
-/** Borra un bloque imputado por error. El tiempo de la tarea baja y la siguiente sincronización lo corrige en GitHub. */
+/** Deletes a block logged by mistake. The task's time drops and the next sync corrects it on GitHub. */
 export class DeleteTimeEntry {
 	constructor(
 		private readonly timeEntries: TimeEntryRepository,

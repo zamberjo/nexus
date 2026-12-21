@@ -10,18 +10,18 @@ import { loadConfig } from '../github/github-projects';
 import type { ProjectItemOrderStore } from '../ports/project-item-order';
 
 export interface KanbanBoard {
-	/** Todos los Projects que sigue Nexus, para elegir tablero. */
+	/** Every project Nexus follows, to pick a board. */
 	readonly projects: readonly GitHubProjectConfig[];
 	readonly project: GitHubProjectConfig;
-	/** Columnas en el orden de GitHub, cada una con sus tareas. */
+	/** Columns in GitHub's order, each with its tasks. */
 	readonly columns: readonly { readonly column: KanbanColumn; readonly tasks: readonly Task[] }[];
-	/** Tareas del Project con una opción de Status que Nexus no conoce o sin Status. */
+	/** Project tasks with no Status or a Status option Nexus doesn't know. */
 	readonly withoutColumn: readonly Task[];
 }
 
 /**
- * Tablero de un Project: sus tareas agrupadas por columna. Sin `configId`
- * muestra el primer Project. `null` si Nexus no sigue ningún Project.
+ * A project's tasks grouped by column. Without `configId` it shows the first
+ * project; `null` if Nexus follows no project.
  */
 export class GetKanbanBoard {
 	constructor(
@@ -53,9 +53,9 @@ export class GetKanbanBoard {
 }
 
 /**
- * Orden de las tarjetas como en GitHub: primero por prioridad (P0/urgente
- * arriba, sin prioridad al final) y, a igual prioridad, por su posición en el
- * Project. Lo que aún no tiene posición (recién creado) va detrás, por título.
+ * Card order as on GitHub: by priority first (P0/urgent on top, no priority
+ * last), then by position in the project. Cards with no position yet (just
+ * created) go after, by title.
  */
 export function sortLikeGitHub(tasks: readonly Task[], itemOrder: readonly string[]): readonly Task[] {
 	const position = new Map(itemOrder.map((id, i) => [id, i]));

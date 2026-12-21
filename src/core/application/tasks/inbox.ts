@@ -9,21 +9,21 @@ import type { Task } from '../../domain/task/task';
 import type { TaskRepository } from '../../domain/task/task-repository';
 import type { TimeEntryRepository } from '../../domain/timetracking/time-entry-repository';
 
-/** Todo lo que necesitan las vistas de la Bandeja (Lista, Tabla y Roadmap) para filtrar y agrupar. */
+/** Everything the task inbox views (List, Table and Roadmap) need to filter and group. */
 export interface Inbox {
-	/** Todas las tareas vivas, abiertas y completadas, por orden de alta. */
+	/** All non-deleted tasks, open and completed, in creation order. */
 	readonly tasks: readonly Task[];
-	/** Ids de las tareas del plan de hoy. */
+	/** Ids of the tasks in today's plan. */
 	readonly plannedToday: ReadonlySet<string>;
-	/** Minutos imputados a cada tarea (solo las que tienen tiempo). */
+	/** Tracked minutes per task (only tasks with time). */
 	readonly trackedMinutes: ReadonlyMap<string, number>;
-	/** Projects seguidos, para nombres y orden de columnas. */
+	/** Followed projects, for names and column order. */
 	readonly projects: readonly GitHubProjectConfig[];
 }
 
 /**
- * Bandeja: todas las tareas con el contexto que piden los filtros. Filtrar,
- * agrupar y ordenar es cosa de la vista, que lo hace en memoria sobre esto.
+ * The task inbox: every task plus the context its filters need. Filtering,
+ * grouping and sorting belong to the view, which does them in memory.
  */
 export class GetInbox {
 	constructor(

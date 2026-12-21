@@ -7,6 +7,6 @@ export interface DailyPlanRepository {
 	create(plan: DailyPlan): AsyncResult<void, StorageError>;
 	update(plan: DailyPlan): AsyncResult<void, StorageError | NotFoundError>;
 	findByDate(date: LocalDate): AsyncResult<DailyPlan | null, StorageError>;
-	/** Plan más reciente anterior a `date` (para calcular tareas arrastradas). */
+	/** Latest plan before `date` (to work out carried-over tasks). */
 	findLatestBefore(date: LocalDate): AsyncResult<DailyPlan | null, StorageError>;
 }

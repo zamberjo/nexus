@@ -8,12 +8,12 @@ import type { Task } from '../../domain/task/task';
 import { loadConfig } from '../github/github-projects';
 
 /**
- * Columna a la que el flujo de trabajo del Project de la tarea la lleva en un
- * paso (iniciar el cronómetro o completarla). Devuelve la tarea movida, sin
- * guardar, o la misma si no hay regla, no aplica o la tarea es local.
+ * Moves the task to the column its project's workflow assigns to a step
+ * (starting the timer or completing it). Returns the moved task, unsaved, or
+ * the same task if there is no rule, it doesn't apply or the task is local.
  *
- * Al iniciar solo avanza: una tarea que ya está en esa columna o en una
- * posterior (p. ej. en revisión) no vuelve atrás.
+ * Starting only moves forward: a task already in that column or a later one
+ * (e.g. in review) does not go back.
  */
 export async function moveByWorkflow(
 	task: Task,
@@ -37,7 +37,7 @@ export interface ConfigureProjectWorkflowInput extends ProjectWorkflow {
 	readonly minimumDeltaMinutes: number;
 }
 
-/** Cambia el flujo de trabajo de un Project y cómo se sube su tiempo a GitHub. */
+/** Changes a project's workflow and how its time is uploaded to GitHub. */
 export class ConfigureProjectWorkflow {
 	constructor(
 		private readonly configs: GitHubProjectConfigRepository,

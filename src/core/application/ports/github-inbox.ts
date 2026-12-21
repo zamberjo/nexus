@@ -3,7 +3,7 @@ import type { NotFoundError, StorageError } from '../../shared/errors';
 import type { GitHubError } from './github';
 import type { InboxItem } from '../github-inbox/inbox-items';
 
-/** Issue o PR tal como la devuelve una búsqueda de GitHub, con lo que el Inbox necesita para clasificarla. */
+/** Issue or PR as a GitHub search returns it, with what the Inbox needs to classify it. */
 export interface GitHubSearchItem {
 	readonly nodeId: string;
 	readonly kind: 'issue' | 'pull_request';
@@ -18,28 +18,28 @@ export interface GitHubSearchItem {
 	readonly state: 'open' | 'closed' | 'merged';
 	readonly labels: readonly { readonly name: string; readonly color: string }[];
 	readonly assignees: readonly string[];
-	/** Autor y fecha del último comentario, si lo hay. */
+	/** Author and date of the last comment, if any. */
 	readonly lastComment: { readonly author: string | null; readonly atEpochMs: number } | null;
-	/** Quién asignó la issue por última vez (evento del timeline). */
+	/** Who last assigned the issue (timeline event). */
 	readonly assignedBy: string | null;
-	/** Solo PRs (en issues, valores neutros). */
+	/** PRs only (issues get neutral values). */
 	readonly pullRequest: {
 		readonly isDraft: boolean;
 		readonly reviewDecision: 'review_required' | 'changes_requested' | 'approved' | null;
 		readonly mergeable: 'mergeable' | 'conflicting' | 'unknown';
 		readonly baseRef: string;
-		/** Checks del último commit; `null` si no tiene. `failing`: nombre del primer check fallido. */
+		/** Checks of the last commit; `null` if it has none. `failing`: name of the first failing check. */
 		readonly checks: { readonly state: 'success' | 'failure' | 'pending'; readonly passed: number; readonly total: number; readonly failing: string | null } | null;
-		/** A quién se le ha pedido review: personas (login) y equipos (`org/slug`). */
+		/** Requested reviewers: people (login) and teams (`org/slug`). */
 		readonly reviewRequests: readonly ({ readonly login: string } | { readonly team: string })[];
-		/** Hilos de review sin resolver cuyo último comentario no es del autor de la PR. */
+		/** Unresolved review threads whose last comment is not by the PR author. */
 		readonly unansweredThreads: number;
-		/** Issues que la PR cierra al mergear («Closes owner/repo#n», o enlazadas en «Development»). */
+		/** Issues the PR closes on merge ("Closes owner/repo#n", or linked under "Development"). */
 		readonly linkedIssues: readonly { readonly repository: string; readonly number: number; readonly title: string; readonly url: string }[];
 	} | null;
 }
 
-/** Hilo de las notificaciones de GitHub (REST). */
+/** GitHub notification thread (REST). */
 export interface GitHubNotificationThread {
 	readonly threadId: string;
 	readonly reason: string;
@@ -49,13 +49,13 @@ export interface GitHubNotificationThread {
 	readonly subject: {
 		readonly type: string;
 		readonly title: string;
-		/** `owner/repo#n` de la issue o PR; `null` en otros tipos (releases, discusiones…). */
+		/** `owner/repo#n` of the issue or PR; `null` for other types (releases, discussions…). */
 		readonly reference: string | null;
 	};
 	readonly repository: string;
 }
 
-/** Release publicada en un repo seguido. */
+/** Release published in a watched repo. */
 export interface GitHubRelease {
 	readonly repository: string;
 	readonly tagName: string;
@@ -65,32 +65,32 @@ export interface GitHubRelease {
 	readonly publishedAtEpochMs: number;
 }
 
-/** Resultado de una búsqueda: el total que dice GitHub y la primera página. */
+/** Search result: the total GitHub reports and the first page. */
 export interface GitHubSearchPage {
 	readonly total: number;
 	readonly items: readonly GitHubSearchItem[];
 }
 
-/** Lo que el Inbox pide a GitHub. */
+/** What the Inbox asks GitHub for. */
 export interface GitHubInboxPort {
-	/** Búsqueda con la sintaxis de GitHub (`is:pr review-requested:@me`), de lo más reciente a lo más antiguo. */
+	/** Search in GitHub syntax (`is:pr review-requested:@me`), newest first. */
 	search(query: string, first: number): AsyncResult<GitHubSearchPage, GitHubError>;
 	/**
-	 * Notificaciones sin leer y recientes. `null` si el token no puede leerlas
-	 * (uno de grano fino: GitHub responde 403).
+	 * Unread and recent notifications. `null` if the token cannot read them
+	 * (a fine-grained one: GitHub answers 403).
 	 */
 	notifications(sinceEpochMs: number): AsyncResult<readonly GitHubNotificationThread[] | null, GitHubError>;
-	/** Marca el hilo como hecho en GitHub (sale de su bandeja). */
+	/** Marks the thread as done on GitHub (it leaves the GitHub inbox). */
 	markThreadDone(threadId: string): AsyncResult<void, GitHubError>;
-	/** Deja de seguir el hilo en GitHub. */
+	/** Unsubscribes from the thread on GitHub. */
 	muteThread(threadId: string): AsyncResult<void, GitHubError>;
-	/** Releases publicadas en el repo desde esa fecha. */
+	/** Releases published in the repo since that date. */
 	releases(repository: string, sinceEpochMs: number): AsyncResult<readonly GitHubRelease[], GitHubError>;
-	/** Comenta en la issue o PR (por node id) y, si `close`, la cierra después. */
+	/** Comments on the issue or PR (by node id) and, if `close`, closes it afterwards. */
 	comment(subjectNodeId: string, kind: 'issue' | 'pull_request', body: string, close: boolean): AsyncResult<void, GitHubError>;
 }
 
-/** Cuánto ruido se quiere de un repo seguido (acumulativo). */
+/** How much noise to take from a watched repo (cumulative levels). */
 export type FollowLevel = 'silent' | 'releases' | 'prs' | 'all';
 export const FOLLOW_LEVELS: readonly FollowLevel[] = ['silent', 'releases', 'prs', 'all'];
 
@@ -99,11 +99,11 @@ export interface FollowedRepository {
 	readonly level: FollowLevel;
 }
 
-/** Lo último que se descargó del Inbox: se enseña sin red y mientras se refresca. */
+/** Last Inbox download: shown offline and while refreshing. */
 export interface InboxSnapshot {
 	readonly fetchedAtEpochMs: number;
 	readonly items: readonly InboxItem[];
-	/** `false` si el token no puede leer las notificaciones de GitHub. */
+	/** `false` if the token cannot read GitHub notifications. */
 	readonly notificationsAvailable: boolean;
 }
 
@@ -112,30 +112,30 @@ export interface InboxSnapshotStore {
 	save(snapshot: InboxSnapshot): AsyncResult<void, StorageError>;
 }
 
-/** Estado de triaje de un elemento, solo en Nexus (y reflejado en GitHub cuando se puede). */
+/** Triage state of an item. It lives in Nexus and is mirrored to GitHub when possible. */
 export interface InboxTriage {
 	readonly key: string;
-	/** Se marcó como hecho cuando el elemento iba por esta actualización; vuelve si hay otra más nueva. */
+	/** Marked done at this `updatedAt`; the item comes back if there is a newer update. */
 	readonly doneAtVersion: number | null;
-	/** Cuándo se marcó como hecho (para «hoy has dejado N hechos»). */
+	/** When it was marked done (for the "N done today" count). */
 	readonly doneAtEpochMs: number | null;
 	readonly snoozedUntilEpochMs: number | null;
 	readonly muted: boolean;
-	/** Visto en Nexus hasta esta actualización; `null` = sin leer. */
+	/** Seen in Nexus up to this update; `null` = unread. */
 	readonly readVersion: number | null;
-	/** Acción que falta reflejar en GitHub (se reintenta al refrescar). */
+	/** Action still to be mirrored to GitHub (retried on refresh). */
 	readonly remotePending: 'done' | 'mute' | null;
 }
 
 export interface InboxTriageRepository {
 	all(): AsyncResult<readonly InboxTriage[], StorageError>;
-	/** Crea o sustituye el estado de ese elemento. */
+	/** Creates or replaces the item state. */
 	save(triage: InboxTriage): AsyncResult<void, StorageError>;
 }
 
 export interface FollowedRepositoriesRepository {
 	all(): AsyncResult<readonly FollowedRepository[], StorageError>;
-	/** Sigue el repo con ese nivel (o lo cambia si ya lo seguía). */
+	/** Watches the repo at that level (or changes the level if already watched). */
 	follow(repository: FollowedRepository): AsyncResult<void, StorageError>;
 	unfollow(repository: string): AsyncResult<void, StorageError>;
 }

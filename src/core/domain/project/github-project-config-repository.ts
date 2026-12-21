@@ -5,12 +5,12 @@ import type { ProjectConfigId } from './project-config-id';
 
 export interface GitHubProjectConfigRepository {
 	create(config: GitHubProjectConfig): AsyncResult<void, StorageError>;
-	/** Guarda el filtro de importación y la última descarga (el mapeo y las columnas no cambian). */
+	/** Saves the import filter and the last pull (mapping and columns don't change). */
 	update(config: GitHubProjectConfig): AsyncResult<void, StorageError | NotFoundError>;
-	/** Borra la configuración y sus columnas. Recibe la instancia de `remove()` para guardar su evento. */
+	/** Deletes the config and its columns. Takes the instance from `remove()` to store its event. */
 	delete(config: GitHubProjectConfig): AsyncResult<void, StorageError | NotFoundError>;
 	findById(id: ProjectConfigId): AsyncResult<GitHubProjectConfig | null, StorageError>;
 	findByProjectNodeId(nodeId: string): AsyncResult<GitHubProjectConfig | null, StorageError>;
-	/** Por orden de alta. */
+	/** In order of creation. */
 	findAll(): AsyncResult<readonly GitHubProjectConfig[], StorageError>;
 }

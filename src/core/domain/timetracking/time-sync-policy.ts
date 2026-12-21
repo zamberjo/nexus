@@ -4,17 +4,17 @@ import type { Instant } from '../../shared/time';
 import type { TimeEntry } from './time-entry';
 
 export type RoundingMode = 'up' | 'nearest' | 'down';
-/** Unidad del Custom Field numérico de GitHub Projects v2 donde se escribe el tiempo imputado. */
+/** Unit of the numeric GitHub Projects v2 custom field that receives logged time. */
 export type TimeFieldUnit = 'minutes' | 'hours';
 
 export interface TimeSyncPolicyConfig {
-	/** Granularidad del redondeo (1 = sin redondeo). */
+	/** Rounding granularity (1 = no rounding). */
 	readonly roundingIncrementMinutes: number;
 	readonly roundingMode: RoundingMode;
-	/** Cambio mínimo (en minutos, tras redondear) para que merezca la pena subir el valor. */
+	/** Minimum change (in minutes, after rounding) worth uploading. */
 	readonly minimumDeltaMinutes: number;
 	readonly fieldUnit: TimeFieldUnit;
-	/** Si `false`, no se sube nada mientras haya un cronómetro corriendo en la tarea. */
+	/** If `false`, nothing is uploaded while a timer runs on the task. */
 	readonly pushWhileRunning: boolean;
 }
 
@@ -25,33 +25,33 @@ export type TimeSyncDecision =
 	| { readonly kind: 'skip'; readonly reason: SyncSkipReason; readonly roundedMinutes: number };
 
 export interface TimeSyncInput {
-	/** Todas las entradas de UNA tarea. */
+	/** Every entry of ONE task. */
 	readonly entries: readonly TimeEntry[];
 	readonly now: Instant;
-	/** Último valor escrito con éxito en el Custom Field; `null` si nunca se ha sincronizado. */
+	/** Last value successfully written to the custom field; `null` if never synced. */
 	readonly lastSyncedFieldValue: number | null;
 	/**
-	 * Minutos que ya tenía el Custom Field cuando Nexus empezó a seguir la
-	 * issue (tiempo apuntado a mano o desde otra herramienta). Se suman al
-	 * tiempo de Nexus para no borrarlos al subir el total.
+	 * Minutes the custom field already held when Nexus started following the
+	 * issue (logged by hand or from another tool). They are added to Nexus's
+	 * time so uploading the total doesn't wipe them.
 	 */
 	readonly baselineMinutes: number;
 }
 
 const MS_PER_MINUTE = 60_000;
-/** Precisión decimal al escribir horas (0.25 h, 1.5 h...). */
+/** Decimal precision when writing hours (0.25 h, 1.5 h...). */
 const HOURS_DECIMALS = 2;
 
 /**
- * Decide cuándo y con qué valor se sube el tiempo imputado de una tarea al
- * Custom Field de GitHub Projects v2.
+ * Decides when, and with what value, a task's logged time is uploaded to the
+ * GitHub Projects v2 custom field.
  *
- * - Acumula en milisegundos y redondea una sola vez sobre el total, para no
- *   perder minutos con muchas sesiones cortas.
- * - Evita ruido en GitHub: no sube si el cambio es menor que `minimumDeltaMinutes`
- *   o si el cronómetro sigue corriendo (salvo que se configure lo contrario).
- * - El valor escrito es el TOTAL absoluto, nunca un incremento: subirlo dos
- *   veces produce el mismo resultado (idempotente frente a reintentos del Outbox).
+ * - Adds up milliseconds and rounds once on the total, so many short sessions
+ *   don't lose minutes.
+ * - Avoids noise on GitHub: no upload if the change is below
+ *   `minimumDeltaMinutes` or while the timer runs (unless configured otherwise).
+ * - The value written is the absolute TOTAL, never an increment: uploading it
+ *   twice gives the same result (idempotent when retried).
  */
 export class TimeSyncPolicy {
 	static readonly DEFAULT_CONFIG: TimeSyncPolicyConfig = {
@@ -79,7 +79,7 @@ export class TimeSyncPolicy {
 		return new TimeSyncPolicy(TimeSyncPolicy.DEFAULT_CONFIG);
 	}
 
-	/** Minutos trabajados (sin redondear al incremento), sumando en ms y redondeando al minuto al final. */
+	/** Minutes worked (not rounded to the increment): adds milliseconds and rounds to the minute at the end. */
 	trackedMinutes(entries: readonly TimeEntry[], now: Instant): number {
 		const totalMs = entries.reduce((acc, entry) => acc + entry.elapsedMs(now), 0);
 		return Math.round(totalMs / MS_PER_MINUTE);
@@ -117,7 +117,7 @@ export class TimeSyncPolicy {
 		if (input.lastSyncedFieldValue === null && trackedRounded === 0) {
 			return { kind: 'skip', reason: 'nothing_tracked', roundedMinutes };
 		}
-		// Sin subida previa, el campo de GitHub tiene la base.
+		// With no previous upload, the GitHub field holds the baseline.
 		const lastMinutes =
 			input.lastSyncedFieldValue === null ? input.baselineMinutes : this.fromFieldValue(input.lastSyncedFieldValue);
 		const delta = Math.abs(roundedMinutes - lastMinutes);

@@ -9,15 +9,15 @@ export interface TimeEntryRepository {
 	create(entry: TimeEntry): AsyncResult<void, StorageError>;
 	update(entry: TimeEntry): AsyncResult<void, StorageError | NotFoundError>;
 	findById(id: TimeEntryId): AsyncResult<TimeEntry | null, StorageError>;
-	/** La entrada con el cronómetro en marcha, si la hay (como mucho una en toda la app). */
+	/** The entry with the running timer, if any (at most one in the whole app). */
 	findRunning(): AsyncResult<TimeEntry | null, StorageError>;
 	findByTask(taskId: TaskId): AsyncResult<readonly TimeEntry[], StorageError>;
-	/** Las de varias tareas en una sola lectura, por id de tarea (las que no tienen ninguna no aparecen). */
+	/** Entries of several tasks in one read, keyed by task id (tasks with none are absent). */
 	findByTasks(taskIds: readonly TaskId[]): AsyncResult<ReadonlyMap<string, readonly TimeEntry[]>, StorageError>;
-	/** Milisegundos imputados a cada tarea con tiempo (el cronómetro en marcha cuenta hasta `now`). */
+	/** Milliseconds logged per task that has time (a running timer counts up to `now`). */
 	sumByTask(now: Instant): AsyncResult<ReadonlyMap<string, number>, StorageError>;
-	/** La última entrada terminada (la de `ended_at` más reciente), para reanudar tras una pausa. */
+	/** The last finished entry (latest `ended_at`), for resuming after a pause. */
 	findLatestStopped(): AsyncResult<TimeEntry | null, StorageError>;
-	/** Guarda la entrada borrada (la instancia de `remove()`) como tombstone. */
+	/** Stores the deleted entry (the instance from `remove()`) as a tombstone. */
 	remove(entry: TimeEntry): AsyncResult<void, StorageError | NotFoundError>;
 }

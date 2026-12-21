@@ -10,7 +10,7 @@ import type { ProjectConfigId } from './project-config-id';
 
 export type ProjectOwnerType = 'organization' | 'user';
 
-/** Qué Project v2 de GitHub es: los datos que identifican y muestran el tablero. */
+/** Which GitHub Project v2 this is: the data that identifies and displays the board. */
 export interface GitHubProjectRef {
 	readonly nodeId: string;
 	readonly ownerLogin: string;
@@ -20,9 +20,9 @@ export interface GitHubProjectRef {
 }
 
 /**
- * Qué Custom Field del Project representa cada concepto de Nexus. `Status` es
- * obligatorio porque sus opciones son las columnas del Kanban; estimación y
- * tiempo imputado son opcionales (`null`: no se sincronizan).
+ * Which project custom field stands for each Nexus concept. `Status` is
+ * required because its options are the Kanban columns; estimate and logged
+ * time are optional (`null`: not synced).
  */
 export interface ProjectFieldMapping {
 	readonly statusFieldId: string;
@@ -31,54 +31,54 @@ export interface ProjectFieldMapping {
 }
 
 /**
- * Qué items del Project se convierten en tareas de Nexus al descargar. Solo
- * decide las altas: una tarea que ya existe se sigue actualizando aunque su
- * item deje de pasar el filtro (por ejemplo, al moverse a Done).
+ * Which project items become Nexus tasks on pull. It only decides creation:
+ * an existing task keeps updating even if its item stops passing the filter
+ * (e.g. when moved to Done).
  */
 export interface ProjectImportFilter {
-	/** Solo issues asignadas al dueño del token, como `assignee:@me` en GitHub. */
+	/** Only issues assigned to the token's owner, like `assignee:@me` on GitHub. */
 	readonly onlyAssignedToMe: boolean;
-	/** Opciones de Status cuyos items no se importan (Backlog, Done...). */
+	/** Status options whose items are not imported (Backlog, Done...). */
 	readonly excludedColumnOptionIds: readonly string[];
 }
 
 /**
- * Flujo de trabajo del Project: a qué columna (opción de Status) pasa una
- * tarea en cada paso. `null`: ese paso no la mueve.
+ * Project workflow: which column (Status option) a task moves to at each
+ * step. `null`: that step doesn't move it.
  */
 export interface ProjectWorkflow {
-	/** Al iniciar su cronómetro, si está en una columna anterior a esta. */
+	/** When its timer starts, if it is in a column before this one. */
 	readonly onStartTimerOptionId: string | null;
-	/** Al completarla en Nexus. */
+	/** When it is completed in Nexus. */
 	readonly onCompleteOptionId: string | null;
 }
 
-/** Una opción del campo de prioridad del Project, con su nivel en Nexus. */
+/** An option of the project's priority field, with its Nexus level. */
 export interface PriorityOption {
 	readonly optionId: string;
-	/** Como se llama en GitHub (P0, P1…): es lo que enseña la app. */
+	/** Its name on GitHub (P0, P1…): what the app shows. */
 	readonly name: string;
 	readonly level: PriorityLevel;
 }
 
-/** Campo de prioridad del Project. `fieldId: null`: no tiene (la prioridad es solo local). */
+/** The project's priority field. `fieldId: null`: there is none (priority is local only). */
 export interface ProjectPriority {
 	readonly fieldId: string | null;
-	/** En el orden de GitHub: la primera es la más prioritaria. */
+	/** In GitHub's order: the first is the highest priority. */
 	readonly options: readonly PriorityOption[];
 }
 
 /**
- * Nivel de cada opción según su orden: la primera (P0) es urgente, la segunda
- * alta, la tercera media y el resto baja. Así P0/P1/P2, Critical/High/Low o
- * Alta/Media/Baja se entienden igual.
+ * Level of each option by its position: the first (P0) is urgent, the second
+ * high, the third medium and the rest low. That way P0/P1/P2,
+ * Critical/High/Low or Alta/Media/Baja all read the same.
  */
 export function priorityOptionsInOrder(options: readonly { readonly id: string; readonly name: string }[]): PriorityOption[] {
 	const levels: PriorityLevel[] = ['urgent', 'high', 'medium'];
 	return options.map((o, i) => ({ optionId: o.id, name: o.name, level: levels[i] ?? 'low' }));
 }
 
-/** Lo que el filtro necesita saber de un item del Project. */
+/** What the filter needs to know about a project item. */
 export interface ImportCandidate {
 	readonly assignees: readonly string[];
 	readonly statusOptionId: string | null;
@@ -88,14 +88,14 @@ export interface GitHubProjectConfigProps {
 	readonly id: ProjectConfigId;
 	readonly project: GitHubProjectRef;
 	readonly fieldMapping: ProjectFieldMapping;
-	/** Opciones del campo Status, en el orden de GitHub. */
+	/** Status field options, in GitHub's order. */
 	readonly columns: readonly KanbanColumn[];
 	readonly importFilter: ProjectImportFilter;
 	readonly timeSync: TimeSyncPolicyConfig;
 	readonly workflow: ProjectWorkflow;
 	readonly priority: ProjectPriority;
 	readonly postSummaryComment: boolean;
-	/** Última descarga completa desde GitHub; `null`: nunca sincronizado. */
+	/** Last full pull from GitHub; `null`: never synced. */
 	readonly lastPulledAt: Instant | null;
 	readonly createdAt: Instant;
 	readonly updatedAt: Instant;
@@ -108,15 +108,15 @@ export interface ConfigureProjectInput {
 	readonly columns: readonly KanbanColumn[];
 	readonly importFilter: ProjectImportFilter;
 	readonly timeFieldUnit: TimeFieldUnit;
-	/** Campo de prioridad y sus opciones; `null`: sin prioridad. */
+	/** Priority field and its options; `null`: no priority. */
 	readonly priority?: { readonly fieldId: string; readonly options: readonly { readonly id: string; readonly name: string }[] } | null;
 	readonly at: Instant;
 }
 
 /**
- * Un Project v2 de GitHub que Nexus sigue: qué tablero es, cómo se leen sus
- * Custom Fields y cómo se sube el tiempo imputado. Las tareas de sus issues
- * lo referencian por `id`.
+ * A GitHub Project v2 that Nexus follows: which board it is, how its custom
+ * fields are read and how logged time is uploaded. Tasks from its issues
+ * reference it by `id`.
  */
 export class GitHubProjectConfig extends Entity<ProjectConfigId> {
 	private constructor(
@@ -126,7 +126,7 @@ export class GitHubProjectConfig extends Entity<ProjectConfigId> {
 		super();
 	}
 
-	/** Alta de un Project con la política de tiempo por defecto (solo cambia la unidad del campo). */
+	/** Adds a project with the default time policy (only the field's unit changes). */
 	static configure(input: ConfigureProjectInput): Result<GitHubProjectConfig, ValidationError> {
 		const props: GitHubProjectConfigProps = {
 			id: input.id,
@@ -199,19 +199,19 @@ export class GitHubProjectConfig extends Entity<ProjectConfigId> {
 		return this.props.priority;
 	}
 
-	/** Nivel de una opción del campo de prioridad; `null` si no es de él (o no hay campo). */
+	/** Level of a priority field option; `null` if it isn't one of its options (or there is no field). */
 	priorityLevelOf(optionId: string | null): PriorityLevel | null {
 		return optionId === null ? null : (this.priority.options.find((o) => o.optionId === optionId)?.level ?? null);
 	}
 
-	/** Opción que representa un nivel en GitHub (la primera con ese nivel); `null` para «sin prioridad» o si no hay. */
+	/** The option that stands for a level on GitHub (the first with that level); `null` for "no priority" or if there is none. */
 	priorityOptionFor(level: PriorityLevel): string | null {
 		return this.priority.options.find((o) => o.level === level)?.optionId ?? null;
 	}
 
 	/**
-	 * Elige (o quita, con `null`) el campo de prioridad y pone sus opciones de
-	 * ahora. También lo usa la descarga para refrescar las opciones.
+	 * Picks (or clears, with `null`) the priority field and sets its current
+	 * options. The pull also uses it to refresh the options.
 	 */
 	configurePriority(
 		priority: { readonly fieldId: string; readonly options: readonly { readonly id: string; readonly name: string }[] } | null,
@@ -250,14 +250,14 @@ export class GitHubProjectConfig extends Entity<ProjectConfigId> {
 		return this.props.updatedAt;
 	}
 
-	/** Posición de una columna en el tablero; `-1` si no es de este Project. */
+	/** A column's position on the board; `-1` if it isn't from this project. */
 	columnIndex(optionId: string | null): number {
 		return optionId === null ? -1 : this.columns.findIndex((c) => c.optionId === optionId);
 	}
 
 	/**
-	 * Cambia el flujo de trabajo y cómo se sube el tiempo (redondeo y cambio
-	 * mínimo). Las columnas del flujo tienen que ser del Project.
+	 * Changes the workflow and how time is uploaded (rounding and minimum
+	 * change). Workflow columns must belong to the project.
 	 */
 	configureWorkflow(
 		change: { readonly workflow: ProjectWorkflow; readonly roundingIncrementMinutes: number; readonly minimumDeltaMinutes: number },
@@ -291,12 +291,12 @@ export class GitHubProjectConfig extends Entity<ProjectConfigId> {
 		);
 	}
 
-	/** Columna de Kanban de una opción de Status; `null` si GitHub tiene una opción que aquí no está. */
+	/** Kanban column for a Status option; `null` if GitHub has an option that isn't here. */
 	columnFor(optionId: string | null): KanbanColumn | null {
 		return optionId === null ? null : (this.columns.find((c) => c.optionId === optionId) ?? null);
 	}
 
-	/** ¿Se convierte este item en una tarea nueva? `viewerLogin` es el dueño del token. */
+	/** Does this item become a new task? `viewerLogin` is the token's owner. */
 	admitsForImport(candidate: ImportCandidate, viewerLogin: string): boolean {
 		const { onlyAssignedToMe, excludedColumnOptionIds } = this.importFilter;
 		if (onlyAssignedToMe && !candidate.assignees.some((a) => a.toLowerCase() === viewerLogin.toLowerCase())) return false;
@@ -325,9 +325,9 @@ export class GitHubProjectConfig extends Entity<ProjectConfigId> {
 	}
 
 	/**
-	 * Pone las columnas que tiene ahora el campo Status en GitHub: opciones
-	 * nuevas, renombradas, quitadas o reordenadas. Las columnas excluidas de la
-	 * importación que ya no existen salen del filtro.
+	 * Sets the columns the Status field has now on GitHub: new, renamed, removed
+	 * or reordered options. Excluded columns that no longer exist drop out of
+	 * the filter.
 	 */
 	refreshColumns(columns: readonly KanbanColumn[], at: Instant): Result<GitHubProjectConfig, ValidationError> {
 		const same =
@@ -356,7 +356,7 @@ export class GitHubProjectConfig extends Entity<ProjectConfigId> {
 		);
 	}
 
-	/** Anota una descarga completa desde GitHub. */
+	/** Records a full pull from GitHub. */
 	markPulled(at: Instant, stats: { created: number; updated: number; removed: number }): GitHubProjectConfig {
 		return new GitHubProjectConfig({ ...this.props, lastPulledAt: at, updatedAt: at }, [
 			...this.domainEvents,
@@ -370,7 +370,7 @@ export class GitHubProjectConfig extends Entity<ProjectConfigId> {
 		]);
 	}
 
-	/** Deja de seguir el Project. La instancia devuelta lleva el evento para el repositorio. */
+	/** Stops following the project. The returned instance carries the event for the repository. */
 	remove(at: Instant): GitHubProjectConfig {
 		return new GitHubProjectConfig({ ...this.props, updatedAt: at }, [
 			...this.domainEvents,
@@ -429,7 +429,7 @@ function invalid(field: string, message: string): Result<never, ValidationError>
 	return err(new ValidationError(field, message));
 }
 
-/** Columna «en curso» de un tablero recién configurado (In Progress, Doing, En curso…), si la hay. */
+/** The "in progress" column of a freshly configured board (In Progress, Doing, En curso…), if any. */
 function inProgressColumn(columns: readonly KanbanColumn[]): string | null {
 	return columns.find((c) => /in progress|doing|en curso|en progreso|wip/i.test(c.name))?.optionId ?? null;
 }

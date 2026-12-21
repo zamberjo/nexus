@@ -5,9 +5,8 @@ export const INBOX_LAYOUTS = ['list', 'table', 'roadmap'] as const;
 export type InboxLayout = (typeof INBOX_LAYOUTS)[number];
 
 /**
- * Vista guardada de la Bandeja: nombre, vista y la consulta (filtros,
- * búsqueda y agrupación) tal como la serializa la UI. El core no interpreta
- * la consulta: solo la guarda.
+ * Saved task inbox view: name, view and the query (filters, search and grouping)
+ * as the UI serializes it. The core stores the query without interpreting it.
  */
 export interface SavedView {
 	readonly id: string;

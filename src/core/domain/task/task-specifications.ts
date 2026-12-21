@@ -4,8 +4,8 @@ import type { Task } from './task';
 import type { TaskId } from './task-id';
 
 /**
- * Tareas vinculadas a la issue `#number`. Si `repository` es `null` (el
- * usuario escribió solo `#123` en la búsqueda) vale cualquier repositorio.
+ * Tasks linked to issue `#number`. If `repository` is `null` (the user
+ * typed only `#123` in search), any repository matches.
  */
 export class ByIssueNumberSpec extends Specification<Task> {
 	constructor(
@@ -22,7 +22,7 @@ export class ByIssueNumberSpec extends Specification<Task> {
 	}
 }
 
-/** Tareas con un PR vinculado `#number` (opcionalmente en un repositorio concreto). */
+/** Tasks with linked PR `#number` (optionally in a given repository). */
 export class ByPullRequestSpec extends Specification<Task> {
 	constructor(
 		readonly number: number,
@@ -40,7 +40,7 @@ export class ByPullRequestSpec extends Specification<Task> {
 	}
 }
 
-/** Tareas en una columna concreta del Kanban, identificada por la opción del campo Status. */
+/** Tasks in a given Kanban column, identified by its Status field option. */
 export class ByKanbanStatusSpec extends Specification<Task> {
 	constructor(readonly optionId: string) {
 		super();
@@ -51,7 +51,7 @@ export class ByKanbanStatusSpec extends Specification<Task> {
 	}
 }
 
-/** Tareas importadas de un Project de Nexus (`GitHubLink.projectConfigId`). */
+/** Tasks imported from a Nexus project (`GitHubLink.projectConfigId`). */
 export class ByProjectConfigSpec extends Specification<Task> {
 	constructor(readonly configId: string) {
 		super();
@@ -62,14 +62,13 @@ export class ByProjectConfigSpec extends Specification<Task> {
 	}
 }
 
-/** Tareas no completadas. */
 export class OpenTaskSpec extends Specification<Task> {
 	isSatisfiedBy(task: Task): boolean {
 		return !task.isCompleted;
 	}
 }
 
-/** Tareas cuyo id está en la lista (p. ej. las de un plan diario). */
+/** Tasks whose id is in the list (e.g. those in a daily plan). */
 export class ByTaskIdsSpec extends Specification<Task> {
 	private readonly ids: ReadonlySet<string>;
 

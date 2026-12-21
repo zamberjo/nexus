@@ -1,10 +1,10 @@
 /**
  * Railway Oriented Programming.
  *
- * `Result<T, E>` es una unión discriminada `Ok<T> | Err<E>` con métodos para
- * encadenar pasos (`map`, `andThen`, `mapErr`) y un único `match` al final.
- * Ningún puerto, caso de uso ni adaptador del core lanza excepciones para
- * fallos esperados: los devuelve como `Err` tipado.
+ * `Result<T, E>` is a discriminated union `Ok<T> | Err<E>` with methods to
+ * chain steps (`map`, `andThen`, `mapErr`) and a single `match` at the end.
+ * No port, use case or adapter of the core throws for expected failures: it
+ * returns them as a typed `Err`.
  */
 export type Result<T, E> = Ok<T, E> | Err<T, E>;
 export type AsyncResult<T, E> = Promise<Result<T, E>>;
@@ -15,7 +15,7 @@ interface ResultMethods<T, E> {
 	map<U>(fn: (value: T) => U): Result<U, E>;
 	mapErr<F>(fn: (error: E) => F): Result<T, F>;
 	andThen<U, F>(fn: (value: T) => Result<U, F>): Result<U, E | F>;
-	/** Ejecuta un efecto con el valor sin alterar el resultado. */
+	/** Runs a side effect with the value without changing the result. */
 	tap(fn: (value: T) => void): Result<T, E>;
 	match<R>(handlers: { ok: (value: T) => R; err: (error: E) => R }): R;
 	unwrapOr<U>(fallback: U): T | U;
@@ -92,8 +92,8 @@ type ErrUnion<R extends readonly Result<unknown, unknown>[]> =
 	R[number] extends Result<unknown, infer E> ? E : never;
 
 /**
- * Combina una tupla de resultados: `Ok` con todos los valores, o el primer `Err`.
- * Útil para validar varios Value Objects a la vez en una factoría.
+ * Combines a tuple of results: `Ok` with every value, or the first `Err`.
+ * Used to validate several value objects at once in a factory.
  */
 export function combine<const R extends readonly Result<unknown, unknown>[]>(
 	results: R
@@ -106,7 +106,7 @@ export function combine<const R extends readonly Result<unknown, unknown>[]>(
 	return ok(values as OkValues<R>);
 }
 
-/** Variante para colecciones homogéneas de longitud variable. */
+/** Variant for homogeneous collections of variable length. */
 export function combineAll<T, E>(results: readonly Result<T, E>[]): Result<readonly T[], E> {
 	const values: T[] = [];
 	for (const result of results) {

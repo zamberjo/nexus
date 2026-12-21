@@ -3,18 +3,18 @@ import type { StorageError } from '../../shared/errors';
 import type { Instant } from '../../shared/time';
 import type { TaskId } from '../../domain/task/task-id';
 
-/** Estado de la subida del tiempo imputado de una tarea a su Custom Field. */
+/** Upload state of a task's tracked time to its custom field. */
 export interface TimeSyncState {
-	/** Minutos que tenía el campo cuando Nexus empezó a seguir la issue. */
+	/** Minutes the field held when Nexus started tracking the issue. */
 	readonly baselineMinutes: number;
-	/** Último valor escrito con éxito; `null` si Nexus aún no ha subido nada. */
+	/** Last value written successfully; `null` if Nexus hasn't uploaded anything yet. */
 	readonly lastSyncedFieldValue: number | null;
 }
 
 export interface TimeSyncStateStore {
-	/** Estado de cada tarea que lo tenga, por id de tarea. */
+	/** State of every task that has one, by task id. */
 	load(taskIds: readonly TaskId[]): AsyncResult<ReadonlyMap<string, TimeSyncState>, StorageError>;
-	/** Anota la base si la tarea aún no tiene estado. Si ya lo tiene, no hace nada. */
+	/** Records the baseline if the task has no state yet; otherwise does nothing. */
 	recordBaseline(taskId: TaskId, minutes: number): AsyncResult<void, StorageError>;
 	recordPushed(taskId: TaskId, fieldValue: number, minutes: number, at: Instant): AsyncResult<void, StorageError>;
 }

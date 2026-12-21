@@ -1,17 +1,17 @@
 import type { InboxTriage } from '../ports/github-inbox';
 import { INBOX_GROUPS, type InboxGroup, type InboxItem } from './inbox-items';
 
-/** Un elemento visible con su estado en Nexus. */
+/** A visible item with its Nexus state. */
 export interface InboxEntry {
 	readonly item: InboxItem;
 	readonly unread: boolean;
-	/** Mención o review pedida sin leer: cuenta en el número resaltado y puede avisar. */
+	/** Unread mention or review request: counts in the highlighted badge and may notify. */
 	readonly urgent: boolean;
-	/** Hecho o silenciado sin red: falta reflejarlo en GitHub. */
+	/** Done or muted while offline: still to be mirrored to GitHub. */
 	readonly queued: boolean;
 }
 
-/** Un elemento pospuesto, con la hora a la que vuelve. */
+/** A snoozed item, with the time it comes back. */
 export interface SnoozedEntry {
 	readonly entry: InboxEntry;
 	readonly untilEpochMs: number;
@@ -22,13 +22,13 @@ export interface InboxView {
 	readonly counts: Readonly<Record<InboxGroup, number>>;
 	readonly unread: number;
 	readonly urgent: number;
-	/** Pospuestos que aún no han vuelto, cuándo vuelve el primero y cada uno con su hora (el más cercano antes). */
+	/** Snoozed items not back yet: when the first returns, and each with its time (soonest first). */
 	readonly snoozed: { readonly count: number; readonly nextEpochMs: number | null; readonly entries: readonly SnoozedEntry[] };
-	/** Marcados como hechos desde `dayStartEpochMs`. */
+	/** Marked done since `dayStartEpochMs`. */
 	readonly doneToday: number;
 }
 
-/** ¿Sigue oculto por el triaje? Hecho (hasta que cambie), pospuesto (hasta la hora) o silenciado. */
+/** Whether triage still hides it: done (until it changes), snoozed (until its time) or muted. */
 export function isHidden(item: InboxItem, triage: InboxTriage | undefined, nowEpochMs: number): boolean {
 	if (triage === undefined) return false;
 	if (triage.muted) return true;
@@ -45,7 +45,7 @@ export function isUrgent(item: InboxItem, unread: boolean): boolean {
 	return unread && item.group === 'asks' && (item.reason.kind === 'review_requested' || item.reason.kind === 'mentioned');
 }
 
-/** Lo que se ve del Inbox ahora: aplica el triaje y cuenta por grupo, sin leer y urgentes. */
+/** What the Inbox shows now: applies triage and counts per group, unread and urgent. */
 export function buildInboxView(items: readonly InboxItem[], triage: readonly InboxTriage[], nowEpochMs: number, dayStartEpochMs: number): InboxView {
 	const byKey = new Map(triage.map((t) => [t.key, t]));
 	const entries: InboxEntry[] = [];

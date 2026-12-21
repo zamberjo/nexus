@@ -4,7 +4,7 @@ import type { Task } from '../task/task';
 import type { DurationMinutes } from '../timetracking/duration-minutes';
 import type { DailyPlan } from './daily-plan';
 
-/** Tareas que aún no están en el plan del día dado. */
+/** Tasks not yet in the given day's plan. */
 export class UnscheduledTasksSpec extends Specification<Task> {
 	constructor(readonly plan: DailyPlan) {
 		super();
@@ -16,8 +16,8 @@ export class UnscheduledTasksSpec extends Specification<Task> {
 }
 
 /**
- * Tareas cuya estimación cabe en el tiempo restante. Una tarea sin estimar
- * solo cabe si se proporciona una estimación por defecto (`fallback`).
+ * Tasks whose estimate fits in the remaining time. An unestimated task
+ * only fits if a default estimate (`fallback`) is given.
  */
 export class FitsInRemainingTimeSpec extends Specification<Task> {
 	constructor(
@@ -34,8 +34,8 @@ export class FitsInRemainingTimeSpec extends Specification<Task> {
 }
 
 /**
- * Tareas vencidas (fecha límite anterior a `today`) o arrastradas desde un
- * plan anterior sin completarse (`carriedOverIds`).
+ * Overdue tasks (deadline before `today`) or tasks carried over unfinished
+ * from an earlier plan (`carriedOverIds`).
  */
 export class OverdueOrCarriedOverSpec extends Specification<Task> {
 	constructor(

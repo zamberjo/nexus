@@ -4,7 +4,7 @@ import type { Task } from '../../domain/task/task';
 import type { NewTaskInput, TaskFactory } from '../../domain/task/task-factory';
 import type { TaskRepository } from '../../domain/task/task-repository';
 
-/** Alta de una tarea local desde el quick-add o la Command Palette. */
+/** Creates a local task from quick-add or the Command Palette. */
 export class CreateTask {
 	constructor(
 		private readonly factory: TaskFactory,

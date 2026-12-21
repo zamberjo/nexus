@@ -3,9 +3,9 @@ import { ValidationError } from '../../shared/errors';
 import { ValueObject } from '../../shared/value-object';
 
 /**
- * Columna del Kanban: una opción del campo single-select *Status* de un
- * GitHub Project v2. La identidad real es `optionId`; `name` es lo que se
- * muestra y puede renombrarse en GitHub sin que la columna cambie.
+ * Kanban column: an option of a GitHub Project v2 single-select *Status*
+ * field. Its real identity is `optionId`; `name` is what's shown and can be
+ * renamed on GitHub without the column changing.
  */
 export class KanbanColumn extends ValueObject<{ optionId: string; name: string }> {
 	private constructor(optionId: string, name: string) {
@@ -27,7 +27,7 @@ export class KanbanColumn extends ValueObject<{ optionId: string; name: string }
 		return this.props.name;
 	}
 
-	/** Dos columnas son la misma si apuntan a la misma opción, aunque haya cambiado el nombre. */
+	/** Two columns are the same if they point to the same option, even if its name changed. */
 	override equals(other: KanbanColumn | null): boolean {
 		return other !== null && other.optionId === this.optionId;
 	}

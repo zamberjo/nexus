@@ -4,7 +4,7 @@ import { SearchQuery } from '../../domain/task/search-query';
 import type { Task } from '../../domain/task/task';
 import type { TaskRepository } from '../../domain/task/task-repository';
 
-/** Búsqueda instantánea de la Command Palette (`#42`, `pr:7`, `repo:`, `status:`, texto). */
+/** Command Palette search-as-you-type (`#42`, `pr:7`, `repo:`, `status:`, free text). */
 export class SearchTasks {
 	constructor(private readonly tasks: TaskRepository) {}
 

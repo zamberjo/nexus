@@ -3,13 +3,13 @@ import type { StorageError } from '../../shared/errors';
 import type { Instant } from '../../shared/time';
 import type { TaskId } from '../../domain/task/task-id';
 
-/** Columna, estimación y estado de la issue en los que GitHub y Nexus coincidían por última vez para una tarea. */
+/** Column, estimate and issue state GitHub and Nexus last agreed on for a task. */
 export interface RemoteFields {
 	readonly statusOptionId: string | null;
 	readonly estimateMinutes: number | null;
-	/** ¿Estaba cerrada la issue? `null`: no se sabe (referencias de antes de guardarlo). */
+	/** Whether the issue was closed. `null`: unknown (references stored before this was recorded). */
 	readonly issueClosed: boolean | null;
-	/** Opción del campo de prioridad del Project; `null` si no tiene o el Project no usa prioridad. */
+	/** Option of the Project priority field; `null` if unset or the Project has no priority field. */
 	readonly priorityOptionId: string | null;
 }
 

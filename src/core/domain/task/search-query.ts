@@ -21,17 +21,17 @@ interface SearchQueryProps extends Record<string, unknown> {
 const MAX_LENGTH = 200;
 
 /**
- * Consulta de la búsqueda instantánea / Command Palette. Sintaxis:
+ * Query for instant search and the Command Palette. Syntax:
  *
- * | Entrada                  | Significado                              |
+ * | Input                    | Meaning                                  |
  * |--------------------------|------------------------------------------|
- * | `#123`                   | issue 123 (cualquier repo)               |
- * | `owner/repo#123`         | issue 123 de ese repo                    |
- * | `pr:45` / `pr#45`        | tareas con el PR 45 vinculado            |
- * | `repo:owner/repo`        | solo ese repositorio                     |
- * | `status:"In Progress"`   | columna del Kanban (por nombre)          |
- * | `is:open` / `is:done`    | estado de la tarea                       |
- * | resto                    | palabras que deben aparecer en el título |
+ * | `#123`                   | issue 123 (any repo)                     |
+ * | `owner/repo#123`         | issue 123 in that repo                   |
+ * | `pr:45` / `pr#45`        | tasks with PR 45 linked                  |
+ * | `repo:owner/repo`        | only that repository                     |
+ * | `status:"In Progress"`   | Kanban column (by name)                  |
+ * | `is:open` / `is:done`    | task state                               |
+ * | anything else            | words that must appear in the title      |
  */
 export class SearchQuery extends ValueObject<SearchQueryProps> {
 	private constructor(props: SearchQueryProps) {
@@ -102,7 +102,7 @@ export class SearchQuery extends ValueObject<SearchQueryProps> {
 		return this.props.raw.length === 0;
 	}
 
-	/** Traduce la consulta a una especificación componible (filtrable en memoria o en SQL). */
+	/** Translates the query into a composable spec (filterable in memory or in SQL). */
 	toSpecification(): Specification<Task> {
 		let spec: Specification<Task> = new AnySpecification<Task>();
 		if (this.issueNumber !== null) spec = spec.and(new ByIssueNumberSpec(this.issueNumber, this.repository));
@@ -118,7 +118,7 @@ export class SearchQuery extends ValueObject<SearchQueryProps> {
 	}
 }
 
-/** Tareas vinculadas a issues de un repositorio. */
+/** Tasks linked to issues in a repository. */
 export class ByRepositorySpec extends Specification<Task> {
 	constructor(readonly repository: RepositoryRef) {
 		super();
@@ -128,7 +128,7 @@ export class ByRepositorySpec extends Specification<Task> {
 	}
 }
 
-/** Columna del Kanban por nombre visible (sin distinguir mayúsculas). */
+/** Kanban column by display name (case-insensitive). */
 export class ByKanbanColumnNameSpec extends Specification<Task> {
 	constructor(readonly name: string) {
 		super();
@@ -138,7 +138,7 @@ export class ByKanbanColumnNameSpec extends Specification<Task> {
 	}
 }
 
-/** Todas las palabras aparecen en el título (sin distinguir mayúsculas ni tildes). */
+/** Every word appears in the title (ignoring case and accents). */
 export class TitleContainsSpec extends Specification<Task> {
 	constructor(readonly terms: readonly string[]) {
 		super();
@@ -149,7 +149,7 @@ export class TitleContainsSpec extends Specification<Task> {
 	}
 }
 
-/** Minúsculas y sin diacríticos: "Configuración" ≈ "configuracion". */
+/** Lowercase without diacritics: "Configuración" ≈ "configuracion". */
 export function foldText(text: string): string {
 	return text
 		.normalize('NFD')
@@ -157,7 +157,7 @@ export function foldText(text: string): string {
 		.toLowerCase();
 }
 
-/** Separa por espacios respetando comillas: `status:"In Progress" foo` → 2 tokens. */
+/** Splits on spaces but keeps quoted text together: `status:"In Progress" foo` → 2 tokens. */
 function tokenize(input: string): string[] {
 	return input.match(/(?:[^\s"]+|"[^"]*")+/g) ?? [];
 }

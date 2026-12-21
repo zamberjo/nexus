@@ -1,8 +1,8 @@
 import type { AsyncResult } from '../../shared/result';
 import type { StorageError } from '../../shared/errors';
 
-/** Inactividad del sistema (sin ratón ni teclado), según el escritorio. */
+/** System idle time (no mouse or keyboard), as reported by the desktop. */
 export interface SystemIdlePort {
-	/** Milisegundos sin actividad; `null` si este escritorio no lo dice. */
+	/** Milliseconds without activity; `null` if this desktop doesn't report it. */
 	idleMs(): AsyncResult<number | null, StorageError>;
 }
