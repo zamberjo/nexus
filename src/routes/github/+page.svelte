@@ -40,12 +40,12 @@
 	import { errorMessage } from '#ui/error-message';
 	import { dataVersion } from '#ui/data-version.svelte';
 	import { actionFor, isTyping } from '#ui/shortcuts';
-	import { formatTime, parseClock } from '#ui/format';
+	import { age, formatTime, parseClock } from '#ui/format';
 	import { showToast } from '#ui/toasts.svelte';
 	import { planForDay, toggleTaskTimer } from '#ui/task-actions';
 	import { openTask } from '#ui/drawer';
 	import { githubInbox, loadGitHubInbox, refreshGitHubInbox, triage } from '#ui/github-inbox.svelte';
-	import { GROUP_INFO, age, reasonChip, refOf, returnsAt, snoozeOptions, type ReasonTone } from '#ui/github-inbox-format';
+	import { GROUP_INFO, reasonChip, refOf, returnsAt, snoozeOptions, type ReasonTone } from '#ui/github-inbox-format';
 	import { PR_STATE_TONE } from '#ui/tones';
 	import Kbd from '#ui/components/Kbd.svelte';
 	import DatePicker from '#ui/components/DatePicker.svelte';
@@ -78,6 +78,8 @@
 	let pendingV = false;
 	let searchInput = $state<HTMLInputElement | null>(null);
 	let drawer = $state<{ reply: () => void } | null>(null);
+	/** «14 min» ages only need to move every half minute. */
+	const AGE_REFRESH_MS = 30_000;
 	let now = $state(Date.now());
 	let tasksByKey = $state<ReadonlyMap<string, Task>>(new Map());
 	/** Con `?search=<id>` se ve esa búsqueda guardada en vez del Inbox. */
@@ -86,7 +88,7 @@
 	const savedSearch = $derived(searchId === null ? null : (savedSearches?.find((s) => s.id === searchId) ?? null));
 
 	$effect(() => {
-		const handle = setInterval(() => (now = Date.now()), 30_000);
+		const handle = setInterval(() => (now = Date.now()), AGE_REFRESH_MS);
 		return () => clearInterval(handle);
 	});
 

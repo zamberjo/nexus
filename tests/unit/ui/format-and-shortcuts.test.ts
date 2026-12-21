@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blockRange, formatClock, formatMinutes, parseClock, parseDuration, shiftDate } from '../../../src/ui/format';
+import { age, blockRange, formatClock, formatMinutes, parseClock, parseDuration, shiftDate } from '../../../src/ui/format';
 import { actionFor, shortcutOf } from '../../../src/ui/shortcuts';
 import { activeScreen, helpFor } from '../../../src/ui/shortcut-help';
 
@@ -14,6 +14,11 @@ const key = (k: string, mods: Partial<{ ctrlKey: boolean; metaKey: boolean; altK
 });
 
 describe('Formato de tiempos', () => {
+	it('antigüedad corta: ahora, minutos, horas y días', () => {
+		const now = Date.UTC(2026, 11, 10, 12);
+		expect([age(now - 30_000, now), age(now - 14 * 60_000, now), age(now - 2 * 3_600_000, now), age(now - 5 * 86_400_000, now)]).toEqual(['ahora', '14 min', '2 h', '5 d']);
+	});
+
 	it.each([
 		[0, '0m'],
 		[45, '45m'],

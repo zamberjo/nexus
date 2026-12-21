@@ -37,7 +37,7 @@
 	import { errorMessage } from '../error-message';
 	import { dataVersion } from '../data-version.svelte';
 	import { timer } from '../timer.svelte';
-	import { blockRange, formatClock, formatMinutes, formatTime, parseClock, parseDuration, toClockInput, toLocalDate } from '../format';
+	import { age, blockRange, formatClock, formatMinutes, formatTime, parseClock, parseDuration, toClockInput, toLocalDate } from '../format';
 	import { quickBlock } from '../quick-log';
 	import {
 		adjustBlock,
@@ -65,7 +65,6 @@
 	import { showToast } from '../toasts.svelte';
 	import { syncAllProjects, syncStatus } from '../sync-status.svelte';
 	import { actionFor } from '../shortcuts';
-	import { age } from '../github-inbox-format';
 	import EstimatePicker from './EstimatePicker.svelte';
 
 	/**
@@ -85,6 +84,10 @@
 	let descriptionOpen = $state(false);
 	let descriptionBox = $state<HTMLElement | null>(null);
 	let descriptionTall = $state(false);
+	/** The drawer clips a long description at this height (max-h-[240px] below)… */
+	const DESCRIPTION_CLAMP_PX = 240;
+	/** …but only when clipping hides more than a line or so. */
+	const DESCRIPTION_CLAMP_SLACK_PX = 20;
 	let commentDraft = $state('');
 	let commentSending = $state(false);
 	let commentError = $state<string | null>(null);
@@ -93,7 +96,7 @@
 		void conversation;
 		const box = descriptionBox;
 		if (box === null) return;
-		queueMicrotask(() => (descriptionTall = box.scrollHeight > 260));
+		queueMicrotask(() => (descriptionTall = box.scrollHeight > DESCRIPTION_CLAMP_PX + DESCRIPTION_CLAMP_SLACK_PX));
 	});
 
 	async function sendComment() {

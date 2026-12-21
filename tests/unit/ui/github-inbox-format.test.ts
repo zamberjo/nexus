@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { InboxItem } from '#core/application/github-inbox/inbox-items';
-import { age, badge, reasonChip, refOf, returnsAt, snoozeOptions } from '../../../src/ui/github-inbox-format';
+import { badge, reasonChip, refOf, returnsAt, snoozeOptions } from '../../../src/ui/github-inbox-format';
 
 const NOW = Date.parse('2026-12-10T12:00:00Z');
 const DAY = 24 * 60 * 60 * 1000;
@@ -43,8 +43,7 @@ describe('Textos del Inbox de GitHub', () => {
 		expect(waiting(5)).toEqual({ text: 'Esperando review · 5 d', tone: 'err' });
 	});
 
-	it('antigüedad corta y referencia de release', () => {
-		expect([age(NOW - 30_000, NOW), age(NOW - 14 * 60_000, NOW), age(NOW - 2 * 3_600_000, NOW), age(NOW - 5 * DAY, NOW)]).toEqual(['ahora', '14 min', '2 h', '5 d']);
+	it('referencia de release y contador', () => {
 		expect(refOf(item({ kind: 'repo_release' }, { key: 'acme/infra@v2.14.0', repository: 'acme/infra', number: null }))).toBe('acme/infra · v2.14.0');
 		expect([badge(3), badge(100)]).toEqual(['3', '99+']);
 	});

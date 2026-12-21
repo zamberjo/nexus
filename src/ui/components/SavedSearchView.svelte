@@ -8,7 +8,8 @@
 	import { notifyDataChanged } from '../data-version.svelte';
 	import { actionFor } from '../shortcuts';
 	import { showToast } from '../toasts.svelte';
-	import { age, refOf } from '../github-inbox-format';
+	import { refOf } from '../github-inbox-format';
+	import { age } from '../format';
 	import Kbd from './Kbd.svelte';
 
 	/**

@@ -94,16 +94,6 @@ export function whyText(item: InboxItem): string {
 	}
 }
 
-/** Antigüedad corta: «ahora», «14 min», «2 h», «5 d». */
-export function age(atEpochMs: number, nowEpochMs: number): string {
-	const minutes = Math.max(0, Math.floor((nowEpochMs - atEpochMs) / 60_000));
-	if (minutes < 1) return 'ahora';
-	if (minutes < 60) return `${minutes} min`;
-	const hours = Math.floor(minutes / 60);
-	if (hours < 24) return `${hours} h`;
-	return `${Math.floor(hours / 24)} d`;
-}
-
 /** Referencia que enseña la fila: `owner/repo#n`, o `owner/repo · tag` en una release. */
 export function refOf(item: InboxItem): string {
 	return item.number === null ? `${item.repository} · ${item.key.split('@')[1] ?? ''}` : `${item.repository}#${item.number}`;

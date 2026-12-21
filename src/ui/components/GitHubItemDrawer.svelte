@@ -5,7 +5,8 @@
 	import type { AppError } from '#core/shared/errors';
 	import { nexus } from '../nexus';
 	import { errorMessage } from '../error-message';
-	import { age, refOf, whyText } from '../github-inbox-format';
+	import { refOf, whyText } from '../github-inbox-format';
+	import { age } from '../format';
 	import GitHubMarkdown from './GitHubMarkdown.svelte';
 	import LabelChip from './LabelChip.svelte';
 	import Avatar from './Avatar.svelte';

@@ -5,6 +5,7 @@
 	import { Database, Inbox, KanbanSquare, Keyboard, Palette, SlidersHorizontal, UserRound } from '@lucide/svelte';
 	import { SETTINGS_SECTIONS, sectionForKey } from '#ui/settings-sections';
 	import { isTyping } from '#ui/shortcuts';
+	import { shortcutsHelp } from '#ui/shortcuts-help.svelte';
 	import Kbd from '#ui/components/Kbd.svelte';
 
 	/**
@@ -24,7 +25,6 @@
 		void goto(`/settings/${section}`);
 	}
 
-	const openHelp = () => window.dispatchEvent(new KeyboardEvent('keydown', { key: '?', bubbles: true }));
 </script>
 
 <svelte:window onkeydown={onKeydown} />
@@ -44,7 +44,7 @@
 			>
 		{/each}
 		<div class="flex-1"></div>
-		<button type="button" class="mb-3 flex h-[30px] items-center gap-2 rounded-md px-2 text-[13px] text-text-2 hover:bg-hover hover:text-text" data-tip="Ver todos los atajos de teclado (?)" onclick={openHelp} data-testid="settings-shortcuts"
+		<button type="button" class="mb-3 flex h-[30px] items-center gap-2 rounded-md px-2 text-[13px] text-text-2 hover:bg-hover hover:text-text" data-tip="Ver todos los atajos de teclado (?)" onclick={() => (shortcutsHelp.open = true)} data-testid="settings-shortcuts"
 			><Keyboard size={15} strokeWidth={1.75} aria-hidden="true" /><span class="flex-1 text-left">Atajos de teclado</span><Kbd keys={['?']} /></button
 		>
 	</nav>

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { settingsSection } from '#ui/settings-sections';
+	import { shortcutsHelp } from '#ui/shortcuts-help.svelte';
 	import './layout.css';
 	import favicon from '#lib/assets/favicon.svg';
 	import type { LayoutProps } from './$types';
@@ -40,9 +41,11 @@
 	import { githubInbox, loadGitHubInbox, refreshGitHubInbox, INBOX_REFRESH_MS } from '#ui/github-inbox.svelte';
 	import { GROUP_INFO, badge } from '#ui/github-inbox-format';
 
+	/** On quit, how long to wait for the last sync before closing anyway. */
+	const CLOSE_SYNC_TIMEOUT_MS = 4_000;
+
 	let { children }: LayoutProps = $props();
 	let paletteOpen = $state(false);
-	let helpOpen = $state(false);
 	let collapsed = $state(false);
 	let projects = $state<readonly GitHubProjectConfig[]>([]);
 	let connection = $state<GitHubConnection | null>(null);
@@ -78,7 +81,7 @@
 		const leaveApp = async () => {
 			const app = await nexus();
 			if (app.isOk()) await app.value.timer.onAppClose.execute();
-			await Promise.race([syncAllProjects(), new Promise((resolve) => setTimeout(resolve, 4_000))]);
+			await Promise.race([syncAllProjects(), new Promise((resolve) => setTimeout(resolve, CLOSE_SYNC_TIMEOUT_MS))]);
 		};
 		// Con icono en la bandeja, cerrar la ventana solo la esconde (lo hace Rust) y se sale desde «Salir».
 		const tray = startTray(leaveApp);
@@ -131,7 +134,7 @@
 		'ctrl+.': () => void toggleTimer(),
 		'ctrl+b': () => (collapsed = !collapsed),
 		'ctrl+z': () => void undoLast(),
-		'?': () => (helpOpen = !helpOpen)
+		'?': () => (shortcutsHelp.open = !shortcutsHelp.open)
 	};
 
 	function onKeydown(event: KeyboardEvent) {
@@ -394,8 +397,8 @@
 	</div>
 </div>
 
-<CommandPalette bind:open={paletteOpen} onHelp={() => (helpOpen = true)} />
-<ShortcutsHelp bind:open={helpOpen} />
+<CommandPalette bind:open={paletteOpen} onHelp={() => (shortcutsHelp.open = true)} />
+<ShortcutsHelp bind:open={shortcutsHelp.open} />
 <IdlePrompt />
 <Tooltip />
 {#if drawerTaskId !== null && !path.startsWith('/tasks')}<TaskDrawer taskId={drawerTaskId} />{/if}

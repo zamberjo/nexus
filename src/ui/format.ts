@@ -87,3 +87,13 @@ export function parseDuration(text: string): number | null {
 	else if ((m = /^(\d+)\s*h\s*(\d{1,2})\s*(?:m|min)?$/.exec(t))) minutes = Number(m[1]) * 60 + Number(m[2]);
 	return minutes === null || minutes <= 0 ? null : minutes;
 }
+
+/** Antigüedad corta: «ahora», «14 min», «2 h», «5 d». */
+export function age(atEpochMs: number, nowEpochMs: number): string {
+	const minutes = Math.max(0, Math.floor((nowEpochMs - atEpochMs) / 60_000));
+	if (minutes < 1) return 'ahora';
+	if (minutes < 60) return `${minutes} min`;
+	const hours = Math.floor(minutes / 60);
+	if (hours < 24) return `${hours} h`;
+	return `${Math.floor(hours / 24)} d`;
+}

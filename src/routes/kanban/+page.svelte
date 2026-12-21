@@ -37,6 +37,10 @@
 	 * columna de completadas plegada en una pestaña. Alt ←/→ mueve la tarjeta
 	 * con foco, Ctrl ↵ la cronometra y P la planifica para hoy.
 	 */
+	/** Must match the board markup: columns are w-[232px] with gap-3. */
+	const COLUMN_WIDTH_PX = 232;
+	const COLUMN_GAP_PX = 12;
+	const COLUMN_STEP_PX = COLUMN_WIDTH_PX + COLUMN_GAP_PX;
 	const configId = $derived(page.url.searchParams.get('project'));
 	let board = $state<KanbanBoard | null>(null);
 	let loaded = $state(false);
@@ -184,13 +188,13 @@
 				return;
 			}
 		}
-		scroller?.scrollBy({ left: offset * 244, behavior: 'smooth' });
+		scroller?.scrollBy({ left: offset * COLUMN_STEP_PX, behavior: 'smooth' });
 	}
 
 	const columnCount = $derived(openColumns.length + (board !== null && board.withoutColumn.length > 0 ? 1 : 0));
 	function measure() {
 		if (scroller === null) return;
-		fitting = Math.min(columnCount, Math.floor((scroller.clientWidth + 12) / 244));
+		fitting = Math.min(columnCount, Math.floor((scroller.clientWidth + COLUMN_GAP_PX) / COLUMN_STEP_PX));
 	}
 	$effect(() => {
 		void columnCount;
