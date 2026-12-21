@@ -18,6 +18,13 @@ export default defineConfig({
 	],
 	test: {
 		expect: { requireAssertions: true },
+		coverage: {
+			provider: 'v8',
+			// Svelte components and the Tauri adapters only run in the desktop app: the e2e suite covers them.
+			include: ['src/**/*.ts'],
+			exclude: ['src/**/*.svelte.ts', 'src/**/*.d.ts'],
+			reporter: ['text-summary', 'json-summary']
+		},
 		projects: [
 			{
 				extends: './vite.config.ts',

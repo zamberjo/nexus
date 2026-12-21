@@ -18,6 +18,7 @@
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
 		"test:unit": "vitest",
 		"test": "vitest --run",
+		"test:coverage": "vitest --run --coverage",
 		"tauri": "tauri",
 		"typecheck:core": "tsc -p tsconfig.core.json",
 		"test:e2e": "pnpm tauri build --debug --no-bundle && tests/e2e/run.sh"
@@ -30,6 +31,7 @@
 		"@tauri-apps/cli": "2.12.6",
 		"@types/mocha": "10.0.10",
 		"@types/node": "24.19.2",
+		"@vitest/coverage-v8": "5.1.1",
 		"@wdio/cli": "10.2.0",
 		"@wdio/globals": "10.2.0",
 		"@wdio/local-runner": "10.2.0",

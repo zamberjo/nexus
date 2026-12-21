@@ -31,3 +31,6 @@ vite.config.ts.timestamp-*
 /.agents/skills/
 /.claude/skills/
 /skills-lock.json
+
+# Vitest coverage report
+/coverage/
