@@ -60,6 +60,11 @@ export const PRIORITY_LABEL: Record<string, string> = {
 	none: t('labels.priority.none')
 };
 
+const ALL = t('inbox.group.all');
+const LOCAL_TASKS = t('inbox.group.localTasks');
+const NO_COLUMN = t('inbox.group.noColumn');
+const UNASSIGNED = t('inbox.group.unassigned');
+
 const list = (params: URLSearchParams, key: string) => params.getAll(key).filter((v) => v !== '');
 
 export function parseQuery(search: string): InboxQuery {
@@ -133,17 +138,17 @@ export interface TaskGroup {
 
 /** Agrupa respetando el orden natural de cada criterio (columnas como en GitHub, prioridad de mayor a menor). */
 export function groupTasks(tasks: readonly Task[], groupBy: GroupBy, columnOrder: readonly string[]): TaskGroup[] {
-	if (groupBy === 'none') return [{ key: 'all', label: 'Todas', tasks }];
+	if (groupBy === 'none') return [{ key: 'all', label: ALL, tasks }];
 	const keyOf = (t: Task): string[] => {
 		switch (groupBy) {
 			case 'column':
-				return [t.kanbanColumn?.name ?? (t.github === null ? 'Tareas locales' : 'Sin columna')];
+				return [t.kanbanColumn?.name ?? (t.github === null ? LOCAL_TASKS : NO_COLUMN)];
 			case 'repo':
-				return [t.github?.issue.repository.slug ?? 'Tareas locales'];
+				return [t.github?.issue.repository.slug ?? LOCAL_TASKS];
 			case 'priority':
 				return [PRIORITY_LABEL[t.priority.level] ?? t.priority.level];
 			case 'assignee':
-				return t.details.assignees.length === 0 ? ['Sin asignar'] : t.details.assignees.map((a) => `@${a}`);
+				return t.details.assignees.length === 0 ? [UNASSIGNED] : t.details.assignees.map((a) => `@${a}`);
 		}
 	};
 	const groups = new Map<string, Task[]>();
@@ -151,10 +156,10 @@ export function groupTasks(tasks: readonly Task[], groupBy: GroupBy, columnOrder
 	const rank = (key: string): number => {
 		if (groupBy === 'column') {
 			const i = columnOrder.indexOf(key);
-			return i === -1 ? columnOrder.length + (key === 'Sin columna' ? 1 : 2) : i;
+			return i === -1 ? columnOrder.length + (key === NO_COLUMN ? 1 : 2) : i;
 		}
 		if (groupBy === 'priority') return -(PRIORITY_RANK[Object.keys(PRIORITY_LABEL).find((k) => PRIORITY_LABEL[k] === key) ?? 'none'] ?? 0);
-		if (key === 'Tareas locales' || key === 'Sin asignar') return Number.MAX_SAFE_INTEGER;
+		if (key === LOCAL_TASKS || key === UNASSIGNED) return Number.MAX_SAFE_INTEGER;
 		return 0;
 	};
 	return [...groups.entries()]
@@ -216,7 +221,13 @@ const FIELD: Record<FilterKind, 'repos' | 'labels' | 'assignees' | 'columns' | '
 	column: 'columns',
 	pr: 'prStates'
 };
-export const FILTER_LABEL: Record<FilterKind, string> = { repo: 'repo', label: 'label', assignee: 'assignee', column: 'columna', pr: 'PR' };
+export const FILTER_LABEL: Record<FilterKind, string> = {
+	repo: t('inbox.filters.kind.repo'),
+	label: t('inbox.filters.kind.label'),
+	assignee: t('inbox.filters.kind.assignee'),
+	column: t('inbox.filters.kind.column'),
+	pr: t('inbox.filters.kind.pr')
+};
 
 /** Activa o desactiva un valor de un filtro. */
 export function toggleValue(q: InboxQuery, kind: FilterKind, value: string): InboxQuery {
@@ -246,9 +257,9 @@ export function chipsOf(q: InboxQuery): Chip[] {
 			remove: (query) => ({ ...query, [FIELD[kind]]: [] })
 		});
 	}
-	if (q.planned !== null) chips.push({ id: 'planned', label: 'hoy', value: q.planned ? 'planificadas' : 'sin planificar', remove: (x) => ({ ...x, planned: null }) });
-	if (q.unestimated) chips.push({ id: 'unestimated', label: 'estimación', value: 'sin estimar', remove: (x) => ({ ...x, unestimated: false }) });
-	if (q.completed) chips.push({ id: 'completed', label: 'completadas', value: 'incluidas', remove: (x) => ({ ...x, completed: false }) });
+	if (q.planned !== null) chips.push({ id: 'planned', label: t('inbox.filters.chip.today'), value: q.planned ? t('inbox.filters.chip.planned') : t('inbox.filters.chip.notPlanned'), remove: (x) => ({ ...x, planned: null }) });
+	if (q.unestimated) chips.push({ id: 'unestimated', label: t('inbox.filters.chip.estimate'), value: t('inbox.filters.chip.unestimated'), remove: (x) => ({ ...x, unestimated: false }) });
+	if (q.completed) chips.push({ id: 'completed', label: t('inbox.filters.chip.completed'), value: t('inbox.filters.chip.included'), remove: (x) => ({ ...x, completed: false }) });
 	return chips;
 }
 

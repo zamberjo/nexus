@@ -17,7 +17,6 @@ const PENDING = new Set<string>([
 	'src/routes/+layout.svelte',
 	'src/routes/estimate/+page.svelte',
 	'src/routes/github/+page.svelte',
-	'src/routes/inbox/+page.svelte',
 	'src/routes/kanban/+page.svelte',
 	'src/routes/settings/+layout.svelte',
 	'src/routes/settings/[section]/+page.svelte',

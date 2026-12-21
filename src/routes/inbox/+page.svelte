@@ -50,6 +50,7 @@
 	import DensityToggle from '#ui/components/DensityToggle.svelte';
 	import { densityOf, toggleDensity } from '#ui/density.svelte';
 	import { timer } from '#ui/timer.svelte';
+	import { t } from '#ui/i18n';
 
 	// Bandeja: todas las tareas en Lista, Tabla o Roadmap, con filtros combinables y vistas guardadas.
 	let inbox = $state<Inbox | null>(null);
@@ -118,7 +119,7 @@
 		}
 		savingName = null;
 		error = null;
-		showToast({ kind: 'info', message: `Vista «${saved.value.name}» guardada`, action: null });
+		showToast({ kind: 'info', message: t('inbox.savedViews.saved', { name: saved.value.name }), action: null });
 		notifyDataChanged();
 	}
 
@@ -170,7 +171,7 @@
 		},
 		escape: () => (selection = new Set()),
 		p: () => {
-			if (selectedId !== null) void planForDay([selectedId], null).then((failure) => showToast(failure === null ? { kind: 'info', message: 'Planificada para hoy', action: null } : { kind: 'error', message: errorMessage(failure), action: null }));
+			if (selectedId !== null) void planForDay([selectedId], null).then((failure) => showToast(failure === null ? { kind: 'info', message: t('inbox.plannedToday'), action: null } : { kind: 'error', message: errorMessage(failure), action: null }));
 		},
 		'ctrl+enter': () => {
 			if (selectedId !== null) void toggleTaskTimer(selectedId);
@@ -246,22 +247,28 @@
 		`inline-flex ${small ? 'h-[22px]' : 'h-[26px]'} items-center gap-1.5 rounded-md border px-[9px] text-[12.5px] ${active ? 'border-border-strong bg-elevated font-medium text-text' : 'border-transparent text-text-2 hover:text-text'}`;
 	const chipButton = 'nx-btn nx-btn-secondary nx-btn-sm';
 	const SORTABLE: { key: SortKey; label: string; width: string; right?: boolean }[] = [
-		{ key: 'title', label: 'Título', width: '' },
-		{ key: 'issue', label: 'Repo · nº', width: 'w-[124px]' },
-		{ key: 'column', label: 'Columna', width: 'w-[112px]' },
-		{ key: 'priority', label: 'Prioridad', width: 'w-[108px]' },
-		{ key: 'estimate', label: 'Estimado', width: 'w-[88px]', right: true },
-		{ key: 'tracked', label: 'Imputado', width: 'w-[76px]', right: true },
-		{ key: 'pr', label: 'PR', width: 'w-[88px]' },
-		{ key: 'due', label: 'Límite', width: 'w-[84px]' },
+		{ key: 'title', label: t('inbox.table.title'), width: '' },
+		{ key: 'issue', label: t('inbox.table.issue'), width: 'w-[124px]' },
+		{ key: 'column', label: t('inbox.table.column'), width: 'w-[112px]' },
+		{ key: 'priority', label: t('inbox.table.priority'), width: 'w-[108px]' },
+		{ key: 'estimate', label: t('inbox.table.estimate'), width: 'w-[88px]', right: true },
+		{ key: 'tracked', label: t('inbox.table.tracked'), width: 'w-[76px]', right: true },
+		{ key: 'pr', label: t('inbox.table.pr'), width: 'w-[88px]' },
+		{ key: 'due', label: t('inbox.table.due'), width: 'w-[84px]' },
 		{ key: 'assignee', label: '', width: 'w-[60px]', right: true }
 	];
 	const OTHER_FILTERS: { label: string; apply: (q: InboxQuery) => InboxQuery; testId: string }[] = [
-		{ label: 'Planificadas hoy', apply: (q) => ({ ...q, planned: q.planned === true ? null : true }), testId: 'filter-planned' },
-		{ label: 'Sin estimar', apply: (q) => ({ ...q, unestimated: !q.unestimated }), testId: 'filter-unestimated' },
-		{ label: 'Incluir completadas', apply: (q) => ({ ...q, completed: !q.completed }), testId: 'filter-completed' }
+		{ label: t('inbox.filters.plannedToday'), apply: (q) => ({ ...q, planned: q.planned === true ? null : true }), testId: 'filter-planned' },
+		{ label: t('inbox.filters.unestimated'), apply: (q) => ({ ...q, unestimated: !q.unestimated }), testId: 'filter-unestimated' },
+		{ label: t('inbox.filters.includeCompleted'), apply: (q) => ({ ...q, completed: !q.completed }), testId: 'filter-completed' }
 	];
-	const GROUP_LABEL: Record<GroupBy, string> = { none: 'Ninguna', column: 'Columna', repo: 'Repositorio', priority: 'Prioridad', assignee: 'Assignee' };
+	const GROUP_LABEL: Record<GroupBy, string> = {
+		none: t('inbox.group.none'),
+		column: t('inbox.group.column'),
+		repo: t('inbox.group.repo'),
+		priority: t('inbox.group.priority'),
+		assignee: t('inbox.group.assignee')
+	};
 	const dueLabel = (iso: string) => {
 		const [y, m, d] = iso.split('-').map(Number) as [number, number, number];
 		return new Date(y, m - 1, d).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
@@ -273,52 +280,52 @@
 
 <main class="relative flex h-full flex-col">
 	<div class="flex flex-none items-center gap-3 px-5 pt-3.5 pb-2.5">
-		<h1 class="flex items-center gap-2 text-lg font-semibold tracking-[-0.015em]"><InboxIcon size={18} strokeWidth={1.75} aria-hidden="true" />Bandeja</h1>
-		<div class="inline-flex gap-0.5 rounded-lg border border-border bg-bg p-0.5" role="group" aria-label="Vista">
-			<a href="/kanban" class={segment(false)} data-tip="Ver el Kanban (V K)" data-testid="layout-kanban"><KanbanSquare size={14} strokeWidth={1.75} aria-hidden="true" />Kanban <span class="num ml-px text-[10px] text-text-3">V K</span></a>
-			<button data-tip="Ver la Bandeja como lista (V L)" type="button" class={segment(layout === 'list')} aria-pressed={layout === 'list'} onclick={() => navigate({ layout: 'list' })} data-testid="layout-list"
-				><List size={14} strokeWidth={1.75} aria-hidden="true" />Lista <span class="num ml-px text-[10px] text-text-3">V L</span></button
+		<h1 class="flex items-center gap-2 text-lg font-semibold tracking-[-0.015em]"><InboxIcon size={18} strokeWidth={1.75} aria-hidden="true" />{t('inbox.title')}</h1>
+		<div class="inline-flex gap-0.5 rounded-lg border border-border bg-bg p-0.5" role="group" aria-label={t('inbox.layout.group')}>
+			<a href="/kanban" class={segment(false)} data-tip={t('inbox.layout.kanbanTip')} data-testid="layout-kanban"><KanbanSquare size={14} strokeWidth={1.75} aria-hidden="true" />{t('inbox.layout.kanban')} <span class="num ml-px text-[10px] text-text-3">V K</span></a>
+			<button data-tip={t('inbox.layout.listTip')} type="button" class={segment(layout === 'list')} aria-pressed={layout === 'list'} onclick={() => navigate({ layout: 'list' })} data-testid="layout-list"
+				><List size={14} strokeWidth={1.75} aria-hidden="true" />{t('inbox.layout.list')} <span class="num ml-px text-[10px] text-text-3">V L</span></button
 			>
-			<button data-tip="Ver la Bandeja como tabla (V T)"
+			<button data-tip={t('inbox.layout.tableTip')}
 				type="button"
 				class={segment(layout === 'table' || layout === 'roadmap')}
 				aria-pressed={layout === 'table' || layout === 'roadmap'}
 				onclick={() => navigate({ layout: 'table' })}
-				data-testid="layout-table"><Table2 size={14} strokeWidth={1.75} aria-hidden="true" />Tabla <span class="num ml-px text-[10px] text-text-3">V T</span></button
+				data-testid="layout-table"><Table2 size={14} strokeWidth={1.75} aria-hidden="true" />{t('inbox.layout.table')} <span class="num ml-px text-[10px] text-text-3">V T</span></button
 			>
 		</div>
 		{#if layout === 'table' || layout === 'roadmap'}
-			<div class="inline-flex gap-0.5 rounded-lg border border-border bg-bg p-0.5" role="group" aria-label="Tabla o roadmap">
-				<button data-tip="Ver la Bandeja como tabla (V T)" type="button" class={segment(layout === 'table', true)} aria-pressed={layout === 'table'} onclick={() => navigate({ layout: 'table' })} data-testid="layout-table-grid">Tabla <span class="num ml-px text-[10px] text-text-3">V T</span></button>
-				<button data-tip="Ver las tareas con fecha límite sobre el calendario (V R)" type="button" class={segment(layout === 'roadmap', true)} aria-pressed={layout === 'roadmap'} onclick={() => navigate({ layout: 'roadmap' })} data-testid="layout-roadmap">Roadmap <span class="num ml-px text-[10px] text-text-3">V R</span></button>
+			<div class="inline-flex gap-0.5 rounded-lg border border-border bg-bg p-0.5" role="group" aria-label={t('inbox.layout.tableOrRoadmap')}>
+				<button data-tip={t('inbox.layout.tableTip')} type="button" class={segment(layout === 'table', true)} aria-pressed={layout === 'table'} onclick={() => navigate({ layout: 'table' })} data-testid="layout-table-grid">{t('inbox.layout.table')} <span class="num ml-px text-[10px] text-text-3">V T</span></button>
+				<button data-tip={t('inbox.layout.roadmapTip')} type="button" class={segment(layout === 'roadmap', true)} aria-pressed={layout === 'roadmap'} onclick={() => navigate({ layout: 'roadmap' })} data-testid="layout-roadmap">{t('inbox.layout.roadmap')} <span class="num ml-px text-[10px] text-text-3">V R</span></button>
 			</div>
 		{/if}
 		<div class="flex-1"></div>
 		{#if savingName === null}
-			<button data-tip="Guardar la búsqueda, los filtros y la vista con un nombre; aparece en la barra lateral" type="button" class="nx-btn nx-btn-secondary" onclick={() => (savingName = '')} data-testid="view-save"><Bookmark size={14} strokeWidth={1.75} aria-hidden="true" />Guardar vista</button>
+			<button data-tip={t('inbox.savedViews.saveTip')} type="button" class="nx-btn nx-btn-secondary" onclick={() => (savingName = '')} data-testid="view-save"><Bookmark size={14} strokeWidth={1.75} aria-hidden="true" />{t('inbox.savedViews.save')}</button>
 		{:else}
 			<form class="flex items-center gap-1.5" onsubmit={saveView}>
 				<!-- svelte-ignore a11y_autofocus -->
 				<input
 					autofocus
 					bind:value={savingName}
-					placeholder="Nombre de la vista…"
-					aria-label="Nombre de la vista"
+					placeholder={t('inbox.savedViews.namePlaceholder')}
+					aria-label={t('inbox.savedViews.name')}
 					class="nx-field nx-field-sm w-48"
 					onkeydown={(e) => {
 						if (e.key === 'Escape') savingName = null;
 					}}
 					data-testid="view-name"
 				/>
-				<button data-tip="Guardar la vista con este nombre" type="submit" class="nx-btn nx-btn-primary" data-testid="view-save-confirm">Guardar</button>
+				<button data-tip={t('inbox.savedViews.confirmTip')} type="submit" class="nx-btn nx-btn-primary" data-testid="view-save-confirm">{t('inbox.savedViews.confirm')}</button>
 			</form>
 		{/if}
 	</div>
 
 	<div class="flex flex-none flex-wrap items-center gap-2 border-b border-border px-5 pb-2.5" data-testid="filter-bar">
 		<div class="relative">
-			<button data-tip="Añadir un filtro: repositorio, label, persona, columna, estado de la PR…" type="button" class="nx-btn nx-btn-ghost nx-btn-sm" onclick={() => (filterMenu = filterMenu === null ? 'root' : null)} aria-expanded={filterMenu !== null} data-testid="filter-add"
-				><Plus size={13} strokeWidth={1.75} aria-hidden="true" />Filtro</button
+			<button data-tip={t('inbox.filters.addTip')} type="button" class="nx-btn nx-btn-ghost nx-btn-sm" onclick={() => (filterMenu = filterMenu === null ? 'root' : null)} aria-expanded={filterMenu !== null} data-testid="filter-add"
+				><Plus size={13} strokeWidth={1.75} aria-hidden="true" />{t('inbox.filters.add')}</button
 			>
 			{#if filterMenu !== null}
 				<div class="nx-palette-in absolute top-7 left-0 z-30 flex min-w-[220px] flex-col rounded-lg border border-border-strong bg-elevated p-1 text-[12.5px] shadow-1" data-testid="filter-menu">
@@ -326,14 +333,14 @@
 						{#each Object.keys(FILTER_LABEL) as kind (kind)}
 							{@const k = kind as FilterKind}
 							{#if options[k].length > 0}
-								<button data-tip="Filtrar por {FILTER_LABEL[k].toLowerCase()}" type="button" class="flex h-7 items-center rounded-[5px] px-2 text-left text-text-2 hover:bg-active hover:text-text" onclick={() => (filterMenu = k)} data-testid="filter-kind" data-kind={k}
+								<button data-tip={t('inbox.filters.filterBy', { kind: FILTER_LABEL[k].toLowerCase() })} type="button" class="flex h-7 items-center rounded-[5px] px-2 text-left text-text-2 hover:bg-active hover:text-text" onclick={() => (filterMenu = k)} data-testid="filter-kind" data-kind={k}
 									>{FILTER_LABEL[k]}</button
 								>
 							{/if}
 						{/each}
 						<div class="my-1 border-t border-border"></div>
 						{#each OTHER_FILTERS as other (other.testId)}
-							<button data-tip="Activar o quitar el filtro «{other.label}»"
+							<button data-tip={t('inbox.filters.toggleOther', { name: other.label })}
 								type="button"
 								class="flex h-7 items-center rounded-[5px] px-2 text-left text-text-2 hover:bg-active hover:text-text"
 								onclick={() => {
@@ -345,7 +352,7 @@
 						{/each}
 					{:else if filterMenu !== 'other'}
 						{@const kind = filterMenu}
-						<button type="button" data-tip="Volver a los tipos de filtro" class="flex h-6 items-center px-2 text-left text-[11px] text-text-3 hover:text-text" onclick={() => (filterMenu = 'root')}>‹ {FILTER_LABEL[kind]}</button>
+						<button type="button" data-tip={t('inbox.filters.back')} class="flex h-6 items-center px-2 text-left text-[11px] text-text-3 hover:text-text" onclick={() => (filterMenu = 'root')}>‹ {FILTER_LABEL[kind]}</button>
 						{#each options[kind] as value (value)}
 							{@const active = (kind === 'repo' ? query.repos : kind === 'label' ? query.labels : kind === 'assignee' ? query.assignees : kind === 'column' ? query.columns : query.prStates).includes(value as never)}
 							<label class="flex h-7 cursor-pointer items-center gap-2 rounded-[5px] px-2 hover:bg-active">
@@ -360,10 +367,10 @@
 		{#each chips as chip (chip.id)}
 			<span class="inline-flex h-6 items-center gap-1.5 rounded-md border border-accent/40 bg-accent-bg pl-2 text-xs text-accent" data-testid="filter-chip" data-kind={chip.id}>
 				<span class="text-text-3">{chip.label}</span><span data-testid="filter-chip-value">{chip.value}</span>
-				<button data-tip="Quitar este filtro"
+				<button data-tip={t('inbox.filters.removeTip')}
 					type="button"
 					class="mr-[3px] inline-flex size-[18px] items-center justify-center rounded-sm text-text-3 hover:bg-hover hover:text-text"
-					aria-label="Quitar filtro {chip.label}"
+					aria-label={t('inbox.filters.remove', { name: chip.label })}
 					onclick={() => navigate({ query: chip.remove(query) })}
 					data-testid="filter-chip-remove"><X size={12} strokeWidth={2} /></button
 				>
@@ -375,8 +382,8 @@
 				bind:this={searchInput}
 				value={query.text}
 				oninput={(e) => navigate({ query: { ...query, text: e.currentTarget.value } })}
-				placeholder="Buscar en la vista…"
-				aria-label="Buscar en la vista"
+				placeholder={t('inbox.filters.searchPlaceholder')}
+				aria-label={t('inbox.filters.search')}
 				class="min-w-0 flex-1 bg-transparent text-[12.5px] text-text outline-none placeholder:text-text-3"
 				data-testid="inbox-search"
 			/>
@@ -384,18 +391,18 @@
 		</label>
 		<div class="flex-1"></div>
 		<span class="text-xs text-text-3"
-			><span data-testid="inbox-count">{layout === 'roadmap' ? `${dated.length} con fecha` : `${filtered.length} tareas`}</span>{#if estimatedTotal !== null}
-				· <span class="num text-text-2" data-testid="inbox-estimated">{estimatedTotal}</span> estimadas{/if}</span
+			><span data-testid="inbox-count">{layout === 'roadmap' ? t('inbox.count.dated', { count: dated.length }) : t('inbox.count.tasks', { count: filtered.length })}</span>{#if estimatedTotal !== null}
+				· <span class="num text-text-2" data-testid="inbox-estimated">{estimatedTotal}</span> {t('inbox.count.estimated')}{/if}</span
 		>
 		{#if layout === 'list'}
-			<label class="flex items-center gap-1.5 text-xs text-text-3" data-tip="Agrupar la lista por columna, repositorio, prioridad o persona">
-				<span class="sr-only">Agrupar</span>
+			<label class="flex items-center gap-1.5 text-xs text-text-3" data-tip={t('inbox.group.tip')}>
+				<span class="sr-only">{t('inbox.group.label')}</span>
 				<select
 					class="h-[26px] rounded-md border border-border bg-surface px-1.5 text-xs text-text-2"
 					value={query.groupBy}
 					onchange={(e) => navigate({ query: { ...query, groupBy: e.currentTarget.value as GroupBy } })}
-					aria-label="Agrupar por"
-					data-testid="inbox-group">{#each Object.entries(GROUP_LABEL) as [value, label] (value)}<option {value}>Por {label.toLowerCase()}</option>{/each}</select
+					aria-label={t('inbox.group.by')}
+					data-testid="inbox-group">{#each Object.entries(GROUP_LABEL) as [value, label] (value)}<option {value}>{t('inbox.group.option', { name: label.toLowerCase() })}</option>{/each}</select
 				>
 			</label>
 			<DensityToggle view="inbox" />
@@ -405,8 +412,8 @@
 	<SyncErrorBanner
 		testId="inbox-sync-error"
 		class="mx-5 mt-3 flex-none"
-		savedCopy={(time) => `Muestro la copia de las ${time}`}
-		onReconnect="Los cambios de columna y prioridad se envían al reconectar."
+		savedCopy={(time) => t('inbox.syncBanner.savedCopy', { time })}
+		onReconnect={t('inbox.syncBanner.onReconnect')}
 	/>
 
 	<div class="min-h-0 flex-1 overflow-auto" data-testid="inbox-{layout}">
@@ -422,15 +429,15 @@
 			{@const filteredOut = chips.length > 0 || query.text !== ''}
 			<div class="mx-auto mt-14 flex max-w-[360px] flex-col items-center gap-2.5 px-6 py-8 text-center" data-testid="inbox-empty">
 				<span class="inline-flex size-11 items-center justify-center rounded-[10px] bg-hover text-text-2">{#if filteredOut}<Filter size={22} strokeWidth={1.75} aria-hidden="true" />{:else}<InboxIcon size={22} strokeWidth={1.75} aria-hidden="true" />{/if}</span>
-				<p class="text-sm font-semibold">{filteredOut ? 'Ninguna tarea coincide con los filtros' : 'No hay tareas abiertas'}</p>
+				<p class="text-sm font-semibold">{filteredOut ? t('inbox.empty.filteredTitle') : t('inbox.empty.title')}</p>
 				<p class="text-[12.5px] leading-normal text-text-2">
-					{filteredOut ? 'Los filtros se combinan: todos tienen que cumplirse. Quita uno para ampliar la búsqueda.' : 'Conecta un Project en Ajustes o crea una tarea local en Hoy.'}
+					{filteredOut ? t('inbox.empty.filteredBody') : t('inbox.empty.body')}
 				</p>
 				<div class="mt-1 flex gap-2">
 					{#if filteredOut}
-						<button data-tip="Quitar todos los filtros y la búsqueda" type="button" class="nx-btn nx-btn-primary" onclick={() => navigate({ query: clearFilters(query) })} data-testid="inbox-clear"><X size={14} strokeWidth={1.75} aria-hidden="true" />Quitar filtros</button>
+						<button data-tip={t('inbox.empty.clearTip')} type="button" class="nx-btn nx-btn-primary" onclick={() => navigate({ query: clearFilters(query) })} data-testid="inbox-clear"><X size={14} strokeWidth={1.75} aria-hidden="true" />{t('inbox.empty.clear')}</button>
 					{:else}
-						<a href="/" class="nx-btn nx-btn-primary" data-tip="Ir a Hoy (Alt 1)"><Plus size={14} strokeWidth={1.75} aria-hidden="true" />Crear una tarea en Hoy</a>
+						<a href="/" class="nx-btn nx-btn-primary" data-tip={t('inbox.empty.createTip')}><Plus size={14} strokeWidth={1.75} aria-hidden="true" />{t('inbox.empty.create')}</a>
 					{/if}
 				</div>
 			</div>
@@ -444,8 +451,8 @@
 							type="button"
 							class="inline-flex size-5 items-center justify-center rounded-sm text-text-3 hover:bg-hover hover:text-text"
 							aria-expanded={!isFolded}
-							aria-label="{isFolded ? 'Desplegar' : 'Plegar'} {group.label}"
-							data-tip="{isFolded ? 'Desplegar' : 'Plegar'} el grupo"
+							aria-label={t('inbox.group.toggle', { action: isFolded ? t('inbox.group.expand') : t('inbox.group.fold'), name: group.label })}
+							data-tip={t('inbox.group.toggleTip', { action: isFolded ? t('inbox.group.expand') : t('inbox.group.fold') })}
 							onclick={() => {
 								const next = new Set(folded);
 								if (isFolded) next.delete(group.key);
@@ -458,7 +465,7 @@
 						<span data-testid="inbox-group-name">{group.label}</span>
 						<span class="num text-[11.5px] font-normal text-text-3">{group.tasks.length}</span>
 						<span class="flex-1"></span>
-						{#if groupEstimate !== null}<span class="text-[11.5px] font-normal text-text-3">estimado <span class="num text-text-2">{groupEstimate}</span></span>{/if}
+						{#if groupEstimate !== null}<span class="text-[11.5px] font-normal text-text-3">{t('inbox.group.estimated')} <span class="num text-text-2">{groupEstimate}</span></span>{/if}
 					</h2>
 					{#if !isFolded}
 						<ul>
@@ -483,7 +490,7 @@
 									<input
 										type="checkbox"
 										class="{comfortable ? 'size-[18px]' : 'size-4'} cursor-pointer"
-										aria-label="Seleccionar {task.title.value}"
+										aria-label={t('inbox.row.select', { title: task.title.value })}
 										checked={selection.has(task.id.value)}
 										onchange={() => toggleSelected(task.id.value)}
 										data-testid="row-select"
@@ -492,10 +499,10 @@
 										<div class="flex min-w-0 flex-1 flex-col gap-[5px]">
 											<div class="flex min-w-0 items-center gap-2">
 												<PriorityGlyph level={task.priority.level} name={priorityName(task, inbox?.projects ?? [])} onlyHigh />
-												<a href={taskHref(task.id.value)} class="truncate text-[15px] leading-[22px] font-medium tracking-[-0.005em] hover:underline {task.isCompleted ? 'text-text-3 line-through' : ''}" data-tip="{task.title.value} · abrir el detalle" data-testid="inbox-title">{task.title.value}</a>
+												<a href={taskHref(task.id.value)} class="truncate text-[15px] leading-[22px] font-medium tracking-[-0.005em] hover:underline {task.isCompleted ? 'text-text-3 line-through' : ''}" data-tip={t('inbox.openDetailTip', { title: task.title.value })} data-testid="inbox-title">{task.title.value}</a>
 											</div>
 											<div class="flex min-w-0 items-center gap-2 overflow-hidden text-xs whitespace-nowrap text-text-3" data-testid="inbox-line2">
-												<span class="num flex-none text-[11.5px]">{task.github?.issue.toString() ?? 'local'}</span>
+												<span class="num flex-none text-[11.5px]">{task.github?.issue.toString() ?? t('inbox.local')}</span>
 												<ColumnChip current={task.kanbanColumn} columns={[]} onMove={null} />
 												{#each task.details.labels.slice(0, 2) as label (label.name)}<LabelChip {label} />{/each}
 												{#if task.details.assignees.length > 0}
@@ -509,31 +516,31 @@
 											<button
 												type="button"
 												class="nx-btn nx-btn-ghost nx-btn-sm"
-												data-tip="Planificar para hoy (P)"
-												onclick={() => planForDay([task.id.value], null).then((failure) => showToast(failure === null ? { kind: 'info', message: 'Planificada para hoy', action: null } : { kind: 'error', message: errorMessage(failure), action: null }))}
-												data-testid="inbox-plan">+ día <Kbd keys={['P']} /></button
+												data-tip={t('inbox.row.planDayTip')}
+												onclick={() => planForDay([task.id.value], null).then((failure) => showToast(failure === null ? { kind: 'info', message: t('inbox.plannedToday'), action: null } : { kind: 'error', message: errorMessage(failure), action: null }))}
+												data-testid="inbox-plan">{t('inbox.row.planDay')} <Kbd keys={['P']} /></button
 											>
 										</div>
 										<div class="flex w-[84px] flex-none flex-col items-end gap-px">
 											{@render estimate(task, true)}
-											<span class="text-[11px] text-text-3">{task.estimate === null ? 'sin estimar' : 'estimado'}</span>
+											<span class="text-[11px] text-text-3">{task.estimate === null ? t('inbox.row.unestimated') : t('inbox.row.estimated')}</span>
 										</div>
 										<div class="flex w-[84px] flex-none flex-col items-end gap-px">
 											<span class="num text-[12.5px] {tracked === 0 ? 'text-text-3' : 'text-text-2'}" data-testid="inbox-tracked">{tracked === 0 ? '—' : formatMinutes(tracked)}</span>
-											<span class="text-[11px] text-text-3">{tracked === 0 ? 'sin imputar' : 'imputado'}</span>
+											<span class="text-[11px] text-text-3">{tracked === 0 ? t('inbox.row.untracked') : t('inbox.row.tracked')}</span>
 										</div>
 										<button
-											data-tip={running ? 'Pausar el cronómetro de esta tarea (Ctrl .)' : 'Cronometrar esta tarea (Ctrl ↵)'}
+											data-tip={running ? t('inbox.row.pauseTip') : t('inbox.row.startTip')}
 											type="button"
 											class="inline-flex size-8 flex-none items-center justify-center rounded-full border {running ? 'border-transparent bg-ok/18 text-ok' : 'border-border-strong text-text-2 hover:bg-hover'}"
-											aria-label={running ? 'Pausar cronómetro' : 'Iniciar cronómetro'}
+											aria-label={running ? t('inbox.row.pause') : t('inbox.row.start')}
 											onclick={() => toggleTaskTimer(task.id.value)}
 											data-testid="inbox-timer">{#if running}<Pause size={14} strokeWidth={2} />{:else}<Play size={14} strokeWidth={2} />{/if}</button
 										>
 									{:else}
 										<span class="flex w-[34px] flex-none"><PriorityGlyph level={task.priority.level} name={priorityName(task, inbox?.projects ?? [])} /></span>
-										<span class="num w-[108px] flex-none truncate text-[11.5px] text-text-3">{task.github?.issue.toString() ?? 'local'}</span>
-										<a href={taskHref(task.id.value)} class="min-w-0 flex-1 truncate font-medium hover:underline {task.isCompleted ? 'text-text-3 line-through' : ''}" data-tip="{task.title.value} · abrir el detalle" data-testid="inbox-title">{task.title.value}</a>
+										<span class="num w-[108px] flex-none truncate text-[11.5px] text-text-3">{task.github?.issue.toString() ?? t('inbox.local')}</span>
+										<a href={taskHref(task.id.value)} class="min-w-0 flex-1 truncate font-medium hover:underline {task.isCompleted ? 'text-text-3 line-through' : ''}" data-tip={t('inbox.openDetailTip', { title: task.title.value })} data-testid="inbox-title">{task.title.value}</a>
 										{#if task.details.labels.length > 0}
 											<span class="flex flex-none items-center gap-1">{#each task.details.labels.slice(0, 3) as label (label.name)}<LabelChip {label} />{/each}</span>
 										{/if}
@@ -561,7 +568,7 @@
 								aria-sort={sorted ? (query.sort!.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
 							>
 								{#if column.label !== ''}
-									<button data-tip="Ordenar por {column.label.toLowerCase()}; otro clic invierte el orden" type="button" class="inline-flex items-center gap-1 hover:text-text" onclick={() => toggleSort(column.key)} data-testid="sort-{column.key}"
+									<button data-tip={t('inbox.table.sortTip', { name: column.label.toLowerCase() })} type="button" class="inline-flex items-center gap-1 hover:text-text" onclick={() => toggleSort(column.key)} data-testid="sort-{column.key}"
 										>{column.label}{#if sorted}{#if query.sort!.dir === 'asc'}<ArrowUp size={11} strokeWidth={2} />{:else}<ArrowDown size={11} strokeWidth={2} />{/if}{/if}</button
 									>
 								{/if}
@@ -574,11 +581,11 @@
 						{@const isSelected = selectedId === task.id.value}
 						{@const tracked = ctx.trackedMinutes.get(task.id.value) ?? 0}
 						<tr class="h-9 {isSelected ? 'bg-active outline-2 -outline-offset-2 outline-accent-solid' : 'hover:bg-hover'}" data-testid="table-row" data-task-id={task.id.value} data-selected={isSelected}>
-							<td class="truncate border-b border-border pr-3 pl-5"><a href={taskHref(task.id.value)} class="text-[13px] font-medium hover:underline" data-tip="{task.title.value} · abrir el detalle" data-testid="table-title">{task.title.value}</a></td>
-							<td class="num truncate border-b border-border pr-3 text-[11.5px] text-text-3">{task.github?.issue.toString() ?? 'local'}</td>
+							<td class="truncate border-b border-border pr-3 pl-5"><a href={taskHref(task.id.value)} class="text-[13px] font-medium hover:underline" data-tip={t('inbox.openDetailTip', { title: task.title.value })} data-testid="table-title">{task.title.value}</a></td>
+							<td class="num truncate border-b border-border pr-3 text-[11.5px] text-text-3">{task.github?.issue.toString() ?? t('inbox.local')}</td>
 							<td class="border-b border-border pr-3"><ColumnChip current={task.kanbanColumn} columns={task.github?.projectConfigId ? (columnsByConfig[task.github.projectConfigId] ?? []) : []} /></td>
 							<td class="border-b border-border pr-3" data-testid="table-priority">
-								{#if task.priority.level === 'none'}<span class="text-[11.5px] text-text-3">Sin prioridad</span>{:else}<PriorityGlyph level={task.priority.level} name={priorityName(task, inbox?.projects ?? [])} />{/if}
+								{#if task.priority.level === 'none'}<span class="text-[11.5px] text-text-3">{t('labels.priority.none')}</span>{:else}<PriorityGlyph level={task.priority.level} name={priorityName(task, inbox?.projects ?? [])} />{/if}
 							</td>
 							<td class="border-b border-border pr-3 text-right" data-testid="table-estimate">{@render estimate(task, false)}</td>
 							<td class="num border-b border-border pr-3 text-right text-xs {tracked === 0 ? 'text-text-3' : 'text-text-2'}">{tracked === 0 ? '—' : formatMinutes(tracked)}</td>
@@ -592,21 +599,21 @@
 		{:else}
 			<div data-testid="roadmap">
 				<div class="flex h-[30px] items-center border-b border-border bg-bg text-[11.5px] font-medium text-text-3">
-					<span class="w-[300px] flex-none px-5">Tarea</span>
+					<span class="w-[300px] flex-none px-5">{t('inbox.roadmap.task')}</span>
 					{#each [0, 1, 2, 3, 4, 5] as week (week)}
 						<span
 							class="w-[120px] flex-none border-l border-border px-2.5 {week === thisWeek ? 'font-semibold text-accent' : ''} data-[drop-over=true]:bg-accent-bg"
 							use:dropZone={{ onDrop: (dragged) => dropOnWeek(dragged, week), accepts: () => true }}
 							data-testid="roadmap-week"
-							data-week={week}>sem. {new Date(weekStart + week * 7 * DAY).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}</span
+							data-week={week}>{t('inbox.roadmap.week', { date: new Date(weekStart + week * 7 * DAY).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }) })}</span
 						>
 					{/each}
 				</div>
 				{#if dated.length === 0}
 					<div class="mx-auto mt-10 flex max-w-[360px] flex-col items-center gap-2.5 px-6 py-6 text-center" data-testid="roadmap-empty">
 						<span class="inline-flex size-11 items-center justify-center rounded-[10px] bg-hover text-text-2"><CalendarDays size={22} strokeWidth={1.75} aria-hidden="true" /></span>
-						<p class="text-sm font-semibold">Ninguna tarea tiene fecha límite</p>
-						<p class="text-[12.5px] leading-normal text-text-2">El roadmap muestra las tareas con fecha límite por semanas. Arrastra una desde «Sin fecha límite» a su semana o ponla en el detalle.</p>
+						<p class="text-sm font-semibold">{t('inbox.roadmap.emptyTitle')}</p>
+						<p class="text-[12.5px] leading-normal text-text-2">{t('inbox.roadmap.emptyBody')}</p>
 					</div>
 				{/if}
 				{#each dated as task (task.id.value)}
@@ -615,13 +622,13 @@
 					<div class="flex h-[34px] items-center border-b border-border" data-testid="roadmap-row" data-task-id={task.id.value}>
 						<span class="flex w-[300px] flex-none items-center gap-2 truncate px-5">
 							{#if task.github !== null}<span class="num flex-none text-[11px] text-text-3">#{task.github.issue.number.value}</span>{/if}
-							<a href={taskHref(task.id.value)} class="truncate text-[12.5px] font-medium hover:underline" data-tip="{task.title.value} · abrir el detalle">{task.title.value}</a>
+							<a href={taskHref(task.id.value)} class="truncate text-[12.5px] font-medium hover:underline" data-tip={t('inbox.openDetailTip', { title: task.title.value })}>{task.title.value}</a>
 						</span>
 						<div class="relative h-full w-[720px] flex-none" style="background: repeating-linear-gradient(90deg, transparent 0 119px, var(--nx-border) 119px 120px)">
 							<div
 								class="num absolute top-[7px] flex h-5 items-center overflow-hidden rounded-[5px] border px-2 text-[11px] font-medium whitespace-nowrap text-text {task.isCompleted ? 'opacity-60' : ''}"
 								style="left: {b.left}%; width: {b.width}%; background: color-mix(in srgb, {tone} 24%, transparent); border-color: color-mix(in srgb, {tone} 55%, transparent)"
-								data-tip="{task.title.value} · vence {dueLabel(task.dueDate!.iso)}"
+								data-tip={t('inbox.roadmap.dueTip', { title: task.title.value, date: dueLabel(task.dueDate!.iso) })}
 								data-testid="roadmap-bar">{task.github?.issue.toString() ?? ''}</div
 							>
 						</div>
@@ -637,13 +644,13 @@
 	{#if layout === 'roadmap' && inbox !== null}
 		<section class="flex-none border-t border-border bg-surface" data-testid="roadmap-undated">
 			<div class="flex h-[34px] items-center gap-2 px-5">
-				<button type="button" class="inline-flex size-5 items-center justify-center rounded-sm text-text-3 hover:bg-hover hover:text-text" aria-expanded={undatedOpen} aria-label="Plegar o desplegar «Sin fecha límite»" data-tip="Plegar o desplegar" onclick={() => (undatedOpen = !undatedOpen)}
+				<button type="button" class="inline-flex size-5 items-center justify-center rounded-sm text-text-3 hover:bg-hover hover:text-text" aria-expanded={undatedOpen} aria-label={t('inbox.roadmap.undatedToggle')} data-tip={t('inbox.roadmap.undatedToggleTip')} onclick={() => (undatedOpen = !undatedOpen)}
 					><ChevronDown size={14} strokeWidth={1.75} class={undatedOpen ? '' : '-rotate-90'} /></button
 				>
-				<span class="text-[12.5px] font-semibold">Sin fecha límite</span>
+				<span class="text-[12.5px] font-semibold">{t('inbox.roadmap.undated')}</span>
 				<span class="num text-[11.5px] text-text-3" data-testid="roadmap-undated-count">{undated.length}</span>
 				<span class="flex-1"></span>
-				<span class="text-xs text-text-3">Arrástralas a una semana para darles fecha</span>
+				<span class="text-xs text-text-3">{t('inbox.roadmap.undatedHint')}</span>
 			</div>
 			{#if undatedOpen && undated.length > 0}
 				<div class="flex max-h-28 flex-wrap gap-1.5 overflow-auto px-5 pt-0.5 pb-3">
@@ -651,7 +658,7 @@
 						<span
 							class="inline-flex h-[26px] max-w-[240px] items-center gap-1.5 rounded-md border border-dashed border-border-strong px-[9px] text-xs text-text-2"
 							use:dragSource={{ id: task.id.value }}
-							data-tip="Arrastra «{task.title.value}» a una semana para darle fecha límite"
+							data-tip={t('inbox.roadmap.dragTip', { title: task.title.value })}
 							data-testid="roadmap-undated-chip"
 							data-task-id={task.id.value}><GripVertical size={12} strokeWidth={1.75} class="flex-none" aria-hidden="true" /><span class="truncate">{task.title.value}</span></span
 						>
@@ -661,47 +668,47 @@
 		</section>
 	{:else if layout !== 'roadmap'}
 		<footer class="flex h-8 flex-none items-center gap-4 border-t border-border bg-surface px-5 text-xs text-text-3" data-testid="inbox-shortcuts">
-			<span class="inline-flex items-center gap-1.5"><Kbd keys={['J', 'K']} /> moverse</span>
-			<span class="inline-flex items-center gap-1.5"><Kbd keys={['↵']} /> detalle</span>
+			<span class="inline-flex items-center gap-1.5"><Kbd keys={['J', 'K']} /> {t('inbox.shortcuts.move')}</span>
+			<span class="inline-flex items-center gap-1.5"><Kbd keys={['↵']} /> {t('inbox.shortcuts.detail')}</span>
 			{#if layout === 'list'}
-				<span class="inline-flex items-center gap-1.5"><Kbd keys={['Espacio']} /> seleccionar</span>
-				<span class="inline-flex items-center gap-1.5"><Kbd keys={['P']} /> planificar hoy</span>
-				<span class="inline-flex items-center gap-1.5"><Kbd keys={['Ctrl', '↵']} /> cronómetro</span>
-				<span class="inline-flex items-center gap-1.5"><Kbd keys={['V', 'D']} /> densidad</span>
+				<span class="inline-flex items-center gap-1.5"><Kbd keys={['Espacio']} /> {t('inbox.shortcuts.select')}</span>
+				<span class="inline-flex items-center gap-1.5"><Kbd keys={['P']} /> {t('inbox.shortcuts.planToday')}</span>
+				<span class="inline-flex items-center gap-1.5"><Kbd keys={['Ctrl', '↵']} /> {t('inbox.shortcuts.timer')}</span>
+				<span class="inline-flex items-center gap-1.5"><Kbd keys={['V', 'D']} /> {t('inbox.shortcuts.density')}</span>
 			{:else}
-				<span class="inline-flex items-center gap-1.5"><Kbd keys={['/']} /> buscar</span>
+				<span class="inline-flex items-center gap-1.5"><Kbd keys={['/']} /> {t('inbox.shortcuts.search')}</span>
 			{/if}
 		</footer>
 	{/if}
 
 	{#if selectedTasks.length > 0}
 		<div class="nx-toast-in absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-lg bg-inv-bg px-3 py-2 text-[12.5px] text-inv-text shadow-2" data-testid="selection-bar">
-			<span class="num font-medium" data-testid="selection-count">{selectedTasks.length} seleccionadas</span>
+			<span class="num font-medium" data-testid="selection-count">{t('inbox.selection.count', { count: selectedTasks.length })}</span>
 			<span class="h-4 w-px bg-inv-text/20"></span>
 			{#if batchColumns.length > 0}
 				<select
 					class="h-7 rounded-md bg-inv-text/10 px-2 text-[12.5px] text-inv-text"
-					aria-label="Mover a columna"
+					aria-label={t('inbox.selection.moveTo')}
 					onchange={(e) => {
 						const optionId = e.currentTarget.value;
-						if (optionId !== '') void batch((ids) => moveMany(ids, optionId), `${selectedTasks.length} tareas movidas`);
+						if (optionId !== '') void batch((ids) => moveMany(ids, optionId), t('inbox.selection.moved', { count: selectedTasks.length }));
 					}}
 					data-testid="batch-move"
 				>
-					<option value="">Mover a…</option>
+					<option value="">{t('inbox.selection.movePlaceholder')}</option>
 					{#each batchColumns as column (column.optionId)}<option value={column.optionId}>{column.name}</option>{/each}
 				</select>
 			{/if}
-			<button data-tip="Planificar para hoy las tareas seleccionadas" type="button" class="inline-flex h-7 items-center gap-1.5 rounded-md px-2 hover:bg-inv-text/10" onclick={() => batch((ids) => planForDay(ids, null), `${selectedTasks.length} tareas planificadas hoy`)} data-testid="batch-plan">Planificar hoy</button>
-			<button data-tip="Marcar como hechas las tareas seleccionadas (se puede deshacer)" type="button" class="inline-flex h-7 items-center gap-1.5 rounded-md px-2 hover:bg-inv-text/10" onclick={() => batch((ids) => completeMany(ids), null)} data-testid="batch-complete">Completar</button>
-			<button data-tip="Quitar la selección (Esc)" type="button" class="inline-flex h-7 items-center rounded-md px-2 opacity-70 hover:opacity-100" aria-label="Quitar selección (Esc)" onclick={() => (selection = new Set())} data-testid="batch-clear"><X size={13} strokeWidth={2} /></button>
+			<button data-tip={t('inbox.selection.planTip')} type="button" class="inline-flex h-7 items-center gap-1.5 rounded-md px-2 hover:bg-inv-text/10" onclick={() => batch((ids) => planForDay(ids, null), t('inbox.selection.planned', { count: selectedTasks.length }))} data-testid="batch-plan">{t('inbox.selection.plan')}</button>
+			<button data-tip={t('inbox.selection.completeTip')} type="button" class="inline-flex h-7 items-center gap-1.5 rounded-md px-2 hover:bg-inv-text/10" onclick={() => batch((ids) => completeMany(ids), null)} data-testid="batch-complete">{t('inbox.selection.complete')}</button>
+			<button data-tip={t('inbox.selection.clearTip')} type="button" class="inline-flex h-7 items-center rounded-md px-2 opacity-70 hover:opacity-100" aria-label={t('inbox.selection.clear')} onclick={() => (selection = new Set())} data-testid="batch-clear"><X size={13} strokeWidth={2} /></button>
 		</div>
 	{/if}
 </main>
 
 {#snippet estimate(task: Task, big: boolean)}
 	{#if task.estimate === null}
-		<span class="inline-flex h-5 items-center rounded-sm border border-dashed border-warn px-[7px] text-[11px] font-medium whitespace-nowrap text-warn" data-testid="inbox-estimate">sin estimar</span>
+		<span class="inline-flex h-5 items-center rounded-sm border border-dashed border-warn px-[7px] text-[11px] font-medium whitespace-nowrap text-warn" data-testid="inbox-estimate">{t('inbox.row.unestimated')}</span>
 	{:else}
 		<span class="num {big ? 'text-sm font-semibold' : 'text-[12.5px] font-medium'}" data-testid="inbox-estimate">{formatMinutes(task.estimate.minutes)}</span>
 	{/if}
