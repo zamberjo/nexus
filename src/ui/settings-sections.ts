@@ -1,15 +1,17 @@
+import { t } from './i18n';
+
 /**
  * Subpáginas de Ajustes (rediseño 1.1), en el orden de la navegación lateral:
  * cada una con su atajo (1–6), título y subtítulo. La ruta es
  * `/settings/<id>`; `/settings` lleva a la primera.
  */
 export const SETTINGS_SECTIONS = [
-	{ id: 'apariencia', title: 'Apariencia', subtitle: 'Tema y densidad de las listas.' },
-	{ id: 'preferencias', title: 'Preferencias', subtitle: 'Estimación, cronómetro e inactividad.' },
-	{ id: 'cuenta', title: 'Cuenta de GitHub', subtitle: 'Con qué cuenta lee Nexus tus Projects.' },
-	{ id: 'projects', title: 'Projects', subtitle: 'Los Projects de GitHub que sigue Nexus.' },
-	{ id: 'inbox', title: 'Inbox de GitHub', subtitle: 'Qué repos sigues y tus búsquedas guardadas.' },
-	{ id: 'datos', title: 'Datos', subtitle: 'Todo vive en tu equipo (local-first).' }
+	{ id: 'apariencia', title: t('settings.sections.appearance.title'), subtitle: t('settings.sections.appearance.subtitle') },
+	{ id: 'preferencias', title: t('settings.sections.preferences.title'), subtitle: t('settings.sections.preferences.subtitle') },
+	{ id: 'cuenta', title: t('settings.sections.account.title'), subtitle: t('settings.sections.account.subtitle') },
+	{ id: 'projects', title: t('settings.sections.projects.title'), subtitle: t('settings.sections.projects.subtitle') },
+	{ id: 'inbox', title: t('settings.sections.inbox.title'), subtitle: t('settings.sections.inbox.subtitle') },
+	{ id: 'datos', title: t('settings.sections.data.title'), subtitle: t('settings.sections.data.subtitle') }
 ] as const;
 
 export type SettingsSectionId = (typeof SETTINGS_SECTIONS)[number]['id'];

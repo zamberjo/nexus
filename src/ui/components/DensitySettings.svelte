@@ -2,6 +2,7 @@
 	import type { Density } from '#core/application/ports/user-preferences';
 	import { preferences, updatePreferences } from '../preferences.svelte';
 	import Kbd from './Kbd.svelte';
+	import { t } from '../i18n';
 
 	/**
 	 * Densidad de las listas en Ajustes: elegir una tarjeta la aplica a todas
@@ -9,17 +10,17 @@
 	 * la Bandeja y el Inbox guarden la suya desde su selector o con V D.
 	 */
 	const CARDS: readonly { value: Density; name: string; text: string; data: string; rows: number }[] = [
-		{ value: 'compact', name: 'Compacta', text: 'Una línea por tarea. Cabe más en pantalla: ideal para repasar y reordenar.', data: 'fila 44 px · ~17 tareas visibles', rows: 5 },
-		{ value: 'comfortable', name: 'Cómoda', text: 'Dos líneas con repo, etiquetas, PR y checks. Estimación y tiempo con más peso.', data: 'fila 64 px · ~12 tareas visibles', rows: 4 }
+		{ value: 'compact', name: t('settings.density.compact.name'), text: t('settings.density.compact.text'), data: t('settings.density.compact.data'), rows: 5 },
+		{ value: 'comfortable', name: t('settings.density.comfortable.name'), text: t('settings.density.comfortable.text'), data: t('settings.density.comfortable.data'), rows: 4 }
 	];
 	const p = $derived(preferences.value);
 	const hasOwn = $derived(Object.keys(p.viewDensities).length > 0);
 </script>
 
 <div class="mt-5 border-t border-border pt-4" data-testid="density-settings">
-	<h3 class="text-[13px] font-semibold">Densidad de las listas</h3>
-	<p class="mt-1 text-xs text-text-3">Afecta a Hoy, la Bandeja y el Inbox. También puedes cambiarla desde la propia vista.</p>
-	<div class="mt-3 flex gap-3" role="radiogroup" aria-label="Densidad de las listas">
+	<h3 class="text-[13px] font-semibold">{t('settings.density.title')}</h3>
+	<p class="mt-1 text-xs text-text-3">{t('settings.density.help')}</p>
+	<div class="mt-3 flex gap-3" role="radiogroup" aria-label={t('settings.density.title')}>
 		{#each CARDS as card (card.value)}
 			{@const chosen = p.density === card.value}
 			<button
@@ -27,7 +28,7 @@
 				role="radio"
 				aria-checked={chosen}
 				class="flex flex-1 flex-col gap-2.5 rounded-lg text-left {chosen ? 'border-2 border-accent-solid bg-accent-bg p-3' : 'border border-border-strong bg-surface p-[13px] hover:bg-hover'}"
-				data-tip="Usar la densidad {card.name.toLowerCase()} en todas las listas"
+				data-tip={t('settings.density.cardTip', { density: card.name.toLowerCase() })}
 				onclick={() => void updatePreferences({ density: card.value, viewDensities: {} })}
 				data-testid="density-card-{card.value}"
 				data-chosen={chosen}
@@ -59,25 +60,25 @@
 			type="button"
 			role="switch"
 			aria-checked={p.densityPerView}
-			aria-label="Recordar la densidad por vista"
+			aria-label={t('settings.density.perView')}
 			class="inline-flex h-[18px] w-8 flex-none rounded-full p-0.5 {p.densityPerView ? 'justify-end bg-accent-solid' : 'justify-start bg-border-strong'}"
-			data-tip={p.densityPerView ? 'Dejar de recordar la densidad de cada lista: todas usarán la elegida arriba' : 'Que cada lista recuerde su densidad al cambiarla desde ella'}
+			data-tip={t(p.densityPerView ? 'settings.density.perViewOffTip' : 'settings.density.perViewOnTip')}
 			onclick={() => void updatePreferences({ densityPerView: !p.densityPerView })}
 			data-testid="density-per-view"><span class="size-3.5 rounded-full bg-white"></span></button
 		>
 		<span class="flex flex-col">
-			<span class="text-[13px] font-medium">Recordar la densidad por vista</span>
-			<span class="text-xs text-text-3">Hoy, Bandeja e Inbox pueden tener cada una la suya.</span>
+			<span class="text-[13px] font-medium">{t('settings.density.perView')}</span>
+			<span class="text-xs text-text-3">{t('settings.density.perViewHelp')}</span>
 		</span>
 		<span class="flex-1"></span>
 		<button
 			type="button"
 			class="h-6 rounded-md px-2 text-xs font-medium text-text-2 hover:bg-hover hover:text-text disabled:opacity-40"
-			data-tip="Olvidar la densidad de cada lista y usar en todas la elegida arriba"
+			data-tip={t('settings.density.resetTip')}
 			disabled={!hasOwn}
 			onclick={() => void updatePreferences({ viewDensities: {} })}
-			data-testid="density-reset">Restablecer</button
+			data-testid="density-reset">{t('settings.density.reset')}</button
 		>
 	</div>
-	<p class="mt-3 flex items-center justify-between text-[12.5px] text-text-2">Atajo para alternar en cualquier lista <Kbd keys={['V', 'D']} /></p>
+	<p class="mt-3 flex items-center justify-between text-[12.5px] text-text-2">{t('settings.density.shortcut')} <Kbd keys={['V', 'D']} /></p>
 </div>

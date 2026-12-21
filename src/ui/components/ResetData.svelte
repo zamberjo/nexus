@@ -2,13 +2,14 @@
 	import { TriangleAlert } from '@lucide/svelte';
 	import { nexus } from '../nexus';
 	import { errorMessage } from '../error-message';
+	import { t } from '../i18n';
 
 	/**
 	 * Borrar todo lo guardado en este equipo. Pide escribir BORRAR para que no
 	 * se haga por un clic sin querer; al acabar recarga la app, que arranca
 	 * como recién instalada.
 	 */
-	const WORD = 'BORRAR';
+	const WORD = t('settings.reset.word');
 	let open = $state(false);
 	let typed = $state('');
 	let busy = $state(false);
@@ -35,13 +36,12 @@
 </script>
 
 <section class="mt-4 rounded-lg border border-err/30 bg-surface p-5" data-testid="reset-settings">
-	<h2 class="text-[13.5px] font-semibold">Borrar todos los datos</h2>
+	<h2 class="text-[13.5px] font-semibold">{t('settings.reset.title')}</h2>
 	<p class="mt-1 text-[12.5px] text-text-2">
-		Borra de este equipo las tareas, el tiempo imputado, los planes, los Projects configurados, las vistas guardadas y las preferencias, y quita el token de GitHub
-		del llavero. Lo que ya está en GitHub no se toca. No se puede deshacer.
+		{t('settings.reset.text')}
 	</p>
 	{#if !open}
-		<button data-tip="Pide confirmación para borrar todos los datos de este equipo"
+		<button data-tip={t('settings.reset.openTip')}
 			type="button"
 			class="mt-3 inline-flex h-8 items-center gap-1.5 rounded-md border border-err/40 px-3 text-[12.5px] font-medium text-err hover:bg-err-bg"
 			onclick={() => {
@@ -49,11 +49,11 @@
 				typed = '';
 				error = null;
 			}}
-			data-testid="reset-open"><TriangleAlert size={14} aria-hidden="true" />Borrar todos los datos…</button
+			data-testid="reset-open"><TriangleAlert size={14} aria-hidden="true" />{t('settings.reset.open')}</button
 		>
 	{:else}
 		<form class="mt-3 flex flex-wrap items-center gap-2 rounded-md bg-err-bg p-3 text-[12.5px]" onsubmit={reset} data-testid="reset-dialog">
-			<label for="reset-confirm-input" class="text-err">Escribe <span class="num font-semibold">{WORD}</span> para confirmar:</label>
+			<label for="reset-confirm-input" class="text-err">{t('settings.reset.confirmBefore')}<span class="num font-semibold">{WORD}</span>{t('settings.reset.confirmAfter')}</label>
 			<!-- svelte-ignore a11y_autofocus -->
 			<input
 				id="reset-confirm-input"
@@ -63,13 +63,13 @@
 				autofocus
 				data-testid="reset-confirm-input"
 			/>
-			<button data-tip="Borrar todo y reiniciar la app; no se puede deshacer"
+			<button data-tip={t('settings.reset.confirmTip')}
 				type="submit"
 				class="h-8 rounded-md bg-err px-3 font-medium text-on-accent disabled:opacity-40"
 				disabled={typed.trim() !== WORD || busy}
-				data-testid="reset-confirm">{busy ? 'Borrando…' : 'Borrar todo'}</button
+				data-testid="reset-confirm">{busy ? t('settings.reset.confirming') : t('settings.reset.confirm')}</button
 			>
-			<button data-tip="No borrar nada" type="button" class="h-8 rounded-md px-3 text-text-2 hover:text-text" onclick={() => (open = false)} data-testid="reset-cancel">Cancelar</button>
+			<button data-tip={t('settings.reset.cancelTip')} type="button" class="h-8 rounded-md px-3 text-text-2 hover:text-text" onclick={() => (open = false)} data-testid="reset-cancel">{t('common.cancel')}</button>
 		</form>
 	{/if}
 	{#if error !== null}<p class="mt-2 text-[12px] text-err" role="alert" data-testid="reset-error">{error}</p>{/if}

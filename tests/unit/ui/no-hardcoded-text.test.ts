@@ -15,18 +15,8 @@ const LETTERS = /\p{L}{2,}/u;
 /** Components not migrated yet. The list only shrinks; empty means done. */
 const PENDING = new Set<string>([
 	'src/routes/+layout.svelte',
-	'src/routes/settings/+layout.svelte',
-	'src/routes/settings/[section]/+page.svelte',
 	'src/ui/components/CommandPalette.svelte',
-	'src/ui/components/DensitySettings.svelte',
-	'src/ui/components/GitHubAccountSettings.svelte',
-	'src/ui/components/GitHubInboxSettings.svelte',
-	'src/ui/components/GitHubProjects.svelte',
 	'src/ui/components/IdlePrompt.svelte',
-	'src/ui/components/PreferencesSettings.svelte',
-	'src/ui/components/ProjectImportFilter.svelte',
-	'src/ui/components/ProjectWorkflow.svelte',
-	'src/ui/components/ResetData.svelte',
 	'src/ui/components/ShortcutsHelp.svelte',
 	'src/ui/components/SyncErrorBanner.svelte',
 	'src/ui/components/TimerBar.svelte',

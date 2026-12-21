@@ -3,6 +3,7 @@
 	import { errorMessage } from '../error-message';
 	import { preferences, updatePreferences } from '../preferences.svelte';
 	import { idle } from '../idle-watch.svelte';
+	import { t } from '../i18n';
 
 	// Preferencias de uso en Ajustes: estimaciones de un clic y cronómetro.
 	let error = $state<string | null>(null);
@@ -16,7 +17,7 @@
 		const minutes = parts.map(parseDuration);
 		const wrong = parts.filter((_, i) => minutes[i] === null);
 		if (wrong.length > 0) {
-			error = `No se entiende «${wrong.join('», «')}». Usa horas o minutos: 1h, 90m, 1h30.`;
+			error = t('settings.preferences.estimate.invalid', wrong);
 			return;
 		}
 		const failure = await updatePreferences({ estimatePresetsMinutes: minutes as number[] });
@@ -38,19 +39,19 @@
 </script>
 
 <section class="mt-4 rounded-lg border border-border bg-surface p-5" data-testid="estimate-settings">
-	<h2 class="text-[13.5px] font-semibold">Estimación</h2>
-	<p class="mt-1 text-[12.5px] text-text-2">Las estimaciones que se eligen con un clic en las tareas y en la paleta. Separa con comas: <span class="num">1h, 2h, 4h</span> o <span class="num">90m</span>.</p>
+	<h2 class="text-[13.5px] font-semibold">{t('settings.preferences.estimate.title')}</h2>
+	<p class="mt-1 text-[12.5px] text-text-2">{t('settings.preferences.estimate.helpBefore')}<span class="num">{t('settings.preferences.estimate.helpExample')}</span>{t('settings.preferences.estimate.helpOr')}<span class="num">{t('settings.preferences.estimate.helpExample2')}</span>{t('settings.preferences.estimate.helpAfter')}</p>
 	<div class="mt-3 flex items-center gap-2">
 		{#key presetsText}
 			<input
 				class="num h-8 w-72 rounded-md border border-border bg-surface px-2.5 text-[13px] text-text hover:border-border-strong focus:border-accent"
 				value={presetsText}
 				onchange={(e) => savePresets(e.currentTarget.value)}
-				aria-label="Estimaciones de un clic"
+				aria-label={t('settings.preferences.estimate.presetsLabel')}
 				data-testid="estimate-presets"
 			/>
 		{/key}
-		{#if saved}<span class="text-[12px] text-ok" data-testid="estimate-presets-saved">Guardado</span>{/if}
+		{#if saved}<span class="text-[12px] text-ok" data-testid="estimate-presets-saved">{t('settings.saved')}</span>{/if}
 	</div>
 	<div class="mt-2 flex flex-wrap gap-1.5" aria-hidden="true">
 		{#each preferences.value.estimatePresetsMinutes as m (m)}<span class="num rounded-full border border-border px-2.5 py-0.5 text-[12px] text-text-2" data-testid="estimate-preset-chip">{formatMinutes(m)}</span>{/each}
@@ -59,7 +60,7 @@
 </section>
 
 <section class="mt-4 rounded-lg border border-border bg-surface p-5" data-testid="timer-settings">
-	<h2 class="text-[13.5px] font-semibold">Cronómetro</h2>
+	<h2 class="text-[13.5px] font-semibold">{t('settings.preferences.timer.title')}</h2>
 	<label class="mt-3 flex items-start gap-2.5 text-[13px]">
 		<input
 			type="checkbox"
@@ -69,11 +70,8 @@
 			data-testid="pref-stop-on-close"
 		/>
 		<span>
-			Parar el cronómetro al salir de Nexus
-			<span class="block text-[12px] text-text-3"
-				>Con el icono en la bandeja del sistema, cerrar la ventana solo la esconde: se sale con «Salir» en su menú. Si lo desactivas, el tiempo sigue contando
-				con la app cerrada hasta que lo pares.</span
-			>
+			{t('settings.preferences.timer.stopOnClose')}
+			<span class="block text-[12px] text-text-3">{t('settings.preferences.timer.stopOnCloseHelp')}</span>
 		</span>
 	</label>
 	<div class="mt-3 flex items-start gap-2.5 text-[13px]">
@@ -86,10 +84,10 @@
 			data-testid="pref-idle-enabled"
 		/>
 		<div>
-			<label for="pref-idle-enabled">Al volver tras un rato sin ratón ni teclado, preguntar qué hacía</label>
+			<label for="pref-idle-enabled">{t('settings.preferences.timer.idle')}</label>
 			{#if preferences.value.idleAfterMinutes !== null}
 				<span class="mt-1.5 flex items-center gap-1.5 text-[12.5px] text-text-2">
-					a partir de
+					{t('settings.preferences.timer.idleFrom')}
 					{#key preferences.value.idleAfterMinutes}
 						<input
 							type="number"
@@ -101,16 +99,16 @@
 								const n = Number(e.currentTarget.value);
 								if (e.currentTarget.value !== '' && Number.isInteger(n)) void setIdle(n);
 							}}
-							aria-label="Minutos sin actividad"
+							aria-label={t('settings.preferences.timer.idleMinutesLabel')}
 							data-testid="pref-idle-minutes"
 						/>
 					{/key}
-					minutos
+					{t('settings.preferences.timer.idleMinutes')}
 				</span>
 			{/if}
-			<span class="block text-[12px] text-text-3">Puedes dejarlo en el cronómetro, descontarlo como descanso o imputarlo a otra tarea.</span>
+			<span class="block text-[12px] text-text-3">{t('settings.preferences.timer.idleHelp')}</span>
 			{#if idle.available === false}
-				<span class="mt-1 block text-[12px] text-warn" data-testid="pref-idle-unavailable">Este escritorio no informa de la inactividad (se lee de GNOME o del ScreenSaver de freedesktop): no se preguntará.</span>
+				<span class="mt-1 block text-[12px] text-warn" data-testid="pref-idle-unavailable">{t('settings.preferences.timer.idleUnavailable')}</span>
 			{/if}
 		</div>
 	</div>

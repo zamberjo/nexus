@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { t } from '../i18n';
+
 	// Qué items del Project se importan como tareas: "solo asignadas a mí" y columnas excluidas.
 	let {
 		columns,
@@ -18,13 +20,13 @@
 </script>
 
 <fieldset class="space-y-2" data-testid="import-filter">
-	<legend class="text-text-3">Qué issues se importan como tareas</legend>
+	<legend class="text-text-3">{t('settings.importFilter.legend')}</legend>
 	<label class="flex items-center gap-2 text-text-2">
 		<input type="checkbox" bind:checked={onlyAssignedToMe} data-testid="filter-only-mine" />
-		Solo las asignadas a mí
+		{t('settings.importFilter.onlyMine')}
 	</label>
 	<div>
-		<span class="text-text-3">No importar las que estén en:</span>
+		<span class="text-text-3">{t('settings.importFilter.exclude')}</span>
 		<div class="mt-1 flex flex-wrap gap-x-4 gap-y-1">
 			{#each columns as column (column.id)}
 				<label class="flex items-center gap-1.5 text-text-2">

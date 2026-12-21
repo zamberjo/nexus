@@ -13,6 +13,7 @@
 	import ColumnChip from './ColumnChip.svelte';
 	import { notifyDataChanged } from '../data-version.svelte';
 	import { syncAllProjects, withSyncLock } from '../sync-status.svelte';
+	import { t } from '../i18n';
 
 	// Projects que Nexus sigue y formulario para añadir otro con su mapeo de Custom Fields.
 	let configured = $state<readonly GitHubProjectConfig[] | null>(null);
@@ -161,11 +162,9 @@
 		withApp(async (app) => {
 			const synced = await withSyncLock(() => app.github.projects.sync.execute(configId));
 			if (synced.isErr()) return fail(synced.error);
-			const { created, updated, removed, skipped } = synced.value.pull;
-			const time = synced.value.push.pushed === 0 ? '' : ` · tiempo subido en ${synced.value.push.pushed}`;
 			syncResults = {
 				...syncResults,
-				[configId]: `${created} nuevas · ${updated} actualizadas · ${removed} quitadas · ${skipped} fuera del filtro${time}`
+				[configId]: t('settings.projects.syncResult', { ...synced.value.pull, pushed: synced.value.push.pushed })
 			};
 			await refreshConfigured(app);
 		});
@@ -174,9 +173,11 @@
 		new Date(epochMs).toLocaleString('es-ES', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
 	function filterSummary(config: GitHubProjectConfig): string {
-		const who = config.importFilter.onlyAssignedToMe ? 'asignadas a mí' : 'de cualquiera';
+		const who = t(config.importFilter.onlyAssignedToMe ? 'settings.projects.filterAssignedToMe' : 'settings.projects.filterAnyone');
 		const excluded = config.columns.filter((c) => config.importFilter.excludedColumnOptionIds.includes(c.optionId)).map((c) => c.name);
-		return excluded.length === 0 ? `Importa las ${who}` : `Importa las ${who}, salvo en ${excluded.join(', ')}`;
+		return excluded.length === 0
+			? t('settings.projects.filterSummary', { who })
+			: t('settings.projects.filterSummaryExcept', { who, columns: excluded.join(', ') });
 	}
 
 	const isConfigured = (nodeId: string) => configured?.some((c) => c.project.nodeId === nodeId) ?? false;
@@ -187,12 +188,12 @@
 <section class="mt-5 rounded-lg border border-border bg-surface p-5" data-testid="github-projects">
 	<div class="flex items-start gap-3">
 		<div class="flex min-w-0 flex-1 flex-col gap-0.5">
-			<h3 class="text-[13.5px] font-semibold">Projects seguidos</h3>
-			<p class="text-xs text-text-3">Nexus sincroniza sus issues y sube el tiempo imputado al campo que elijas.</p>
+			<h3 class="text-[13.5px] font-semibold">{t('settings.projects.title')}</h3>
+			<p class="text-xs text-text-3">{t('settings.projects.help')}</p>
 		</div>
 		{#if available === null}
-			<button data-tip="Elegir un Project de GitHub para importar sus issues como tareas: elegir, mapear campos y filtrar" type="button" class="nx-btn nx-btn-primary" disabled={busy} onclick={startAdding} data-testid="project-add"
-				>Añadir Project</button
+			<button data-tip={t('settings.projects.addTip')} type="button" class="nx-btn nx-btn-primary" disabled={busy} onclick={startAdding} data-testid="project-add"
+				>{t('settings.projects.add')}</button
 			>
 		{/if}
 	</div>
@@ -203,8 +204,8 @@
 		</div>
 	{:else if configured.length === 0 && available === null}
 		<div class="mt-4 flex flex-col items-center gap-1.5 rounded-lg border border-dashed border-border-strong px-6 py-8 text-center" data-testid="projects-empty">
-			<p class="text-[13px] font-semibold">Sin Projects</p>
-			<p class="max-w-[420px] text-[12.5px] text-text-2">Todavía no sigues ningún Project v2. Añade uno y sus issues llegarán como tareas; mientras tanto puedes usar tareas locales.</p>
+			<p class="text-[13px] font-semibold">{t('settings.projects.emptyTitle')}</p>
+			<p class="max-w-[420px] text-[12.5px] text-text-2">{t('settings.projects.emptyText')}</p>
 		</div>
 	{/if}
 
@@ -215,18 +216,18 @@
 					<div class="flex items-center gap-3">
 						<div class="flex min-w-0 flex-1 flex-col gap-0.5">
 							<span class="text-[13.5px] font-semibold break-words text-text" data-testid="project-name">{config.project.ownerLogin}#{config.project.number} · {config.project.title}</span>
-							<span class="text-text-3">Projects v2 · {config.columns.length} columnas</span>
+							<span class="text-text-3">{t('settings.projects.meta', { count: config.columns.length })}</span>
 						</div>
 						<button
-							data-tip="Descargar ahora las issues del Project y subir la columna, la estimación y el tiempo cambiados en Nexus"
+							data-tip={t('settings.projects.syncTip')}
 							type="button"
 							class="nx-btn nx-btn-secondary nx-btn-sm"
 							disabled={busy}
 							onclick={() => sync(config.id.value)}
-							data-testid="project-sync">Sincronizar</button
+							data-testid="project-sync">{t('settings.projects.sync')}</button
 						>
-						<button data-tip="Dejar de seguir este Project en Nexus; en GitHub no cambia nada" type="button" class="nx-btn nx-btn-ghost nx-btn-sm hover:text-err" disabled={busy} onclick={() => remove(config.id.value)} data-testid="project-remove"
-							>Quitar</button
+						<button data-tip={t('settings.projects.removeTip')} type="button" class="nx-btn nx-btn-ghost nx-btn-sm hover:text-err" disabled={busy} onclick={() => remove(config.id.value)} data-testid="project-remove"
+							>{t('settings.projects.remove')}</button
 						>
 					</div>
 					<div class="mt-2.5 flex flex-wrap gap-1.5" data-testid="project-columns-chips">
@@ -234,15 +235,18 @@
 							<span class={config.importFilter.excludedColumnOptionIds.includes(column.optionId) ? 'opacity-55' : ''}><ColumnChip current={column} /></span>
 						{/each}
 					</div>
-					<p class="hidden">Columnas: <span data-testid="project-columns">{config.columns.map((c) => c.name).join(' · ')}</span></p>
+					<p class="hidden">{t('settings.projects.columns')}<span data-testid="project-columns">{config.columns.map((c) => c.name).join(' · ')}</span></p>
 					<p class="mt-1 text-text-3" data-testid="project-time-field">
-						Tiempo imputado: {config.fieldMapping.timeSpentFieldId === null
-							? 'no se sincroniza'
-							: `se sincroniza en ${config.timeSync.fieldUnit === 'hours' ? 'horas' : 'minutos'}`}
+						{t('settings.projects.timeField', {
+							value:
+								config.fieldMapping.timeSpentFieldId === null
+									? t('settings.projects.timeNotSynced')
+									: t('settings.projects.timeSyncedIn', { unit: t(config.timeSync.fieldUnit === 'hours' ? 'settings.projects.hours' : 'settings.projects.minutes') })
+						})}
 					</p>
 					<p class="mt-1 text-text-3">
 						<span data-testid="project-last-pulled"
-							>{config.lastPulledAt === null ? 'Nunca sincronizado' : `Última sincronización: ${formatInstant(config.lastPulledAt.epochMs)}`}</span
+							>{config.lastPulledAt === null ? t('settings.projects.neverSynced') : t('settings.projects.lastSynced', { when: formatInstant(config.lastPulledAt.epochMs) })}</span
 						>
 						{#if syncResults[config.id.value] !== undefined}
 							· <span class="text-text-2" data-testid="project-sync-result">{syncResults[config.id.value]}</span>
@@ -257,20 +261,20 @@
 								bind:excludedColumnOptionIds={editing.excludedColumnOptionIds}
 							/>
 							<div class="flex gap-2">
-								<button data-tip="Guardar qué issues se importan de este Project"
+								<button data-tip={t('settings.projects.saveFilterTip')}
 									type="button"
 									class="nx-btn nx-btn-primary nx-btn-sm"
 									disabled={busy}
 									onclick={saveFilter}
-									data-testid="filter-save">Guardar filtro</button
+									data-testid="filter-save">{t('settings.projects.saveFilter')}</button
 								>
-								<button data-tip="Descartar los cambios del filtro" type="button" class="px-2 text-text-3 hover:text-text" onclick={() => (editing = null)}>Cancelar</button>
+								<button data-tip={t('settings.projects.cancelFilterTip')} type="button" class="px-2 text-text-3 hover:text-text" onclick={() => (editing = null)}>{t('common.cancel')}</button>
 							</div>
 						</div>
 					{:else}
 						<p class="mt-1 text-text-3">
 							<span data-testid="project-filter">{filterSummary(config)}</span>
-							<button data-tip="Cambiar qué issues se importan: solo las asignadas a ti y qué columnas se excluyen"
+							<button data-tip={t('settings.projects.editFilterTip')}
 								type="button"
 								class="ml-2 text-text-3 underline hover:text-text"
 								onclick={() =>
@@ -279,7 +283,7 @@
 										onlyAssignedToMe: config.importFilter.onlyAssignedToMe,
 										excludedColumnOptionIds: [...config.importFilter.excludedColumnOptionIds]
 									})}
-								data-testid="filter-edit">cambiar</button
+								data-testid="filter-edit">{t('settings.projects.editFilter')}</button
 							>
 						</p>
 					{/if}
@@ -292,11 +296,11 @@
 		{@const step = selected === '' ? 1 : view === null ? 1 : 2}
 		<form class="mt-4 flex flex-col gap-4 rounded-lg border border-border-strong bg-elevated p-4 text-xs" onsubmit={save} data-testid="project-add-form" data-step={step}>
 			<div class="flex items-center gap-2">
-				<h4 class="flex-1 text-[13.5px] font-semibold">Añadir Project</h4>
-				<span class="text-text-3">Tres pasos: elegir, mapear campos y filtrar.</span>
+				<h4 class="flex-1 text-[13.5px] font-semibold">{t('settings.projects.add')}</h4>
+				<span class="text-text-3">{t('settings.projects.form.threeSteps')}</span>
 			</div>
-			<ol class="flex items-center gap-2" aria-label="Pasos">
-				{#each ['Elegir Project', 'Mapear campos', 'Filtro'] as label, i (label)}
+			<ol class="flex items-center gap-2" aria-label={t('settings.projects.form.stepsLabel')}>
+				{#each [t('settings.projects.form.steps.choose'), t('settings.projects.form.steps.map'), t('settings.projects.form.steps.filter')] as label, i (label)}
 					{@const reached = i === 0 || view !== null}
 					<li class="flex items-center gap-2 {i > 0 ? 'flex-1' : ''}">
 						{#if i > 0}<span class="h-px flex-1 {reached ? 'bg-accent-solid' : 'bg-border'}"></span>{/if}
@@ -307,11 +311,11 @@
 			</ol>
 
 			<fieldset class="flex flex-col gap-3">
-				<legend class="mb-2 text-[11px] font-semibold tracking-wide text-text-3 uppercase">1 · Elige un Project</legend>
+				<legend class="mb-2 text-[11px] font-semibold tracking-wide text-text-3 uppercase">{t('settings.projects.form.chooseLegend')}</legend>
 			<label class="block">
-					<span class="text-text-3">Project</span>
+					<span class="text-text-3">{t('settings.projects.form.project')}</span>
 					<select class="nx-field mt-1 w-full" bind:value={selected} onchange={chooseProject} data-testid="project-select">
-						<option value="">Elige un Project…</option>
+						<option value="">{t('settings.projects.form.choosePlaceholder')}</option>
 						{#each available.projects as project (project.nodeId)}
 							<option value={project.nodeId} disabled={isConfigured(project.nodeId)}
 								>{project.ownerLogin}#{project.number} · {project.title}</option
@@ -321,12 +325,12 @@
 				</label>
 
 				<div>
-					<span class="text-text-3">¿No está en la lista? Pega su URL</span>
+					<span class="text-text-3">{t('settings.projects.form.byUrl')}</span>
 					<div class="mt-1 flex gap-2">
 						<input
 							type="url"
 							spellcheck="false"
-							placeholder="https://github.com/orgs/…/projects/14"
+							placeholder={t('settings.projects.form.urlPlaceholder')}
 							class="nx-field flex-1"
 							bind:value={projectUrl}
 							onkeydown={(e) => {
@@ -337,21 +341,19 @@
 							}}
 							data-testid="project-url-input"
 						/>
-						<button data-tip="Buscar el Project por su URL de GitHub"
+						<button data-tip={t('settings.projects.form.findTip')}
 							type="button"
 							class="nx-btn nx-btn-secondary"
 							disabled={busy || projectUrl.trim() === ''}
 							onclick={findByUrl}
-							data-testid="project-url-find">Buscar</button
+							data-testid="project-url-find">{t('settings.projects.form.find')}</button
 						>
 					</div>
 				</div>
 
 				{#if available.inaccessibleOwners.length > 0}
 					<p class="text-warn" data-testid="projects-inaccessible">
-						El token no puede leer los Projects de {available.inaccessibleOwners.map((o) => `@${o}`).join(', ')}. Con un token
-						clásico hace falta el permiso <code>read:project</code> (y <code>project</code> para escribir); con uno de grano
-						fino, el permiso de organización «Projects» en cada organización.
+						{t('settings.projects.form.inaccessibleBefore', { owners: available.inaccessibleOwners.map((o) => `@${o}`).join(', ') })}<code>{'read:project'}</code>{t('settings.projects.form.inaccessibleMiddle')}<code>{'project'}</code>{t('settings.projects.form.inaccessibleAfter')}
 					</p>
 				{/if}
 
@@ -359,19 +361,19 @@
 
 			{#if view !== null}
 				<fieldset class="flex flex-col gap-3 border-t border-border pt-4">
-					<legend class="mb-2 text-[11px] font-semibold tracking-wide text-text-3 uppercase">2 · Mapea los campos</legend>
+					<legend class="mb-2 text-[11px] font-semibold tracking-wide text-text-3 uppercase">{t('settings.projects.form.mapLegend')}</legend>
 				<label class="block">
-						<span class="text-text-3">Columnas del Kanban (campo single-select)</span>
+						<span class="text-text-3">{t('settings.projects.form.statusField')}</span>
 						<select class="nx-field mt-1 w-full" bind:value={statusFieldId} onchange={resetFilter} data-testid="field-status">
 							{#each view.fields.singleSelectFields as field (field.id)}
-								<option value={field.id}>{field.name} ({field.options.length} opciones)</option>
+								<option value={field.id}>{t('settings.projects.form.fieldWithOptions', { name: field.name, count: field.options.length })}</option>
 							{/each}
 						</select>
 					</label>
 					<label class="block">
-						<span class="text-text-3">Estimación (campo numérico)</span>
+						<span class="text-text-3">{t('settings.projects.form.estimateField')}</span>
 						<select class="nx-field mt-1 w-full" bind:value={estimateFieldId} data-testid="field-estimate">
-							<option value="">No sincronizar</option>
+							<option value="">{t('settings.projects.form.doNotSync')}</option>
 							{#each view.fields.numberFields as field (field.id)}
 								<option value={field.id}>{field.name}</option>
 							{/each}
@@ -379,32 +381,32 @@
 					</label>
 					<div class="flex gap-3">
 						<label class="block flex-1">
-							<span class="text-text-3">Tiempo imputado (campo numérico)</span>
+							<span class="text-text-3">{t('settings.projects.form.timeSpentField')}</span>
 							<select class="nx-field mt-1 w-full" bind:value={timeSpentFieldId} data-testid="field-time-spent">
-								<option value="">No sincronizar</option>
+								<option value="">{t('settings.projects.form.doNotSync')}</option>
 								{#each view.fields.numberFields as field (field.id)}
 									<option value={field.id}>{field.name}</option>
 								{/each}
 							</select>
 						</label>
 						<label class="block">
-							<span class="text-text-3">Unidad (estimación y tiempo)</span>
+							<span class="text-text-3">{t('settings.projects.form.unit')}</span>
 							<select class="nx-field mt-1" bind:value={timeFieldUnit} data-testid="field-time-unit">
-								<option value="hours">horas</option>
-								<option value="minutes">minutos</option>
+								<option value="hours">{t('settings.projects.hours')}</option>
+								<option value="minutes">{t('settings.projects.minutes')}</option>
 							</select>
 						</label>
 					</div>
 				</fieldset>
 				<fieldset class="flex flex-col gap-2 border-t border-border pt-4">
-					<legend class="mb-2 text-[11px] font-semibold tracking-wide text-text-3 uppercase">3 · Qué tareas entran</legend>
+					<legend class="mb-2 text-[11px] font-semibold tracking-wide text-text-3 uppercase">{t('settings.projects.form.filterLegend')}</legend>
 					<ProjectImportFilter columns={statusOptions} bind:onlyAssignedToMe bind:excludedColumnOptionIds />
 				</fieldset>
 			{/if}
 
 			<div class="flex justify-end gap-2 border-t border-border pt-3">
-				<button data-tip="No añadir el Project (Esc)" type="button" class="nx-btn nx-btn-ghost" onclick={cancel} data-testid="project-cancel">Cancelar</button>
-				<button data-tip="Empezar a seguir el Project con este mapeo de campos y este filtro" type="submit" class="nx-btn nx-btn-primary" disabled={busy || view === null || statusFieldId === ''} data-testid="project-save">Añadir Project</button>
+				<button data-tip={t('settings.projects.form.cancelTip')} type="button" class="nx-btn nx-btn-ghost" onclick={cancel} data-testid="project-cancel">{t('common.cancel')}</button>
+				<button data-tip={t('settings.projects.form.saveTip')} type="submit" class="nx-btn nx-btn-primary" disabled={busy || view === null || statusFieldId === ''} data-testid="project-save">{t('settings.projects.add')}</button>
 			</div>
 		</form>
 	{/if}

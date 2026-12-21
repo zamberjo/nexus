@@ -3,6 +3,7 @@
 	import type { GitHubProjectConfig } from '#core/domain/project/github-project-config';
 	import { nexus } from '../nexus';
 	import { errorMessage } from '../error-message';
+	import { t } from '../i18n';
 
 	/**
 	 * Flujo de trabajo de un Project en Ajustes: a qué columna pasa la tarea al
@@ -70,7 +71,12 @@
 		})();
 	});
 
-	const LEVEL_NOTE: Record<string, string> = { urgent: 'la más prioritaria', high: 'alta', medium: 'media', low: 'baja' };
+	const LEVEL_NOTE: Record<string, string> = {
+		urgent: t('settings.workflow.levels.urgent'),
+		high: t('settings.workflow.levels.high'),
+		medium: t('settings.workflow.levels.medium'),
+		low: t('settings.workflow.levels.low')
+	};
 
 	async function setPriorityField(fieldId: string | null) {
 		saved = false;
@@ -88,11 +94,11 @@
 
 <div class="mt-3 rounded border border-border p-3" data-testid="project-workflow">
 	<p class="flex items-center gap-2 font-semibold text-text-2">
-		Flujo de trabajo
-		{#if saved}<span class="font-normal text-ok" data-testid="workflow-saved">Guardado</span>{/if}
+		{t('settings.workflow.title')}
+		{#if saved}<span class="font-normal text-ok" data-testid="workflow-saved">{t('settings.saved')}</span>{/if}
 	</p>
 	<div class="mt-2 grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2 text-text-3">
-		<label for="wf-start-{config.id.value}">Al iniciar el cronómetro, pasar a</label>
+		<label for="wf-start-{config.id.value}">{t('settings.workflow.onStart')}</label>
 		<select
 			id="wf-start-{config.id.value}"
 			class={select}
@@ -100,10 +106,10 @@
 			onchange={(e) => save({ onStart: option(e.currentTarget.value) })}
 			data-testid="wf-on-start"
 		>
-			<option value="">No mover</option>
+			<option value="">{t('settings.workflow.doNotMove')}</option>
 			{#each config.columns as column (column.optionId)}<option value={column.optionId}>{column.name}</option>{/each}
 		</select>
-		<label for="wf-complete-{config.id.value}">Al completar, pasar a</label>
+		<label for="wf-complete-{config.id.value}">{t('settings.workflow.onComplete')}</label>
 		<select
 			id="wf-complete-{config.id.value}"
 			class={select}
@@ -111,10 +117,10 @@
 			onchange={(e) => save({ onComplete: option(e.currentTarget.value) })}
 			data-testid="wf-on-complete"
 		>
-			<option value="">No mover</option>
+			<option value="">{t('settings.workflow.doNotMove')}</option>
 			{#each config.columns as column (column.optionId)}<option value={column.optionId}>{column.name}</option>{/each}
 		</select>
-		<label for="wf-priority-{config.id.value}">Prioridad de las issues desde</label>
+		<label for="wf-priority-{config.id.value}">{t('settings.workflow.priorityFrom')}</label>
 		<span class="flex flex-wrap items-center gap-2">
 			<select
 				id="wf-priority-{config.id.value}"
@@ -123,18 +129,18 @@
 				onchange={(e) => setPriorityField(option(e.currentTarget.value))}
 				data-testid="wf-priority-field"
 			>
-				<option value="">No usar (prioridad solo en Nexus)</option>
+				<option value="">{t('settings.workflow.noPriorityField')}</option>
 				{#each selectFields ?? [] as f (f.id)}<option value={f.id}>{f.name}</option>{/each}
-				{#if selectFields === null && config.priority.fieldId !== null}<option value={config.priority.fieldId}>campo actual</option>{/if}
+				{#if selectFields === null && config.priority.fieldId !== null}<option value={config.priority.fieldId}>{t('settings.workflow.currentField')}</option>{/if}
 			</select>
 			{#each config.priority.options as o (o.optionId)}
-				<span class="rounded-full border border-border px-2 py-0.5 text-[11.5px] text-text-2" data-tip="{o.name}: {LEVEL_NOTE[o.level]} (por su orden en GitHub)" data-testid="wf-priority-option"
+				<span class="rounded-full border border-border px-2 py-0.5 text-[11.5px] text-text-2" data-tip={t('settings.workflow.priorityOptionTip', { name: o.name, level: LEVEL_NOTE[o.level] ?? '' })} data-testid="wf-priority-option"
 					>{o.name}</span
 				>
 			{/each}
 		</span>
 		{#if config.fieldMapping.timeSpentFieldId !== null}
-			<label for="wf-rounding-{config.id.value}">Tiempo en GitHub: redondear a</label>
+			<label for="wf-rounding-{config.id.value}">{t('settings.workflow.rounding')}</label>
 			<span class="flex flex-wrap items-center gap-2">
 				<select
 					id="wf-rounding-{config.id.value}"
@@ -143,9 +149,9 @@
 					onchange={(e) => save({ rounding: Number(e.currentTarget.value) })}
 					data-testid="wf-rounding"
 				>
-					{#each ROUNDING as m (m)}<option value={String(m)}>{m} min</option>{/each}
+					{#each ROUNDING as m (m)}<option value={String(m)}>{t('settings.workflow.minutes', { count: m })}</option>{/each}
 				</select>
-				<label for="wf-delta-{config.id.value}">y no subir cambios de menos de</label>
+				<label for="wf-delta-{config.id.value}">{t('settings.workflow.minDelta')}</label>
 				<select
 					id="wf-delta-{config.id.value}"
 					class={select}
@@ -153,14 +159,13 @@
 					onchange={(e) => save({ minDelta: Number(e.currentTarget.value) })}
 					data-testid="wf-min-delta"
 				>
-					{#each MIN_DELTA as m (m)}<option value={String(m)}>{m === 0 ? 'nada (subir siempre)' : `${m} min`}</option>{/each}
+					{#each MIN_DELTA as m (m)}<option value={String(m)}>{m === 0 ? t('settings.workflow.alwaysPush') : t('settings.workflow.minutes', { count: m })}</option>{/each}
 				</select>
 			</span>
 		{/if}
 	</div>
 	<p class="mt-2 text-[11.5px] text-text-3">
-		Planificar una tarea no la mueve. Los cambios de columna y el tiempo se suben al pausar, al completar y al cerrar la app (nunca con el cronómetro en
-		marcha), y en cada sincronización si quedó algo pendiente.
+		{t('settings.workflow.help')}
 	</p>
 	{#if error !== null}<p class="mt-2 text-err" role="alert" data-testid="workflow-error">{error}</p>{/if}
 </div>

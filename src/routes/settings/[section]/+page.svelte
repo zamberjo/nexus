@@ -12,13 +12,14 @@
 	import ResetData from '#ui/components/ResetData.svelte';
 	import DensitySettings from '#ui/components/DensitySettings.svelte';
 	import GitHubInboxSettings from '#ui/components/GitHubInboxSettings.svelte';
+	import { t } from '#ui/i18n';
 
 	const section = $derived(settingsSection(page.params.section));
 
-	const THEMES: { value: ThemePreference; label: string; hint: string; icon: typeof Sun }[] = [
-		{ value: 'system', label: 'Sistema', hint: 'Cambia con el escritorio', icon: Monitor },
-		{ value: 'light', label: 'Claro', hint: 'Fondo cálido, texto oscuro', icon: Sun },
-		{ value: 'dark', label: 'Oscuro', hint: 'Menos brillo de noche', icon: Moon }
+	const THEMES: { value: ThemePreference; label: string; hint: string; tip: string; icon: typeof Sun }[] = [
+		{ value: 'system', label: t('settings.theme.system.label'), hint: t('settings.theme.system.hint'), tip: t('settings.theme.system.tip'), icon: Monitor },
+		{ value: 'light', label: t('settings.theme.light.label'), hint: t('settings.theme.light.hint'), tip: t('settings.theme.light.tip'), icon: Sun },
+		{ value: 'dark', label: t('settings.theme.dark.label'), hint: t('settings.theme.dark.hint'), tip: t('settings.theme.dark.tip'), icon: Moon }
 	];
 
 	/** Projects e Inbox necesitan la cuenta conectada. */
@@ -37,14 +38,14 @@
 {#snippet needsAccount(what: string)}
 	<section class="mt-5 flex flex-col items-center gap-2.5 rounded-lg border border-border bg-surface px-6 py-10 text-center" data-testid="settings-needs-account">
 		<span class="inline-flex size-11 items-center justify-center rounded-[10px] bg-hover text-text-2"><KanbanSquare size={22} strokeWidth={1.75} aria-hidden="true" /></span>
-		<p class="text-sm font-semibold">Sin cuenta de GitHub</p>
-		<p class="max-w-[420px] text-[12.5px] leading-normal text-text-2">Conecta tu cuenta de GitHub para {what}. Mientras tanto puedes usar tareas locales.</p>
-		<a href="/settings/cuenta" class="nx-btn nx-btn-primary mt-1" data-tip="Ir a «Cuenta de GitHub» para pegar un token (3)">Conectar GitHub</a>
+		<p class="text-sm font-semibold">{t('settings.needsAccount.title')}</p>
+		<p class="max-w-[420px] text-[12.5px] leading-normal text-text-2">{t('settings.needsAccount.text', { what })}</p>
+		<a href="/settings/cuenta" class="nx-btn nx-btn-primary mt-1" data-tip={t('settings.needsAccount.connectTip')}>{t('settings.needsAccount.connect')}</a>
 	</section>
 {/snippet}
 
 {#if section === null}
-	<p class="text-[13px] text-text-2" data-testid="settings-unknown">Esa sección de Ajustes no existe.</p>
+	<p class="text-[13px] text-text-2" data-testid="settings-unknown">{t('settings.unknownSection')}</p>
 {:else}
 	<header class="flex flex-col gap-0.5" data-testid="settings-section" data-section={section.id}>
 		<h2 class="text-lg font-semibold tracking-[-0.01em]" data-testid="settings-title">{section.title}</h2>
@@ -53,13 +54,13 @@
 
 	{#if section.id === 'apariencia'}
 		<section class="mt-5 rounded-lg border border-border bg-surface p-5" data-testid="appearance-settings">
-			<h3 class="text-[13.5px] font-semibold">Tema</h3>
-			<p class="mt-1 text-xs text-text-3">«Sistema» sigue el tema claro u oscuro del sistema operativo.</p>
-			<div class="mt-3 grid grid-cols-3 gap-3" role="group" aria-label="Tema">
+			<h3 class="text-[13.5px] font-semibold">{t('settings.theme.title')}</h3>
+			<p class="mt-1 text-xs text-text-3">{t('settings.theme.help')}</p>
+			<div class="mt-3 grid grid-cols-3 gap-3" role="group" aria-label={t('settings.theme.title')}>
 				{#each THEMES as option (option.value)}
 					{@const chosen = theme.preference === option.value}
 					<button
-						data-tip={option.value === 'system' ? 'Seguir el tema claro u oscuro del sistema' : option.value === 'light' ? 'Usar siempre el tema claro' : 'Usar siempre el tema oscuro'}
+						data-tip={option.tip}
 						type="button"
 						aria-pressed={chosen}
 						class="flex flex-col items-start gap-1 rounded-lg border p-3 text-left {chosen ? 'border-accent-solid bg-accent-bg' : 'border-border-strong hover:bg-hover'}"
@@ -79,13 +80,13 @@
 		{#if connection?.status === 'connected'}
 			<GitHubProjects />
 		{:else if connection !== null}
-			{@render needsAccount('elegir los Projects cuyas tareas quieres ver en Nexus')}
+			{@render needsAccount(t('settings.needsAccount.forProjects'))}
 		{/if}
 	{:else if section.id === 'inbox'}
 		{#if connection?.status === 'connected'}
 			<GitHubInboxSettings />
 		{:else if connection !== null}
-			{@render needsAccount('ver tu Inbox, seguir repos y guardar búsquedas')}
+			{@render needsAccount(t('settings.needsAccount.forInbox'))}
 		{/if}
 	{:else if section.id === 'datos'}
 		<ResetData />

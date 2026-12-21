@@ -5,16 +5,17 @@
 	import { errorMessage } from '../error-message';
 	import { dataVersion, notifyDataChanged } from '../data-version.svelte';
 	import { refreshGitHubInbox } from '../github-inbox.svelte';
+	import { t } from '../i18n';
 
 	/**
 	 * Ajustes del Inbox de GitHub: qué repos sigues y cuánto ruido quieres de
 	 * cada uno, y las búsquedas guardadas (un filtro de GitHub con nombre).
 	 */
 	const LEVELS: readonly { value: FollowLevel; label: string; tip: string }[] = [
-		{ value: 'silent', label: 'Silencio', tip: 'Solo si te mencionan o te piden review' },
-		{ value: 'releases', label: 'Releases', tip: 'Además, las releases publicadas' },
-		{ value: 'prs', label: 'PRs y releases', tip: 'Además, las PRs nuevas y fusionadas' },
-		{ value: 'all', label: 'Todo', tip: 'Además, las issues nuevas' }
+		{ value: 'silent', label: t('settings.inbox.levels.silent.label'), tip: t('settings.inbox.levels.silent.tip') },
+		{ value: 'releases', label: t('settings.inbox.levels.releases.label'), tip: t('settings.inbox.levels.releases.tip') },
+		{ value: 'prs', label: t('settings.inbox.levels.prs.label'), tip: t('settings.inbox.levels.prs.tip') },
+		{ value: 'all', label: t('settings.inbox.levels.all.label'), tip: t('settings.inbox.levels.all.tip') }
 	];
 
 	const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
@@ -106,8 +107,8 @@
 <div id="github-inbox" data-testid="github-inbox-settings">
 	<section class={card} data-testid="follows-settings">
 		<div class={cardHeader}>
-			<h2 class="text-sm font-semibold">Repositorios que sigues</h2>
-			<p class="mt-0.5 text-[12.5px] text-text-2">Elige repos y cuánto ruido quieres de cada uno en el Inbox de GitHub.</p>
+			<h2 class="text-sm font-semibold">{t('settings.inbox.follows.title')}</h2>
+			<p class="mt-0.5 text-[12.5px] text-text-2">{t('settings.inbox.follows.help')}</p>
 		</div>
 		<p class="flex flex-wrap gap-x-4 gap-y-1 border-b border-border bg-bg px-[18px] py-3 text-xs text-text-2">
 			{#each LEVELS as level (level.value)}<span><strong class="font-semibold">{level.label}</strong> · {lowerFirst(level.tip)}</span>{/each}
@@ -116,40 +117,40 @@
 			<div class="flex items-center gap-3 border-b border-border px-[18px] py-[11px]" data-testid="follow-row" data-repo={f.repository}>
 				<span class="inline-flex size-7 flex-none items-center justify-center rounded-md bg-hover"><Folder size={15} strokeWidth={1.75} aria-hidden="true" /></span>
 				<span class="num min-w-0 flex-1 truncate text-[12.5px] font-semibold">{f.repository}</span>
-				<div class="inline-flex gap-0.5 rounded-lg border border-border bg-bg p-0.5" role="radiogroup" aria-label="Ruido de {f.repository}">
+				<div class="inline-flex gap-0.5 rounded-lg border border-border bg-bg p-0.5" role="radiogroup" aria-label={t('settings.inbox.follows.levelLabel', { repo: f.repository })}>
 					{#each LEVELS as level (level.value)}
 						<button
 							type="button"
 							role="radio"
 							aria-checked={f.level === level.value}
 							class="inline-flex h-[22px] items-center rounded-md border px-2 text-xs {f.level === level.value ? 'border-border-strong bg-elevated font-medium text-text' : 'border-transparent text-text-2 hover:text-text'}"
-							data-tip="{level.label}: {lowerFirst(level.tip)}"
+							data-tip={t('settings.inbox.follows.levelTip', { label: level.label, tip: lowerFirst(level.tip) })}
 							onclick={() => follow(f.repository, level.value)}
 							data-testid="follow-level"
 							data-level={level.value}>{level.label}</button
 						>
 					{/each}
 				</div>
-				<button type="button" class="inline-flex size-6 items-center justify-center rounded-md text-text-3 hover:bg-hover hover:text-err" aria-label="Dejar de seguir {f.repository}" data-tip="Dejar de seguir {f.repository}" onclick={() => follow(f.repository, null)} data-testid="follow-remove"
+				<button type="button" class="inline-flex size-6 items-center justify-center rounded-md text-text-3 hover:bg-hover hover:text-err" aria-label={t('settings.inbox.follows.unfollow', { repo: f.repository })} data-tip={t('settings.inbox.follows.unfollow', { repo: f.repository })} onclick={() => follow(f.repository, null)} data-testid="follow-remove"
 					><X size={14} strokeWidth={1.75} /></button
 				>
 			</div>
 		{:else}
-			<p class="border-b border-border px-[18px] py-3 text-[12.5px] text-text-3" data-testid="follows-empty">No sigues ningún repo. Lo tuyo (menciones, reviews, tus PRs) llega igual.</p>
+			<p class="border-b border-border px-[18px] py-3 text-[12.5px] text-text-3" data-testid="follows-empty">{t('settings.inbox.follows.empty')}</p>
 		{/each}
 		<form class="flex flex-wrap items-center gap-2 px-[18px] py-2.5" onsubmit={addRepo}>
-			<input bind:value={newRepo} placeholder="owner/repo" aria-label="Repo a seguir" class="{field} num w-[260px]" data-testid="follow-new" />
-			<button type="submit" class="inline-flex h-[30px] items-center gap-1.5 rounded-md border border-border-strong px-2.5 text-[12.5px] font-medium hover:bg-hover" data-tip="Seguir el repo con «PRs y releases»" data-testid="follow-add"
-				><Plus size={13} strokeWidth={2} aria-hidden="true" />Seguir</button
+			<input bind:value={newRepo} placeholder={t('settings.inbox.follows.repoPlaceholder')} aria-label={t('settings.inbox.follows.repoLabel')} class="{field} num w-[260px]" data-testid="follow-new" />
+			<button type="submit" class="inline-flex h-[30px] items-center gap-1.5 rounded-md border border-border-strong px-2.5 text-[12.5px] font-medium hover:bg-hover" data-tip={t('settings.inbox.follows.followTip')} data-testid="follow-add"
+				><Plus size={13} strokeWidth={2} aria-hidden="true" />{t('settings.inbox.follows.follow')}</button
 			>
-			<span class="text-[11.5px] text-text-3">Las menciones y reviews tuyas siempre llegan, sea cual sea el nivel.</span>
+			<span class="text-[11.5px] text-text-3">{t('settings.inbox.follows.alwaysArrive')}</span>
 		</form>
 	</section>
 
 	<section class={card} data-testid="searches-settings">
 		<div class={cardHeader}>
-			<h2 class="text-sm font-semibold">Búsquedas guardadas</h2>
-			<p class="mt-0.5 text-[12.5px] text-text-2">Pega un filtro de GitHub y guárdalo como vista propia con nombre; sale en la barra lateral.</p>
+			<h2 class="text-sm font-semibold">{t('settings.inbox.searches.title')}</h2>
+			<p class="mt-0.5 text-[12.5px] text-text-2">{t('settings.inbox.searches.help')}</p>
 		</div>
 		{#each searches as s (s.id)}
 			<div class="flex items-center gap-3 border-b border-border px-[18px] py-[11px]" data-testid="search-row" data-search-id={s.id}>
@@ -161,40 +162,40 @@
 				<button
 					type="button"
 					class="inline-flex size-[26px] items-center justify-center rounded-md text-text-2 hover:bg-hover hover:text-text"
-					aria-label="Editar búsqueda {s.name}"
-					data-tip="Editar búsqueda {s.name}"
+					aria-label={t('settings.inbox.searches.edit', { name: s.name })}
+					data-tip={t('settings.inbox.searches.edit', { name: s.name })}
 					onclick={() => {
 						form = { id: s.id, name: s.name, query: s.query };
 						scheduleCheck();
 					}}
 					data-testid="search-edit"><Pencil size={14} strokeWidth={1.75} /></button
 				>
-				<button type="button" class="inline-flex size-[26px] items-center justify-center rounded-md text-text-2 hover:bg-hover hover:text-err" aria-label="Quitar búsqueda {s.name}" data-tip="Quitar búsqueda {s.name}" onclick={() => removeSearch(s)} data-testid="search-remove"
+				<button type="button" class="inline-flex size-[26px] items-center justify-center rounded-md text-text-2 hover:bg-hover hover:text-err" aria-label={t('settings.inbox.searches.remove', { name: s.name })} data-tip={t('settings.inbox.searches.remove', { name: s.name })} onclick={() => removeSearch(s)} data-testid="search-remove"
 					><Trash2 size={14} strokeWidth={1.75} /></button
 				>
 			</div>
 		{/each}
 		<form class="flex flex-col gap-2.5 px-[18px] py-3.5" onsubmit={saveSearch} data-testid="search-form">
-			<span class="text-xs font-semibold text-text-2">{form.id === null ? 'Nueva búsqueda' : 'Editar búsqueda'}</span>
+			<span class="text-xs font-semibold text-text-2">{t(form.id === null ? 'settings.inbox.searches.new' : 'settings.inbox.searches.editing')}</span>
 			<input
 				bind:value={form.query}
 				oninput={scheduleCheck}
-				placeholder="is:pr is:open review-requested:@me org:acme"
-				aria-label="Consulta de GitHub"
+				placeholder={t('settings.inbox.searches.queryPlaceholder')}
+				aria-label={t('settings.inbox.searches.queryLabel')}
 				class="{field} num w-full"
 				data-testid="search-query"
 			/>
 			<div class="flex flex-wrap items-center gap-2.5">
-				<input bind:value={form.name} placeholder="Nombre" aria-label="Nombre de la búsqueda" class="{field} w-[260px]" data-testid="search-name" />
-				{#if check.state === 'checking'}<span class="text-xs text-text-3">Comprobando en GitHub…</span>
-				{:else if check.state === 'ok'}<span class="inline-flex items-center gap-1 text-xs text-ok" data-testid="search-check"><CircleCheck size={13} strokeWidth={1.75} aria-hidden="true" />Filtro válido · <strong class="num">{check.total}</strong> resultados ahora</span>
+				<input bind:value={form.name} placeholder={t('settings.inbox.searches.namePlaceholder')} aria-label={t('settings.inbox.searches.nameLabel')} class="{field} w-[260px]" data-testid="search-name" />
+				{#if check.state === 'checking'}<span class="text-xs text-text-3">{t('settings.inbox.searches.checking')}</span>
+				{:else if check.state === 'ok'}<span class="inline-flex items-center gap-1 text-xs text-ok" data-testid="search-check"><CircleCheck size={13} strokeWidth={1.75} aria-hidden="true" />{t('settings.inbox.searches.validBefore')}<strong class="num">{check.total}</strong>{t('settings.inbox.searches.validAfter')}</span>
 				{:else if check.state === 'error'}<span class="text-xs text-err" data-testid="search-check-error">{check.message}</span>{/if}
 				<span class="flex-1"></span>
 				{#if form.id !== null}
-					<button type="button" class="text-xs text-text-3 hover:text-text" data-tip="Dejar de editar" onclick={() => ((form = { id: null, name: '', query: '' }), (check = { state: 'idle' }))}>Cancelar</button>
+					<button type="button" class="text-xs text-text-3 hover:text-text" data-tip={t('settings.inbox.searches.cancelTip')} onclick={() => ((form = { id: null, name: '', query: '' }), (check = { state: 'idle' }))}>{t('common.cancel')}</button>
 				{/if}
-				<button type="submit" class="nx-btn nx-btn-primary" disabled={form.name.trim() === '' || form.query.trim() === ''} data-tip="Guardar la búsqueda con ese nombre" data-testid="search-save"
-					><Bookmark size={14} strokeWidth={1.75} aria-hidden="true" />Guardar búsqueda</button
+				<button type="submit" class="nx-btn nx-btn-primary" disabled={form.name.trim() === '' || form.query.trim() === ''} data-tip={t('settings.inbox.searches.saveTip')} data-testid="search-save"
+					><Bookmark size={14} strokeWidth={1.75} aria-hidden="true" />{t('settings.inbox.searches.save')}</button
 				>
 			</div>
 		</form>
