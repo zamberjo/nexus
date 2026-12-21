@@ -36,21 +36,21 @@
 	import { INBOX_GROUPS, type InboxGroup, type InboxItem } from '#core/application/github-inbox/inbox-items';
 	import type { InboxEntry } from '#core/application/github-inbox/inbox-view';
 	import type { Task } from '#core/domain/task/task';
-	import { nexus } from '../../ui/nexus';
-	import { errorMessage } from '../../ui/error-message';
-	import { dataVersion } from '../../ui/data-version.svelte';
-	import { actionFor, isTyping } from '../../ui/shortcuts';
-	import { formatTime, parseClock } from '../../ui/format';
-	import { showToast } from '../../ui/toasts.svelte';
-	import { planForDay, toggleTaskTimer } from '../../ui/task-actions';
-	import { openTask } from '../../ui/drawer';
-	import { githubInbox, loadGitHubInbox, refreshGitHubInbox, triage } from '../../ui/github-inbox.svelte';
-	import { GROUP_INFO, age, reasonChip, refOf, returnsAt, snoozeOptions, type ReasonTone } from '../../ui/github-inbox-format';
-	import { PR_STATE_TONE } from '../../ui/tones';
-	import Kbd from '../../ui/components/Kbd.svelte';
-	import DatePicker from '../../ui/components/DatePicker.svelte';
-	import GitHubItemDrawer from '../../ui/components/GitHubItemDrawer.svelte';
-	import SavedSearchView from '../../ui/components/SavedSearchView.svelte';
+	import { nexus } from '#ui/nexus';
+	import { errorMessage } from '#ui/error-message';
+	import { dataVersion } from '#ui/data-version.svelte';
+	import { actionFor, isTyping } from '#ui/shortcuts';
+	import { formatTime, parseClock } from '#ui/format';
+	import { showToast } from '#ui/toasts.svelte';
+	import { planForDay, toggleTaskTimer } from '#ui/task-actions';
+	import { openTask } from '#ui/drawer';
+	import { githubInbox, loadGitHubInbox, refreshGitHubInbox, triage } from '#ui/github-inbox.svelte';
+	import { GROUP_INFO, age, reasonChip, refOf, returnsAt, snoozeOptions, type ReasonTone } from '#ui/github-inbox-format';
+	import { PR_STATE_TONE } from '#ui/tones';
+	import Kbd from '#ui/components/Kbd.svelte';
+	import DatePicker from '#ui/components/DatePicker.svelte';
+	import GitHubItemDrawer from '#ui/components/GitHubItemDrawer.svelte';
+	import SavedSearchView from '#ui/components/SavedSearchView.svelte';
 	import type { SavedSearch } from '#core/application/ports/github-inbox';
 
 	/**

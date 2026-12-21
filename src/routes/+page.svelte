@@ -1,18 +1,18 @@
 <script lang="ts">
 	import { CalendarDays, ChevronLeft, ChevronRight, CircleCheck, Pencil, Plus, RotateCcw, Sparkles, TriangleAlert, WifiOff, X } from '@lucide/svelte';
-	import { openTask } from '../ui/drawer';
-	import { syncAllProjects, syncStatus } from '../ui/sync-status.svelte';
+	import { openTask } from '#ui/drawer';
+	import { syncAllProjects, syncStatus } from '#ui/sync-status.svelte';
 	import type { AppError } from '#core/shared/errors';
 	import type { Task } from '#core/domain/task/task';
 	import type { KanbanColumn } from '#core/domain/task/kanban-column';
 	import type { DayView } from '#core/application/planning/day-view';
 	import type { AutoScheduleSkipReason } from '#core/domain/planning/daily-auto-schedule-policy';
-	import { nexus } from '../ui/nexus';
-	import { errorMessage } from '../ui/error-message';
-	import { dataVersion } from '../ui/data-version.svelte';
-	import { timer } from '../ui/timer.svelte';
-	import { actionFor } from '../ui/shortcuts';
-	import { formatLongDate, formatMinutes, formatTime, shiftDate } from '../ui/format';
+	import { nexus } from '#ui/nexus';
+	import { errorMessage } from '#ui/error-message';
+	import { dataVersion } from '#ui/data-version.svelte';
+	import { timer } from '#ui/timer.svelte';
+	import { actionFor } from '#ui/shortcuts';
+	import { formatLongDate, formatMinutes, formatTime, shiftDate } from '#ui/format';
 	import {
 		changeCapacity,
 		completeTask,
@@ -26,14 +26,14 @@
 		setEstimate,
 		toggleTaskTimer,
 		unplan
-	} from '../ui/task-actions';
-	import TaskRow from '../ui/components/TaskRow.svelte';
-	import PlanAdd from '../ui/components/PlanAdd.svelte';
-	import Kbd from '../ui/components/Kbd.svelte';
-	import DensityToggle from '../ui/components/DensityToggle.svelte';
+	} from '#ui/task-actions';
+	import TaskRow from '#ui/components/TaskRow.svelte';
+	import PlanAdd from '#ui/components/PlanAdd.svelte';
+	import Kbd from '#ui/components/Kbd.svelte';
+	import DensityToggle from '#ui/components/DensityToggle.svelte';
 	import type { GitHubProjectConfig } from '#core/domain/project/github-project-config';
-	import { priorityName } from '../ui/priority-name';
-	import { densityOf, toggleDensity } from '../ui/density.svelte';
+	import { priorityName } from '#ui/priority-name';
+	import { densityOf, toggleDensity } from '#ui/density.svelte';
 
 	// Vista Hoy: el plan del día con su capacidad, la propuesta automática y lo pendiente.
 	let date = $state<string | null>(null);

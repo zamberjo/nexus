@@ -3,18 +3,18 @@
 	import { goto } from '$app/navigation';
 	import { Check, CheckCheck, RotateCcw, WifiOff } from '@lucide/svelte';
 	import type { Task } from '#core/domain/task/task';
-	import { nexus } from '../../ui/nexus';
-	import { errorMessage } from '../../ui/error-message';
-	import { dataVersion } from '../../ui/data-version.svelte';
-	import { formatMinutes, formatTime, parseDuration } from '../../ui/format';
-	import { preferences } from '../../ui/preferences.svelte';
-	import { actionFor, isTyping } from '../../ui/shortcuts';
-	import { openTask, taskHref } from '../../ui/drawer';
-	import { setEstimate } from '../../ui/task-actions';
-	import { unestimatedTasks } from '../../ui/unestimated';
-	import { syncAllProjects, syncStatus } from '../../ui/sync-status.svelte';
-	import { columnTone } from '../../ui/tones';
-	import Kbd from '../../ui/components/Kbd.svelte';
+	import { nexus } from '#ui/nexus';
+	import { errorMessage } from '#ui/error-message';
+	import { dataVersion } from '#ui/data-version.svelte';
+	import { formatMinutes, formatTime, parseDuration } from '#ui/format';
+	import { preferences } from '#ui/preferences.svelte';
+	import { actionFor, isTyping } from '#ui/shortcuts';
+	import { openTask, taskHref } from '#ui/drawer';
+	import { setEstimate } from '#ui/task-actions';
+	import { unestimatedTasks } from '#ui/unestimated';
+	import { syncAllProjects, syncStatus } from '#ui/sync-status.svelte';
+	import { columnTone } from '#ui/tones';
+	import Kbd from '#ui/components/Kbd.svelte';
 
 	/**
 	 * Estimar de un tirón lo que te toca y no tiene estimación (rediseño 1.1):

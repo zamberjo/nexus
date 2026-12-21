@@ -3,9 +3,9 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { Database, Inbox, KanbanSquare, Keyboard, Palette, SlidersHorizontal, UserRound } from '@lucide/svelte';
-	import { SETTINGS_SECTIONS, sectionForKey } from '../../ui/settings-sections';
-	import { isTyping } from '../../ui/shortcuts';
-	import Kbd from '../../ui/components/Kbd.svelte';
+	import { SETTINGS_SECTIONS, sectionForKey } from '#ui/settings-sections';
+	import { isTyping } from '#ui/shortcuts';
+	import Kbd from '#ui/components/Kbd.svelte';
 
 	/**
 	 * Ajustes en seis subpáginas (rediseño 1.1) con su navegación a la

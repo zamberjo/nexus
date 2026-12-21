@@ -3,15 +3,15 @@
 	import { KanbanSquare, Monitor, Moon, Sun } from '@lucide/svelte';
 	import type { GitHubConnection } from '#core/application/github/github-connection';
 	import type { ThemePreference } from '#core/application/ports/appearance-settings';
-	import { nexus } from '../../../ui/nexus';
-	import { settingsSection } from '../../../ui/settings-sections';
-	import { setTheme, theme } from '../../../ui/theme.svelte';
-	import GitHubAccountSettings from '../../../ui/components/GitHubAccountSettings.svelte';
-	import GitHubProjects from '../../../ui/components/GitHubProjects.svelte';
-	import PreferencesSettings from '../../../ui/components/PreferencesSettings.svelte';
-	import ResetData from '../../../ui/components/ResetData.svelte';
-	import DensitySettings from '../../../ui/components/DensitySettings.svelte';
-	import GitHubInboxSettings from '../../../ui/components/GitHubInboxSettings.svelte';
+	import { nexus } from '#ui/nexus';
+	import { settingsSection } from '#ui/settings-sections';
+	import { setTheme, theme } from '#ui/theme.svelte';
+	import GitHubAccountSettings from '#ui/components/GitHubAccountSettings.svelte';
+	import GitHubProjects from '#ui/components/GitHubProjects.svelte';
+	import PreferencesSettings from '#ui/components/PreferencesSettings.svelte';
+	import ResetData from '#ui/components/ResetData.svelte';
+	import DensitySettings from '#ui/components/DensitySettings.svelte';
+	import GitHubInboxSettings from '#ui/components/GitHubInboxSettings.svelte';
 
 	const section = $derived(settingsSection(page.params.section));
 

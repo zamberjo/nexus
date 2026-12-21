@@ -86,7 +86,7 @@ Es hexagonal con DDD táctico, y la regla de dependencia se comprueba automátic
   - Las pantallas releen sus datos en un `$effect` que lee `dataVersion.value` (`src/ui/data-version.svelte.ts`).
   - El cronómetro en marcha se comparte en `timer` (`src/ui/timer.svelte.ts`).
   - Los atajos se resuelven con `actionFor` (`src/ui/shortcuts.ts`). Las teclas sueltas no cuentan mientras se escribe en un campo.
-- Alias: `#core/*` apunta a `src/core/*.ts`, `#infrastructure/*` a `src/infrastructure/*.ts` y `#lib/*` a `src/lib/*` (subpath imports en `package.json`). Úsalos en infraestructura, tests y UI, nunca dentro de `src/core`.
+- Alias: `#core/*` apunta a `src/core/*.ts`, `#infrastructure/*` a `src/infrastructure/*.ts` y `#lib/*` a `src/lib/*` (subpath imports en `package.json`), y `#ui/*` a `src/ui/*` (`kit.alias` en `vite.config.ts`, porque mezcla `.ts` y `.svelte`). Úsalos en infraestructura, tests, rutas y UI, nunca dentro de `src/core`, que solo admite imports relativos.
 
 ### Convenciones del núcleo
 

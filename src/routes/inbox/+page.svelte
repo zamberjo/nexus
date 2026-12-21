@@ -3,24 +3,24 @@
 	import { page } from '$app/state';
 	import { tick } from 'svelte';
 	import { ArrowDown, ArrowUp, Bookmark, CalendarDays, ChevronDown, Filter, GripVertical, Inbox as InboxIcon, KanbanSquare, List, MessageSquare, Pause, Play, Plus, RotateCcw, Search, Table2, WifiOff, X } from '@lucide/svelte';
-	import { columnTone } from '../../ui/tones';
-	import { syncAllProjects, syncStatus } from '../../ui/sync-status.svelte';
-	import { formatTime } from '../../ui/format';
-	import { dragSource, dropZone } from '../../ui/pointer-drag';
-	import { editTask, toggleTaskTimer } from '../../ui/task-actions';
+	import { columnTone } from '#ui/tones';
+	import { syncAllProjects, syncStatus } from '#ui/sync-status.svelte';
+	import { formatTime } from '#ui/format';
+	import { dragSource, dropZone } from '#ui/pointer-drag';
+	import { editTask, toggleTaskTimer } from '#ui/task-actions';
 	import type { AppError } from '#core/shared/errors';
 	import type { Task } from '#core/domain/task/task';
 	import type { Inbox } from '#core/application/tasks/inbox';
 	import type { InboxLayout } from '#core/application/ports/saved-views';
-	import { nexus } from '../../ui/nexus';
-	import { errorMessage } from '../../ui/error-message';
-	import { dataVersion, notifyDataChanged } from '../../ui/data-version.svelte';
-	import { actionFor } from '../../ui/shortcuts';
-	import { formatMinutes } from '../../ui/format';
-	import { PR_STATE_LABEL } from '../../ui/tones';
-	import { openTask, taskHref } from '../../ui/drawer';
-	import { showToast } from '../../ui/toasts.svelte';
-	import { completeMany, moveMany, openOnGitHub, planForDay } from '../../ui/task-actions';
+	import { nexus } from '#ui/nexus';
+	import { errorMessage } from '#ui/error-message';
+	import { dataVersion, notifyDataChanged } from '#ui/data-version.svelte';
+	import { actionFor } from '#ui/shortcuts';
+	import { formatMinutes } from '#ui/format';
+	import { PR_STATE_LABEL } from '#ui/tones';
+	import { openTask, taskHref } from '#ui/drawer';
+	import { showToast } from '#ui/toasts.svelte';
+	import { completeMany, moveMany, openOnGitHub, planForDay } from '#ui/task-actions';
 	import {
 		applyQuery,
 		chipsOf,
@@ -37,19 +37,19 @@
 		type GroupBy,
 		type InboxQuery,
 		type SortKey
-	} from '../../ui/inbox-query';
-	import Kbd from '../../ui/components/Kbd.svelte';
-	import ColumnChip from '../../ui/components/ColumnChip.svelte';
-	import { priorityName } from '../../ui/priority-name';
-	import PrStack from '../../ui/components/PrStack.svelte';
-	import ChecksBadge from '../../ui/components/ChecksBadge.svelte';
-	import LabelChip from '../../ui/components/LabelChip.svelte';
-	import Avatar from '../../ui/components/Avatar.svelte';
-	import PrBadge from '../../ui/components/PrBadge.svelte';
-	import PriorityGlyph from '../../ui/components/PriorityGlyph.svelte';
-	import DensityToggle from '../../ui/components/DensityToggle.svelte';
-	import { densityOf, toggleDensity } from '../../ui/density.svelte';
-	import { timer } from '../../ui/timer.svelte';
+	} from '#ui/inbox-query';
+	import Kbd from '#ui/components/Kbd.svelte';
+	import ColumnChip from '#ui/components/ColumnChip.svelte';
+	import { priorityName } from '#ui/priority-name';
+	import PrStack from '#ui/components/PrStack.svelte';
+	import ChecksBadge from '#ui/components/ChecksBadge.svelte';
+	import LabelChip from '#ui/components/LabelChip.svelte';
+	import Avatar from '#ui/components/Avatar.svelte';
+	import PrBadge from '#ui/components/PrBadge.svelte';
+	import PriorityGlyph from '#ui/components/PriorityGlyph.svelte';
+	import DensityToggle from '#ui/components/DensityToggle.svelte';
+	import { densityOf, toggleDensity } from '#ui/density.svelte';
+	import { timer } from '#ui/timer.svelte';
 
 	// Bandeja: todas las tareas en Lista, Tabla o Roadmap, con filtros combinables y vistas guardadas.
 	let inbox = $state<Inbox | null>(null);

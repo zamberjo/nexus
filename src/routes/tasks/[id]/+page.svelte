@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { ArrowLeft, Minimize2 } from '@lucide/svelte';
-	import Kbd from '../../../ui/components/Kbd.svelte';
-	import TaskDetail from '../../../ui/components/TaskDetail.svelte';
-	import { actionFor } from '../../../ui/shortcuts';
-	import { openOnGitHub } from '../../../ui/task-actions';
-	import { showToast } from '../../../ui/toasts.svelte';
-	import { errorMessage } from '../../../ui/error-message';
+	import Kbd from '#ui/components/Kbd.svelte';
+	import TaskDetail from '#ui/components/TaskDetail.svelte';
+	import { actionFor } from '#ui/shortcuts';
+	import { openOnGitHub } from '#ui/task-actions';
+	import { showToast } from '#ui/toasts.svelte';
+	import { errorMessage } from '#ui/error-message';
 
 	// Detalle a pantalla completa: lo mismo que el drawer, con más espacio, y sus atajos.
 	const taskId = $derived(page.params.id ?? '');
