@@ -26,3 +26,8 @@ vite.config.ts.timestamp-*
 *.deb
 *.rpm
 *.AppImage
+
+# Agent skills installed locally; not part of the repository
+/.agents/skills/
+/.claude/skills/
+/skills-lock.json
