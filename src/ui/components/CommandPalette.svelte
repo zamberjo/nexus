@@ -22,6 +22,7 @@
 	import PriorityGlyph from './PriorityGlyph.svelte';
 	import ColumnChip from './ColumnChip.svelte';
 	import { paletteMarks } from '../palette-marks';
+	import { rememberFocus } from '../focus-return';
 	import { PRIORITY_LABEL } from '../inbox-query';
 
 	// Ctrl+K: buscar tareas (#42, repo:, status:, is:open), actuar sobre ellas sin ratón y navegar.
@@ -262,14 +263,16 @@
 		})();
 	});
 
+	let dialog = $state<HTMLElement | null>(null);
 	$effect(() => {
-		if (open) {
-			mode = { kind: 'root' };
-			tab = 'all';
-			query = '';
-			error = null;
-			queueMicrotask(() => input?.focus());
-		}
+		if (!open) return;
+		const restoreFocus = rememberFocus(() => dialog);
+		mode = { kind: 'root' };
+		tab = 'all';
+		query = '';
+		error = null;
+		queueMicrotask(() => input?.focus());
+		return restoreFocus;
 	});
 
 	async function choose(item: Item, how: 'open' | 'timer' | 'plan' | 'create') {
@@ -335,7 +338,9 @@
 	<div class="nx-scrim-in fixed inset-0 z-50 flex items-start justify-center bg-scrim pt-[76px]" role="presentation" onclick={() => (open = false)}>
 		<div
 			class="nx-palette-in {preview !== null ? 'w-[800px]' : 'w-[640px]'} max-w-[92vw] overflow-hidden rounded-lg border border-border-strong bg-elevated text-xs shadow-2"
+			bind:this={dialog}
 			role="dialog"
+			aria-modal="true"
 			aria-label="Command Palette"
 			tabindex="-1"
 			onclick={(e) => e.stopPropagation()}

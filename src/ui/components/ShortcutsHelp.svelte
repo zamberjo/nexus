@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import { helpFor, type ShortcutGroup } from '../shortcut-help';
 	import Kbd from './Kbd.svelte';
+	import { rememberFocus } from '../focus-return';
 
 	/**
 	 * Ayuda de atajos de teclado: se abre con `?` y se cierra con Esc, `?` o
@@ -16,10 +17,11 @@
 	const help = $derived(helpFor(page.url.pathname, page.url.searchParams.get('task') !== null));
 
 	$effect(() => {
-		if (open) {
-			showAll = false;
-			panel?.focus();
-		}
+		if (!open) return;
+		const restoreFocus = rememberFocus(() => panel);
+		showAll = false;
+		panel?.focus();
+		return restoreFocus;
 	});
 </script>
 

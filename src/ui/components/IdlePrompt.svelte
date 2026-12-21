@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { rememberFocus } from '../focus-return';
 	import { Coffee, Play, Search } from '@lucide/svelte';
 	import type { Task } from '#core/domain/task/task';
 	import type { IdleResolution } from '#core/application/timetracking/idle';
@@ -24,7 +25,10 @@
 
 	// El foco va al aviso: Esc («seguía con lo mismo») tiene que llegarle.
 	$effect(() => {
-		if (period !== null) panel?.focus();
+		if (period === null) return;
+		const restoreFocus = rememberFocus(() => panel);
+		panel?.focus();
+		return restoreFocus;
 	});
 	const minutes = $derived(period === null ? 0 : Math.round((period.toEpochMs - period.fromEpochMs) / 60_000));
 

@@ -126,4 +126,20 @@ describe('Ayuda de atajos de teclado', () => {
 		await byTestId('shortcuts-close').click();
 		await expect(byTestId('shortcuts-help')).not.toBeExisting();
 	});
+
+	it('closing the help or the palette gives focus back to where it was', async () => {
+		const focusOn = (testId: string) => browser.execute((id) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)?.focus(), testId);
+		const focused = () => browser.execute(() => document.activeElement?.getAttribute('data-testid') ?? null);
+		await focusOn('nav-kanban');
+		await browser.keys('?');
+		await expect(byTestId('shortcuts-help')).toBeDisplayed();
+		await closeHelp();
+		expect(await focused()).toBe('nav-kanban');
+		await focusOn('nav-kanban');
+		await browser.keys([KEY.ctrl, 'k']);
+		await expect(byTestId('palette-input')).toBeFocused();
+		await browser.keys(KEY.escape);
+		await expect(byTestId('palette')).not.toBeExisting();
+		expect(await focused()).toBe('nav-kanban');
+	});
 });

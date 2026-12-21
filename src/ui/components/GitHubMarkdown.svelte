@@ -39,5 +39,6 @@
 	}
 </script>
 
+<!-- Delegated clicks on the links inside: links already get Enter from the keyboard, so the wrapper needs no key handler. -->
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 <div class="nx-markdown" bind:this={root} {onclick} data-testid={testId}>{@html clean}</div>
