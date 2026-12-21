@@ -4,14 +4,14 @@ import { join } from 'node:path';
 import { $, browser, expect } from '@wdio/globals';
 import type { FakeGitHub } from '../support/fake-github';
 
-/** GitHub falso de este spec (lo arranca `wdio.conf.ts` y la app apunta a él). */
+/** This spec's fake GitHub (started by `wdio.conf.ts`; the app points at it). */
 export function fakeGitHub(): FakeGitHub {
 	const github = (globalThis as { nexusFakeGitHub?: FakeGitHub }).nexusFakeGitHub;
 	if (github === undefined) throw new Error('fake GitHub not started: run the spec through wdio.conf.ts');
 	return github;
 }
 
-/** URLs que la app ha pedido abrir en el navegador del sistema (Rust las apunta en `NEXUS_BROWSER_LOG`). */
+/** URLs the app asked to open in the system browser (Rust writes them to `NEXUS_BROWSER_LOG`). */
 export function openedInBrowser(): string[] {
 	const dir = process.env['NEXUS_DATA_DIR'];
 	if (dir === undefined) throw new Error('NEXUS_DATA_DIR not set: run the spec through wdio.conf.ts');
@@ -19,15 +19,14 @@ export function openedInBrowser(): string[] {
 	return existsSync(log) ? readFileSync(log, 'utf8').split('\n').filter((l) => l !== '') : [];
 }
 
-/** Elemento por `data-testid`. */
 export const byTestId = (id: string) => $(`[data-testid="${id}"]`);
 
-/** Operaciones que lanza una sincronización (automática o manual): relee las columnas, descarga y sube. */
+/** Operations a sync (automatic or manual) sends: re-read the columns, pull and push. */
 const SYNC_OPERATIONS = new Set(['ProjectFields', 'ProjectItems', 'ItemDetails', 'SetItemNumber', 'SetItemSingleSelect', 'ClearItemField']);
-/** El Inbox de GitHub también se refresca solo al arrancar: sus lecturas tampoco cuentan. */
+/** The GitHub Inbox also refreshes on its own at start-up: its reads don't count either. */
 const INBOX_OPERATIONS = new Set(['InboxSearch', 'RepositoryReleases', 'GET /notifications']);
 
-/** Peticiones a GitHub desde `from` que no son de sincronización ni del Inbox (p. ej. volver a pedir el viewer). */
+/** GitHub requests since `from` that belong to neither sync nor the Inbox (e.g. asking for the viewer again). */
 export function nonSyncRequestsSince(from: number) {
 	return fakeGitHub()
 		.requests.slice(from)
@@ -35,8 +34,8 @@ export function nonSyncRequestsSince(from: number) {
 }
 
 /**
- * Espera a que Hoy haya cargado: su línea de estado (solo para lectores de
- * pantalla, por eso se lee su `textContent`) ya dice "hoy …".
+ * Waits until Today has loaded: its status line (screen-reader only, hence
+ * `textContent`) already says "hoy …".
  */
 export async function appReady(): Promise<void> {
 	await browser.waitUntil(async () => String(await byTestId('db-status').getProperty('textContent')).startsWith('hoy '), {
@@ -44,21 +43,17 @@ export async function appReady(): Promise<void> {
 	});
 }
 
-/**
- * Va a Ajustes desde la pantalla principal. Antes espera a que esta haya
- * cargado (la línea de estado ya dice "hoy …"): un clic mientras SvelteKit
- * aún arranca su enrutador se pierde, y al abrir la app también arranca la
- * sincronización automática, que lo retrasa.
- */
-/** Subpáginas de Ajustes (rediseño 1.1), en el orden de sus atajos 1–6. */
+/** Settings subpages (redesign 1.1), in the order of their 1–6 shortcuts. */
 export type SettingsSection = 'apariencia' | 'preferencias' | 'cuenta' | 'projects' | 'inbox' | 'datos';
 
 /**
- * Abre Ajustes en la subpágina `section`. Con la máquina cargada, un clic
- * puede perderse (un aviso que se va, el enrutador ocupado): se repite.
+ * Opens Settings on the `section` subpage. Coming from Today, it first waits
+ * for it to load: a click while SvelteKit is still mounting its router is
+ * lost, and the automatic sync that starts with the app delays it. On a busy
+ * machine a click can still be lost (a toast going away, a busy router), so
+ * it retries.
  */
 export async function openSettings(section: SettingsSection = 'apariencia'): Promise<void> {
-	// Recién arrancada, la app pierde los clics hasta que Hoy ha cargado.
 	if (new URL(await browser.getUrl()).pathname === '/') await appReady();
 	const at = async () => new URL(await browser.getUrl()).pathname === `/settings/${section}`;
 	await browser.waitUntil(
@@ -75,9 +70,9 @@ export async function openSettings(section: SettingsSection = 'apariencia'): Pro
 }
 
 /**
- * Va a Ajustes › Cuenta y conecta la cuenta con `token` (que el spec habrá
- * aceptado en el GitHub falso), y acaba en Ajustes › Projects, el paso
- * siguiente. Espera a que el formulario se vea antes de escribir.
+ * Goes to Settings › Account, connects with `token` (which the spec must have
+ * accepted in the fake GitHub) and ends on Settings › Projects, the next
+ * step. Waits for the form to show before typing.
  */
 export async function connectGitHub(token: string): Promise<void> {
 	await openSettings('cuenta');
@@ -89,12 +84,12 @@ export async function connectGitHub(token: string): Promise<void> {
 	await expect(byTestId('project-add')).toBeDisplayed();
 }
 
-/** Recarga la webview: la app vuelve a leer todo de SQLite y del llavero. */
+/** Reloads the webview: the app reads everything again from SQLite and the keychain. */
 export async function reloadApp(): Promise<void> {
 	await browser.refresh();
 }
 
-/** Teclas especiales de WebDriver para `browser.keys` (los modificadores se sueltan al final de la llamada). */
+/** WebDriver special keys for `browser.keys` (modifiers are released at the end of the call). */
 export const KEY = {
 	ctrl: '',
 	alt: '',
@@ -108,13 +103,12 @@ export const KEY = {
 	backspace: ''
 } as const;
 
-/** Todos los elementos con ese `data-testid`. */
 export const allByTestId = (id: string) => browser.$$(`[data-testid="${id}"]`);
 
-/** Texto de cada elemento con ese testid (con `textContent`: `getText` devuelve "" en elementos con `truncate`). */
+/** Text of each element with that testid (via `textContent`: `getText` returns "" for elements with `truncate`). */
 export const textsOf = (testId: string) => allByTestId(testId).map(async (e) => String(await e.getProperty('textContent')).trim());
 
-/** Espera a que el `textContent` del elemento sea `expected` (para elementos con `truncate`). */
+/** Waits until the element's `textContent` is `expected` (for elements with `truncate`). */
 export async function expectTextContent(testId: string, expected: string): Promise<void> {
 	await browser.waitUntil(async () => {
 		const el = byTestId(testId);
@@ -123,11 +117,11 @@ export async function expectTextContent(testId: string, expected: string): Promi
 }
 
 /**
- * Escribe `value` en un campo y lanza `input` como haría el usuario, sin
- * teclear: para vaciar un campo (WebKitWebDriver no acepta `setValue('')`).
+ * Sets `value` on a field and fires `input` as the user would, without
+ * typing: the way to empty a field (WebKitWebDriver rejects `setValue('')`).
  */
 export async function fillInput(testId: string, value: string): Promise<void> {
-	// Como los comandos de WebDriver, espera a que el campo exista (p. ej. mientras el drawer carga).
+	// Like WebDriver commands, wait for the field to exist (e.g. while the drawer loads).
 	await byTestId(testId).waitForExist();
 	await browser.execute(
 		(id, v) => {
@@ -142,10 +136,10 @@ export async function fillInput(testId: string, value: string): Promise<void> {
 }
 
 /**
- * Cambia un campo que se guarda al salir (`change`), como haría el usuario al
- * escribir y pasar al siguiente: un único `change` con el valor final.
- * `setValue` de WebDriver vacía antes el campo y dispara un `change` intermedio
- * con el campo vacío. Si se pasa `scope`, busca el campo dentro de ese elemento.
+ * Changes a field that saves on blur (`change`) the way a user typing and
+ * moving on would: a single `change` with the final value. WebDriver's
+ * `setValue` clears the field first and fires an intermediate `change` with
+ * it empty. With `scope`, the field is looked up inside that element.
  */
 export async function commitInput(testId: string, value: string, scope: WebdriverIO.Element | null = null): Promise<void> {
 	const lazy = scope === null ? byTestId(testId) : scope.$(`[data-testid="${testId}"]`);
@@ -164,9 +158,9 @@ export async function commitInput(testId: string, value: string, scope: Webdrive
 }
 
 /**
- * Arrastra el elemento `source` hasta `target` (selectores CSS) con el ratón
- * de WebDriver: pulsar, mover unos píxeles, ir al destino y soltar. Son
- * eventos de puntero reales, los mismos que genera el usuario.
+ * Drags `source` onto `target` (CSS selectors) with WebDriver's mouse: press,
+ * move a few pixels, go to the target and release. These are real pointer
+ * events, the same ones a user produces.
  */
 export async function dragTo(source: string, target: string): Promise<void> {
 	const from = await browser.$(source);
@@ -184,9 +178,9 @@ export async function dragTo(source: string, target: string): Promise<void> {
 }
 
 /**
- * Elige en un `DatePicker` (por su `testId`) el día que está `days` días
- * después de hoy: «Hoy» en el calendario y luego › las veces que haga falta,
- * esperando a que cada cambio se vea antes del siguiente.
+ * Picks, in the `DatePicker` with `testId`, the day `days` days after today:
+ * «Hoy» in the calendar and then › as many times as needed, waiting for each
+ * change to show before the next.
  */
 export async function pickDayFromToday(testId: string, days: number): Promise<void> {
 	const expectValue = async (offset: number) => {
@@ -206,9 +200,9 @@ export async function pickDayFromToday(testId: string, days: number): Promise<vo
 }
 
 /**
- * Pone una estimación con el selector (`EstimatePicker`) cuyo botón tiene
- * `testId`, dentro de `scope` si se pasa: abre el selector y teclea horas y
- * minutos. Espera a que el botón enseñe el valor guardado.
+ * Sets an estimate with the `EstimatePicker` whose button is `testId` (inside
+ * `scope` if given): opens it and types hours and minutes, then waits for the
+ * button to show the saved value.
  */
 export async function estimateWith(testId: string, minutes: number, scope: WebdriverIO.Element | null = null): Promise<void> {
 	const find = (id: string) => (scope === null ? byTestId(id) : scope.$(`[data-testid="${id}"]`));
@@ -221,12 +215,12 @@ export async function estimateWith(testId: string, minutes: number, scope: Webdr
 	});
 }
 
-/** Quita el foco de cualquier campo o botón, para que las teclas sueltas lleguen como atajos. */
+/** Removes focus from any field or button so single keys arrive as shortcuts. */
 export async function blur(): Promise<void> {
 	await browser.execute(() => (document.activeElement as HTMLElement | null)?.blur());
 }
 
-/** Consulta de solo lectura a la base de datos SQLite de la app de este spec (`NEXUS_DATA_DIR/nexus.db`). */
+/** Read-only query on this spec's app SQLite database (`NEXUS_DATA_DIR/nexus.db`). */
 export function queryAppDatabase(sql: string): Record<string, unknown>[] {
 	const dir = process.env['NEXUS_DATA_DIR'];
 	if (dir === undefined) throw new Error('NEXUS_DATA_DIR not set: run the spec through wdio.conf.ts');
@@ -239,7 +233,7 @@ export function queryAppDatabase(sql: string): Record<string, unknown>[] {
 }
 
 
-/** Llama a un comando de Rust desde la webview (para lo que no tiene botón: la bandeja del sistema). */
+/** Calls a Rust command from the webview (for what has no button: the system tray). */
 export async function invokeTauri<T>(command: string, args: Record<string, unknown> = {}): Promise<T> {
 	return browser.execute(
 		(cmd, a) => (window as unknown as { __TAURI_INTERNALS__: { invoke: (c: string, a: unknown) => Promise<unknown> } }).__TAURI_INTERNALS__.invoke(cmd, a),
@@ -248,7 +242,7 @@ export async function invokeTauri<T>(command: string, args: Record<string, unkno
 	) as Promise<T>;
 }
 
-/** Lo que enseña la bandeja del sistema: el texto junto al icono y las líneas del menú. */
+/** What the system tray shows: the text next to the icon and the menu lines. */
 export interface TraySnapshot {
 	readonly title: string | null;
 	readonly entries: readonly { readonly id: string | null; readonly label: string; readonly enabled: boolean }[];
@@ -256,7 +250,7 @@ export interface TraySnapshot {
 
 export const traySnapshot = () => invokeTauri<TraySnapshot>('tray_snapshot');
 
-/** Elige una opción del menú de la bandeja, como si se pulsara (el menú nativo no se puede pulsar con WebDriver). */
+/** Picks a tray menu entry as if clicked (WebDriver can't click the native menu). */
 export async function trayMenu(id: string): Promise<void> {
 	await browser.execute(
 		(item) => {
@@ -266,7 +260,7 @@ export async function trayMenu(id: string): Promise<void> {
 	);
 }
 
-/** Espera (sin WebDriver, que muere al cerrar la app) a que `condition` se cumpla. */
+/** Waits until `condition` holds, without WebDriver (whose session dies when the app quits). */
 export async function eventually(condition: () => boolean, message: string, timeoutMs = 10_000): Promise<void> {
 	const deadline = Date.now() + timeoutMs;
 	while (Date.now() < deadline) {
@@ -276,23 +270,23 @@ export async function eventually(condition: () => boolean, message: string, time
 	throw new Error(message);
 }
 
-/** Lo que el sistema dirá a la app que lleva sin ratón ni teclado (Rust lo lee de `NEXUS_IDLE_FILE`). */
+/** How long the system will tell the app there has been no mouse or keyboard input (Rust reads it from `NEXUS_IDLE_FILE`). */
 export function setSystemIdle(ms: number): void {
 	const dir = process.env['NEXUS_DATA_DIR'];
 	if (dir === undefined) throw new Error('NEXUS_DATA_DIR not set: run the spec through wdio.conf.ts');
 	writeFileSync(join(dir, 'idle-ms'), String(ms));
 }
 
-/** En el detalle, despliega «Imputar tiempo» (los formularios están plegados) si no lo está ya. */
+/** In the detail, expands «Imputar tiempo» (its forms start collapsed) unless it already is. */
 export async function openTimeLog(): Promise<void> {
 	if (!(await byTestId('quick-log').isExisting())) await byTestId('detail-log-toggle').click();
 	await byTestId('quick-log').waitForDisplayed();
 }
 
 /**
- * Pulsa una acción de fila que solo se ve en hover (rediseño 1.1: «+ día»,
- * «Quitar del plan», «Imputar tiempo»): pasa antes el ratón por su fila. Sin
- * `row`, la primera acción con ese `testId`.
+ * Clicks a row action that only shows on hover (redesign 1.1: «+ día»,
+ * «Quitar del plan», «Imputar tiempo») by hovering its row first. Without
+ * `row`, the first action with that `testId`.
  */
 export async function clickRowAction(testId: string, row?: WebdriverIO.Element): Promise<void> {
 	const target = row === undefined ? await byTestId(testId) : await row.$(`[data-testid="${testId}"]`);
@@ -304,7 +298,7 @@ export async function clickRowAction(testId: string, row?: WebdriverIO.Element):
 	await target.click();
 }
 
-/** Imputa tiempo desde el menú de la fila: 15, 30 o 60 con sus opciones; otra cantidad, escrita («20», «1h30»). */
+/** Logs time from the row menu: 15, 30 or 60 with their options; any other amount typed in («20», «1h30»). */
 export async function logOnRow(row: WebdriverIO.Element, minutes: number | string): Promise<void> {
 	await clickRowAction('task-log', row);
 	await byTestId('task-log-menu').waitForDisplayed();

@@ -19,11 +19,11 @@ async function closeHelp() {
 }
 
 /**
- * `?` abre la ayuda con los atajos de la pantalla en la que estás (y los
- * globales); los del resto se ven al pedirlos. El detalle de una tarea pasa a
- * pantalla completa con F y vuelve con F.
+ * `?` opens the help with the shortcuts of the current screen (and the
+ * global ones); the rest show on request. A task's detail goes full screen
+ * with F and comes back with F.
  */
-describe('Ayuda de atajos de teclado', () => {
+describe('Keyboard shortcuts help', () => {
 	before(async () => {
 		await appReady();
 		await byTestId('task-new-title').setValue('Revisar contrato');
@@ -31,7 +31,7 @@ describe('Ayuda de atajos de teclado', () => {
 		await expect(allByTestId('task-row')).toBeElementsArrayOfSize(1);
 	});
 
-	it('en Hoy enseña los globales y los de Hoy; el resto, al pedirlos', async () => {
+	it('on Today it shows the global and Today shortcuts; the rest on request', async () => {
 		await openHelp();
 		expect(await groupTitles(true)).toEqual(['En cualquier pantalla', 'Hoy']);
 		expect(await groupTitles(false)).toEqual([]);
@@ -40,7 +40,7 @@ describe('Ayuda de atajos de teclado', () => {
 		await closeHelp();
 	});
 
-	it('al reabrirla vuelve a enseñar solo los de la pantalla, y en la Bandeja son los suyos', async () => {
+	it('reopened, it shows only the current screen again, and in the Inbox those are the Inbox ones', async () => {
 		await blur();
 		await browser.keys([KEY.alt, '2']);
 		await expect(byTestId('inbox-list')).toBeDisplayed();
@@ -50,7 +50,7 @@ describe('Ayuda de atajos de teclado', () => {
 		await closeHelp();
 	});
 
-	it('las vistas de la Bandeja llevan su atajo, también Roadmap (V R)', async () => {
+	it('the Inbox views show their shortcut, Roadmap (V R) included', async () => {
 		await blur();
 		await browser.keys('v');
 		await browser.keys('t');
@@ -66,7 +66,7 @@ describe('Ayuda de atajos de teclado', () => {
 		await browser.waitUntil(async () => new URL(await browser.getUrl()).searchParams.get('view') === 'list');
 	});
 
-	it('con el detalle abierto, la ayuda enseña los del detalle además de los de la lista', async () => {
+	it('with the detail open, the help shows the detail shortcuts as well as the list ones', async () => {
 		await byTestId('nav-home').click();
 		await appReady();
 		await byTestId('task-title').click();
@@ -76,7 +76,7 @@ describe('Ayuda de atajos de teclado', () => {
 		await closeHelp();
 	});
 
-	it('F pasa el detalle a pantalla completa y F lo devuelve al panel', async () => {
+	it('F turns the detail full screen and F brings it back to the panel', async () => {
 		await expect(byTestId('drawer-expand')).toHaveAttribute('aria-label', expect.stringContaining('(F)'));
 		await blur();
 		await browser.keys('f');
@@ -91,7 +91,7 @@ describe('Ayuda de atajos de teclado', () => {
 		await expect(byTestId('drawer')).not.toBeExisting();
 	});
 
-	it('la barra lateral enseña el atajo de cada pantalla, también el Inbox y «Sin estimar»', async () => {
+	it('the sidebar shows each screen shortcut, the GitHub Inbox and «Sin estimar» included', async () => {
 		for (const [nav, keys] of [
 			['nav-home', 'Alt1'],
 			['nav-inbox', 'Alt2'],
@@ -105,7 +105,7 @@ describe('Ayuda de atajos de teclado', () => {
 		}
 	});
 
-	it('? otra vez la cierra, y escribiendo en un campo ? es texto', async () => {
+	it('? again closes it, and while typing in a field ? is text', async () => {
 		await openHelp();
 		await browser.keys('?');
 		await expect(byTestId('shortcuts-help')).not.toBeExisting();
@@ -115,7 +115,7 @@ describe('Ayuda de atajos de teclado', () => {
 		await expect(byTestId('shortcuts-help')).not.toBeExisting();
 	});
 
-	it('también se abre desde la Command Palette', async () => {
+	it('it also opens from the Command Palette', async () => {
 		await blur();
 		await browser.keys([KEY.ctrl, 'k']);
 		await browser.keys('atajos');

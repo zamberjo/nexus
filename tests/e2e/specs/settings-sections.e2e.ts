@@ -6,18 +6,18 @@ const path = async () => new URL(await browser.getUrl()).pathname;
 const breadcrumb = async () => String(await byTestId('breadcrumb').getProperty('textContent')).replace(/\s+/g, ' ').trim();
 
 /**
- * Ajustes en seis subpáginas (rediseño 1.1): navegación lateral con atajos
- * 1–6, Projects e Inbox que piden conectar la cuenta, el paso a Projects tras
- * conectar y el alta de un Project en tres pasos.
+ * Settings in six subpages (redesign 1.1): side navigation with shortcuts
+ * 1–6, Projects and Inbox asking to connect the account, the move to Projects
+ * after connecting and adding a Project in three steps.
  */
-describe('Ajustes en subpáginas', () => {
+describe('Settings in subpages', () => {
 	before(async () => {
 		fakeGitHub().acceptToken('ghp_e2e_settings', { login: 'octo-nexus', name: null });
 		fakeGitHub().addProject(sprintBoard);
 		await appReady();
 	});
 
-	it('Ctrl+, abre la primera subpágina y la ruta lo dice', async () => {
+	it('Ctrl+, opens the first subpage and the breadcrumb shows it', async () => {
 		await blur();
 		await browser.keys([KEY.ctrl, ',']);
 		await browser.waitUntil(async () => (await path()) === '/settings/apariencia', { timeoutMsg: 'Ctrl+, did not open Apariencia' });
@@ -28,7 +28,7 @@ describe('Ajustes en subpáginas', () => {
 		expect(await allByTestId('settings-nav-apariencia').length).toBe(1);
 	});
 
-	it('1–6 cambian de subpágina; sin cuenta, Projects pide conectarla', async () => {
+	it('1–6 switch subpage; without an account, Projects asks to connect it', async () => {
 		await blur();
 		await browser.keys('4');
 		await browser.waitUntil(async () => (await path()) === '/settings/projects', { timeoutMsg: '4 did not open Projects' });
@@ -43,7 +43,7 @@ describe('Ajustes en subpáginas', () => {
 		await browser.waitUntil(async () => (await path()) === '/settings/cuenta');
 	});
 
-	it('escribiendo en un campo, los números son texto', async () => {
+	it('while typing in a field, digits are text', async () => {
 		await byTestId('github-token-input').click();
 		await browser.keys('5');
 		await browser.pause(300);
@@ -51,7 +51,7 @@ describe('Ajustes en subpáginas', () => {
 		await expect(byTestId('github-token-input')).toHaveValue('5');
 	});
 
-	it('tras conectar, «Gestionar los Projects» lleva al alta, que va en tres pasos', async () => {
+	it('after connecting, «Gestionar los Projects» leads to adding a Project, in three steps', async () => {
 		await byTestId('github-token-input').setValue('ghp_e2e_settings');
 		await byTestId('github-connect').click();
 		await expect(byTestId('github-account')).toBeDisplayed();
@@ -71,7 +71,7 @@ describe('Ajustes en subpáginas', () => {
 		await expect(byTestId('project-add-form')).not.toExist();
 	});
 
-	it('«Atajos de teclado» abre la ayuda', async () => {
+	it('«Atajos de teclado» opens the help', async () => {
 		await openSettings('inbox');
 		await expect(byTestId('follows-settings')).toBeDisplayed();
 		await byTestId('settings-shortcuts').click();

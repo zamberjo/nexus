@@ -3,7 +3,7 @@ import type { FakeProjectItem } from '../../support/fake-github';
 import { sprintBoard } from '../../support/fake-projects';
 import { KEY, allByTestId, appReady, byTestId, connectGitHub, fakeGitHub, openSettings } from '../support';
 
-/** Abre «Borrar todos los datos…» en Ajustes › Datos. */
+/** Opens «Borrar todos los datos…» in Settings › Data. */
 async function openResetDialog(): Promise<void> {
 	await openSettings('datos');
 	await byTestId('reset-open').scrollIntoView();
@@ -18,10 +18,10 @@ const issue: FakeProjectItem = {
 };
 
 /**
- * Borrar todos los datos desde Ajustes: pide escribir BORRAR, y la app vuelve
- * a arrancar vacía, sin cuenta de GitHub y con los ajustes de fábrica.
+ * Delete all data from Settings: it asks you to type BORRAR, and the app
+ * restarts empty, without a GitHub account and with factory settings.
  */
-describe('Borrar todos los datos', () => {
+describe('Deleting all data', () => {
 	before(async () => {
 		const github = fakeGitHub();
 		github.acceptToken('ghp_e2e_reset', { login: 'octo-nexus', name: null });
@@ -49,7 +49,7 @@ describe('Borrar todos los datos', () => {
 		await expect(allByTestId('task-row')).toBeElementsArrayOfSize(2);
 	});
 
-	it('el botón no borra nada hasta escribir BORRAR, y Cancelar lo deja como estaba', async () => {
+	it('the button deletes nothing until BORRAR is typed, and Cancelar leaves everything as it was', async () => {
 		await openResetDialog();
 		await expect(byTestId('reset-confirm')).toBeDisabled();
 		await byTestId('reset-confirm-input').setValue('borrar');
@@ -60,7 +60,7 @@ describe('Borrar todos los datos', () => {
 		await expect(allByTestId('task-row')).toBeElementsArrayOfSize(2);
 	});
 
-	it('con BORRAR, la app vuelve a arrancar vacía y sin cuenta de GitHub', async () => {
+	it('with BORRAR, the app restarts empty and without a GitHub account', async () => {
 		await openResetDialog();
 		await byTestId('reset-confirm-input').setValue('BORRAR');
 		await byTestId('reset-confirm').click();
@@ -74,12 +74,12 @@ describe('Borrar todos los datos', () => {
 		await expect(byTestId('theme-system')).toHaveAttribute('aria-pressed', 'true');
 		await openSettings('preferencias');
 		await expect(byTestId('estimate-presets')).toHaveValue('1h, 2h, 4h, 6h, 8h');
-		// Sin token en el llavero: pide conectar otra vez.
+		// No token in the keychain: it asks to connect again.
 		await openSettings('cuenta');
 		await expect(byTestId('github-token-input')).toBeDisplayed();
 	});
 
-	it('se puede volver a conectar la cuenta; los Projects hay que configurarlos de nuevo', async () => {
+	it('the account can be connected again; Projects have to be set up anew', async () => {
 		await byTestId('github-token-input').setValue('ghp_e2e_reset');
 		await byTestId('github-connect').click();
 		await expect(byTestId('github-account')).toBeDisplayed();

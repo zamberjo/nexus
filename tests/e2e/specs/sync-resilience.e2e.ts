@@ -12,17 +12,17 @@ function issue(number: number): FakeProjectItem {
 }
 
 /**
- * Sincronizar un Project grande cuando GitHub corta las consultas pesadas con
- * un 200 sin cuerpo, y que una columna creada en GitHub después de configurar
- * el Project aparezca y reciba sus tareas.
+ * Syncing a large Project when GitHub cuts heavy queries short with an empty
+ * 200, and a column created on GitHub after configuring the Project showing up
+ * with its tasks.
  */
-describe('Sincronización con un Project grande y columnas que cambian', () => {
+describe('Syncing a large Project with changing columns', () => {
 	before(async () => {
 		const github = fakeGitHub();
 		github.acceptToken('ghp_e2e_resilience', { login: 'octo-nexus', name: null });
 		github.addProject(sprintBoard);
 		for (let n = 1; n <= 30; n++) github.addItem('PVT_sprint', issue(n));
-		// Como GitHub con un Project pesado: páginas de más de 30 items vuelven vacías.
+		// Like GitHub with a heavy Project: pages over 30 items come back empty.
 		github.emptyResponseAbovePageSize = 30;
 		await appReady();
 		await connectGitHub('ghp_e2e_resilience');
@@ -33,17 +33,17 @@ describe('Sincronización con un Project grande y columnas que cambian', () => {
 		await byTestId('project-save').click();
 	});
 
-	it('descarga todas las issues aunque GitHub corte las páginas grandes', async () => {
+	it('downloads every issue even when GitHub cuts large pages', async () => {
 		await byTestId('project-sync').click();
 		await expect(byTestId('project-sync-result')).toHaveText(expect.stringContaining('30 nuevas'), { wait: 20_000 });
 		const sizes = fakeGitHub()
 			.requests.filter((r) => r.operation === 'ProjectItems')
 			.map((r) => (r.variables as { first: number }).first);
-		// 100 y 50 fallan tres veces cada una (Rust reintenta) y luego bajan a 25.
+		// 100 and 50 fail three times each (Rust retries), then it drops to 25.
 		expect(sizes).toEqual([100, 100, 100, 50, 50, 50, 25, 25]);
 	});
 
-	it('una opción de Status creada en GitHub aparece como columna con la tarea que se movió a ella', async () => {
+	it('a Status option created on GitHub shows up as a column with the task moved to it', async () => {
 		const github = fakeGitHub();
 		github.setFieldOptions('PVT_sprint', 'PVTSSF_status', [
 			{ id: 'opt_todo', name: 'Todo' },
@@ -56,7 +56,7 @@ describe('Sincronización con un Project grande y columnas que cambian', () => {
 		await expect(byTestId('project-sync-result')).toHaveText(expect.stringContaining('1 actualizadas'), { wait: 20_000 });
 
 		await byTestId('nav-project').click();
-		// Done no se sincroniza (filtro por defecto) y se oculta: la columna nueva sí aparece.
+		// Done isn't synced (default filter) and is hidden; the new column does show.
 		await expect(allByTestId('kanban-column')).toBeElementsArrayOfSize(3);
 		expect(await textsOf('kanban-column-name')).toEqual(['Todo', 'In Progress', 'In Review']);
 		const review = browser.$('[data-testid="kanban-column"][data-option-id="opt_review"]');

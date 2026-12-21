@@ -14,9 +14,9 @@ function issue(number: number, status: string, extra: Record<string, string | nu
 const text = async (el: WebdriverIO.Element) => String(await el.getProperty('textContent')).trim();
 
 /**
- * Títulos de las tarjetas de cada columna, por nombre de columna. Se lee en
- * una sola llamada: el tablero se repinta cuando acaba una sincronización, y
- * leerlo elemento a elemento puede encontrarse tarjetas que ya no existen.
+ * Card titles of each column, keyed by column name. Read in a single call:
+ * the board repaints when a sync finishes, and reading it element by element
+ * can hit cards that no longer exist.
  */
 async function board(): Promise<Record<string, string[]>> {
 	return browser.execute(() => {
@@ -42,20 +42,20 @@ async function expectInGitHub(itemId: string, optionId: string): Promise<void> {
 	});
 }
 
-/** Kanban de un Project: columnas de GitHub, mover tarjetas con ratón y teclado, y que llegue a GitHub. */
+/** A Project's Kanban: GitHub columns, moving cards with mouse and keyboard, and the move reaching GitHub. */
 describe('Kanban', () => {
-	it('sin Projects invita a añadir uno en Ajustes', async () => {
+	it('without Projects it invites you to add one in Settings', async () => {
 		await appReady();
 		await byTestId('nav-kanban').click();
 		await expect(byTestId('kanban-empty')).toBeDisplayed();
 		await byTestId('nav-home').click();
 	});
 
-	it('muestra las columnas del Project con sus tareas', async () => {
+	it('shows the Project columns with their tasks', async () => {
 		const github = fakeGitHub();
 		github.acceptToken('ghp_e2e_kanban', { login: 'octo-nexus', name: null });
 		github.addProject(sprintBoard);
-		// Issue 1 trae prioridad P1 y Sprint: la tarjeta lo enseña en una bandera y un chip.
+		// Issue 1 has priority P1 and a Sprint: the card shows them as a flag and a chip.
 		github.addItem('PVT_sprint', issue(1, 'opt_todo', { PVTSSF_priority: 'opt_p1', PVTIF_sprint: 'Sprint 24' }));
 		github.addItem('PVT_sprint', issue(2, 'opt_doing'));
 		github.addItem('PVT_sprint', issue(3, 'opt_todo'));
@@ -68,28 +68,28 @@ describe('Kanban', () => {
 		await byTestId('project-sync').click();
 		await expect(byTestId('project-sync-result')).toHaveText(expect.stringContaining('3 nuevas'));
 
-		// El Project aparece en la barra lateral y lleva a su tablero.
+		// The Project appears in the sidebar and leads to its board.
 		await expect(allByTestId('nav-project')).toBeElementsArrayOfSize(1);
 		expect(await textsOf('nav-project')).toEqual(['acme · Sprint board']);
 		await byTestId('nav-project').click();
 		await browser.waitUntil(async () => new URL(await browser.getUrl()).searchParams.has('project'));
-		// Done está excluida del filtro por defecto: no se sincroniza y no se enseña.
+		// Done is excluded by the default filter: it isn't synced or shown.
 		await expect(allByTestId('kanban-column')).toBeElementsArrayOfSize(2);
 		expect(await board()).toEqual({ Todo: ['Issue 1', 'Issue 3'], 'In Progress': ['Issue 2'] });
 		expect(await textsOf('kanban-column-count')).toEqual(['2', '1']);
 		await expect(byTestId('kanban-toggle-excluded')).toHaveText('Mostrar 1 columna sin sincronizar');
 	});
 
-	it('la tarjeta lleva la prioridad en bandera y el Sprint abreviado; la columna, la suma de lo estimado', async () => {
+	it('the card shows the priority as a flag and the short Sprint; the column, the estimate total', async () => {
 		const card = await cardOf(1);
 		await expect(card.$('[data-testid="priority-glyph"]')).toHaveText('P1');
 		await expect(card.$('[data-testid="kanban-card-sprint"]')).toHaveText('S24');
 		expect(await textsOf('kanban-column-estimate')).toEqual(['0m', '0m']);
 	});
 
-	it('las columnas sin sincronizar se pueden enseñar, con su aviso, y volver a ocultar; se recuerda', async () => {
+	it('unsynced columns can be shown, with their notice, and hidden again; the choice is remembered', async () => {
 		await byTestId('kanban-toggle-excluded').click();
-		// Done sale plegada en una pestaña; un clic la despliega.
+		// Done starts collapsed into a tab; a click expands it.
 		await expect(allByTestId('kanban-column')).toBeElementsArrayOfSize(2);
 		await expect(byTestId('kanban-column-tab')).toBeDisplayed();
 		await byTestId('kanban-column-tab').click();
@@ -103,7 +103,7 @@ describe('Kanban', () => {
 		await expect(byTestId('kanban-column-tab')).not.toExist();
 	});
 
-	it('las columnas se pliegan y despliegan desde la leyenda', async () => {
+	it('columns collapse and expand from the legend', async () => {
 		await browser.$('[data-testid="kanban-legend-column"][data-option-id="opt_doing"]').click();
 		await expect(allByTestId('kanban-column')).toBeElementsArrayOfSize(1);
 		await expect(byTestId('kanban-column-tab')).toBeDisplayed();
@@ -111,26 +111,26 @@ describe('Kanban', () => {
 		await expect(allByTestId('kanban-column')).toBeElementsArrayOfSize(2);
 	});
 
-	it('mover una tarjeta con › la cambia de columna y la mueve en GitHub', async () => {
+	it('moving a card with › changes its column and moves it on GitHub', async () => {
 		await clickRowAction('card-right', await cardOf(1));
 		await browser.waitUntil(async () => (await board())['In Progress']?.includes('Issue 1') === true);
 		await expectInGitHub('PVTI_1', 'opt_doing');
 	});
 
-	it('con el teclado: Alt+← y Alt+→ sobre la tarjeta con foco', async () => {
-		// Foco por script: un clic sobre la tarjeta podría caer en su enlace y abrir el detalle.
+	it('with the keyboard: Alt+← and Alt+→ on the focused card', async () => {
+		// Focus by script: a click on the card could land on its link and open the detail.
 		await browser.execute(() => {
 			const cards = [...document.querySelectorAll<HTMLElement>('[data-testid="kanban-card"]')];
 			cards.find((c) => c.textContent?.includes('Issue 3'))?.focus();
 		});
-		// Sin Alt, la flecha ya no mueve la tarjeta.
+		// Without Alt, the arrow no longer moves the card.
 		await browser.keys(KEY.arrowRight);
 		await browser.pause(400);
 		expect((await board()).Todo).toContain('Issue 3');
 		await browser.keys([KEY.alt, KEY.arrowRight]);
 		await browser.waitUntil(async () => (await board())['In Progress']?.includes('Issue 3') === true);
 		await expectInGitHub('PVTI_3', 'opt_doing');
-		// La sincronización que sube el cambio repinta el tablero: se vuelve a poner el foco antes de la siguiente tecla.
+		// The sync that pushes the change repaints the board: focus again before the next key.
 		await browser.execute(() => {
 			const cards = [...document.querySelectorAll<HTMLElement>('[data-testid="kanban-card"]')];
 			cards.find((c) => c.textContent?.includes('Issue 3'))?.focus();
@@ -140,7 +140,7 @@ describe('Kanban', () => {
 		await expectInGitHub('PVTI_3', 'opt_todo');
 	});
 
-	it('Ctrl+↵ cronometra la tarjeta con foco', async () => {
+	it('Ctrl+↵ times the focused card', async () => {
 		await browser.execute(() => {
 			const cards = [...document.querySelectorAll<HTMLElement>('[data-testid="kanban-card"]')];
 			cards.find((c) => c.textContent?.includes('Issue 2'))?.focus();

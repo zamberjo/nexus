@@ -31,11 +31,11 @@ const issue: FakeProjectItem = {
 const totalMs = async () => Number(await byTestId('detail-total').getAttribute('data-ms'));
 
 /**
- * El detalle de una tarea de GitHub enseña su descripción y sus comentarios
- * con formato (saneados: nada de scripts) y el tiempo total en grande, que
- * corre con el cronómetro.
+ * A GitHub task's detail shows its description and comments formatted
+ * (sanitised: no scripts) and the total time in large type, which runs with
+ * the timer.
  */
-describe('Detalle: descripción, comentarios y tiempo total', () => {
+describe('Detail: description, comments and total time', () => {
 	before(async () => {
 		const github = fakeGitHub();
 		github.acceptToken('ghp_e2e_conversation', { login: 'octo-nexus', name: null });
@@ -56,7 +56,7 @@ describe('Detalle: descripción, comentarios y tiempo total', () => {
 		await expect(byTestId('detail-title')).toHaveText('Migrar usuarios');
 	});
 
-	it('la descripción se ve con formato: títulos, negritas, código y lista de tareas', async () => {
+	it('the description is formatted: headings, bold, code and task list', async () => {
 		const description = byTestId('detail-description');
 		await expect(description).toBeDisplayed();
 		await expect(description.$('h2')).toHaveText('Contexto');
@@ -68,7 +68,7 @@ describe('Detalle: descripción, comentarios y tiempo total', () => {
 		expect(await boxes.map((b) => b.isEnabled())).toEqual([false, false]);
 	});
 
-	it('lo peligroso no llega a la app: ni scripts, ni onerror, ni enlaces javascript:', async () => {
+	it('nothing dangerous reaches the app: no scripts, no onerror, no javascript: links', async () => {
 		await browser.pause(500);
 		expect(await browser.execute(() => (window as unknown as { __pwned?: number }).__pwned ?? null)).toBeNull();
 		const html = String(await byTestId('detail-description').getProperty('innerHTML'));
@@ -77,19 +77,19 @@ describe('Detalle: descripción, comentarios y tiempo total', () => {
 		expect(html).not.toContain('javascript:');
 	});
 
-	it('los comentarios se ven con su autor y su formato', async () => {
+	it('comments show with their author and formatting', async () => {
 		await expect(byTestId('detail-comment-count')).toHaveText('2');
 		expect(await textsOf('comment-author')).toEqual(['marta-r', 'octo-nexus']);
 		await expect((await allByTestId('comment-body'))[0]!.$('em')).toHaveText('hoy');
 		await expect((await allByTestId('comment-body'))[1]!.$('pre code')).toHaveText('SELECT 1;');
 	});
 
-	it('un enlace de GitHub del texto se abre en el navegador', async () => {
+	it('a GitHub link in the text opens in the browser', async () => {
 		await byTestId('detail-description').$('a=la PR').click();
 		await browser.waitUntil(async () => openedInBrowser().includes('https://github.com/acme/api/pull/9'), { timeoutMsg: 'the link was not opened' });
 	});
 
-	it('el tiempo total se ve en grande y corre con el cronómetro, sumando lo ya imputado', async () => {
+	it('the total time shows in large type and runs with the timer, adding what was already logged', async () => {
 		await expect(byTestId('detail-total')).toHaveText('0:00:00');
 		await openTimeLog();
 		await browser.$('[data-testid="quick-log-preset"][data-minutes="30"]').click();
@@ -100,14 +100,14 @@ describe('Detalle: descripción, comentarios y tiempo total', () => {
 		await byTestId('detail-timer').click();
 		await expect(byTestId('detail-block')).toBeDisplayed();
 		const first = await totalMs();
-		// La pantalla se repinta cada segundo: tras 2,2 s ha avanzado al menos uno.
+		// The screen repaints every second: after 2.2 s it has moved on at least one.
 		await browser.pause(2_200);
 		expect(await totalMs()).toBeGreaterThanOrEqual(first + 1_000);
 		expect(await totalMs()).toBeGreaterThan(30 * 60_000);
 		await byTestId('detail-timer').click();
 	});
 
-	it('una tarea local no pide nada a GitHub', async () => {
+	it('a local task asks GitHub for nothing', async () => {
 		await byTestId('drawer-close').click();
 		await byTestId('task-new-title').setValue('Tarea local');
 		await browser.keys(KEY.enter);

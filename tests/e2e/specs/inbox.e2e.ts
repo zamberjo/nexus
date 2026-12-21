@@ -27,7 +27,7 @@ function issue(number: number, title: string, status: string, labels: string[], 
 const rowTitles = (testId: 'inbox-title' | 'table-title') => textsOf(testId);
 const urlParam = async (key: string) => new URL(await browser.getUrl()).searchParams.get(key);
 
-/** Fecha civil local dentro de `days` días, como la escribe un `<input type="date">`. */
+/** Local civil date `days` days from now, as an `<input type="date">` writes it. */
 function inDays(days: number): string {
 	const d = new Date();
 	d.setDate(d.getDate() + days);
@@ -35,11 +35,10 @@ function inDays(days: number): string {
 }
 
 /**
- * Bandeja: todas las tareas en Lista, Tabla o Roadmap, con filtros
- * combinables que sobreviven al cambio de vista, y vistas guardadas en la
- * barra lateral.
+ * The Inbox: every task in List, Table or Roadmap, with combinable filters
+ * that survive switching views, and saved views in the sidebar.
  */
-describe('Bandeja con vistas, filtros y vistas guardadas', () => {
+describe('Inbox with views, filters and saved views', () => {
 	before(async () => {
 		const github = fakeGitHub();
 		github.acceptToken('ghp_e2e_inbox', { login: 'octo-nexus', name: null });
@@ -56,7 +55,7 @@ describe('Bandeja con vistas, filtros y vistas guardadas', () => {
 		await byTestId('project-save').click();
 		await byTestId('project-sync').click();
 		await expect(byTestId('project-sync-result')).toHaveText(expect.stringContaining('3 nuevas'));
-		// Una tarea local con fecha límite, para el roadmap.
+		// A local task with a due date, for the roadmap.
 		await byTestId('nav-home').click();
 		await byTestId('task-new-title').setValue('Preparar demo');
 		await browser.keys(KEY.enter);
@@ -67,7 +66,7 @@ describe('Bandeja con vistas, filtros y vistas guardadas', () => {
 		await byTestId('drawer-close').click();
 	});
 
-	it('Alt+2 abre la Bandeja en lista, agrupada por columna en el orden de GitHub', async () => {
+	it('Alt+2 opens the Inbox as a list, grouped by column in GitHub order', async () => {
 		await blur();
 		await browser.keys([KEY.alt, '2']);
 		await expect(allByTestId('inbox-row')).toBeElementsArrayOfSize(4);
@@ -75,7 +74,7 @@ describe('Bandeja con vistas, filtros y vistas guardadas', () => {
 		expect(await textsOf('label')).toContain('bug');
 	});
 
-	it('j y Enter abren la tarea en el drawer', async () => {
+	it('j and Enter open the task in the drawer', async () => {
 		await blur();
 		await browser.keys('j');
 		await browser.keys(KEY.enter);
@@ -85,7 +84,7 @@ describe('Bandeja con vistas, filtros y vistas guardadas', () => {
 		await expect(byTestId('drawer')).not.toBeExisting();
 	});
 
-	it('un filtro por label deja solo esas tareas y se ve como chip', async () => {
+	it('a label filter keeps only those tasks and shows as a chip', async () => {
 		await byTestId('filter-add').click();
 		await browser.$('[data-testid="filter-kind"][data-kind="label"]').click();
 		await browser.$('[data-testid="filter-option"][data-value="bug"]').click();
@@ -95,7 +94,7 @@ describe('Bandeja con vistas, filtros y vistas guardadas', () => {
 		await browser.keys(KEY.escape);
 	});
 
-	it('V T cambia a tabla conservando el filtro; las columnas ordenan', async () => {
+	it('V T switches to the table keeping the filter; columns sort', async () => {
 		await blur();
 		await browser.keys('v');
 		await browser.keys('t');
@@ -107,7 +106,7 @@ describe('Bandeja con vistas, filtros y vistas guardadas', () => {
 		expect(await rowTitles('table-title')).toEqual(['Arreglar login con SSO', 'Timeout en la exportación CSV']);
 	});
 
-	it('guardar la vista la añade a la barra lateral con su número de tareas', async () => {
+	it('saving the view adds it to the sidebar with its task count', async () => {
 		await byTestId('view-save').click();
 		await byTestId('view-name').setValue('Bugs');
 		await browser.keys(KEY.enter);
@@ -116,7 +115,7 @@ describe('Bandeja con vistas, filtros y vistas guardadas', () => {
 		expect(await textsOf('saved-view-count')).toEqual(['2']);
 	});
 
-	it('quitar el chip muestra todo; la vista guardada lo recupera, también tras recargar', async () => {
+	it('removing the chip shows everything; the saved view brings it back, also after a reload', async () => {
 		await byTestId('filter-chip-remove').click();
 		await expect(allByTestId('table-row')).toBeElementsArrayOfSize(4);
 		await byTestId('nav-saved-view').click();
@@ -128,14 +127,14 @@ describe('Bandeja con vistas, filtros y vistas guardadas', () => {
 		await expect(byTestId('breadcrumb')).toHaveText(expect.stringContaining('Bugs'));
 	});
 
-	it('la búsqueda filtra dentro de la vista', async () => {
+	it('search filters within the view', async () => {
 		await byTestId('inbox-search').setValue('csv');
 		await expect(allByTestId('table-row')).toBeElementsArrayOfSize(1);
-		await fillInput('inbox-search', ''); // clearValue no dispara `input` en WebKit
+		await fillInput('inbox-search', ''); // clearValue doesn't fire `input` in WebKit
 		await expect(allByTestId('table-row')).toBeElementsArrayOfSize(2);
 	});
 
-	it('el roadmap pinta las tareas con fecha límite y deja las demás en «Sin fecha límite»', async () => {
+	it('the roadmap draws tasks with a due date and leaves the rest under “No due date”', async () => {
 		await byTestId('filter-chip-remove').click();
 		await byTestId('layout-roadmap').click();
 		await expect(allByTestId('roadmap-bar')).toBeElementsArrayOfSize(1);
@@ -143,13 +142,13 @@ describe('Bandeja con vistas, filtros y vistas guardadas', () => {
 		await expect(allByTestId('roadmap-undated-chip')).toBeElementsArrayOfSize(3);
 	});
 
-	it('arrastrar una tarea de «Sin fecha límite» a una semana le pone esa fecha', async () => {
+	it('dragging a task from “No due date” to a week gives it that date', async () => {
 		await dragTo('[data-testid="roadmap-undated-chip"]:nth-child(1)', '[data-testid="roadmap-week"][data-week="2"]');
 		await expect(allByTestId('roadmap-bar')).toBeElementsArrayOfSize(2, { wait: 10_000 });
 		await expect(byTestId('roadmap-undated-count')).toHaveText('2');
 	});
 
-	it('si nada cumple los filtros, lo dice y deja quitarlos', async () => {
+	it('when nothing matches the filters, it says so and offers to clear them', async () => {
 		await byTestId('layout-list').click();
 		await byTestId('filter-add').click();
 		await byTestId('filter-unestimated').click();
@@ -163,7 +162,7 @@ describe('Bandeja con vistas, filtros y vistas guardadas', () => {
 		await expect(allByTestId('inbox-row')).toBeElementsArrayOfSize(4);
 	});
 
-	it('la lista agrupa por columna con lo estimado de cada grupo, y un grupo se pliega', async () => {
+	it("the list groups by column with each group's estimate, and a group collapses", async () => {
 		await expect(byTestId('inbox-estimated')).toBeDisplayed();
 		const groups = await allByTestId('inbox-group-header');
 		const before = (await allByTestId('inbox-row')).length;
@@ -173,7 +172,7 @@ describe('Bandeja con vistas, filtros y vistas guardadas', () => {
 		await browser.waitUntil(async () => (await allByTestId('inbox-row')).length === before);
 	});
 
-	it('en cómoda, «+ día» planifica la tarea para hoy', async () => {
+	it('in comfortable density, “+ day” plans the task for today', async () => {
 		await byTestId('density-comfortable').click();
 		const row = (await allByTestId('inbox-row'))[0]!;
 		await clickRowAction('inbox-plan', row);
@@ -181,7 +180,7 @@ describe('Bandeja con vistas, filtros y vistas guardadas', () => {
 		await byTestId('density-compact').click();
 	});
 
-	it('una vista guardada se puede borrar', async () => {
+	it('a saved view can be deleted', async () => {
 		await byTestId('nav-saved-view').moveTo();
 		await byTestId('saved-view-delete').click();
 		await expect(allByTestId('nav-saved-view')).toBeElementsArrayOfSize(0);

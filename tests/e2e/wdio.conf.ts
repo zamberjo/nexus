@@ -6,15 +6,14 @@ import { join } from 'node:path';
 import { FakeGitHub } from '../support/fake-github';
 
 /**
- * Tests e2e sobre la app de escritorio real: WebdriverIO → tauri-driver →
- * WebKitWebDriver → binario de Nexus → SQLite en disco. Sin mocks.
+ * e2e tests on the real desktop app: WebdriverIO → tauri-driver →
+ * WebKitWebDriver → Nexus binary → SQLite on disk. No mocks.
  *
- * Cada fichero de spec corre en su propio worker con su propia app, su propio
- * directorio de datos (`NEXUS_DATA_DIR`), su propio servicio en el llavero
- * (`NEXUS_KEYRING_SERVICE`) y su propio GitHub falso (`NEXUS_GITHUB_API_URL`),
- * así que empieza desde cero. El spec controla ese GitHub con `fakeGitHub()`
- * (`support.ts`). `pnpm test:e2e` compila antes el binario y lo ejecuta con
- * `run.sh` (D-Bus, gnome-keyring y Xvfb).
+ * Each spec file runs in its own worker with its own app, data directory
+ * (`NEXUS_DATA_DIR`), keychain service (`NEXUS_KEYRING_SERVICE`) and fake
+ * GitHub (`NEXUS_GITHUB_API_URL`), so it starts from scratch. The spec drives
+ * that GitHub with `fakeGitHub()` (`support.ts`). `pnpm test:e2e` builds the
+ * binary first and runs it through `run.sh` (D-Bus, gnome-keyring and Xvfb).
  */
 const ROOT = join(import.meta.dirname, '../..');
 const DRIVER_PORT = 4444;
@@ -28,14 +27,14 @@ export const config: WebdriverIO.Config = {
 	hostname: '127.0.0.1',
 	port: DRIVER_PORT,
 	specs: ['./specs/**/*.e2e.ts'],
-	// tauri-driver escucha en un único puerto: un spec cada vez.
+	// tauri-driver listens on a single port: one spec at a time.
 	maxInstances: 1,
-	// Con la máquina cargada, alguna tanda pierde un clic o un repintado. Un fichero que falla se
-	// repite una vez entero (app, base de datos y GitHub nuevos): un fallo de verdad falla las dos.
+	// On a busy machine a run sometimes loses a click or a repaint. A failing file is retried once
+	// in full (fresh app, database and GitHub): a real failure fails both times.
 	specFileRetries: 1,
 	capabilities: [
 		{
-			// @ts-expect-error capability propia de tauri-driver
+			// @ts-expect-error tauri-driver's own capability
 			'tauri:options': { application: join(ROOT, 'src-tauri/target/debug/nexus') }
 		}
 	],
@@ -48,7 +47,7 @@ export const config: WebdriverIO.Config = {
 	beforeSession: async () => {
 		dataDir = mkdtempSync(join(tmpdir(), 'nexus-e2e-'));
 		github = await FakeGitHub.start();
-		// El spec corre en este mismo proceso: lee de aquí el directorio y el GitHub falso.
+		// The spec runs in this same process: it reads the directory and the fake GitHub from here.
 		process.env['NEXUS_DATA_DIR'] = dataDir;
 		(globalThis as { nexusFakeGitHub?: FakeGitHub }).nexusFakeGitHub = github;
 		tauriDriver = spawn('tauri-driver', ['--port', String(DRIVER_PORT)], {
@@ -57,11 +56,11 @@ export const config: WebdriverIO.Config = {
 				NEXUS_DATA_DIR: dataDir,
 				NEXUS_GITHUB_API_URL: github.url,
 				NEXUS_KEYRING_SERVICE: `dev.nexus.e2e.${process.pid}`,
-				// Las URLs que la app abriría en el navegador se apuntan aquí (ver `openedInBrowser`).
+				// URLs the app would open in the browser are written here (see `openedInBrowser`).
 				NEXUS_BROWSER_LOG: join(dataDir, 'browser.log'),
-				// Inactividad del sistema que ve la app: la escribe el spec con `setSystemIdle` (sin fichero, 0).
+				// System idle time the app sees: the spec writes it with `setSystemIdle` (no file means 0).
 				NEXUS_IDLE_FILE: join(dataDir, 'idle-ms'),
-				// Xvfb no tiene StatusNotifierWatcher: se hace como si el escritorio enseñara la bandeja.
+				// Xvfb has no StatusNotifierWatcher: pretend the desktop shows the tray.
 				NEXUS_TRAY_AVAILABLE: '1'
 			},
 			stdio: ['ignore', 'inherit', 'inherit']

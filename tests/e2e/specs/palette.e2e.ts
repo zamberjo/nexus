@@ -7,7 +7,7 @@ async function openPalette(): Promise<void> {
 	await expect(byTestId('palette-input')).toBeFocused();
 }
 
-/** Espera a que la paleta muestre exactamente estas tareas. */
+/** Waits until the palette shows exactly these tasks. */
 async function expectTaskResults(titles: string[]): Promise<void> {
 	const shown = async () => (await textsOf('palette-task')).map((t) => t.replace(/\s+/g, ' '));
 	await browser.waitUntil(async () => JSON.stringify(await shown()) === JSON.stringify(titles.map((t) => `${t} local`)), {
@@ -18,21 +18,21 @@ async function expectTaskResults(titles: string[]): Promise<void> {
 const urlPath = async () => new URL(await browser.getUrl()).pathname;
 
 /**
- * Command Palette (Ctrl+K) y atajos de navegación: buscar tareas, crearlas,
- * planificarlas, cronometrarlas y moverse entre pantallas sin ratón.
+ * Command Palette (Ctrl+K) and navigation shortcuts: search, create, plan and
+ * time tasks, and move between screens without the mouse.
  */
-describe('Command Palette y atajos', () => {
+describe('Command Palette and shortcuts', () => {
 	before(async () => {
 		await appReady();
 	});
 
-	it('Ctrl+K abre la paleta y Esc la cierra', async () => {
+	it('Ctrl+K opens the palette and Esc closes it', async () => {
 		await openPalette();
 		await browser.keys(KEY.escape);
 		await expect(byTestId('palette')).not.toBeExisting();
 	});
 
-	it('escribir un título que no existe y Enter crea la tarea y abre su detalle', async () => {
+	it('typing a title that does not exist and Enter creates the task and opens its detail', async () => {
 		await openPalette();
 		await browser.keys('Escribir informe');
 		await expect(allByTestId('palette-command')).toBeElementsArrayOfSize(1);
@@ -43,7 +43,7 @@ describe('Command Palette y atajos', () => {
 		expect(new URL(await browser.getUrl()).searchParams.get('task')).not.toBeNull();
 	});
 
-	it('busca tareas por texto; Alt+Enter la planifica para hoy', async () => {
+	it('searches tasks by text; Alt+Enter plans it for today', async () => {
 		await openPalette();
 		await browser.keys('Revisar PRs');
 		await browser.keys(KEY.enter);
@@ -59,7 +59,7 @@ describe('Command Palette y atajos', () => {
 		expect(await textsOf('task-title')).toEqual(['Escribir informe', 'Revisar PRs']);
 	});
 
-	it('Ctrl+Enter sobre una tarea arranca su cronómetro', async () => {
+	it('Ctrl+Enter on a task starts its timer', async () => {
 		await openPalette();
 		await browser.keys('revisar');
 		await expectTaskResults(['Revisar PRs']);
@@ -67,7 +67,7 @@ describe('Command Palette y atajos', () => {
 		await expectTextContent('timer-task', 'Revisar PRs');
 	});
 
-	it('los comandos, Alt+1/2 y Ctrl+, llevan a cada pantalla', async () => {
+	it('the commands, Alt+1/2 and Ctrl+, lead to each screen', async () => {
 		await openPalette();
 		await browser.keys('kanban');
 		await browser.keys(KEY.enter);
@@ -81,7 +81,7 @@ describe('Command Palette y atajos', () => {
 		await expect(byTestId('day-title')).toBeDisplayed();
 	});
 
-	it('resalta lo buscado, enseña la tarea elegida a la derecha y Tab filtra por tipo', async () => {
+	it('highlights the search, previews the chosen task on the right and Tab filters by type', async () => {
 		await appReady();
 		await openPalette();
 		await browser.keys('informe');
@@ -99,7 +99,7 @@ describe('Command Palette y atajos', () => {
 		expect(await allByTestId('palette-action').map((a) => a.getAttribute('data-value'))).toContain('Planificar para hoy');
 		await browser.keys(KEY.tab);
 		await expect(byTestId('palette')).toHaveAttribute('data-tab', 'nav');
-		// «Ir a» también filtra por lo escrito: sin texto, todas las pantallas.
+		// «Ir a» also filters by the typed text: with no text, every screen.
 		await expect(allByTestId('palette-command')).toBeElementsArrayOfSize(0);
 		for (let i = 0; i < 'informe'.length; i++) await browser.keys(KEY.backspace);
 		await browser.waitUntil(async () => (await allByTestId('palette-command').map((c) => c.getAttribute('data-value'))).includes('Ir a Inbox de GitHub'), { timeoutMsg: 'the screens were not listed' });
@@ -107,7 +107,7 @@ describe('Command Palette y atajos', () => {
 		await browser.keys(KEY.escape);
 	});
 
-	it('sin coincidencias lo dice, ofrece crear la tarea y sugiere qué probar', async () => {
+	it('with no matches it says so, offers to create the task and suggests what to try', async () => {
 		await openPalette();
 		await browser.keys('zxqw');
 		await expect(byTestId('palette-no-results')).toHaveText('Sin coincidencias para «zxqw»');

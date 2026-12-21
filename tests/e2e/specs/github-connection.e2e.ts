@@ -2,21 +2,21 @@ import { $, browser, expect } from '@wdio/globals';
 import { byTestId, fakeGitHub, openSettings, reloadApp } from '../support';
 
 /**
- * Conectar GitHub de punta a punta: pantalla de ajustes → core → llavero real
- * (gnome-keyring) → Rust → GitHub falso. Los tests van en orden y comparten app.
+ * Connecting GitHub end to end: settings screen → core → real keychain
+ * (gnome-keyring) → Rust → fake GitHub. The tests run in order and share the app.
  */
-describe('Conexión con GitHub desde Ajustes', () => {
+describe('GitHub connection from Settings', () => {
 	before(async () => {
 		fakeGitHub().acceptToken('ghp_e2e_valid', { login: 'octo-nexus', name: 'Octo Nexus' });
 		await openSettings('cuenta');
 	});
 
-	it('sin cuenta conectada pide un token', async () => {
+	it('asks for a token when no account is connected', async () => {
 		await expect(byTestId('github-token-input')).toBeDisplayed();
 		await expect(byTestId('github-account')).not.toBeExisting();
 	});
 
-	it('un token que GitHub rechaza muestra el error y no conecta', async () => {
+	it('a token GitHub rejects shows the error and does not connect', async () => {
 		await byTestId('github-token-input').setValue('ghp_e2e_wrong');
 		await byTestId('github-connect').click();
 		await expect(byTestId('github-error')).toHaveText(expect.stringContaining('GitHub ha rechazado el token'));
@@ -24,7 +24,7 @@ describe('Conexión con GitHub desde Ajustes', () => {
 		expect(fakeGitHub().requests.at(-1)).toMatchObject({ token: 'ghp_e2e_wrong', operation: 'Viewer' });
 	});
 
-	it('un token válido conecta la cuenta y Rust lo envía desde el llavero', async () => {
+	it('a valid token connects the account and Rust sends it from the keychain', async () => {
 		await byTestId('github-token-input').setValue('ghp_e2e_valid');
 		await byTestId('github-connect').click();
 		await expect(byTestId('github-account')).toHaveText('Conectado como @octo-nexus (Octo Nexus)');
@@ -32,14 +32,14 @@ describe('Conexión con GitHub desde Ajustes', () => {
 		expect(fakeGitHub().requests.at(-1)).toMatchObject({ token: 'ghp_e2e_valid', operation: 'Viewer' });
 	});
 
-	it('la conexión sobrevive a recargar la app (llavero + SQLite, sin llamar a GitHub)', async () => {
+	it('the connection survives reloading the app (keychain + SQLite, without calling GitHub)', async () => {
 		const before = fakeGitHub().requests.length;
 		await reloadApp();
 		await expect(byTestId('github-account')).toHaveText('Conectado como @octo-nexus (Octo Nexus)');
 		expect(fakeGitHub().requests.length).toBe(before);
 	});
 
-	it('desconectar vuelve a pedir token, también tras recargar', async () => {
+	it('disconnecting asks for a token again, also after reloading', async () => {
 		await byTestId('github-disconnect').click();
 		await expect(byTestId('github-token-input')).toBeDisplayed();
 		await reloadApp();

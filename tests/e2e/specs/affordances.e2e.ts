@@ -28,7 +28,7 @@ const issue: FakeProjectItem = {
 
 const cursorOf = async (selector: string) => (await browser.$(selector).getCSSProperty('cursor')).value;
 
-/** Pasa el ratón por encima y espera al tooltip. */
+/** Hovers the element and waits for the tooltip. */
 async function hoverTip(selector: string): Promise<string> {
 	await browser.$(selector).moveTo();
 	await expect(byTestId('tooltip')).toBeDisplayed();
@@ -36,11 +36,10 @@ async function hoverTip(selector: string): Promise<string> {
 }
 
 /**
- * Lo que se ve al pasar el ratón: cursores según lo que se puede hacer,
- * tooltips en enlaces y botones, y filas con muchas PRs que no esconden la
- * estimación.
+ * What hovering shows: cursors matching what can be done, tooltips on links
+ * and buttons, and rows with many PRs that don't hide the estimate.
  */
-describe('Cursores, tooltips y filas con muchas PRs', () => {
+describe('Cursors, tooltips and rows with many PRs', () => {
 	before(async () => {
 		const github = fakeGitHub();
 		github.acceptToken('ghp_e2e_affordances', { login: 'octo-nexus', name: null });
@@ -61,7 +60,7 @@ describe('Cursores, tooltips y filas con muchas PRs', () => {
 		await expect(allByTestId('plan-row')).toBeElementsArrayOfSize(1);
 	});
 
-	it('con cuatro PRs, la fila del plan enseña la principal y «+3», y la estimación sigue a la vista', async () => {
+	it('with four PRs, the plan row shows the main one and «+3», and the estimate stays visible', async () => {
 		const row = byTestId('plan-row');
 		await expect(row.$$('[data-testid="task-pr"]')).toBeElementsArrayOfSize(1);
 		await expect(row.$('[data-testid="task-pr"]')).toHaveText(expect.stringContaining('#103'));
@@ -75,29 +74,29 @@ describe('Cursores, tooltips y filas con muchas PRs', () => {
 		expect(estimateAt.x).toBeLessThan(rowAt.x + rowBox.width);
 	});
 
-	it('el tooltip de «+3» lista las demás PRs', async () => {
+	it('the «+3» tooltip lists the other PRs', async () => {
 		const tip = await hoverTip('[data-testid="plan-row"] [data-testid="task-pr-more"]');
 		expect(tip.split('\n')).toEqual(['#101 fusionada · Cambio 101', '#102 fusionada · Cambio 102', '#104 cerrada · Cambio 104']);
 	});
 
-	it('enlaces y botones llevan tooltip: el título de una tarea, la barra lateral y los botones de solo icono', async () => {
+	it('links and buttons carry a tooltip: a task title, the sidebar and icon-only buttons', async () => {
 		expect(await hoverTip('[data-testid="plan-row"] [data-testid="task-title"]')).toBe('Refactor del cliente HTTP · abrir el detalle');
 		expect(await hoverTip('[data-testid="nav-home"]')).toBe('Hoy (Alt 1)');
 		await byTestId('plan-row').moveTo();
 		expect(await hoverTip('[data-testid="plan-remove"]')).toBe('Quitar del plan de este día; la tarea sigue en Pendientes (P)');
 		expect(await hoverTip('[data-testid="plan-row"] [data-testid="task-pr"]')).toContain('PR #103');
-		// Al salir del elemento, se va.
+		// Leaving the element hides it.
 		await byTestId('day-title').moveTo();
 		await expect(byTestId('tooltip')).not.toBeExisting();
 	});
 
-	it('también sale al llegar con el teclado (Tab)', async () => {
+	it('it also shows when reached with the keyboard (Tab)', async () => {
 		await byTestId('task-new-title').click();
 		await browser.keys(KEY.tab);
 		await expect(byTestId('tooltip')).toBeDisplayed();
 	});
 
-	it('cada cosa con su cursor: pulsar, escribir, arrastrar, informar y deshabilitado', async () => {
+	it('each thing has its cursor: click, type, drag, inform and disabled', async () => {
 		expect(await cursorOf('[data-testid="plan-row"] [data-testid="task-title"]')).toBe('pointer');
 		expect(await cursorOf('[data-testid="nav-home"]')).toBe('pointer');
 		expect(await cursorOf('[data-testid="plan-row"] [data-testid="task-timer-start"]')).toBe('pointer');

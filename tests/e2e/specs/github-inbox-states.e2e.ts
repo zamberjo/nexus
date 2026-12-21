@@ -21,16 +21,16 @@ const rowKeys = () => browser.execute(() => [...document.querySelectorAll('[data
 const text = async (testId: string) => String(await byTestId(testId).getProperty('textContent')).trim();
 
 /**
- * Inbox de GitHub (rediseño 1.1): con el panel abierto la lista se estrecha
- * (filtros en iconos con contador, filas de dos líneas), filtro por repo, y
- * «Estás al día» con «Ver seguimiento» y «Ver pospuestos».
+ * GitHub Inbox (redesign 1.1): with the panel open the list narrows (filters
+ * as icons with a count, two-line rows), the per-repo filter, and «Estás al
+ * día» with «Ver seguimiento» and «Ver pospuestos».
  */
-describe('Inbox de GitHub: panel abierto, repos, al día y pospuestos', () => {
+describe('GitHub Inbox: open panel, repos, all caught up and snoozed', () => {
 	before(async () => {
 		const github = fakeGitHub();
 		github.acceptToken('ghp_e2e_inbox_states', { login: 'octo-nexus', name: null });
 		github.searches.push({ match: 'review-requested:@me', items: [review] }, { match: 'mentions:@me', items: [mention] }, { match: 'assignee:@me', items: [assigned] });
-		// Un hilo que sigues y no sale en otro grupo: va a «Seguimiento».
+		// A thread you follow that is in no other group: it goes to «Seguimiento».
 		github.notifications.push({ id: '7001', reason: 'subscribed', unread: true, updatedAt: ago(30), subject: { title: 'Nodos GKE nuevos', type: 'Issue', repository: 'acme/infra', number: 77 } });
 		await appReady();
 		await connectGitHub('ghp_e2e_inbox_states');
@@ -39,7 +39,7 @@ describe('Inbox de GitHub: panel abierto, repos, al día y pospuestos', () => {
 		await browser.waitUntil(async () => (await rowKeys()).length === 4, { timeoutMsg: 'the GitHub inbox never loaded' });
 	});
 
-	it('con el panel abierto, los filtros pasan a iconos con contador y las filas a dos líneas de 52 px', async () => {
+	it('with the panel open, filters become icons with a count and rows become two lines of 52 px', async () => {
 		expect(await text('gh-configure')).toBe('Configurar qué seguir');
 		expect(await (await allByTestId('gh-row'))[0]!.getSize('height')).toBeGreaterThan(54);
 		await blur();
@@ -47,7 +47,7 @@ describe('Inbox de GitHub: panel abierto, repos, al día y pospuestos', () => {
 		await expect(byTestId('gh-drawer')).toBeDisplayed();
 		await browser.waitUntil(async () => browser.execute(() => document.querySelector('[data-testid="gh-row"]')?.getAttribute('data-narrow') === 'true'), { timeoutMsg: 'the rows never narrowed' });
 		expect(await (await allByTestId('gh-row'))[0]!.getSize('height')).toBe(52);
-		// Los filtros dejan el nombre en el tooltip y enseñan el icono y el número.
+		// Filters move their name to the tooltip and show the icon and the count.
 		expect(await text('gh-configure')).toBe('');
 		const filters = await browser.execute(() => [...document.querySelectorAll('[data-testid="gh-filter"]')].map((f) => f.textContent?.trim() ?? ''));
 		expect(filters).toEqual(['3', '0', '0', '1']);
@@ -62,7 +62,7 @@ describe('Inbox de GitHub: panel abierto, repos, al día y pospuestos', () => {
 		await expect(byTestId('gh-search')).toBeDisplayed();
 	});
 
-	it('el filtro por repositorio deja solo ese repo, con su contador, y «Todos» lo quita', async () => {
+	it('the repository filter leaves only that repo, with its count, and «Todos» clears it', async () => {
 		await byTestId('gh-repo').click();
 		await expect(byTestId('gh-repo-menu')).toBeDisplayed();
 		const options = await browser.execute(() => [...document.querySelectorAll('[data-testid="gh-repo-option"]')].map((o) => o.getAttribute('data-repo') ?? ''));
@@ -77,8 +77,8 @@ describe('Inbox de GitHub: panel abierto, repos, al día y pospuestos', () => {
 		await browser.waitUntil(async () => (await rowKeys()).length === 4, { timeoutMsg: '«Todos» did not clear the filter' });
 	});
 
-	it('sin nada que pida acción, «Estás al día» deja ver el seguimiento y los pospuestos, y un pospuesto vuelve', async () => {
-		// Se pospone el primero (2: mañana, o el lunes si es viernes) y se marcan como hechos los otros dos que piden acción.
+	it('with nothing needing action, the all-caught-up state shows following and snoozed items, and a snoozed one comes back', async () => {
+		// Snooze the first one (2: tomorrow, or Monday on a Friday) and mark the other two that need action as done.
 		const snoozed = (await rowKeys())[0]!;
 		await blur();
 		await browser.keys('s');

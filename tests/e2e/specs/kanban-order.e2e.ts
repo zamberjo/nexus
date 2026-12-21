@@ -19,7 +19,7 @@ const item = (n: number, prio: string | null): FakeProjectItem => ({
 	values: prio === null ? { F_status: 'todo' } : { F_status: 'todo', F_prio: prio }
 });
 
-/** Títulos de la columna Todo, de arriba abajo (en una sola lectura del DOM). */
+/** Titles in the Todo column, top to bottom (read from the DOM in one go). */
 const todoTitles = () =>
 	browser.execute(() => {
 		const column = [...document.querySelectorAll('[data-testid="kanban-column"]')].find(
@@ -35,15 +35,15 @@ async function syncFromSettings() {
 }
 
 /**
- * Las tarjetas del Kanban salen en el orden del tablero de GitHub: por
- * prioridad (P0 arriba) y, a igual prioridad, en la posición que tienen allí.
+ * Kanban cards follow the GitHub board order: by priority (P0 on top) and,
+ * at equal priority, by their position there.
  */
-describe('Orden del Kanban como en GitHub', () => {
+describe('Kanban order matches GitHub', () => {
 	before(async () => {
 		const github = fakeGitHub();
 		github.acceptToken('ghp_e2e_order', { login: 'octo-nexus', name: null });
 		github.addProject(board);
-		// Orden manual en GitHub: 4, 2, 3, 1, 5.
+		// Manual order on GitHub: 4, 2, 3, 1, 5.
 		github.addItem('PVT_order', item(4, 'p2'));
 		github.addItem('PVT_order', item(2, 'p1'));
 		github.addItem('PVT_order', item(3, 'p2'));
@@ -60,13 +60,13 @@ describe('Orden del Kanban como en GitHub', () => {
 		await expect(byTestId('project-sync-result')).toHaveText(expect.stringContaining('5 nuevas'));
 	});
 
-	it('P0 arriba, luego P1, P2 en su orden de GitHub y lo que no tiene prioridad al final', async () => {
+	it('P0 on top, then P1, P2 in their GitHub order and items without priority last', async () => {
 		await byTestId('nav-kanban').click();
 		await browser.waitUntil(async () => (await todoTitles()).length === 5, { timeoutMsg: 'the Todo column never filled' });
 		expect(await todoTitles()).toEqual(['Issue 1', 'Issue 2', 'Issue 4', 'Issue 3', 'Issue 5']);
 	});
 
-	it('si en GitHub se reordenan, tras sincronizar el Kanban sigue el orden nuevo', async () => {
+	it('if they are reordered on GitHub, the Kanban follows the new order after syncing', async () => {
 		fakeGitHub().moveItem('PVT_order', 'PVTI_3', 0);
 		await syncFromSettings();
 		await byTestId('nav-kanban').click();

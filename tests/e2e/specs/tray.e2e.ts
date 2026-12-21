@@ -12,11 +12,11 @@ async function rowOf(title: string) {
 }
 
 /**
- * Icono en la bandeja del sistema: enseña la tarea en marcha con su tiempo y
- * su menú pausa, reanuda, completa o arranca una tarea del plan. Cerrar la
- * ventana la esconde; se vuelve con «Abrir Nexus».
+ * System tray icon: it shows the running task with its time, and its menu
+ * pauses, resumes, completes or starts a planned task. Closing the window
+ * hides it; «Abrir Nexus» brings it back.
  */
-describe('Bandeja del sistema', () => {
+describe('System tray', () => {
 	before(async () => {
 		await appReady();
 		for (const title of ['Informe trimestral', 'Revisar contrato']) {
@@ -28,7 +28,7 @@ describe('Bandeja del sistema', () => {
 		await expect(allByTestId('plan-row')).toBeElementsArrayOfSize(2);
 	});
 
-	it('sin cronómetro, el menú ofrece arrancar cualquier tarea del plan', async () => {
+	it('with no timer, the menu offers to start any planned task', async () => {
 		await browser.waitUntil(async () => (await menuIds()).filter((id) => id.startsWith('start:')).length === 2, { timeoutMsg: 'the tray never listed the plan' });
 		const snapshot = await traySnapshot();
 		expect(snapshot.title).toBeNull();
@@ -36,7 +36,7 @@ describe('Bandeja del sistema', () => {
 		expect(await menuIds()).not.toContain('resume');
 	});
 
-	it('arrancar desde el menú cronometra esa tarea, y la bandeja enseña cuál y cuánto lleva', async () => {
+	it('starting from the menu times that task, and the tray shows which one and how long it has run', async () => {
 		const start = (await traySnapshot()).entries.find((e) => e.label === 'local Revisar contrato')!.id!;
 		await trayMenu(start);
 		await expectTextContent('timer-task', 'Revisar contrato');
@@ -45,7 +45,7 @@ describe('Bandeja del sistema', () => {
 		expect((await traySnapshot()).entries[0]!.label).toMatch(/^▶ local Revisar contrato · 0:00$/);
 	});
 
-	it('Pausar y Reanudar desde el menú', async () => {
+	it('Pause and Resume from the menu', async () => {
 		await trayMenu('pause');
 		await expect(byTestId('timer-resume')).toBeDisplayed();
 		await browser.waitUntil(async () => (await traySnapshot()).title === null);
@@ -54,14 +54,14 @@ describe('Bandeja del sistema', () => {
 		await expectTextContent('timer-task', 'Revisar contrato');
 	});
 
-	it('Completar desde el menú completa la tarea en marcha y para su cronómetro', async () => {
+	it('Complete from the menu completes the running task and stops its timer', async () => {
 		await trayMenu('complete');
 		await expect(byTestId('timer-resume')).toBeDisplayed();
 		await expect(byTestId('toast-message')).toHaveText('Completada «Revisar contrato»');
 		await browser.waitUntil(async () => (await menuIds()).filter((id) => id.startsWith('start:')).length === 1, { timeoutMsg: 'the completed task is still offered in the tray' });
 	});
 
-	it('cerrar la ventana la esconde (el cronómetro sigue) y «Abrir Nexus» la devuelve', async () => {
+	it('closing the window hides it (the timer keeps running) and «Abrir Nexus» brings it back', async () => {
 		await (await rowOf('Informe trimestral')).$('[data-testid="task-timer-start"]').click();
 		await expectTextContent('timer-task', 'Informe trimestral');
 		await browser.execute(() => {

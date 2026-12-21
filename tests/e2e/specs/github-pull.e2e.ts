@@ -19,17 +19,17 @@ function issue(
 }
 
 /**
- * Texto de cada elemento con ese testid. Usa `textContent` porque `getText` de
- * WebKitWebDriver devuelve "" en texto con `truncate` (overflow + nowrap),
- * aunque se vea. Que se ve lo comprueba `toBeDisplayed` en cada test.
+ * Text of every element with that testid. Uses `textContent` because
+ * WebKitWebDriver's `getText` returns "" for text with `truncate` (overflow +
+ * nowrap) even when visible. Each test checks visibility with `toBeDisplayed`.
  */
 const texts = (testId: string) => $$(`[data-testid="${testId}"]`).map(async (e) => String(await e.getProperty('textContent')).trim());
 
 /**
- * Sincronizar un Project de punta a punta: botón en Ajustes → core → Rust →
- * GitHub falso → tareas en SQLite → lista de la pantalla principal.
+ * Syncing a Project end to end: button in Settings → core → Rust →
+ * fake GitHub → tasks in SQLite → list on the main screen.
  */
-describe('Sincronizar las issues de un Project', () => {
+describe('Syncing the issues of a Project', () => {
 	before(async () => {
 		const github = fakeGitHub();
 		github.acceptToken('ghp_e2e_pull', { login: 'octo-nexus', name: null });
@@ -53,17 +53,17 @@ describe('Sincronizar las issues de un Project', () => {
 		await expect(byTestId('project-last-pulled')).toHaveText('Nunca sincronizado');
 	});
 
-	it('importa las issues abiertas asignadas a mí que no están en Done', async () => {
+	it('imports the open issues assigned to me that are not in Done', async () => {
 		await byTestId('project-sync').click();
 		await expect(byTestId('project-sync-result')).toHaveText('2 nuevas · 0 actualizadas · 0 quitadas · 2 fuera del filtro');
 		await expect(byTestId('project-last-pulled')).toHaveText(expect.stringContaining('Última sincronización:'));
-		// Lista ligera de todos los items y el detalle solo de las que se importan, con el token de la cuenta.
+		// A light list of all items and details only for the imported ones, with the account's token.
 		const byOperation = (operation: string) => fakeGitHub().requests.filter((r) => r.operation === operation).at(-1);
 		expect(byOperation('ProjectItems')).toMatchObject({ token: 'ghp_e2e_pull' });
 		expect(byOperation('ItemDetails')).toMatchObject({ token: 'ghp_e2e_pull' });
 	});
 
-	it('la pantalla principal muestra las tareas con su issue y su columna', async () => {
+	it('the main screen shows the tasks with their issue and column', async () => {
 		await byTestId('nav-home').click();
 		await expect($$('[data-testid="task-row"]')).toBeElementsArrayOfSize(2);
 		await expect(byTestId('open-tasks')).toBeDisplayed();
@@ -75,7 +75,7 @@ describe('Sincronizar las issues de un Project', () => {
 		await browser.waitUntil(async () => openedInBrowser().includes('https://github.com/acme/api/pull/7'), { timeoutMsg: 'the PR was never opened in the browser' });
 	});
 
-	it('al volver a sincronizar, la que pasa a Done desaparece y la renombrada se actualiza', async () => {
+	it('on the next sync, the one moved to Done disappears and the renamed one is updated', async () => {
 		fakeGitHub().updateItem('PVTI_1', () => issue(1, 'Arreglar login', 'opt_done', ['octo-nexus'], 'CLOSED'));
 		fakeGitHub().updateItem('PVTI_4', () =>
 			issue(4, 'Revisar API v2', 'opt_doing', ['octo-nexus'], 'OPEN', [
@@ -92,7 +92,7 @@ describe('Sincronizar las issues de un Project', () => {
 		expect(await texts('task-pr')).toEqual(['#7 fusionada']);
 	});
 
-	it('si vuelve a pasar el filtro, vuelve a aparecer', async () => {
+	it('if it passes the filter again, it reappears', async () => {
 		fakeGitHub().updateItem('PVTI_1', () => issue(1, 'Arreglar login', 'opt_todo'));
 		await openSettings('projects');
 		await byTestId('project-sync').click();
@@ -110,7 +110,7 @@ describe('Sincronizar las issues de un Project', () => {
 		expect(await texts('task-issue')).toEqual(['acme/api#4']);
 	});
 
-	it('al abrir la app se sincroniza sola y trae los cambios de GitHub', async () => {
+	it('opening the app syncs on its own and brings in the changes from GitHub', async () => {
 		fakeGitHub().updateItem('PVTI_1', () => issue(1, 'Arreglar login', 'opt_doing'));
 		const before = fakeGitHub().requests.length;
 		await reloadApp();
@@ -122,12 +122,12 @@ describe('Sincronizar las issues de un Project', () => {
 		expect(nonSyncRequestsSince(before)).toEqual([]);
 	});
 
-	it('si un Project falla al sincronizar, la pantalla principal lo dice', async () => {
+	it('if a Project fails to sync, the main screen says so', async () => {
 		fakeGitHub().rateLimitResetEpochSeconds = Math.floor(Date.now() / 1000) + 3600;
 		await reloadApp();
 		await expect(byTestId('sync-problem')).toHaveText(expect.stringContaining('GitHub ha limitado las peticiones'));
 		await expect($$('[data-testid="task-row"]')).toBeElementsArrayOfSize(2);
-		// El aviso ofrece reintentar; con GitHub de vuelta, el problema desaparece.
+		// The notice offers a retry; with GitHub back, the problem goes away.
 		await expect(byTestId('toast')).toHaveAttribute('data-kind', 'error');
 		await expect(byTestId('toast-action')).toHaveText('Reintentar');
 		fakeGitHub().rateLimitResetEpochSeconds = null;

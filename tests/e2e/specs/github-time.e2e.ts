@@ -5,11 +5,11 @@ import { byTestId, connectGitHub, fakeGitHub, openSettings, clickRowAction, logO
 const setItemNumberRequests = () => fakeGitHub().requests.filter((r) => r.operation === 'SetItemNumber');
 
 /**
- * Subir el tiempo imputado de punta a punta: imputar desde la pantalla
- * principal → SQLite → "Sincronizar" en Ajustes → Rust → GitHub falso, que
- * acaba con base + tiempo de Nexus en Time Spent.
+ * Pushing logged time end to end: log from the main screen → SQLite →
+ * "Sincronizar" in Settings → Rust → fake GitHub, which ends up with baseline +
+ * Nexus time in Time Spent.
  */
-describe('Subir el tiempo imputado a GitHub', () => {
+describe('Pushing logged time to GitHub', () => {
 	before(async () => {
 		const github = fakeGitHub();
 		github.acceptToken('ghp_e2e_time', { login: 'octo-nexus', name: null });
@@ -17,7 +17,7 @@ describe('Subir el tiempo imputado a GitHub', () => {
 		github.addItem('PVT_sprint', {
 			id: 'PVTI_1',
 			content: { type: 'Issue', id: 'I_1', number: 1, title: 'Arreglar login', repository: 'acme/api', assignees: ['octo-nexus'] },
-			// Time Spent ya tenía 2 h apuntadas a mano.
+			// Time Spent already had 2 h logged by hand.
 			values: { PVTSSF_status: 'opt_doing', PVTF_spent: 2 }
 		});
 
@@ -34,8 +34,8 @@ describe('Subir el tiempo imputado a GitHub', () => {
 		await expect($$('[data-testid="task-row"]')).toBeElementsArrayOfSize(1);
 	});
 
-	it('imputar una cantidad que no se entiende avisa y no guarda nada', async () => {
-		// Imputar es una acción del plan: se planifica antes.
+	it('logging an amount that cannot be parsed warns and saves nothing', async () => {
+		// Logging is a plan action: plan the task first.
 		await clickRowAction('task-plan');
 		await clickRowAction('task-log', await byTestId('plan-row'));
 		await byTestId('task-log-other').click();
@@ -46,14 +46,14 @@ describe('Subir el tiempo imputado a GitHub', () => {
 		await expect(byTestId('capacity-tracked')).toHaveText('0m');
 	});
 
-	it('el cronómetro se inicia y se para desde la tarea', async () => {
+	it('the timer starts and stops from the task', async () => {
 		await byTestId('task-timer-start').click();
 		await expect(byTestId('task-timer-stop')).toBeDisplayed();
 		await byTestId('task-timer-stop').click();
 		await expect(byTestId('task-timer-start')).toBeDisplayed();
 	});
 
-	it('al imputar se sincroniza sola y GitHub recibe la base más lo imputado en Nexus', async () => {
+	it('logging syncs on its own and GitHub receives the baseline plus the time logged in Nexus', async () => {
 		await logOnRow(await byTestId('plan-row'), 30);
 		await expect(byTestId('home-error')).not.toBeExisting();
 
@@ -67,7 +67,7 @@ describe('Subir el tiempo imputado a GitHub', () => {
 		expect(fakeGitHub().itemValue('PVTI_1', 'PVTF_spent')).toBe(2.5);
 	});
 
-	it('volver a sincronizar sin imputar más no escribe otra vez', async () => {
+	it('syncing again without logging more does not write again', async () => {
 		const before = setItemNumberRequests().length;
 		await openSettings('projects');
 		await byTestId('project-sync').click();

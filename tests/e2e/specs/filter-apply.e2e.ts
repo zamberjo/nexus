@@ -12,11 +12,11 @@ function issue(number: number, title: string, status: string): FakeProjectItem {
 }
 
 /**
- * Cambiar el filtro de importación de un Project se aplica en el momento: las
- * tareas de una columna que pasa a excluirse desaparecen sin esperar a
- * sincronizar (aquí GitHub no responde, así que solo puede ser local).
+ * Changing a Project's import filter applies at once: the tasks in a column
+ * that becomes excluded disappear without waiting for a sync (GitHub does not
+ * answer here, so it can only be local).
  */
-describe('Aplicar al momento el filtro de importación', () => {
+describe('Applying the import filter at once', () => {
 	before(async () => {
 		const github = fakeGitHub();
 		github.acceptToken('ghp_e2e_filter', { login: 'octo-nexus', name: null });
@@ -34,8 +34,8 @@ describe('Aplicar al momento el filtro de importación', () => {
 		await expect(byTestId('project-sync-result')).toHaveText(expect.stringContaining('2 nuevas'));
 	});
 
-	it('excluir Todo quita sus tareas de Hoy aunque GitHub no responda', async () => {
-		// A partir de aquí GitHub limita las peticiones: la sincronización que sigue al cambio falla.
+	it('excluding Todo removes its tasks from Today even if GitHub does not answer', async () => {
+		// From here on GitHub rate-limits requests: the sync that follows the change fails.
 		fakeGitHub().rateLimitResetEpochSeconds = Math.floor(Date.now() / 1000) + 3600;
 		await byTestId('filter-edit').click();
 		await browser.$('[data-testid="filter-exclude"][value="opt_todo"]').click();

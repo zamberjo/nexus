@@ -18,7 +18,7 @@ const issue: FakeProjectItem = {
 	values: { PVTSSF_status: 'opt_todo', PVTF_estimate: 2 }
 };
 
-/** Botones y enlaces visibles sin `data-tip` (descritos para el mensaje de error). */
+/** Visible buttons and links without `data-tip` (described for the error message). */
 async function withoutTip(): Promise<string[]> {
 	return browser.execute(() => {
 		const visible = (el: Element) => {
@@ -37,10 +37,10 @@ async function expectAllTipped(screen: string): Promise<void> {
 }
 
 /**
- * Todo botón y todo enlace explica en su tooltip qué hace: se recorren las
- * pantallas con datos y se buscan los que no tienen `data-tip`.
+ * Every button and link explains in its tooltip what it does: walk the
+ * screens with data and look for those without `data-tip`.
  */
-describe('Tooltips en todos los botones y enlaces', () => {
+describe('Tooltips on every button and link', () => {
 	before(async () => {
 		const github = fakeGitHub();
 		github.acceptToken('ghp_e2e_tips', { login: 'octo-nexus', name: null });
@@ -64,14 +64,14 @@ describe('Tooltips en todos los botones y enlaces', () => {
 		await expect(allByTestId('plan-row')).toBeElementsArrayOfSize(1);
 	});
 
-	it('Hoy', async () => {
+	it('Today', async () => {
 		await expectAllTipped('Hoy');
 		await byTestId('plan-row').$('[data-testid="task-estimate"]').click();
 		await expectAllTipped('Hoy · selector de estimación');
 		await browser.keys(KEY.escape);
 	});
 
-	it('detalle de una tarea', async () => {
+	it('task detail', async () => {
 		await byTestId('plan-row').$('[data-testid="task-title"]').click();
 		await expect(byTestId('drawer')).toBeDisplayed();
 		await expectAllTipped('detalle');
@@ -83,7 +83,7 @@ describe('Tooltips en todos los botones y enlaces', () => {
 		await byTestId('drawer-close').click();
 	});
 
-	it('Bandeja en lista, tabla y roadmap, con filtros', async () => {
+	it('Inbox as list, table and roadmap, with filters', async () => {
 		await blur();
 		await browser.keys([KEY.alt, '2']);
 		await expect(allByTestId('inbox-row')).toBeElementsArrayOfSize(2);
@@ -107,7 +107,7 @@ describe('Tooltips en todos los botones y enlaces', () => {
 		await expectAllTipped('Kanban');
 	});
 
-	it('Ajustes, en cada una de sus seis subpáginas', async () => {
+	it('Settings, in each of its six subpages', async () => {
 		for (const section of ['apariencia', 'preferencias', 'cuenta', 'projects', 'inbox', 'datos'] as const) {
 			await openSettings(section);
 			if (section === 'projects') await expect(byTestId('project-sync')).toBeDisplayed();
@@ -118,7 +118,7 @@ describe('Tooltips en todos los botones y enlaces', () => {
 		await expectAllTipped('Ajustes · borrar datos');
 	});
 
-	it('el tooltip de «Completar» explica qué hace', async () => {
+	it('the «Completar» tooltip explains what it does', async () => {
 		await byTestId('nav-home').click();
 		await byTestId('plan-row').$('[data-testid="task-title"]').click();
 		await byTestId('detail-complete').moveTo();

@@ -23,10 +23,10 @@ const action = (label: string) => browser.$(`[data-testid="palette-action"][data
 const option = (label: string) => browser.$(`[data-testid="palette-option"][data-value="${label}"]`);
 
 /**
- * Acciones sobre una tarea desde la Command Palette, sin ratón: mover de
- * columna, estimar y asignar, cada una en su submenú, y que llegue a GitHub.
+ * Task actions from the Command Palette, without the mouse: move to a column,
+ * estimate and assign, each in its submenu, and the change reaching GitHub.
  */
-describe('Acciones de la Command Palette', () => {
+describe('Command Palette actions', () => {
 	before(async () => {
 		const github = fakeGitHub();
 		github.acceptToken('ghp_e2e_palette', { login: 'octo-nexus', name: null });
@@ -46,7 +46,7 @@ describe('Acciones de la Command Palette', () => {
 		await appReady();
 	});
 
-	it('ofrece acciones sobre la tarea encontrada', async () => {
+	it('offers actions on the task it found', async () => {
 		await paletteFor('login');
 		expect(await allByTestId('palette-action').map((a) => a.getAttribute('data-value'))).toEqual([
 			'Abrir en el panel',
@@ -59,7 +59,7 @@ describe('Acciones de la Command Palette', () => {
 		]);
 	});
 
-	it('Mover a columna… abre un submenú con las columnas y mueve la tarea en GitHub', async () => {
+	it('Mover a columna… opens a submenu with the columns and moves the task on GitHub', async () => {
 		await action('Mover a columna…').click();
 		await expect(byTestId('palette')).toHaveAttribute('data-mode', 'move');
 		expect(await allByTestId('palette-option').map((o) => o.getAttribute('data-value'))).toEqual(['Todo', 'In Progress', 'Done']);
@@ -68,7 +68,7 @@ describe('Acciones de la Command Palette', () => {
 		await browser.waitUntil(async () => fakeGitHub().itemValue('PVTI_1', 'PVTSSF_status') === 'opt_doing', { timeoutMsg: 'GitHub never moved the issue' });
 	});
 
-	it('Esc en un submenú vuelve a las acciones sin cerrar la paleta', async () => {
+	it('Esc in a submenu goes back to the actions without closing the palette', async () => {
 		await paletteFor('login');
 		await action('Estimar…').click();
 		await expect(byTestId('palette')).toHaveAttribute('data-mode', 'estimate');
@@ -78,7 +78,7 @@ describe('Acciones de la Command Palette', () => {
 		await expect(byTestId('palette')).not.toBeExisting();
 	});
 
-	it('Estimar… acepta los minutos escritos y los sube a GitHub en horas', async () => {
+	it('Estimar… accepts typed minutes and pushes them to GitHub in hours', async () => {
 		await paletteFor('login');
 		await action('Estimar…').click();
 		await browser.keys('90');
@@ -88,7 +88,7 @@ describe('Acciones de la Command Palette', () => {
 		await browser.waitUntil(async () => fakeGitHub().itemValue('PVTI_1', 'PVTF_estimate') === 1.5, { timeoutMsg: 'GitHub never got the estimate' });
 	});
 
-	it('Asignar a… asigna en GitHub a alguien que ya aparece en otras tareas', async () => {
+	it('Asignar a… assigns on GitHub someone who already appears on other tasks', async () => {
 		await paletteFor('login');
 		await action('Asignar a…').click();
 		await expect(byTestId('palette')).toHaveAttribute('data-mode', 'assign');
@@ -100,7 +100,7 @@ describe('Acciones de la Command Palette', () => {
 		});
 	});
 
-	it('en el Kanban, arrastrar una tarjeta a otra columna la mueve al momento y en GitHub', async () => {
+	it('on the Kanban, dragging a card to another column moves it at once and on GitHub', async () => {
 		await blur();
 		await browser.keys([KEY.alt, '3']);
 		await expect(allByTestId('kanban-card')).toBeElementsArrayOfSize(2);

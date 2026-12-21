@@ -2,11 +2,11 @@ import { browser, expect } from '@wdio/globals';
 import { KEY, allByTestId, appReady, byTestId, textsOf, openTimeLog } from '../support';
 
 /**
- * Imputar tiempo desde el detalle de una tarea (aquí a pantalla completa)
- * diciendo solo cuánto: hoy el bloque termina ahora; otro día va detrás de lo
- * ya imputado ese día, o a las 09:00.
+ * Log time from a task's detail (full screen here) by giving only the
+ * duration: today the block ends now; on another day it goes after what is
+ * already logged that day, or at 09:00.
  */
-describe('Imputar tiempo desde el detalle', () => {
+describe('Logging time from the detail', () => {
 	before(async () => {
 		await appReady();
 		await byTestId('task-new-title').setValue('Revisar contrato');
@@ -18,12 +18,12 @@ describe('Imputar tiempo desde el detalle', () => {
 		await expect(byTestId('detail-title')).toHaveText('Revisar contrato');
 	});
 
-	it('sin duración no se puede imputar', async () => {
+	it('without a duration nothing can be logged', async () => {
 		await openTimeLog();
 		await expect(byTestId('quick-log-add')).toBeDisabled();
 	});
 
-	it('hoy, «30m» e Imputar guarda un bloque que termina ahora', async () => {
+	it('today, «30m» and Imputar save a block that ends now', async () => {
 		await browser.$('[data-testid="quick-log-preset"][data-minutes="30"]').click();
 		await expect(byTestId('quick-log-duration')).toHaveValue('30m');
 		await expect(byTestId('quick-log-preview')).toBeDisplayed();
@@ -33,7 +33,7 @@ describe('Imputar tiempo desde el detalle', () => {
 		await expect(byTestId('quick-log-duration')).toHaveValue('');
 	});
 
-	it('en un día anterior, el primer bloque empieza a las 09:00 y el siguiente va detrás', async () => {
+	it('on an earlier day, the first block starts at 09:00 and the next one follows it', async () => {
 		await byTestId('quick-log-date-prev').click();
 		await expect(byTestId('quick-log-date-toggle')).toHaveText('Ayer');
 		await byTestId('quick-log-duration').setValue('1h30');
@@ -48,7 +48,7 @@ describe('Imputar tiempo desde el detalle', () => {
 		expect((await textsOf('entry-range')).filter((r) => r.startsWith('Ayer'))).toEqual(['Ayer 10:30 – 11:15', 'Ayer 09:00 – 10:30']);
 	});
 
-	it('una duración que no se entiende no imputa nada', async () => {
+	it('a duration that cannot be parsed logs nothing', async () => {
 		await byTestId('quick-log-duration').setValue('un rato');
 		await expect(byTestId('quick-log-add')).toBeDisabled();
 		await expect(byTestId('quick-log-preview')).not.toBeExisting();

@@ -1,9 +1,9 @@
 import { browser, expect } from '@wdio/globals';
 import { KEY, allByTestId, appReady, byTestId, clickRowAction, openSettings } from '../support';
 
-/** Valor resuelto de un token `--nx-*` (en minúsculas, como lo da el navegador). */
+/** Resolved value of a `--nx-*` token (lowercase, as the browser returns it). */
 const token = (name: string) => browser.execute((n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim().toLowerCase(), name);
-/** Color calculado de una propiedad de un elemento, y el de un token pasado por el mismo navegador para comparar. */
+/** Computed colour of an element's property, and a token's colour resolved by the same browser to compare with. */
 const style = (testId: string, property: string) =>
 	browser.execute((id, prop) => getComputedStyle(document.querySelector(`[data-testid="${id}"]`)!).getPropertyValue(prop), testId, property);
 const resolved = (cssValue: string, property: string) =>
@@ -21,11 +21,11 @@ const resolved = (cssValue: string, property: string) =>
 	);
 
 /**
- * Rediseño 1.1, fase 1: tokens con más contraste en los dos temas, un borde
- * propio para casillas (3:1), el sistema de botones y los chips de columna
- * teñidos con su color.
+ * Redesign 1.1, phase 1: higher-contrast tokens in both themes, a dedicated
+ * checkbox border (3:1), the button system and column chips tinted with their
+ * colour.
  */
-describe('Sistema visual del rediseño 1.1', () => {
+describe('Redesign 1.1 visual system', () => {
 	before(async () => {
 		await appReady();
 		await byTestId('task-new-title').setValue('Probar el sistema visual');
@@ -33,7 +33,7 @@ describe('Sistema visual del rediseño 1.1', () => {
 		await expect(allByTestId('task-row')).toBeElementsArrayOfSize(1);
 	});
 
-	it('en claro, el texto atenuado y los avisos van un paso más oscuros, y hay tokens de control y de columna', async () => {
+	it('in light, muted text and warnings are one step darker, and there are control and column tokens', async () => {
 		expect(await token('--nx-text-3')).toBe('#5f6674');
 		expect(await token('--nx-warn')).toBe('#8a5009');
 		expect(await token('--nx-control')).toBe('#858b97');
@@ -41,13 +41,13 @@ describe('Sistema visual del rediseño 1.1', () => {
 		expect(await token('--nx-col-prog')).toBe('#1c60c4');
 	});
 
-	it('un solo primario por zona: con el plan vacío, «Proponer plan» del bloque vacío; el de la cabecera, secundario', async () => {
+	it('one primary per area: with an empty plan, the empty block\'s «Proponer plan» is primary and the header one secondary', async () => {
 		const accent = await resolved('var(--nx-accent-solid)', 'background-color');
 		expect(await style('plan-empty-propose', 'background-color')).toBe(accent);
 		expect(await style('plan-propose', 'background-color')).not.toBe(accent);
 	});
 
-	it('las casillas usan el borde de control y, marcadas, el acento', async () => {
+	it('checkboxes use the control border and, when checked, the accent', async () => {
 		await clickRowAction('task-plan');
 		await expect(byTestId('task-complete')).toBeDisplayed();
 		expect(await style('task-complete', 'border-top-color')).toBe(await resolved('var(--nx-control)', 'border-top-color'));
@@ -58,7 +58,7 @@ describe('Sistema visual del rediseño 1.1', () => {
 		await byTestId('task-complete').click();
 	});
 
-	it('el chip de columna va teñido del color de la columna, sin borde', async () => {
+	it('the column chip is tinted with the column colour, without a border', async () => {
 		const chip = await browser.execute(() => {
 			const text = document.querySelector('[data-testid="plan-row"] [data-testid="task-column"]');
 			const el = text?.parentElement as HTMLElement | null;
@@ -69,7 +69,7 @@ describe('Sistema visual del rediseño 1.1', () => {
 		expect(chip!.border).toBe('0px');
 	});
 
-	it('en oscuro suben el gris atenuado y las etiquetas, con el tinte al 16 %', async () => {
+	it('in dark, muted grey and labels get lighter, with a 16 % tint', async () => {
 		await openSettings('apariencia');
 		await byTestId('theme-dark').click();
 		await browser.waitUntil(async () => (await browser.execute(() => document.documentElement.dataset['theme'])) === 'dark');

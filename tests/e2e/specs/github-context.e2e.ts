@@ -27,11 +27,10 @@ function issue(checks: { state: 'SUCCESS' | 'FAILURE' | 'PENDING'; passed: numbe
 }
 
 /**
- * Contexto de GitHub en filas y tarjetas: labels con su color, personas
- * asignadas, comentarios, rama de la PR y estado de sus checks, que se
- * actualiza al sincronizar.
+ * GitHub context on rows and cards: labels with their colour, assignees,
+ * comments, the PR branch and the state of its checks, which updates on sync.
  */
-describe('Contexto de GitHub en filas y tarjetas', () => {
+describe('GitHub context on rows and cards', () => {
 	before(async () => {
 		const github = fakeGitHub();
 		github.acceptToken('ghp_e2e_context', { login: 'octo-nexus', name: null });
@@ -48,18 +47,18 @@ describe('Contexto de GitHub en filas y tarjetas', () => {
 		await expect(byTestId('project-sync-result')).toHaveText(expect.stringContaining('1 nuevas'));
 	});
 
-	it('la fila de Hoy enseña la PR; en cómoda, también el estado de sus checks', async () => {
+	it('the Today row shows the PR; in comfortable density, also the state of its checks', async () => {
 		await byTestId('nav-home').click();
 		await expect(allByTestId('task-row')).toBeElementsArrayOfSize(1);
 		expect(await textsOf('task-pr')).toEqual(['#31 abierta']);
-		// La compacta deja los checks fuera (rediseño 1.1): salen en la cómoda.
+		// Compact density leaves the checks out (redesign 1.1): they show in comfortable.
 		await expect(byTestId('checks')).not.toExist();
 		await byTestId('density-comfortable').click();
 		await expect(byTestId('checks')).toHaveAttribute('data-state', 'pending');
 		await byTestId('density-compact').click();
 	});
 
-	it('la tarjeta del Kanban enseña labels, asignados, PR con checks y comentarios (la rama ya no)', async () => {
+	it('the Kanban card shows labels, assignees, the PR with checks and comments (no longer the branch)', async () => {
 		await byTestId('nav-kanban').click();
 		await expect(allByTestId('kanban-card')).toBeElementsArrayOfSize(1);
 		expect(await textsOf('label')).toEqual(['bug', 'auth']);
@@ -70,7 +69,7 @@ describe('Contexto de GitHub en filas y tarjetas', () => {
 		expect(await textsOf('comments')).toEqual(['4']);
 	});
 
-	it('cuando los checks pasan en GitHub, la tarjeta lo refleja al sincronizar', async () => {
+	it('when the checks pass on GitHub, the card reflects it on sync', async () => {
 		fakeGitHub().updateItem('PVTI_1', () => issue({ state: 'SUCCESS', passed: 4, total: 4 }));
 		await reloadApp();
 		await browser.waitUntil(async () => (await byTestId('checks').getAttribute('data-state')) === 'success', {

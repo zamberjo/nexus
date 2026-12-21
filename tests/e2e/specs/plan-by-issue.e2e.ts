@@ -14,7 +14,7 @@ function issue(number: number, title: string): FakeProjectItem {
 const planTitles = () =>
 	browser.$$('[data-testid="plan-row"] [data-testid="task-title"]').map(async (e) => String(await e.getProperty('textContent')).trim());
 
-/** Escribe en «Añadir al plan…» y espera a que las sugerencias sean `expected` (la búsqueda va con un pequeño retardo). */
+/** Types into «Añadir al plan…» and waits for the suggestions to be `expected` (the search is slightly debounced). */
 async function typeInPlan(text: string, expected: string[]): Promise<void> {
 	await byTestId('plan-new-title').setValue(text);
 	await browser.waitUntil(async () => JSON.stringify(await textsOf('plan-suggestion-title')) === JSON.stringify(expected), {
@@ -22,14 +22,14 @@ async function typeInPlan(text: string, expected: string[]): Promise<void> {
 	});
 }
 
-/** Total de tareas en Hoy (plan + pendientes), para comprobar que no se duplica nada. */
+/** Total tasks on Today (plan + pending), to check nothing gets duplicated. */
 const allTasks = async () => (await allByTestId('plan-row')).length + (await allByTestId('task-row')).length;
 
 /**
- * «Añadir al plan…» en Hoy busca la tarea por número de issue o por título.
- * Si existe la planifica; si no, crea una tarea local y la planifica.
+ * «Añadir al plan…» on Today looks the task up by issue number or title. If it
+ * exists it plans it; otherwise it creates a local task and plans that.
  */
-describe('Añadir al plan por número de issue o título', () => {
+describe('Adding to the plan by issue number or title', () => {
 	before(async () => {
 		const github = fakeGitHub();
 		github.acceptToken('ghp_e2e_plan', { login: 'octo-nexus', name: null });
@@ -52,7 +52,7 @@ describe('Añadir al plan por número de issue o título', () => {
 		await expect(allByTestId('task-row')).toBeElementsArrayOfSize(3);
 	});
 
-	it('#773 y Enter planifica la tarea de esa issue', async () => {
+	it("#773 and Enter plans that issue's task", async () => {
 		await typeInPlan('#773', ['Migrar a Postgres']);
 		await browser.keys(KEY.enter);
 		await expect(allByTestId('plan-row')).toBeElementsArrayOfSize(1);
@@ -61,7 +61,7 @@ describe('Añadir al plan por número de issue o título', () => {
 		expect(await allTasks()).toBe(3);
 	});
 
-	it('una issue que no está importada avisa y no crea nada', async () => {
+	it('an issue that is not imported shows a notice and creates nothing', async () => {
 		await typeInPlan('acme/api#999', []);
 		await expect(byTestId('plan-suggestions-message')).toHaveText(expect.stringContaining('No hay ninguna tarea abierta con la issue acme/api#999'));
 		await browser.keys(KEY.enter);
@@ -69,7 +69,7 @@ describe('Añadir al plan por número de issue o título', () => {
 		expect(await allTasks()).toBe(3);
 	});
 
-	it('el título exacto de una tarea existente la planifica sin duplicarla', async () => {
+	it('the exact title of an existing task plans it without duplicating it', async () => {
 		await typeInPlan('escribir informe', ['Escribir informe', 'Crear tarea «escribir informe»']);
 		await expect(browser.$('[data-testid="plan-suggestion"][data-selected="true"]')).toHaveAttribute('data-kind', 'task');
 		await browser.keys(KEY.enter);
@@ -78,7 +78,7 @@ describe('Añadir al plan por número de issue o título', () => {
 		expect(await allTasks()).toBe(3);
 	});
 
-	it('con una coincidencia parcial Enter crearía otra tarea: ↓ elige la existente', async () => {
+	it('with a partial match Enter would create another task: ↓ picks the existing one', async () => {
 		await typeInPlan('sso', ['Login con SSO', 'Crear tarea «sso»']);
 		await expect(browser.$('[data-testid="plan-suggestion"][data-selected="true"]')).toHaveAttribute('data-kind', 'create');
 		await browser.keys(KEY.arrowDown);
@@ -88,7 +88,7 @@ describe('Añadir al plan por número de issue o título', () => {
 		expect(await planTitles()).toEqual(['Migrar a Postgres', 'Escribir informe', 'Login con SSO']);
 	});
 
-	it('un título que no existe crea una tarea local y la planifica', async () => {
+	it('a title that does not exist creates a local task and plans it', async () => {
 		await typeInPlan('Llamar a proveedores', ['Crear tarea «Llamar a proveedores»']);
 		await browser.keys(KEY.enter);
 		await expect(allByTestId('plan-row')).toBeElementsArrayOfSize(4);

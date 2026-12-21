@@ -26,10 +26,10 @@ async function expectOpened(urls: string[]): Promise<void> {
 }
 
 /**
- * Abrir la issue (o una PR) de una tarea en el navegador del sistema: desde el
- * detalle, con la tecla o, desde la paleta y con el badge de la PR.
+ * Open a task's issue (or a PR) in the system browser: from the detail, with
+ * the o key, from the palette and with the PR badge.
  */
-describe('Abrir en GitHub', () => {
+describe('Open on GitHub', () => {
 	before(async () => {
 		const github = fakeGitHub();
 		github.acceptToken('ghp_e2e_open', { login: 'octo-nexus', name: null });
@@ -51,27 +51,27 @@ describe('Abrir en GitHub', () => {
 		await expect(allByTestId('task-row')).toBeElementsArrayOfSize(2);
 	});
 
-	it('el botón del detalle abre la issue en el navegador', async () => {
+	it('the detail button opens the issue in the browser', async () => {
 		await (await allByTestId('task-row'))[0]!.$('[data-testid="task-title"]').click();
 		await expect(byTestId('detail-issue')).toHaveText('acme/api#773');
 		await byTestId('detail-open-github').click();
 		await expectOpened(['https://github.com/acme/api/issues/773']);
 	});
 
-	it('el badge de la PR abre la PR', async () => {
+	it('the PR badge opens the PR', async () => {
 		await byTestId('detail-pr').click();
 		await expectOpened(['https://github.com/acme/api/issues/773', 'https://github.com/acme/api/pull/80']);
 		await byTestId('drawer-close').click();
 	});
 
-	it('en Hoy, o abre la issue de la tarea seleccionada', async () => {
+	it("on Today, o opens the selected task's issue", async () => {
 		await blur();
 		await browser.keys('j');
 		await browser.keys('o');
 		await expectOpened(['https://github.com/acme/api/issues/773', 'https://github.com/acme/api/pull/80', 'https://github.com/acme/api/issues/773']);
 	});
 
-	it('en una tarea local no hay nada que abrir: no se ofrece y o avisa', async () => {
+	it('a local task has nothing to open: it is not offered and o shows a notice', async () => {
 		await browser.keys('j');
 		await expect((await allByTestId('task-row'))[1]!).toHaveAttribute('data-selected', 'true');
 		await browser.keys('o');
@@ -83,7 +83,7 @@ describe('Abrir en GitHub', () => {
 		expect(openedInBrowser()).toHaveLength(3);
 	});
 
-	it('la paleta ofrece «Abrir en GitHub»', async () => {
+	it('the palette offers «Abrir en GitHub»', async () => {
 		await blur();
 		await browser.keys([KEY.ctrl, 'k']);
 		await browser.keys('postgres');
@@ -96,7 +96,7 @@ describe('Abrir en GitHub', () => {
 		]);
 	});
 
-	it('a pantalla completa, o también abre la issue', async () => {
+	it('in full screen, o also opens the issue', async () => {
 		await (await allByTestId('task-row'))[0]!.$('[data-testid="task-title"]').click();
 		await byTestId('drawer-expand').click();
 		await browser.waitUntil(async () => new URL(await browser.getUrl()).pathname.startsWith('/tasks/'));

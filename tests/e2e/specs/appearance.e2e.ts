@@ -5,16 +5,16 @@ const dataTheme = () => browser.execute(() => document.documentElement.dataset['
 const background = () => browser.execute(() => getComputedStyle(document.body).backgroundColor);
 
 /**
- * Aspecto: el tema claro u oscuro se elige en Ajustes, se aplica a toda la
- * app con los tokens del diseño y se recuerda (SQLite); la barra lateral se
- * colapsa con Ctrl+B.
+ * Appearance: the light or dark theme is chosen in Settings, applies to the
+ * whole app through the design tokens and is remembered (SQLite); Ctrl+B
+ * collapses the sidebar.
  */
-describe('Tema y barra lateral', () => {
+describe('Theme and sidebar', () => {
 	before(async () => {
 		await appReady();
 	});
 
-	it('elegir Oscuro cambia los colores de toda la app', async () => {
+	it('choosing Dark changes the colours of the whole app', async () => {
 		await openSettings();
 		await byTestId('theme-light').click();
 		await browser.waitUntil(async () => (await dataTheme()) === 'light');
@@ -23,17 +23,17 @@ describe('Tema y barra lateral', () => {
 		await browser.waitUntil(async () => (await dataTheme()) === 'dark');
 		await expect(byTestId('theme-dark')).toHaveAttribute('aria-pressed', 'true');
 		expect(await background()).not.toBe(light);
-		// Gris profundo del diseño (#0F1218), nunca negro puro.
+		// The design's deep grey (#0F1218), never pure black.
 		expect(await background()).toBe('rgb(15, 18, 24)');
 	});
 
-	it('el tema elegido se mantiene al recargar', async () => {
+	it('the chosen theme survives a reload', async () => {
 		await reloadApp();
 		await browser.waitUntil(async () => (await dataTheme()) === 'dark');
 		await expect(byTestId('theme-dark')).toHaveAttribute('aria-pressed', 'true');
 	});
 
-	it('volver a Claro desde la paleta', async () => {
+	it('switching back to Light from the palette', async () => {
 		await blur();
 		await browser.keys([KEY.ctrl, 'k']);
 		await browser.keys('tema claro');
@@ -42,7 +42,7 @@ describe('Tema y barra lateral', () => {
 		expect(await background()).toBe('rgb(243, 242, 238)');
 	});
 
-	it('Ctrl+B colapsa y expande la barra lateral', async () => {
+	it('Ctrl+B collapses and expands the sidebar', async () => {
 		await expect(byTestId('sidebar')).toHaveAttribute('data-collapsed', 'false');
 		await blur();
 		await browser.keys([KEY.ctrl, 'b']);

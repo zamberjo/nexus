@@ -1,7 +1,7 @@
 import { browser, expect } from '@wdio/globals';
 import { KEY, allByTestId, byTestId, expectTextContent, fillInput, textsOf, appReady, openTimeLog } from '../support';
 
-/** Añade un bloque desde el formulario del detalle. */
+/** Adds a block from the detail form. */
 async function addBlock(from: string, to: string, note = ''): Promise<void> {
 	await openTimeLog();
 	await byTestId('entry-new-start').setValue(from);
@@ -11,10 +11,10 @@ async function addBlock(from: string, to: string, note = ''): Promise<void> {
 }
 
 /**
- * Detalle de una tarea local: sus bloques de tiempo se añaden, se corrigen y
- * se borran, y el total se recalcula; también se cronometra y se completa.
+ * Detail of a local task: its time blocks are added, corrected and deleted,
+ * and the total is recomputed; it is also timed and completed.
  */
-describe('Detalle de tarea y bloques de tiempo', () => {
+describe('Task detail and time blocks', () => {
 	before(async () => {
 		await appReady();
 		await byTestId('task-new-title').setValue('Preparar demo');
@@ -24,20 +24,20 @@ describe('Detalle de tarea y bloques de tiempo', () => {
 		await expect(byTestId('drawer')).toBeDisplayed();
 	});
 
-	it('muestra la tarea sin tiempo imputado', async () => {
+	it('shows the task with no time logged', async () => {
 		await expect(byTestId('detail-title')).toHaveText('Preparar demo');
 		await expect(byTestId('detail-issue')).toHaveText('tarea local');
 		await expect(byTestId('entries-empty')).toBeDisplayed();
 		await expect(byTestId('detail-tracked')).toHaveText('0m');
 	});
 
-	it('un bloque con el fin antes del inicio se rechaza', async () => {
+	it('a block ending before it starts is rejected', async () => {
 		await addBlock('10:00', '09:00');
 		await expect(byTestId('detail-error')).toBeDisplayed();
 		await expect(byTestId('entries-empty')).toBeDisplayed();
 	});
 
-	it('añadir bloques suma su duración al total', async () => {
+	it('adding blocks adds their duration to the total', async () => {
 		await addBlock('09:00', '10:30', 'preparación');
 		await expect(byTestId('detail-tracked')).toHaveText('1h 30m');
 		await addBlock('11:00', '11:15');
@@ -46,7 +46,7 @@ describe('Detalle de tarea y bloques de tiempo', () => {
 		await expect(byTestId('detail-error')).not.toBeExisting();
 	});
 
-	it('corregir un bloque cambia su duración y el total', async () => {
+	it('correcting a block changes its duration and the total', async () => {
 		await (await allByTestId('time-entry'))[1]!.$('[data-testid="entry-edit"]').click();
 		await byTestId('entry-end').setValue('10');
 		await byTestId('entry-save').click();
@@ -54,24 +54,24 @@ describe('Detalle de tarea y bloques de tiempo', () => {
 		expect(await textsOf('entry-duration')).toEqual(['15m', '1h']);
 	});
 
-	it('borrar un bloque lo quita del total', async () => {
+	it('deleting a block removes it from the total', async () => {
 		await (await allByTestId('time-entry'))[0]!.$('[data-testid="entry-delete"]').click();
 		await expect(allByTestId('time-entry')).toBeElementsArrayOfSize(1);
 		await expect(byTestId('detail-tracked')).toHaveText('1h');
 	});
 
-	it('el cronómetro se arranca desde el detalle y abre un bloque en marcha', async () => {
+	it('the timer starts from the detail and opens a running block', async () => {
 		await byTestId('detail-timer').click();
 		await expect(byTestId('detail-timer')).toHaveAttribute('data-running', 'true');
 		await expectTextContent('timer-task', 'Preparar demo');
 		await expect(allByTestId('time-entry')).toBeElementsArrayOfSize(2);
-		// La lista va por hora de inicio: antes de las 09:00 el bloque fijo de las 09:00 queda delante del cronómetro.
+		// The list is sorted by start time: before 09:00 the fixed 09:00 block sits ahead of the timer.
 		expect((await textsOf('entry-range')).filter((r) => r.includes('en marcha'))).toHaveLength(1);
 		await byTestId('detail-timer').click();
 		await expect(byTestId('timer-resume')).toBeDisplayed();
 	});
 
-	it('completar la tarea la saca de Pendientes', async () => {
+	it('completing the task removes it from Pendientes', async () => {
 		await byTestId('detail-complete').click();
 		await expect(byTestId('detail-complete')).toHaveText('Reabrir');
 		await byTestId('nav-home').click();

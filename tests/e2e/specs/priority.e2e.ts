@@ -20,11 +20,11 @@ const issue = (n: number, title: string, prio: string): FakeProjectItem => ({
 });
 
 /**
- * Prioridades P0/P1/P2 del campo Priority del Project: se detectan solas, se
- * ven con sus nombres, ordenan (P0 la más prioritaria) y cambiarlas en Nexus
- * llega a GitHub.
+ * P0/P1/P2 priorities from the Project's Priority field: detected on their
+ * own, shown with their names, sortable (P0 first), and changing them in
+ * Nexus reaches GitHub.
  */
-describe('Prioridades de las issues', () => {
+describe('Issue priorities', () => {
 	before(async () => {
 		const github = fakeGitHub();
 		github.acceptToken('ghp_e2e_prio', { login: 'octo-nexus', name: null });
@@ -42,28 +42,28 @@ describe('Prioridades de las issues', () => {
 		await expect(byTestId('project-sync-result')).toHaveText(expect.stringContaining('2 nuevas'));
 	});
 
-	it('Ajustes enseña el campo de prioridad detectado y sus opciones en orden', async () => {
+	it('Settings shows the detected priority field and its options in order', async () => {
 		await expect(byTestId('wf-priority-field')).toHaveValue('F_prio');
 		expect(await textsOf('wf-priority-option')).toEqual(['P0', 'P1', 'P2']);
 	});
 
-	it('la Bandeja en tabla enseña P0/P2 y ordena con P0 primero', async () => {
+	it('the Inbox table shows P0/P2 and sorts with P0 first', async () => {
 		await blur();
 		await browser.keys([KEY.alt, '2']);
 		await byTestId('layout-table').click();
 		await byTestId('sort-priority').click();
 		await browser.waitUntil(async () => (await textsOf('table-priority')).length === 2);
 		const first = await textsOf('table-priority');
-		// Un clic ordena por prioridad; si quedó de menor a mayor, otro lo invierte.
+		// One click sorts by priority; if it ended up ascending, another reverses it.
 		if (first[0] !== 'P0') await byTestId('sort-priority').click();
 		await browser.waitUntil(async () => JSON.stringify(await textsOf('table-priority')) === '["P0","P2"]', { timeoutMsg: 'P0 never came first' });
 		expect(await textsOf('table-title')).toEqual(['Urgente', 'Menor']);
 	});
 
-	it('en el detalle se elige entre P0, P1 y P2, y el cambio llega a GitHub', async () => {
+	it('the detail picks between P0, P1 and P2, and the change reaches GitHub', async () => {
 		await (await allByTestId('table-title'))[1]!.click();
 		await expect(byTestId('detail-title')).toHaveText('Menor');
-		// Primero salen los niveles de Nexus y, al cargar el Project, sus opciones: se espera a las de GitHub.
+		// Nexus levels show first and the Project options once it loads: wait for the GitHub ones.
 		const optionTexts = () =>
 			browser.execute(() => [...document.querySelectorAll('[data-testid="detail-priority"] option')].map((o) => o.textContent?.trim() ?? ''));
 		await browser.waitUntil(async () => JSON.stringify(await optionTexts()) === '["Sin prioridad","P0","P1","P2"]', {

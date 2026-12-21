@@ -29,11 +29,10 @@ async function storedPreferences(): Promise<Record<string, unknown>> {
 }
 
 /**
- * Densidad de las listas: compacta (una línea) o cómoda (dos, con repo,
- * etiquetas, PR y checks). Cada lista recuerda la suya; en Ajustes se elige
- * la de todas.
+ * List density: compact (one line) or comfortable (two, with repo, labels, PR
+ * and checks). Each list remembers its own; Settings sets it for all of them.
  */
-describe('Densidad compacta y cómoda', () => {
+describe('Compact and comfortable density', () => {
 	before(async () => {
 		const github = fakeGitHub();
 		github.acceptToken('ghp_e2e_density', { login: 'octo-nexus', name: null });
@@ -54,12 +53,12 @@ describe('Densidad compacta y cómoda', () => {
 		await expect(allByTestId('plan-row')).toBeElementsArrayOfSize(1);
 	});
 
-	it('de entrada es compacta: una línea, sin la segunda de detalles', async () => {
+	it('it starts compact: one line, without the second line of details', async () => {
 		expect(await densityOf('plan-row')).toBe('compact');
 		await expect(byTestId('task-line2')).not.toBeExisting();
 	});
 
-	it('el selector de Hoy la pasa a cómoda, con repo, etiqueta, PR con estado, checks y rótulos', async () => {
+	it('the Today toggle switches it to comfortable, with repo, label, PR with state, checks and captions', async () => {
 		await byTestId('density-comfortable').click();
 		await browser.waitUntil(async () => (await densityOf('plan-row')) === 'comfortable', { timeoutMsg: 'Today never turned comfortable' });
 		const line2 = String(await byTestId('task-line2').getProperty('textContent'));
@@ -69,17 +68,17 @@ describe('Densidad compacta y cómoda', () => {
 		await expect(byTestId('checks')).toHaveText(expect.stringContaining('3/3'));
 		await expect(byTestId('task-comments')).toHaveText('2');
 		await expect(byTestId('task-tracked-label')).toHaveText('sin imputar');
-		// En Hoy solo se pinta la prioridad P0 o P1; esta issue no tiene.
+		// Today only paints P0 or P1 priority; this issue has none.
 		await expect(byTestId('priority-glyph')).not.toExist();
 		expect((await storedPreferences())['viewDensities']).toEqual({ today: 'comfortable' });
 	});
 
-	it('la Bandeja guarda la suya: sigue compacta, y V D la alterna', async () => {
+	it('the Inbox keeps its own: it stays compact, and V D toggles it', async () => {
 		await blur();
 		await browser.keys([KEY.alt, '2']);
 		await expect(allByTestId('inbox-row')).toBeElementsArrayOfSize(1);
 		expect(await densityOf('inbox-row')).toBe('compact');
-		// La compacta del rediseño 1.1 ya no enseña la rama: la PR con su icono de checks.
+		// Since redesign 1.1 the compact row no longer shows the branch: just the PR with its checks icon.
 		expect(await textsOf('task-pr')).toEqual([expect.stringContaining('#8')]);
 		await expect(byTestId('branch')).not.toExist();
 		await blur();
@@ -95,7 +94,7 @@ describe('Densidad compacta y cómoda', () => {
 		await browser.waitUntil(async () => (await densityOf('inbox-row')) === 'compact', { timeoutMsg: 'V D never toggled back' });
 	});
 
-	it('V D también alterna la de Hoy, y se recuerda al recargar', async () => {
+	it('V D also toggles Today\'s, and it is remembered after a reload', async () => {
 		await byTestId('nav-home').click();
 		await appReady();
 		expect(await densityOf('plan-row')).toBe('comfortable');
@@ -112,7 +111,7 @@ describe('Densidad compacta y cómoda', () => {
 		await browser.waitUntil(async () => (await densityOf('plan-row')) === 'comfortable', { timeoutMsg: 'the density was not remembered' });
 	});
 
-	it('en Ajustes, sin recordar por vista, la tarjeta elegida manda en todas las listas', async () => {
+	it('in Settings, without per-view memory, the chosen card applies to every list', async () => {
 		await openSettings();
 		await expect(byTestId('density-card-compact')).toHaveAttribute('data-chosen', 'true');
 		await expect(byTestId('density-reset')).toBeEnabled();
@@ -127,7 +126,7 @@ describe('Densidad compacta y cómoda', () => {
 		await browser.keys([KEY.alt, '2']);
 		await expect(allByTestId('inbox-row')).toBeElementsArrayOfSize(1);
 		await browser.waitUntil(async () => (await densityOf('inbox-row')) === 'comfortable', { timeoutMsg: 'the Bandeja did not follow the global density' });
-		// Sin recordar por vista, cambiar desde una lista cambia la de todas.
+		// Without per-view memory, changing it from one list changes it for all.
 		await byTestId('density-compact').click();
 		await byTestId('nav-home').click();
 		await appReady();

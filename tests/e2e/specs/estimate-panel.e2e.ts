@@ -14,10 +14,10 @@ function issue(number: number, title: string, estimate: number | null): FakeProj
 const titles = () => textsOf('unestimated-title');
 
 /**
- * Panel «Sin estimar»: lo tuyo sin estimación, con un aviso y su número en la
- * barra lateral, para estimarlo de un tirón con un clic o con el teclado.
+ * «Sin estimar» panel: your tasks without an estimate, flagged with their count
+ * in the sidebar, to estimate them in one go with a click or the keyboard.
  */
-describe('Panel «Sin estimar»', () => {
+describe('«Sin estimar» panel', () => {
 	before(async () => {
 		const github = fakeGitHub();
 		github.acceptToken('ghp_e2e_estimate', { login: 'octo-nexus', name: null });
@@ -48,11 +48,11 @@ describe('Panel «Sin estimar»', () => {
 			return r === undefined ? null : { estimated: r.getAttribute('data-estimated'), skipped: r.getAttribute('data-skipped'), selected: r.getAttribute('data-selected') };
 		}, title);
 
-	it('la barra lateral avisa de cuántas tareas tuyas están sin estimar', async () => {
+	it('the sidebar shows how many of your tasks are unestimated', async () => {
 		await expect(byTestId('nav-unestimated-count')).toHaveText('3');
 	});
 
-	it('Alt+5 abre el panel con ellas, sin las ya estimadas, y el progreso a cero', async () => {
+	it('Alt+5 opens the panel with them, without the estimated ones, and progress at zero', async () => {
 		await blur();
 		await browser.keys([KEY.alt, '5']);
 		await expect(allByTestId('unestimated-row')).toBeElementsArrayOfSize(3);
@@ -60,7 +60,7 @@ describe('Panel «Sin estimar»', () => {
 		await expect(byTestId('unestimated-progress-text')).toHaveText('0 de 3 estimadas');
 	});
 
-	it('un clic en una píldora la estima: se queda con su check, avanza el progreso y llega a GitHub', async () => {
+	it('clicking a pill estimates it: it keeps its check, progress advances and it reaches GitHub', async () => {
 		await (await allByTestId('unestimated-row'))[0]!.$('[data-testid="unestimated-preset"][data-minutes="60"]').click();
 		await browser.waitUntil(async () => (await row('Migrar a Postgres'))?.estimated === 'true', { timeoutMsg: 'the row was not marked as estimated' });
 		await expect(allByTestId('unestimated-row')).toBeElementsArrayOfSize(3);
@@ -71,8 +71,8 @@ describe('Panel «Sin estimar»', () => {
 		await browser.waitUntil(async () => fakeGitHub().itemValue('PVTI_1', 'PVTF_estimate') === 1, { timeoutMsg: 'GitHub never got the estimate' });
 	});
 
-	it('S omite la seleccionada y pasa a la siguiente; E escribe otra cantidad', async () => {
-		// Al estimar, la selección pasa sola a la siguiente sin estimar.
+	it('S skips the selected one and moves to the next; E types another amount', async () => {
+		// Estimating moves the selection to the next unestimated task.
 		await browser.waitUntil(async () => (await row('Escribir informe'))?.selected === 'true', { timeoutMsg: 'the selection did not move on' });
 		await blur();
 		await browser.keys('s');
@@ -88,7 +88,7 @@ describe('Panel «Sin estimar»', () => {
 		await expect(byTestId('unestimated-progress-sum')).toHaveText('2h 30m');
 	});
 
-	it('con el teclado, 2 estima la omitida; todo estimado lo dice, y al volver «Todo está estimado» lleva a Hoy', async () => {
+	it('with the keyboard, 2 estimates the skipped one; once all are estimated it says so, and coming back, the all-estimated screen leads to Today', async () => {
 		await blur();
 		await browser.keys('k');
 		await browser.waitUntil(async () => (await row('Escribir informe'))?.selected === 'true');
@@ -104,7 +104,7 @@ describe('Panel «Sin estimar»', () => {
 		await expect(byTestId('unestimated-empty')).toHaveText(expect.stringContaining('Todo está estimado'));
 		await byTestId('unestimated-go-today').click();
 		await appReady();
-		// «Ya estimada» (2h desde GitHub) y ahora también «Escribir informe».
+		// «Ya estimada» (2h from GitHub) and now «Escribir informe» too.
 		const twoHours = async () =>
 			browser.execute(() => [...document.querySelectorAll('[data-testid="task-estimate"]')].filter((e) => e.getAttribute('data-minutes') === '120').length);
 		await browser.waitUntil(async () => (await twoHours()) === 2, { timeoutMsg: 'Today never showed both tasks estimated at 2h' });

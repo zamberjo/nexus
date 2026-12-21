@@ -5,10 +5,11 @@ const row = async () => (await allByTestId('task-row'))[0]!;
 const presets = (scope: string) => browser.$$(`[data-testid="${scope}-preset"]`).map(async (p) => String(await p.getProperty('textContent')).trim());
 
 /**
- * Estimar sin hacer cuentas: píldoras con las estimaciones de Ajustes, horas y
- * minutos a mano, «Sin estimar», y la tecla e en Hoy para abrir el selector.
+ * Estimating without arithmetic: pills with the estimates from Settings, hours
+ * and minutes typed by hand, «Sin estimar», and the e key in Today to open the
+ * picker.
  */
-describe('Selector de estimación', () => {
+describe('Estimate picker', () => {
 	before(async () => {
 		await appReady();
 		await byTestId('task-new-title').setValue('Diseñar informe');
@@ -16,7 +17,7 @@ describe('Selector de estimación', () => {
 		await expect(allByTestId('task-row')).toBeElementsArrayOfSize(1);
 	});
 
-	it('por defecto ofrece 1h, 2h, 4h, 6h y 8h; una píldora estima la tarea', async () => {
+	it('by default it offers 1h, 2h, 4h, 6h and 8h; a pill estimates the task', async () => {
 		await expect(byTestId('task-estimate')).toHaveText('sin estimar');
 		await byTestId('task-estimate').click();
 		expect(await presets('task-estimate')).toEqual(['1h', '2h', '4h', '6h', '8h']);
@@ -26,7 +27,7 @@ describe('Selector de estimación', () => {
 		await expect(byTestId('task-estimate')).toHaveAttribute('data-minutes', '240');
 	});
 
-	it('horas y minutos a mano para lo que no está en las píldoras', async () => {
+	it('hours and minutes by hand for what the pills don\'t cover', async () => {
 		await byTestId('task-estimate').click();
 		await expect(browser.$('[data-testid="task-estimate-preset"][data-selected="true"]')).toHaveAttribute('data-preset', '240');
 		await byTestId('task-estimate-hours').setValue('2');
@@ -35,7 +36,7 @@ describe('Selector de estimación', () => {
 		await expect(byTestId('task-estimate')).toHaveText('2h 15m');
 	});
 
-	it('la tecla e abre el selector de la fila seleccionada', async () => {
+	it('the e key opens the picker of the selected row', async () => {
 		await blur();
 		await browser.keys('j');
 		await expect(await row()).toHaveAttribute('data-selected', 'true');
@@ -45,7 +46,7 @@ describe('Selector de estimación', () => {
 		await expect(byTestId('task-estimate-popover')).not.toBeExisting();
 	});
 
-	it('«Sin estimar» quita la estimación, también desde el detalle', async () => {
+	it('«Sin estimar» clears the estimate, also from the detail', async () => {
 		await (await row()).$('[data-testid="task-title"]').click();
 		await expect(byTestId('detail-estimate')).toHaveText('2h 15m');
 		await byTestId('detail-estimate').click();
@@ -55,7 +56,7 @@ describe('Selector de estimación', () => {
 		await expect(byTestId('task-estimate')).toHaveText('sin estimar');
 	});
 
-	it('en Ajustes se eligen las píldoras, que se usan en filas y paleta', async () => {
+	it('Settings chooses the pills, which rows and the palette use', async () => {
 		await openSettings('preferencias');
 		await expect(byTestId('estimate-presets')).toHaveValue('1h, 2h, 4h, 6h, 8h');
 		await byTestId('estimate-presets').setValue('dos horas');

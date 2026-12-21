@@ -10,10 +10,10 @@ const issue: FakeProjectItem = {
 };
 
 /**
- * Vincular una PR reciente (de cualquier repo) a la issue de una tarea desde
- * su detalle: GitHub la enlaza en «Development» y aparece en la tarea.
+ * Link a recent PR (from any repo) to a task's issue from its detail: GitHub
+ * links it under «Development» and it appears on the task.
  */
-describe('Vincular una PR reciente', () => {
+describe('Linking a recent PR', () => {
 	before(async () => {
 		const github = fakeGitHub();
 		github.acceptToken('ghp_e2e_link', { login: 'octo-nexus', name: null });
@@ -38,14 +38,14 @@ describe('Vincular una PR reciente', () => {
 		await expect(byTestId('detail-title')).toHaveText('Exportar informes');
 	});
 
-	it('«Vincular PR» enseña tus PRs recientes de cualquier repositorio', async () => {
+	it('«Vincular PR» lists your recent PRs from any repository', async () => {
 		await expect(allByTestId('detail-pr')).toBeElementsArrayOfSize(0);
 		await byTestId('detail-link-pr').click();
 		await expect(allByTestId('recent-pr')).toBeElementsArrayOfSize(2);
 		expect(await textsOf('recent-pr-title')).toEqual(['Exporta a CSV', 'Refactor viejo']);
 	});
 
-	it('elegir una la enlaza en GitHub y aparece en la tarea', async () => {
+	it('choosing one links it on GitHub and it appears on the task', async () => {
 		await browser.$('[data-testid="recent-pr"][data-pr-id="PR_9"]').click();
 		await expect(byTestId('recent-prs')).not.toBeExisting();
 		await browser.waitUntil(async () => fakeGitHub().myPullRequests[0]!.body === 'Primer paso.\n\nCloses acme/api#42', {
@@ -55,7 +55,7 @@ describe('Vincular una PR reciente', () => {
 		await expect(byTestId('detail-pr')).toHaveText(expect.stringContaining('#9'));
 	});
 
-	it('la ya vinculada no se vuelve a ofrecer', async () => {
+	it('the one already linked is not offered again', async () => {
 		await byTestId('detail-link-pr').click();
 		await expect(allByTestId('recent-pr')).toBeElementsArrayOfSize(1);
 		expect(await textsOf('recent-pr-title')).toEqual(['Refactor viejo']);

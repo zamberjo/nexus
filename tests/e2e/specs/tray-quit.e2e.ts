@@ -4,11 +4,11 @@ import { KEY, allByTestId, appReady, byTestId, eventually, expectTextContent, qu
 const running = () => queryAppDatabase('SELECT id FROM time_entries WHERE ended_at IS NULL AND deleted_at IS NULL');
 
 /**
- * «Salir» en la bandeja cierra la app y, con la preferencia por defecto, para
- * el cronómetro: el bloque queda cerrado en la base de datos del disco. La
- * sesión de WebDriver muere con la app, así que se comprueba en el SQLite.
+ * «Salir» in the tray closes the app and, with the default preference, stops
+ * the timer: the block ends up closed in the on-disk database. The WebDriver
+ * session dies with the app, so the check reads the SQLite file.
  */
-describe('Salir desde la bandeja', () => {
+describe('Quitting from the tray', () => {
 	before(async () => {
 		await appReady();
 		await byTestId('task-new-title').setValue('Guardia');
@@ -16,14 +16,14 @@ describe('Salir desde la bandeja', () => {
 		await expect(allByTestId('task-row')).toBeElementsArrayOfSize(1);
 	});
 
-	it('la preferencia viene activada y habla de salir', async () => {
+	it('the preference is on by default and mentions quitting', async () => {
 		await openSettings('preferencias');
 		await expect(byTestId('pref-stop-on-close')).toBeSelected();
 		await byTestId('nav-home').click();
 		await appReady();
 	});
 
-	it('«Salir» para el cronómetro en marcha y cierra la app', async () => {
+	it('«Salir» stops the running timer and closes the app', async () => {
 		await byTestId('task-timer-start').click();
 		await expectTextContent('timer-task', 'Guardia');
 		expect(running()).toHaveLength(1);

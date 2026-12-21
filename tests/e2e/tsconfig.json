@@ -1,6 +1,6 @@
 {
-	// Los e2e corren en Node con los globals de Mocha y WebdriverIO, que chocan con los
-	// tipos de Vitest y de SvelteKit: se comprueban con su propio tsconfig (`pnpm check`).
+	// The e2e suite runs in Node with Mocha and WebdriverIO globals, which clash with the
+	// Vitest and SvelteKit types: it is checked with its own tsconfig (`pnpm check`).
 	"compilerOptions": {
 		"target": "ES2022",
 		"module": "ESNext",

@@ -2,10 +2,10 @@ import { browser, expect } from '@wdio/globals';
 import { KEY, allByTestId, appReady, blur, byTestId, commitInput, pickDayFromToday, reloadApp, textsOf, openTimeLog, clickRowAction } from '../support';
 
 const taskParam = async () => new URL(await browser.getUrl()).searchParams.get('task');
-/** Ruta de la URL; en Tauri (`tauri://localhost?…`) la raíz llega como `''`. */
+/** URL path; in Tauri (`tauri://localhost?…`) the root comes as `''`. */
 const urlPath = async () => new URL(await browser.getUrl()).pathname || '/';
 
-/** Fila de Pendientes o del plan con ese título. */
+/** Pending or plan row with that title. */
 async function rowOf(title: string) {
 	for (const row of await browser.$$('[data-testid="task-row"], [data-testid="plan-row"]')) {
 		const text = String(await row.$('[data-testid="task-title"]').getProperty('textContent')).trim();
@@ -15,11 +15,11 @@ async function rowOf(title: string) {
 }
 
 /**
- * Drawer de detalle y avisos: abrir una tarea sin salir de la vista, pasar
- * a la vecina con j/k, editarla, cerrarla con Esc o ampliarla, y deshacer
- * acciones desde el aviso o con Ctrl+Z.
+ * Detail drawer and toasts: open a task without leaving the view, move to the
+ * next one with j/k, edit it, close it with Esc or expand it, and undo actions
+ * from the toast or with Ctrl+Z.
  */
-describe('Drawer de detalle y deshacer', () => {
+describe('Detail drawer and undo', () => {
 	before(async () => {
 		await appReady();
 		for (const title of ['Uno', 'Dos', 'Tres']) {
@@ -29,7 +29,7 @@ describe('Drawer de detalle y deshacer', () => {
 		await expect(allByTestId('task-row')).toBeElementsArrayOfSize(3);
 	});
 
-	it('abrir una tarea muestra su detalle sobre la vista, que sigue ahí', async () => {
+	it('opening a task shows its detail over the view, which stays there', async () => {
 		await (await rowOf('Dos')).$('[data-testid="task-title"]').click();
 		await expect(byTestId('drawer')).toBeDisplayed();
 		await expect(byTestId('detail-title')).toHaveText('Dos');
@@ -39,7 +39,7 @@ describe('Drawer de detalle y deshacer', () => {
 		expect(await taskParam()).not.toBeNull();
 	});
 
-	it('j y k pasan a la tarea siguiente y a la anterior sin cerrar', async () => {
+	it('j and k move to the next and previous task without closing', async () => {
 		await blur();
 		await browser.keys('j');
 		await expect(byTestId('detail-title')).toHaveText('Tres');
@@ -48,7 +48,7 @@ describe('Drawer de detalle y deshacer', () => {
 		await expect(byTestId('detail-title')).toHaveText('Dos');
 	});
 
-	it('prioridad y fecha límite se guardan y el drawer sigue abierto al recargar', async () => {
+	it('priority and due date are saved and the drawer stays open after a reload', async () => {
 		await byTestId('detail-priority').selectByAttribute('value', 'high');
 		await expect(byTestId('detail-due-toggle')).toHaveText('Sin fecha');
 		await pickDayFromToday('detail-due', 1);
@@ -63,7 +63,7 @@ describe('Drawer de detalle y deshacer', () => {
 		await expect(byTestId('detail-due')).toHaveAttribute('data-value', iso);
 	});
 
-	it('«Quitar» deja la tarea sin fecha límite', async () => {
+	it('«Quitar» clears the task\'s due date', async () => {
 		await byTestId('detail-due-toggle').click();
 		await byTestId('detail-due-clear').click();
 		await expect(byTestId('detail-due-toggle')).toHaveText('Sin fecha');
@@ -71,14 +71,14 @@ describe('Drawer de detalle y deshacer', () => {
 		await expect(byTestId('detail-due-toggle')).toHaveText('Sin fecha');
 	});
 
-	it('Esc lo cierra', async () => {
+	it('Esc closes it', async () => {
 		await blur();
 		await browser.keys(KEY.escape);
 		await expect(byTestId('drawer')).not.toBeExisting();
 		expect(await taskParam()).toBeNull();
 	});
 
-	it('se puede abrir a pantalla completa', async () => {
+	it('it can be opened full screen', async () => {
 		await (await rowOf('Uno')).$('[data-testid="task-title"]').click();
 		await byTestId('drawer-expand').click();
 		await browser.waitUntil(async () => (await urlPath()).startsWith('/tasks/'));
@@ -88,7 +88,7 @@ describe('Drawer de detalle y deshacer', () => {
 		await expect(allByTestId('task-row')).toBeElementsArrayOfSize(3);
 	});
 
-	it('completar avisa con «Deshacer», que la reabre', async () => {
+	it('completing shows «Deshacer», which reopens it', async () => {
 		await clickRowAction('task-plan', await rowOf('Uno'));
 		await expect(allByTestId('plan-row')).toBeElementsArrayOfSize(1);
 		await (await rowOf('Uno')).$('[data-testid="task-complete"]').click();
@@ -98,7 +98,7 @@ describe('Drawer de detalle y deshacer', () => {
 		await expect((await rowOf('Uno')).$('[data-testid="task-complete"]')).not.toBeSelected();
 	});
 
-	it('Ctrl+Z deshace quitar una tarea del plan', async () => {
+	it('Ctrl+Z undoes removing a task from the plan', async () => {
 		await clickRowAction('plan-remove', await rowOf('Uno'));
 		await expect(byTestId('plan-empty')).toBeDisplayed();
 		await blur();
@@ -107,7 +107,7 @@ describe('Drawer de detalle y deshacer', () => {
 		expect(await textsOf('toast')).toEqual([]);
 	});
 
-	it('borrar un bloque de tiempo se puede deshacer', async () => {
+	it('deleting a time block can be undone', async () => {
 		await (await rowOf('Dos')).$('[data-testid="task-title"]').click();
 		await openTimeLog();
 		await byTestId('entry-new-start').setValue('9:00');

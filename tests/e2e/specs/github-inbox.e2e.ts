@@ -28,14 +28,14 @@ const changes: FakeSearchItem = {
 	updatedAt: ago(60),
 	reviewDecision: 'CHANGES_REQUESTED',
 	lastComment: { author: 'jlopez', createdAt: ago(60) },
-	// Cierra la issue asignada, que es una tarea del Project.
+	// Closes the assigned issue, which is a task of the Project.
 	linkedIssues: [{ repository: 'acme/api', number: 1236, title: 'Error 500 al exportar en Safari' }],
 	bodyHtml: '<p>Añade reintentos.</p>',
 	reviews: [{ author: 'jlopez', state: 'CHANGES_REQUESTED', createdAt: ago(60), bodyHtml: '<p>Falta el backoff exponencial</p>', comments: [{ path: 'src/queue.ts', bodyHtml: '<p>Aquí, con jitter</p>' }] }]
 };
 const draft: FakeSearchItem = { type: 'PullRequest', id: 'PR_1241', number: 1241, title: 'Skeletons del dashboard', repository: 'acme/web', updatedAt: ago(2 * 24 * 60), isDraft: true };
 
-/** La issue asignada también está en un Project que Nexus sigue: es una tarea y se puede planificar. */
+/** The assigned issue is also in a Project Nexus follows: it is a task and can be planned. */
 const projectIssue: FakeProjectItem = {
 	id: 'PVTI_1236',
 	content: { type: 'Issue', id: 'I_1236', number: 1236, title: 'Error 500 al exportar en Safari', repository: 'acme/api', assignees: ['octo-nexus'] },
@@ -52,12 +52,12 @@ async function openInbox() {
 }
 
 /**
- * Inbox de GitHub: lo que te piden (reviews, menciones, asignaciones), tus PRs
- * que necesitan algo y tus borradores, con triaje desde el teclado que se
- * refleja en GitHub, detalle con conversación y comentario, repos seguidos y
- * búsquedas guardadas.
+ * GitHub Inbox: what is asked of you (reviews, mentions, assignments), your PRs
+ * that need something and your drafts, with keyboard triage mirrored on
+ * GitHub, a detail with conversation and commenting, followed repos and saved
+ * searches.
  */
-describe('Inbox de GitHub', () => {
+describe('GitHub Inbox', () => {
 	before(async () => {
 		const github = fakeGitHub();
 		github.acceptToken('ghp_e2e_inbox', { login: 'octo-nexus', name: null });
@@ -82,19 +82,19 @@ describe('Inbox de GitHub', () => {
 		await expect(byTestId('project-sync-result')).toHaveText(expect.stringContaining('1 nuevas'));
 	});
 
-	it('Alt+4 lo abre agrupado por lo que te piden, tus PRs y lo que espera, con el motivo de cada uno', async () => {
+	it('Alt+4 opens it grouped by what is asked of you, your PRs and what is waiting, with the reason for each', async () => {
 		await openInbox();
 		expect(await textsOf('gh-group-title')).toEqual(['Me piden algo', 'Mis PRs que necesitan acción', 'Borradores y esperando review']);
 		expect(await rowKeys()).toEqual(['acme/api#398', 'acme/web#1230', 'acme/api#1236', 'acme/api#427', 'acme/web#1241']);
 		expect(await textsOf('gh-reason')).toEqual(['Te mencionó en una issue', 'Review pedida a ti', 'Te asignó la issue', 'Cambios pedidos', 'Borrador']);
 	});
 
-	it('la barra lateral resalta lo urgente: la mención y la review pedida', async () => {
+	it('the sidebar highlights what is urgent: the mention and the requested review', async () => {
 		await expect(byTestId('nav-github-count')).toHaveText('2');
 		await expect(byTestId('nav-github-count')).toHaveAttribute('data-urgent', 'true');
 	});
 
-	it('V L pasa a la lista densa, V G vuelve, y 1 filtra «Me piden algo»', async () => {
+	it('V L switches to the dense list, V G goes back, and 1 filters «Me piden algo»', async () => {
 		await blur();
 		await browser.keys('v');
 		await browser.keys('l');
@@ -111,7 +111,7 @@ describe('Inbox de GitHub', () => {
 		await browser.waitUntil(async () => (await rowKeys()).length === 5);
 	});
 
-	it('e marca como hecho: sale de la lista, se marca en GitHub y Ctrl+Z lo devuelve', async () => {
+	it('e marks as done: it leaves the list, is marked on GitHub and Ctrl+Z brings it back', async () => {
 		expect(await selectedKey()).toBe('acme/api#398');
 		await blur();
 		await browser.keys('e');
@@ -122,7 +122,7 @@ describe('Inbox de GitHub', () => {
 		await browser.waitUntil(async () => (await rowKeys()).includes('acme/api#398'), { timeoutMsg: 'undo did not bring it back' });
 	});
 
-	it('tras deshacer sigue seleccionado el siguiente; s lo pospone con el menú (2 = mañana)', async () => {
+	it('after undoing, the next one stays selected; s snoozes it with the menu (2 = tomorrow)', async () => {
 		await browser.waitUntil(async () => (await selectedKey()) === 'acme/web#1230');
 		await blur();
 		await browser.keys('s');
@@ -131,7 +131,7 @@ describe('Inbox de GitHub', () => {
 		await browser.waitUntil(async () => !(await rowKeys()).includes('acme/web#1230'), { timeoutMsg: 'the snoozed item stayed' });
 	});
 
-	it('p planifica para hoy lo que ya es tarea, y m silencia el hilo', async () => {
+	it('p plans for today what is already a task, and m mutes the thread', async () => {
 		await browser.waitUntil(async () => (await selectedKey()) === 'acme/api#1236');
 		await blur();
 		await browser.keys('p');
@@ -143,10 +143,10 @@ describe('Inbox de GitHub', () => {
 		expect(await textsOf('task-title')).toContain('Error 500 al exportar en Safari');
 	});
 
-	it('↵ abre el detalle con por qué lo ves y la conversación; se comenta con Ctrl+↵', async () => {
+	it('↵ opens the detail with why you see it and the conversation; Ctrl+↵ posts a comment', async () => {
 		await openInbox();
 		await browser.waitUntil(async () => (await selectedKey()) === 'acme/api#398');
-		// La review está pospuesta: lo único urgente es la mención.
+		// The review is snoozed: the only urgent item is the mention.
 		await expect(byTestId('nav-github-count')).toHaveText('1');
 		await expect(byTestId('nav-github-count')).toHaveAttribute('data-urgent', 'true');
 		await blur();
@@ -155,7 +155,7 @@ describe('Inbox de GitHub', () => {
 		await expect(byTestId('gh-drawer-title')).toHaveText('Migrar cola de webhooks');
 		await expect(byTestId('gh-drawer-why')).toHaveText(expect.stringContaining('@jlopez te mencionó'));
 		await browser.waitUntil(async () => (await allByTestId('gh-comment')).length === 2, { timeoutMsg: 'the conversation never loaded' });
-		// Abrir el detalle lo marca como leído: ya no hay urgentes y el contador pasa a gris con lo que queda sin leer.
+		// Opening the detail marks it as read: nothing is urgent any more and the counter turns grey with what is still unread.
 		await expect(byTestId('nav-github-count')).toHaveAttribute('data-urgent', 'false');
 		await expect(byTestId('nav-github-count')).toHaveText('2');
 		await byTestId('gh-comment-input').setValue('Lo miro ahora');
@@ -169,7 +169,7 @@ describe('Inbox de GitHub', () => {
 		await expect(byTestId('gh-drawer')).not.toBeExisting();
 	});
 
-	it('una PR tuya enseña la issue que cierra; desde su detalle se ve lo que piden, se cronometra su tarea y se abre', async () => {
+	it('your PR shows the issue it closes; from its detail you see what is asked, time its task and open it', async () => {
 		await expect(browser.$('[data-testid="gh-row"][data-key="acme/api#427"] [data-testid="gh-linked"]')).toHaveText('→ acme/api#1236');
 		await browser.$('[data-testid="gh-row"][data-key="acme/api#427"] [data-testid="gh-title"]').click();
 		await expect(byTestId('gh-drawer')).toHaveAttribute('data-key', 'acme/api#427');
@@ -177,7 +177,7 @@ describe('Inbox de GitHub', () => {
 		await expect(byTestId('gh-drawer-linked-open')).toHaveText('Abrir tarea');
 		await browser.waitUntil(async () => (await textsOf('gh-review-state')).includes('Pidió cambios'), { timeoutMsg: 'the review never showed' });
 		expect(await textsOf('gh-review-path')).toEqual(['src/queue.ts']);
-		// Cronometrar en la PR cronometra la tarea de la issue que cierra.
+		// Timing on the PR times the task of the issue it closes.
 		await byTestId('gh-drawer-timer').click();
 		await browser.waitUntil(async () => String(await byTestId('timer-bar').getProperty('textContent')).includes('Error 500 al exportar en Safari'), {
 			timeoutMsg: 'the timer did not start on the linked issue task'
@@ -188,7 +188,7 @@ describe('Inbox de GitHub', () => {
 		await expect(byTestId('gh-drawer')).not.toBeExisting();
 		await browser.keys(KEY.escape);
 		await expect(byTestId('drawer')).not.toBeExisting();
-		// Con el teclado: i abre la issue de la PR seleccionada.
+		// With the keyboard: i opens the issue of the selected PR.
 		await browser.waitUntil(async () => (await selectedKey()) === 'acme/api#427');
 		await blur();
 		await browser.keys('i');
@@ -197,7 +197,7 @@ describe('Inbox de GitHub', () => {
 		await browser.keys([KEY.ctrl, '.']);
 	});
 
-	it('en Ajustes se sigue un repo y sus releases llegan a «Seguimiento»', async () => {
+	it('a repo followed in Settings has its releases arrive in «Seguimiento»', async () => {
 		fakeGitHub().releases.set('acme/infra', [{ tagName: 'v2.14.0', name: 'v2.14.0 · nodos GKE', publishedAt: ago(30) }]);
 		await openSettings('inbox');
 		await byTestId('follow-new').setValue('acme/infra');
@@ -210,7 +210,7 @@ describe('Inbox de GitHub', () => {
 		expect(await textsOf('gh-group-title')).toContain('Seguimiento');
 	});
 
-	it('una búsqueda guardada se valida mientras se escribe, sale en la barra lateral y enseña sus resultados', async () => {
+	it('a saved search is validated while typing, shows in the sidebar and lists its results', async () => {
 		await openSettings('inbox');
 		await byTestId('search-query').setValue('is:issue is:open label:bug no:assignee');
 		await expect(byTestId('search-check')).toHaveText(expect.stringContaining('2'));
@@ -225,7 +225,7 @@ describe('Inbox de GitHub', () => {
 		await expect(byTestId('nav-saved-search')).not.toBeExisting();
 	});
 
-	it('con un token que no puede leer notificaciones, el Inbox sigue y lo explica', async () => {
+	it('with a token that cannot read notifications, the Inbox keeps working and explains why', async () => {
 		fakeGitHub().notificationsForbidden = true;
 		await byTestId('nav-home').click();
 		await appReady();

@@ -25,7 +25,7 @@ const item: FakeProjectItem = {
 		title: 'Migrar usuarios',
 		repository: 'acme/api',
 		assignees: ['octo-nexus'],
-		// Larga a propósito: el detalle necesita scroll y «Completar» tiene que seguir a la vista.
+		// Long on purpose: the detail needs to scroll and «Completar» must stay in view.
 		bodyHtml: '<p>Hay que <strong>migrar</strong> la tabla.</p>' + Array.from({ length: 40 }, (_, i) => `<p>Paso ${i + 1} de la migración.</p>`).join(''),
 		body: 'Hay que **migrar** la tabla.',
 		thread: [{ author: 'marta-r', createdAt: '2026-12-01T10:00:00Z', bodyHtml: '<p>¿Lo hacemos <em>hoy</em>?</p>', body: '¿Lo hacemos _hoy_?' }]
@@ -36,8 +36,8 @@ const item: FakeProjectItem = {
 const top = async (testId: string) => (await byTestId(testId).getLocation()).y;
 const left = async (testId: string) => (await byTestId(testId).getLocation()).x;
 /**
- * Lo que hay en el portapapeles del sistema: se pega con un Ctrl+V real en un
- * campo temporal (la webview no deja leerlo por script sin un gesto del usuario).
+ * What the system clipboard holds: pasted with a real Ctrl+V into a temporary
+ * field (the webview doesn't let scripts read it without a user gesture).
  */
 async function readClipboard(): Promise<string> {
 	await browser.execute(() => {
@@ -71,12 +71,12 @@ const cssColor = (token: string) =>
 	}, token);
 
 /**
- * Detalle de una tarea: el id en grande, las propiedades en una rejilla con
- * su etiqueta encima (incluidos los campos del Project como Sprint, Domains o
- * Spent), la descripción antes que el tiempo, imputar plegado, copiar el
- * markdown y «Completar» siempre a la vista abajo a la derecha.
+ * Task detail: the id in large type, properties in a grid with their label
+ * (Project fields such as Sprint, Domains or Spent included), the description
+ * before the time, time logging collapsed, copying the markdown and
+ * «Completar» always in view at the bottom right.
  */
-describe('Detalle de la tarea: cabecera, orden y acciones', () => {
+describe('Task detail: header, order and actions', () => {
 	before(async () => {
 		const github = fakeGitHub();
 		github.acceptToken('ghp_e2e_layout', { login: 'octo-nexus', name: null });
@@ -97,30 +97,30 @@ describe('Detalle de la tarea: cabecera, orden y acciones', () => {
 		await expect(byTestId('detail-title')).toHaveText('Migrar usuarios');
 	});
 
-	it('el id de la issue se ve grande, encima del título', async () => {
+	it('the issue id shows large, above the title', async () => {
 		await expect(byTestId('detail-issue')).toHaveText('acme/api#42');
 		expect(parseFloat((await byTestId('detail-issue').getCSSProperty('font-size')).value as string)).toBeGreaterThanOrEqual(15);
 		expect(await top('detail-issue')).toBeLessThan(await top('detail-title'));
 	});
 
-	it('las propiedades van en una rejilla con su etiqueta, y salen Spent, Sprint y Domains del Project', async () => {
+	it('properties sit in a grid with their label, and Spent, Sprint and Domains come from the Project', async () => {
 		const labels = await browser.execute(() => [...document.querySelectorAll('[data-testid="detail-cell-label"]')].map((e) => e.textContent?.trim() ?? ''));
 		expect(labels).toEqual(expect.arrayContaining(['Columna', 'Prioridad', 'Estimación', 'Fecha límite', 'Spent', 'Sprint', 'Domains', 'Asignada a']));
 		expect(await textsOf('detail-field-value')).toEqual(['2.5', 'Sprint 12', 'Backend']);
-		// El Status y la estimación ya tienen su celda: no se repiten como campos sueltos.
+		// Status and estimate already have their own cell: they aren't repeated as loose fields.
 		expect(labels).not.toContain('Status');
 		expect(labels).not.toContain('Estimate');
 	});
 
-	it('en el panel, la barra de acciones va arriba y las propiedades en dos columnas', async () => {
+	it('in the panel, the action bar is at the top and properties are in two columns', async () => {
 		expect(await top('detail-action-bar')).toBeLessThan(await top('detail-props'));
 		expect(await top('detail-cell-column')).toBe(await top('detail-cell-priority'));
 		expect(await left('detail-cell-priority')).toBeGreaterThan(await left('detail-cell-column'));
 	});
 
-	it('el orden es propiedades, descripción, tiempo y comentarios; imputar tiempo está plegado', async () => {
+	it('the order is properties, description, time and comments; time logging is collapsed', async () => {
 		await expect(byTestId('detail-description')).toBeDisplayed({ wait: 15_000 });
-		// Las posiciones se leen de una vez: el panel se recoloca al llegar la descripción.
+		// Positions are read in one go: the panel reflows when the description arrives.
 		await expect(byTestId('detail-comments')).toBeDisplayed();
 		const tops = await browser.execute(() =>
 			['detail-props', 'detail-conversation', 'detail-time-hero', 'detail-comments'].map((id) => document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect().top)
@@ -134,7 +134,7 @@ describe('Detalle de la tarea: cabecera, orden y acciones', () => {
 		await expect(byTestId('quick-log')).not.toBeExisting();
 	});
 
-	it('«Copiar markdown» copia la descripción y cada comentario tal cual se escribieron', async () => {
+	it('«Copiar markdown» copies the description and each comment exactly as written', async () => {
 		await byTestId('detail-copy-description').click();
 		await browser.waitUntil(async () => (await readClipboard()) === 'Hay que **migrar** la tabla.', { timeoutMsg: 'the description markdown was not copied' });
 		expect(await textsOf('toast')).toContain('Markdown de la descripción copiado');
@@ -142,7 +142,7 @@ describe('Detalle de la tarea: cabecera, orden y acciones', () => {
 		await browser.waitUntil(async () => (await readClipboard()) === '¿Lo hacemos _hoy_?', { timeoutMsg: 'the comment markdown was not copied' });
 	});
 
-	it('una descripción larga se recorta en el panel hasta «Mostrar todo»', async () => {
+	it('a long description is clipped in the panel until «Mostrar todo»', async () => {
 		const height = async () => (await byTestId('detail-description').getSize()).height;
 		await expect(byTestId('detail-description-more')).toHaveText('Mostrar todo');
 		const visible = await browser.execute(() => document.querySelector('[data-testid="detail-description"]')!.parentElement!.getBoundingClientRect().height);
@@ -153,7 +153,7 @@ describe('Detalle de la tarea: cabecera, orden y acciones', () => {
 		await byTestId('detail-description-more').click();
 	});
 
-	it('+15m imputa con un clic, y los atajos I, P y X imputan a mano, planifican y completan', async () => {
+	it('+15m logs with one click, and the I, P and X shortcuts log manually, plan and complete', async () => {
 		await browser.$('[data-testid="detail-quick"][data-minutes="15"]').waitForDisplayed();
 		await browser.$('[data-testid="detail-quick"][data-minutes="15"]').click();
 		await expect(byTestId('detail-tracked')).toHaveText('15m');
@@ -173,7 +173,7 @@ describe('Detalle de la tarea: cabecera, orden y acciones', () => {
 		await expect(byTestId('detail-edited')).toHaveText(expect.stringMatching(/^(Editada ahora mismo|Última edición hace \d+ min)$/));
 	});
 
-	it('se comenta en la issue desde el detalle con Ctrl+↵, sin arrancar el cronómetro', async () => {
+	it('comments on the issue from the detail with Ctrl+↵, without starting the timer', async () => {
 		await byTestId('detail-comment-input').scrollIntoView({ block: 'center' });
 		await byTestId('detail-comment-input').setValue('Lo miro hoy');
 		await expect(byTestId('detail-comment-send')).toBeDisplayed();
@@ -183,7 +183,7 @@ describe('Detalle de la tarea: cabecera, orden y acciones', () => {
 		await expect(byTestId('detail-timer')).toHaveAttribute('data-running', 'false');
 	});
 
-	it('a pantalla completa va en dos columnas: lo principal a la izquierda y una columna de 320 px', async () => {
+	it('full screen uses two columns: the main content on the left and a 320 px column', async () => {
 		await blur();
 		await browser.keys(['f']);
 		await expect(byTestId('detail-body')).toHaveAttribute('data-layout', 'full');
@@ -197,7 +197,7 @@ describe('Detalle de la tarea: cabecera, orden y acciones', () => {
 		await expect(byTestId('detail-body')).toHaveAttribute('data-layout', 'drawer');
 	});
 
-	it('si falla la sincronización, el detalle lo avisa y «Reintentar» vuelve a probar', async () => {
+	it('if sync fails, the detail says so and «Reintentar» tries again', async () => {
 		fakeGitHub().rateLimitResetEpochSeconds = Math.floor(Date.now() / 1000) + 3600;
 		await reloadApp();
 		await expect(byTestId('detail-sync-error')).toBeDisplayed({ wait: 15_000 });
@@ -207,7 +207,7 @@ describe('Detalle de la tarea: cabecera, orden y acciones', () => {
 		await expect(byTestId('detail-sync-error')).not.toBeExisting({ wait: 15_000 });
 	});
 
-	it('«Completar» está siempre a la vista abajo a la derecha, en verde; completada, «Reabrir» en rojo', async () => {
+	it('«Completar» is always in view at the bottom right, in green; once completed, «Reabrir» in red', async () => {
 		await byTestId('detail-title').scrollIntoView({ block: 'start' });
 		await expect(byTestId('detail-complete')).toBeDisplayedInViewport();
 		const bar = await byTestId('detail-actions').getLocation();
@@ -218,7 +218,7 @@ describe('Detalle de la tarea: cabecera, orden y acciones', () => {
 		expect(button.x + buttonSize.width).toBeGreaterThan(drawer.x + drawerSize.width - 40);
 		expect(bar.y).toBeGreaterThan(drawer.y + drawerSize.height / 2);
 		await expect(byTestId('detail-complete')).toHaveText('Completar');
-		// Los avisos de antes (planificar, imputar) salen a la izquierda del panel, sin tapar el botón.
+		// Earlier toasts (plan, log) show to the left of the panel, without covering the button.
 		if (await byTestId('toast').isExisting()) {
 			const toast = await byTestId('toast').getLocation();
 			const toastSize = await byTestId('toast').getSize();
@@ -229,7 +229,7 @@ describe('Detalle de la tarea: cabecera, orden y acciones', () => {
 		await byTestId('detail-complete').click();
 		await expect(byTestId('detail-complete')).toHaveText('Reabrir');
 		await expect(byTestId('detail-complete')).toHaveAttribute('data-completed', 'true');
-		// Con el ratón encima se ve un poco más claro: se lee el color en reposo.
+		// Hovered it looks slightly lighter: read the colour at rest.
 		await byTestId('detail-title').moveTo();
 		const red = await cssColor('--nx-err');
 		await browser.waitUntil(async () => (await background('detail-complete')) === red, { timeoutMsg: 'the reopen button is not red' });

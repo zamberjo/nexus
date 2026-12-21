@@ -11,7 +11,7 @@ function issue(status: string, estimate: number): FakeProjectItem {
 	};
 }
 
-/** Espera a que el GitHub falso tenga `value` en ese campo del item. */
+/** Waits until the fake GitHub has `value` in that field of the item. */
 async function expectInGitHub(fieldId: string, value: string | number): Promise<void> {
 	await browser.waitUntil(async () => fakeGitHub().itemValue('PVTI_1', fieldId) === value, {
 		timeoutMsg: `GitHub never got ${fieldId} = ${value} (has ${fakeGitHub().itemValue('PVTI_1', fieldId)})`
@@ -19,11 +19,10 @@ async function expectInGitHub(fieldId: string, value: string | number): Promise<
 }
 
 /**
- * Columna y estimación en las dos direcciones: lo que se cambia en la
- * pantalla principal llega a GitHub, y lo que se cambia en GitHub llega a
- * Nexus al sincronizar.
+ * Column and estimate in both directions: what changes on the main screen
+ * reaches GitHub, and what changes on GitHub reaches Nexus on sync.
  */
-describe('Columna y estimación sincronizadas con GitHub', () => {
+describe('Column and estimate synced with GitHub', () => {
 	before(async () => {
 		const github = fakeGitHub();
 		github.acceptToken('ghp_e2e_fields', { login: 'octo-nexus', name: null });
@@ -41,12 +40,12 @@ describe('Columna y estimación sincronizadas con GitHub', () => {
 		await expect($$('[data-testid="task-row"]')).toBeElementsArrayOfSize(1);
 	});
 
-	it('la tarea muestra su columna y su estimación de GitHub', async () => {
+	it('the task shows its column and estimate from GitHub', async () => {
 		await expect(byTestId('task-column-select')).toHaveValue('opt_todo');
 		await expect(byTestId('task-estimate')).toHaveAttribute('data-minutes', '120');
 	});
 
-	it('mover la tarea de columna la mueve en GitHub', async () => {
+	it('moving the task to another column moves it on GitHub', async () => {
 		await byTestId('task-column-select').selectByAttribute('value', 'opt_doing');
 		await expectInGitHub('PVTSSF_status', 'opt_doing');
 		expect(fakeGitHub().requests.find((r) => r.operation === 'SetItemSingleSelect')).toMatchObject({
@@ -55,12 +54,12 @@ describe('Columna y estimación sincronizadas con GitHub', () => {
 		});
 	});
 
-	it('cambiar la estimación la escribe en GitHub en horas', async () => {
+	it('changing the estimate writes it to GitHub in hours', async () => {
 		await estimateWith('task-estimate', 90);
 		await expectInGitHub('PVTF_estimate', 1.5);
 	});
 
-	it('lo que se cambia en GitHub llega a Nexus al abrir la app', async () => {
+	it('what changes on GitHub reaches Nexus when the app opens', async () => {
 		fakeGitHub().updateItem('PVTI_1', () => issue('opt_todo', 3));
 		await reloadApp();
 		await expect(byTestId('sync-status')).toHaveText(expect.stringContaining('Sincronizado a las'));
