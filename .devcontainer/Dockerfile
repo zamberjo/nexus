@@ -1,5 +1,5 @@
-# Entorno de desarrollo y tests de Nexus: todo lo que Tauri v2 necesita en Linux,
-# sin instalar nada en la máquina del desarrollador.
+# Development and test environment for Nexus: everything Tauri v2 needs on Linux,
+# without installing anything on the developer's machine.
 FROM node:24-bookworm@sha256:2eff7bfe375e165896a9398f15ec98647a1882909c9fb31fca16dd3e1dfe3624
 
 ARG DEBIAN_FRONTEND=noninteractive
@@ -14,9 +14,9 @@ ARG TAURI_DRIVER_VERSION=2.2.0
 # renovate: datasource=pypi depName=commitizen
 ARG COMMITIZEN_VERSION=4.20.1
 
-# Cabeceras de WebKitGTK/GTK para compilar el shell de Tauri, WebKitWebDriver
-# para los tests e2e (tauri-driver), Xvfb para ejecutarlos sin pantalla y
-# gnome-keyring + D-Bus para que usen un llavero (Secret Service) real.
+# WebKitGTK/GTK headers to build the Tauri shell, WebKitWebDriver for the e2e
+# tests (tauri-driver), Xvfb to run them without a display, and gnome-keyring +
+# D-Bus so they use a real keyring (Secret Service).
 RUN apt-get update && apt-get install -y --no-install-recommends \
         build-essential file pkg-config \
         libwebkit2gtk-4.1-dev libgtk-3-dev libsoup-3.0-dev libdbus-1-dev \
@@ -27,8 +27,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/* \
     && npm install -g pnpm@${PNPM_VERSION} @colbymchenry/codegraph@${CODEGRAPH_VERSION}
 
-# Los volúmenes de caché se crean como root. El usuario `node` solo puede
-# ejecutar como root este script, que únicamente les cambia el propietario.
+# The cache volumes are created as root. The `node` user may only run this
+# script as root, and all it does is change their owner.
 COPY own-volumes.sh /usr/local/bin/own-volumes
 RUN chmod 755 /usr/local/bin/own-volumes \
     && echo 'node ALL=(root) NOPASSWD: /usr/local/bin/own-volumes' > /etc/sudoers.d/own-volumes \
@@ -45,9 +45,9 @@ RUN curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-too
     && cargo install tauri-driver --version ${TAURI_DRIVER_VERSION} --locked \
     && rm -rf /home/node/.cargo/registry \
     && pipx install commitizen==${COMMITIZEN_VERSION} \
-    # Claude Code (instalador nativo en ~/.local/bin). Su configuración, login y sesiones
-    # viven en CLAUDE_CONFIG_DIR, que es un volumen: sobreviven a reconstruir la imagen.
+    # Claude Code (native installer into ~/.local/bin). Its config, login and sessions
+    # live in CLAUDE_CONFIG_DIR, which is a volume, so they survive an image rebuild.
     && curl -fsSL https://claude.ai/install.sh | bash -s ${CLAUDE_CODE_VERSION} \
-    # Si no existen, Docker crea como root los padres de los puntos de montaje y la
-    # app no podría escribir su base de datos en ~/.local/share/dev.nexus.app.
+    # If they don't exist, Docker creates the mount points' parents as root and the
+    # app couldn't write its database to ~/.local/share/dev.nexus.app.
     && mkdir -p /home/node/.local/share/pnpm /home/node/.cargo/registry /home/node/.claude

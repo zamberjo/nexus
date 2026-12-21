@@ -1,7 +1,7 @@
 #!/bin/sh
-# Uso: scripts/release-bump.sh --prerelease alpha (los argumentos van a `cz bump`).
-# cz reescribe package.json con dos espacios (el repo usa tabuladores) y no toca
-# la versión del crate en Cargo.lock: se arreglan aquí, dentro del commit de bump.
+# Usage: scripts/release-bump.sh --prerelease alpha (the arguments go to `cz bump`).
+# cz rewrites package.json with two spaces (the repo uses tabs) and doesn't touch
+# the crate version in Cargo.lock: both are fixed here, inside the bump commit.
 set -eu
 cd "$(dirname "$0")/.."
 

@@ -2,7 +2,7 @@
 name = "cz_conventional_commits"
 tag_format = "v$version"
 version_scheme = "semver2"
-# La versión vive en package.json; cz la propaga al shell nativo.
+# The version lives in package.json; cz propagates it to the native shell.
 version_provider = "npm"
 version_files = [
     "src-tauri/tauri.conf.json:\"version\"",

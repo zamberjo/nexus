@@ -1,6 +1,6 @@
 #!/bin/sh
-# Da al usuario `node` los volúmenes de caché del devcontainer (Docker los crea como root).
-# Rutas fijas: no acepta argumentos.
+# Gives the `node` user ownership of the devcontainer's cache volumes (Docker creates them as root).
+# Fixed paths: it takes no arguments.
 set -eu
 chown node:node \
     /workspaces/nexus/node_modules \

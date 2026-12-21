@@ -1,8 +1,8 @@
-# Arquitectura de Nexus
+# Nexus architecture
 
-> Documento vivo. Describe las decisiones de los Hitos 1 (núcleo de dominio y esquema) y 2 (persistencia local y casos de uso).
+> Living document. It covers the decisions of Milestones 1 (domain core and schema), 2 (local persistence and use cases) and 3 (GitHub sync).
 
-## 1. Capas y regla de dependencia
+## 1. Layers and the dependency rule
 
 ```mermaid
 flowchart LR
@@ -14,119 +14,119 @@ flowchart LR
         commands[commands] --> ports[(ports)]
         queries[queries] --> ports
     end
-    subgraph DOMAIN["core/domain · TS puro"]
+    subgraph DOMAIN["core/domain · pure TS"]
         task[task] ; tt[timetracking] ; plan[planning] ; gh[github]
     end
     subgraph INFRA["infrastructure"]
         sqlite[(SQLite)] ; graphql[GitHub GraphQL] ; keychain[OS Keychain] ; di[Composition Root]
     end
     UI --> APP --> DOMAIN
-    INFRA -. implementa .-> ports
-    INFRA -. implementa .-> DOMAIN
+    INFRA -. implements .-> ports
+    INFRA -. implements .-> DOMAIN
     di --> APP
 ```
 
-- `src/core` **no importa nada que no sea relativo**: ni Svelte, ni Tauri, ni Node, ni paquetes npm. Lo vigilan dos guardas automáticas:
-  - `tests/unit/architecture.test.ts` falla si el core importa algo que no sea relativo, o si el dominio importa de `application/`.
-  - `tsconfig.core.json` compila el core con `lib: ["ES2023"]` y `types: []`: usar `window`, `document`, `crypto` o `process` no compila.
-- Los **puertos de repositorio** viven junto a su agregado (`domain/task/task-repository.ts`…) y solo hablan en entidades de dominio. Los **puertos que no son de un agregado** viven en `application/ports`: `PlanningSettingsPort`, `GitHubPort`, `SecureCredentialPort` y `GitHubConnectionStore`; más adelante `EventBusPort`. Los Projects v2 que sigue Nexus son el agregado `GitHubProjectConfig` (`domain/project/`), con su propio repositorio.
-- `ClockPort` e `IdGeneratorPort` (en `shared/`) sustituyen a `Date.now()` y `crypto.randomUUID()`: el dominio es determinista y testeable.
+- `src/core` **imports nothing that isn't relative**: no Svelte, no Tauri, no Node, no npm packages. Two automatic guards enforce it:
+  - `tests/unit/architecture.test.ts` fails if the core imports anything non-relative, or if the domain imports from `application/`.
+  - `tsconfig.core.json` compiles the core with `lib: ["ES2023"]` and `types: []`: using `window`, `document`, `crypto` or `process` doesn't compile.
+- **Repository ports** live next to their aggregate (`domain/task/task-repository.ts`…) and speak only in domain entities. **Ports that don't belong to an aggregate** live in `application/ports`: `PlanningSettingsPort`, `GitHubPort`, `SecureCredentialPort` and `GitHubConnectionStore`; later `EventBusPort`. The Projects v2 that Nexus follows are the `GitHubProjectConfig` aggregate (`domain/project/`), with its own repository.
+- `ClockPort` and `IdGeneratorPort` (in `shared/`) replace `Date.now()` and `crypto.randomUUID()`, so the domain is deterministic and testable.
 
-## 2. Patrones del núcleo
+## 2. Core patterns
 
-| Patrón | Dónde | Notas |
+| Pattern | Where | Notes |
 |---|---|---|
-| `Result<T, E>` (railway) | `shared/result.ts` | `Ok`/`Err` con `map`, `andThen`, `mapErr`, `match`, y `combine` para validar varios VOs. Ningún fallo esperado se lanza como excepción. |
-| Errores tipados | `shared/errors.ts` + `domain/*/errors.ts` | Cada motivo de fallo es una clase con un `kind` literal, así que `switch (e.kind)` es exhaustivo. |
-| Value Objects | `TaskId`, `TaskTitle`, `RepositoryRef`, `GitHubIssueId`, `IssueNumber`, `GitHubPrNumber`, `PullRequestRef`, `GitHubLink`, `KanbanColumn`, `TaskPriority`, `DurationMinutes`, `TimeRange`, `DailyCapacity`, `SearchQuery`, `Instant`, `LocalDate` | Constructor privado y `static of/parse` que devuelve un `Result`. Igualdad estructural; donde el negocio lo pide, igualdad a medida (p. ej. `KanbanColumn` compara por `optionId`, `RepositoryRef` sin distinguir mayúsculas). |
-| Entities inmutables | `Task`, `LinkedPullRequest`, `TimeEntry`, `DailyPlan` | Igualdad por `id`. Cada transición devuelve una instancia nueva que arrastra sus `domainEvents`, y `clearEvents()` da la copia limpia después de publicarlos. |
-| `T \| null` | Todas las entidades | Solo para ausencias que el negocio admite (`estimate: DurationMinutes \| null` significa "sin estimar", que no es lo mismo que 0 min). Los nulos correlacionados se agrupan en un VO (`GitHubLink`). |
-| Factory | `TaskFactory` | `create` resuelve el id y el reloj; `reconstitute(snapshot)` valida todos los VOs y las invariantes al leer de SQLite. `TaskSnapshot` es el contrato plano (solo primitivos) entre el dominio y los adaptadores. |
-| Specification | `ByIssueNumberSpec`, `ByPullRequestSpec`, `ByKanbanStatusSpec`, `UnscheduledTasksSpec`, `FitsInRemainingTimeSpec`, `OverdueOrCarriedOverSpec`… | Los compuestos `and/or/not` exponen su árbol (`left`, `right`, `inner`) para que `SqliteTaskRepository` los traduzca a `WHERE`. |
-| Policy | `DailyAutoSchedulePolicy`, `TimeSyncPolicy` | Puras y deterministas. Devuelven una *propuesta* o *decisión* y nunca mutan nada. |
+| `Result<T, E>` (railway) | `shared/result.ts` | `Ok`/`Err` with `map`, `andThen`, `mapErr`, `match`, and `combine` to validate several VOs. No expected failure is thrown as an exception. |
+| Typed errors | `shared/errors.ts` + `domain/*/errors.ts` | Each failure reason is a class with a literal `kind`, so `switch (e.kind)` is exhaustive. |
+| Value Objects | `TaskId`, `TaskTitle`, `RepositoryRef`, `GitHubIssueId`, `IssueNumber`, `GitHubPrNumber`, `PullRequestRef`, `GitHubLink`, `KanbanColumn`, `TaskPriority`, `DurationMinutes`, `TimeRange`, `DailyCapacity`, `SearchQuery`, `Instant`, `LocalDate` | Private constructor and a `static of/parse` that returns a `Result`. Structural equality; where the business needs it, custom equality (e.g. `KanbanColumn` compares by `optionId`, `RepositoryRef` ignores case). |
+| Immutable entities | `Task`, `LinkedPullRequest`, `TimeEntry`, `DailyPlan` | Equality by `id`. Each transition returns a new instance carrying its `domainEvents`, and `clearEvents()` gives the clean copy once they are published. |
+| `T \| null` | All entities | Only for absences the business allows (`estimate: DurationMinutes \| null` means "not estimated", which is not the same as 0 min). Correlated nulls are grouped in a VO (`GitHubLink`). |
+| Factory | `TaskFactory` | `create` resolves the id and the clock; `reconstitute(snapshot)` validates every VO and invariant when reading from SQLite. `TaskSnapshot` is the flat contract (primitives only) between the domain and the adapters. |
+| Specification | `ByIssueNumberSpec`, `ByPullRequestSpec`, `ByKanbanStatusSpec`, `UnscheduledTasksSpec`, `FitsInRemainingTimeSpec`, `OverdueOrCarriedOverSpec`… | The `and/or/not` composites expose their tree (`left`, `right`, `inner`) so that `SqliteTaskRepository` can translate them to `WHERE`. |
+| Policy | `DailyAutoSchedulePolicy`, `TimeSyncPolicy` | Pure and deterministic. They return a *proposal* or a *decision* and never mutate anything. |
 
-### Decisiones relevantes
+### Key decisions
 
-- **El tiempo imputado no se guarda en `Task`.** Se calcula a partir de sus `TimeEntry`. Así no hay un contador desnormalizado que pueda desincronizarse, y el historial sigue siendo auditable: pausar cierra la entrada en curso y reanudar abre una nueva.
-- **`TimeSyncPolicy` sube el total absoluto, nunca un incremento.** Si el Outbox reintenta un envío, el resultado en GitHub no cambia (idempotencia). Primero suma en milisegundos y redondea una sola vez al final, para que muchas sesiones cortas no pierdan minutos.
-- **`DailyPlan` se identifica por `LocalDate`, no por un instante UTC.** El "hoy" es el del usuario, y lo resuelve `ClockPort.today()` en el adaptador.
-- **Un único cronómetro activo.** Es una invariante que afecta a varios agregados: la aplicará el caso de uso `StartTimer` (Hito 2) y, como segunda defensa, un índice único parcial en SQLite.
+- **Tracked time is not stored in `Task`.** It is computed from its `TimeEntry` rows. There is no denormalized counter that can drift, and the history stays auditable: pausing closes the running entry and resuming opens a new one.
+- **`TimeSyncPolicy` pushes the absolute total, never an increment.** If a sync is retried after a failure, the result on GitHub doesn't change (idempotency). It sums in milliseconds first and rounds only once at the end, so many short sessions don't lose minutes.
+- **`DailyPlan` is identified by `LocalDate`, not by a UTC instant.** "Today" is the user's today, and `ClockPort.today()` resolves it in the adapter.
+- **A single running timer.** It is an invariant that spans several aggregates: the `StartTimer` use case enforces it and, as a second defense, so does a partial unique index in SQLite.
 
-## 3. Esquema SQLite (migración `0001_initial.sql`)
+## 3. SQLite schema (migration `0001_initial.sql` and later)
 
 ```mermaid
 erDiagram
-    github_project_configs ||--o{ project_status_options : "columnas (Status)"
+    github_project_configs ||--o{ project_status_options : "columns (Status)"
     github_project_configs ||--o{ tracked_repositories : "repos"
     github_project_configs ||--o{ tasks : "items"
     tasks ||--o{ linked_pull_requests : "PRs"
-    tasks ||--o{ time_entries : "sesiones"
-    tasks ||--o| task_time_sync : "base y último valor subido"
-    tasks ||--o| task_remote_fields : "referencia de columna y estimación"
-    daily_plans ||--o{ daily_plan_items : "orden"
+    tasks ||--o{ time_entries : "sessions"
+    tasks ||--o| task_time_sync : "baseline and last pushed value"
+    tasks ||--o| task_remote_fields : "column and estimate reference"
+    daily_plans ||--o{ daily_plan_items : "order"
     tasks ||--o{ daily_plan_items : ""
     tasks ||--|| tasks_fts : "FTS5"
     sync_outbox }o--|| tasks : "aggregate_id"
     domain_events }o--|| tasks : "aggregate_id"
 ```
 
-| Tabla | Agregado / propósito | Claves e invariantes en BD |
+| Table | Aggregate / purpose | Keys and invariants in the DB |
 |---|---|---|
-| `github_project_configs` | `GitHubProjectConfig` + `ProjectFieldMapping` + config de `TimeSyncPolicy` | Ids de los Custom Fields (Status, Estimate, Time Spent) y unidad del campo de tiempo. |
-| `project_status_options` | Columnas del Kanban (`KanbanColumn`) | PK `(config_id, option_id)` y `position` para el orden. |
-| `tasks` | `Task` | CHECK: los campos de la issue van todos juntos o ninguno; una columna Kanban exige `gh_project_item_id`; índice único `owner/repo/number` con `NOCASE`; `version` para concurrencia optimista; `deleted_at` como tombstone. |
-| `linked_pull_requests` | `LinkedPullRequest` | PK `(task_id, node_id)` y `state` acotado a draft/open/in_review/merged/closed. |
-| `tasks_fts` | Búsqueda instantánea | FTS5 contentless con `remove_diacritics` e índices de prefijo, mantenida por triggers. |
-| `time_entries` | `TimeEntry` | `ended_at IS NULL` significa que el cronómetro corre. Un índice único parcial impide dos cronómetros a la vez, y una entrada `manual` siempre está cerrada. |
-| `task_remote_fields` | Referencia de la reconciliación en tres vías | Columna (opción de Status) y estimación en las que GitHub y Nexus coincidían por última vez. Migración 0004. |
-| `task_time_sync` | `baselineMinutes` y `lastSyncedFieldValue` de `TimeSyncPolicy` | La base (lo que tenía Time Spent en GitHub cuando Nexus empezó a seguir la issue) y el último valor escrito con éxito. Sustituye a `task_time_sync_state` desde la migración 0003. |
-| `daily_plans` / `daily_plan_items` | `DailyPlan` | PK por fecha civil, capacidad entre 0 y 1440 min, items ordenados por `position`. |
-| `sync_outbox` | Cola de sincronización | `idempotency_key` única. `coalesce_key` con un índice único parcial sobre `pending/failed`, de modo que las operaciones "último valor gana" se fusionan con `UPSERT`. Backoff con `next_attempt_at` y error tipado en `last_error_kind`. |
-| `domain_events` | Log append-only | `seq` monotónico y `pushed_at` para el delta-sync con el servidor self-hosted (Fase 3). |
-| `app_settings` | Preferencias | JSON validado. **Las credenciales nunca se guardan aquí**: van al keychain del sistema. |
+| `github_project_configs` | `GitHubProjectConfig` + `ProjectFieldMapping` + `TimeSyncPolicy` config | Ids of the Custom Fields (Status, Estimate, Time Spent) and unit of the time field. |
+| `project_status_options` | Kanban columns (`KanbanColumn`) | PK `(config_id, option_id)` and `position` for the order. |
+| `tasks` | `Task` | CHECK: the issue fields go all together or not at all; a Kanban column requires `gh_project_item_id`; unique `owner/repo/number` index with `NOCASE`; `version` for optimistic concurrency; `deleted_at` as a tombstone. |
+| `linked_pull_requests` | `LinkedPullRequest` | PK `(task_id, node_id)` and `state` limited to draft/open/in_review/merged/closed. |
+| `tasks_fts` | Instant search | Contentless FTS5 with `remove_diacritics` and prefix indexes, kept up to date by triggers. |
+| `time_entries` | `TimeEntry` | `ended_at IS NULL` means the timer is running. A partial unique index prevents two running timers, and a `manual` entry is always closed. |
+| `task_remote_fields` | Reference for the three-way reconciliation | Column (Status option), estimate and, since migration 0007, priority (`priority_option_id`) on which GitHub and Nexus last agreed; since migration 0006 also `issue_closed`. Migration 0004. |
+| `task_time_sync` | `baselineMinutes` and `lastSyncedFieldValue` of `TimeSyncPolicy` | The baseline (what Time Spent held on GitHub when Nexus started following the issue) and the last value written successfully. Replaces `task_time_sync_state` since migration 0003. |
+| `daily_plans` / `daily_plan_items` | `DailyPlan` | PK by civil date, capacity between 0 and 1440 min, items ordered by `position`. |
+| `sync_outbox` | Sync queue (unused) | Exists since the initial migration, but sync doesn't use it (see "Syncing a Project"). `idempotency_key` is unique. `coalesce_key` has a partial unique index over `pending/failed`, so "last value wins" operations would merge with `UPSERT`. Backoff with `next_attempt_at` and a typed error in `last_error_kind`. |
+| `domain_events` | Append-only log | Monotonic `seq` and `pushed_at` for delta sync with the self-hosted server (Phase 3). |
+| `app_settings` | Preferences | Validated JSON. **Credentials are never stored here**: they go to the system keychain. |
 
-**Convenciones**: los instantes se guardan como `INTEGER` (epoch ms UTC), las fechas civiles como `TEXT 'YYYY-MM-DD'` y las duraciones como `INTEGER` minutos. `NULL` equivale a `| null` en el dominio.
+**Conventions**: instants are stored as `INTEGER` (epoch ms UTC), civil dates as `TEXT 'YYYY-MM-DD'` and durations as `INTEGER` minutes. `NULL` is the domain's `| null`.
 
-`tests/integration/persistence/sqlite-schema.test.ts` ejecuta la migración contra un SQLite real (`node:sqlite`) y comprueba cada una de estas restricciones.
+`tests/integration/persistence/sqlite-schema.test.ts` runs the migrations against a real SQLite (`node:sqlite`) and checks each of these constraints.
 
-## 4. Persistencia y casos de uso (Hito 2)
+## 4. Persistence and use cases (Milestone 2)
 
 ```mermaid
 flowchart LR
     UI["+page.svelte"] --> DI["createDesktopNexus()"]
-    DI --> UC["Casos de uso<br/>core/application"]
+    DI --> UC["Use cases<br/>core/application"]
     UC --> REPO["Sqlite*Repository"]
     REPO --> PORT[("SqlDatabase")]
     PORT -. webview .-> TAURI["TauriSqlDatabase"] -- "invoke db_select / db_transaction" --> RUST["src-tauri/src/db.rs<br/>rusqlite (bundled)"]
     PORT -. tests .-> NODE["NodeSqliteDatabase<br/>node:sqlite"]
 ```
 
-**`SqlDatabase` es un puerto de infraestructura** con dos operaciones: `select` y `transaction(statements)`. Las escrituras siempre van en lote porque el driver real está al otro lado del IPC. Rust ejecuta el lote entero en una transacción, así que un fallo nunca deja escrita la mitad. Cada sentencia puede declarar `expectChanges`, y si las filas afectadas no coinciden se deshace todo. Los repositorios lo usan para que un `update` sobre algo inexistente sea `NotFoundError` sin leer antes.
+**`SqlDatabase` is an infrastructure port** with two operations: `select` and `transaction(statements)`. Writes always go in a batch because the real driver sits on the other side of the IPC. Rust runs the whole batch in one transaction, so a failure never leaves half of it written. Each statement can declare `expectChanges`, and if the affected rows don't match, everything is rolled back. The repositories use it so that an `update` on something that doesn't exist becomes `NotFoundError` without reading first.
 
-**Los eventos de dominio viajan en el mismo lote que el agregado.** Cada repositorio añade al lote un `INSERT` en `domain_events` por evento, firmado con el `device.id` de la instalación, que se genera en el primer arranque. El Outbox hacia GitHub entrará igual en el Hito 3.
+**Domain events travel in the same batch as the aggregate.** Each repository adds to the batch one `INSERT` into `domain_events` per event, signed with the installation's `device.id`, which is generated on first launch. Sync with GitHub doesn't go through an outbox: it recomputes what to push on every run (see "Syncing a Project").
 
-**Se usa rusqlite en lugar de `tauri-plugin-sql`.** El plugin usa un pool de sqlx y no garantiza que un `BEGIN` y su `COMMIT`, enviados como llamadas separadas, caigan en la misma conexión. La feature `bundled` además asegura en todas las plataformas un SQLite con FTS5 y `contentless_delete`. Las migraciones se compilan dentro del binario (`include_str!`), `PRAGMA user_version` cuenta las aplicadas y un test de Rust falla si en la carpeta hay un `.sql` sin registrar en `MIGRATIONS`.
+**rusqlite is used instead of `tauri-plugin-sql`.** The plugin uses an sqlx pool and doesn't guarantee that a `BEGIN` and its `COMMIT`, sent as separate calls, land on the same connection. The `bundled` feature also guarantees, on every platform, an SQLite with FTS5 and `contentless_delete`. Migrations are compiled into the binary (`include_str!`), `PRAGMA user_version` counts the applied ones, and a Rust test fails if the folder holds a `.sql` not registered in `MIGRATIONS`.
 
-**Traducción de specs a SQL** (`task-spec-sql.ts`). Cada spec se traduce a una condición sobre `tasks` marcada como exacta o como superconjunto. Las de issue, PR, repositorio, estado, columna por id y lista de ids son exactas. `TitleContainsSpec` y `ByKanbanColumnNameSpec` ignoran tildes, cosa que no hacen ni `LIKE` ni `NOCASE`, así que se traducen a `1 = 1` y el repositorio termina de filtrar en memoria. `AND` y `OR` admiten superconjuntos, pero `NOT` solo se traduce si su operando es exacto.
+**Translating specs to SQL** (`task-spec-sql.ts`). Each spec is translated to a condition on `tasks`, marked either exact or superset. The issue, PR, repository, state, column-by-id and id-list specs are exact. `TitleContainsSpec` and `ByKanbanColumnNameSpec` ignore accents, which neither `LIKE` nor `NOCASE` do, so they translate to `1 = 1` and the repository finishes the filtering in memory. `AND` and `OR` accept supersets, but `NOT` is only translated if its operand is exact.
 
-**Casos de uso.** Cada caso de uso es una clase con sus dependencias en el constructor y un `execute` que devuelve `AsyncResult` con la unión exacta de sus errores. La UI solo recibe el objeto que devuelve `createNexus`, que contiene casos de uso y ningún repositorio.
+**Use cases.** Each use case is a class with its dependencies in the constructor and an `execute` that returns `AsyncResult` with the exact union of its errors. The UI only receives the object returned by `createNexus`, which contains use cases and no repositories.
 
-| Módulo | Casos de uso | Reglas que aplican |
+| Module | Use cases | Rules they apply |
 |---|---|---|
-| `tasks/` | `CreateTask`, `EditTask`, `CompleteTask`, `ReopenTask`, `SearchTasks` | Una edición sin cambios no escribe. Completar para el cronómetro de esa tarea. |
-| `timetracking/` | `StartTimer`, `StopTimer`, `LogManualTime` | Un único cronómetro: arrancar otro para el anterior en el mismo instante. No se cronometran tareas completadas. |
-| `planning/` | `ScheduleTasks`, `UnscheduleTask`, `ReorderPlannedTask`, `ChangeDailyCapacity`, `GetDayView`, `ProposeAutoSchedule` | `date: null` es hoy. Un día sin plan se abre con la capacidad por defecto y solo se guarda cuando cambia. La auto-planificación propone y `ScheduleTasks` acepta. |
+| `tasks/` | `CreateTask`, `EditTask`, `CompleteTask`, `ReopenTask`, `SearchTasks` | An edit with no changes doesn't write. Completing stops that task's timer. |
+| `timetracking/` | `StartTimer`, `StopTimer`, `LogManualTime` | A single timer: starting another stops the previous one at the same instant. Completed tasks can't be timed. |
+| `planning/` | `ScheduleTasks`, `UnscheduleTask`, `ReorderPlannedTask`, `ChangeDailyCapacity`, `GetDayView`, `ProposeAutoSchedule` | `date: null` is today. A day without a plan opens with the default capacity and is only saved when it changes. Auto-scheduling proposes and `ScheduleTasks` accepts. |
 
-`StartTimer` escribe en dos agregados sin una transacción común. Si fallara la segunda escritura, el estado resultante (cronómetro anterior parado y ninguno en marcha) es coherente, y el índice único de SQLite impide el caso contrario.
+`StartTimer` writes to two aggregates without a shared transaction. If the second write failed, the resulting state (previous timer stopped and none running) is consistent, and the SQLite unique index prevents the opposite case.
 
-### Sincronizar un Project (Hito 3)
+### Syncing a Project (Milestone 3)
 
-`SyncGitHubProject` descarga, sube la columna y la estimación cambiadas en Nexus y, por último, el tiempo imputado. `SyncAllGitHubProjects` lo repite para cada Project al arrancar la app, cada 10 minutos y tras cada cambio local. Nunca hay dos sincronizaciones a la vez.
+`SyncGitHubProject` pulls, pushes the column, estimate and priority changed in Nexus and, last, the tracked time. `SyncAllGitHubProjects` repeats it for each Project when the app starts, every 10 minutes and after every local change. There are never two syncs at the same time.
 
-Nada de esto pasa por `sync_outbox`. Todo lo que se sube se puede recalcular desde el estado local, así que no hay cola que se pueda quedar a medias. Si GitHub falla, lo pendiente sigue pendiente y la siguiente sincronización lo reintenta.
+None of this goes through `sync_outbox`. Everything that is pushed can be recomputed from the local state, so there is no queue that can be left half done. If GitHub fails, whatever is pending stays pending and the next sync retries it.
 
-- **Tiempo imputado:** `TimeSyncPolicy` escribe siempre el total absoluto (base de GitHub + tiempo de Nexus), y basta compararlo con el último valor subido.
-- **Columna y estimación:** se reconcilian en tres vías contra `task_remote_fields`, lo último en lo que coincidían GitHub y Nexus. Al descargar, si GitHub ha cambiado respecto a esa referencia, gana GitHub. Si no, se conserva el valor local, y la subida escribe en GitHub lo que difiere de la referencia y después la mueve. Cada campo se resuelve por separado.
+- **Tracked time:** `TimeSyncPolicy` always writes the absolute total (GitHub baseline + Nexus time), and comparing it with the last pushed value is enough.
+- **Column, estimate and priority:** they are reconciled three-way against `task_remote_fields`, the last values on which GitHub and Nexus agreed. On pull, if GitHub has changed relative to that reference, GitHub wins. Otherwise the local value is kept, and the push writes to GitHub whatever differs from the reference and then moves the reference. Each field is resolved separately.
 
 ```mermaid
 sequenceDiagram
@@ -134,19 +134,19 @@ sequenceDiagram
     participant S as SyncGitHubProject
     participant DB as SQLite
     participant GH as GitHub GraphQL
-    UI->>S: Sincronizar(Project)
-    S->>GH: ProjectItems (paginado)
-    S->>DB: crear / actualizar / quitar (tombstone) / restaurar tareas según el filtro
-    S->>DB: columna y estimación en tres vías contra task_remote_fields
-    S->>DB: base de tiempo de cada tarea nueva = Time Spent actual en GitHub
-    S->>GH: columna / estimación cambiadas en Nexus
-    S->>DB: task_remote_fields = lo subido
-    loop cada tarea del Project con base
+    UI->>S: Sync(Project)
+    S->>GH: ProjectItems (paginated)
+    S->>DB: create / update / remove (tombstone) / restore tasks according to the filter
+    S->>DB: column and estimate three-way against task_remote_fields
+    S->>DB: time baseline of each new task = current Time Spent on GitHub
+    S->>GH: column / estimate changed in Nexus
+    S->>DB: task_remote_fields = what was pushed
+    loop each Project task with a baseline
         S->>DB: time_entries + task_time_sync
-        alt TimeSyncPolicy decide push
-            S->>GH: updateProjectV2ItemFieldValue(base + tiempo de Nexus, redondeado)
-            S->>DB: task_time_sync.last_synced_value = valor
+        alt TimeSyncPolicy decides to push
+            S->>GH: updateProjectV2ItemFieldValue(baseline + Nexus time, rounded)
+            S->>DB: task_time_sync.last_synced_value = value
         end
     end
-    S-->>UI: nuevas · actualizadas · quitadas · tiempo subido
+    S-->>UI: new · updated · removed · time pushed
 ```
