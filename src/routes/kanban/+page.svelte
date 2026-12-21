@@ -2,7 +2,7 @@
 	import { tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { ChevronLeft, ChevronRight, Info, KanbanSquare, Layers, List, MessageSquare, Play, RefreshCw, RotateCcw, Table2, WifiOff } from '@lucide/svelte';
+	import { ChevronLeft, ChevronRight, Info, KanbanSquare, Layers, List, MessageSquare, Play, RefreshCw, Table2 } from '@lucide/svelte';
 	import type { AppError } from '#core/shared/errors';
 	import type { Task } from '#core/domain/task/task';
 	import type { KanbanColumn } from '#core/domain/task/kanban-column';
@@ -11,7 +11,7 @@
 	import { errorMessage } from '#ui/error-message';
 	import { dataVersion } from '#ui/data-version.svelte';
 	import { timer } from '#ui/timer.svelte';
-	import { formatMinutes, formatTime } from '#ui/format';
+	import { formatMinutes } from '#ui/format';
 	import { columnTone } from '#ui/tones';
 	import { dragSource, dropZone } from '#ui/pointer-drag';
 	import { preferences, updatePreferences } from '#ui/preferences.svelte';
@@ -29,6 +29,7 @@
 	import Avatar from '#ui/components/Avatar.svelte';
 	import PriorityGlyph from '#ui/components/PriorityGlyph.svelte';
 	import Kbd from '#ui/components/Kbd.svelte';
+	import SyncErrorBanner from '#ui/components/SyncErrorBanner.svelte';
 
 	/**
 	 * Tablero de un Project (rediseño 1.1): columnas de 232 px con su suma de
@@ -337,21 +338,13 @@
 		{/if}
 	</div>
 
-	{#if syncStatus.problem !== null && board !== null}
-		<div class="flex-none px-5 pb-2">
-			<div class="flex items-center gap-3 rounded-lg bg-err-bg px-3.5 py-2.5 text-[12.5px]" role="alert" data-testid="kanban-sync-error">
-				<WifiOff size={18} strokeWidth={1.75} class="flex-none text-err" aria-hidden="true" />
-				<div class="flex min-w-0 flex-1 flex-col">
-					<span class="font-semibold">No se pudo sincronizar con GitHub</span>
-					<span class="text-text-2"
-						>{syncStatus.problem}.{syncStatus.lastRunAt === null ? '' : ` Muestro el tablero de las ${formatTime(syncStatus.lastRunAt)}.`} Lo que muevas se guarda y se sube al reconectar.</span
-					>
-				</div>
-				<button type="button" class="nx-btn nx-btn-secondary" data-tip="Volver a sincronizar con GitHub ahora (R)" onclick={() => syncAllProjects()}
-					><RotateCcw size={14} strokeWidth={1.75} aria-hidden="true" />Reintentar <Kbd keys={['R']} /></button
-				>
-			</div>
-		</div>
+	{#if board !== null}
+		<SyncErrorBanner
+			testId="kanban-sync-error"
+			class="mx-5 mb-2 flex-none"
+			savedCopy={(time) => `Muestro el tablero de las ${time}`}
+			onReconnect="Lo que muevas se guarda y se sube al reconectar."
+		/>
 	{/if}
 
 	{#if !loaded}

@@ -5,7 +5,6 @@
 		Clock,
 		GitPullRequest,
 		Send,
-		WifiOff,
 		CalendarDays,
 		CalendarPlus,
 		Check,
@@ -27,6 +26,7 @@
 	} from '@lucide/svelte';
 	import { copyText } from '../clipboard';
 	import Kbd from './Kbd.svelte';
+	import SyncErrorBanner from './SyncErrorBanner.svelte';
 	import { ValidationError, type AppError } from '#core/shared/errors';
 	import type { Task } from '#core/domain/task/task';
 	import type { KanbanColumn } from '#core/domain/task/kanban-column';
@@ -377,16 +377,15 @@
 	{/snippet}
 
 	{#snippet syncBanner()}
-		{#if syncStatus.problem !== null && t.github !== null}
-			<div class="flex items-center gap-3 rounded-lg bg-err-bg px-3 py-2.5 text-[12.5px]" role="alert" data-testid="detail-sync-error">
-				<WifiOff size={16} strokeWidth={1.75} class="flex-none text-err" aria-hidden="true" />
-				<span class="min-w-0 flex-1"
-					>No se pudo actualizar #{t.github.issue.number.value} desde GitHub: {syncStatus.problem}.{syncStatus.lastRunAt === null ? '' : ` Ves la copia de las ${formatTime(syncStatus.lastRunAt)};`} tus cambios se enviarán al reconectar.</span
-				>
-				<button type="button" class="nx-btn nx-btn-secondary nx-btn-sm" data-tip="Volver a sincronizar con GitHub ahora (R)" onclick={() => syncAllProjects()} data-testid="detail-sync-retry"
-					><RotateCcw size={13} strokeWidth={1.75} aria-hidden="true" />Reintentar <Kbd keys={['R']} /></button
-				>
-			</div>
+		{#if t.github !== null}
+			<SyncErrorBanner
+				compact
+				testId="detail-sync-error"
+				retryTestId="detail-sync-retry"
+				lead={`No se pudo actualizar #${t.github.issue.number.value} desde GitHub: `}
+				savedCopy={(time) => `Ves la copia de las ${time}`}
+				onReconnect="Tus cambios se enviarán al reconectar."
+			/>
 		{/if}
 	{/snippet}
 

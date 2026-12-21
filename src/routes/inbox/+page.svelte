@@ -2,10 +2,9 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { tick } from 'svelte';
-	import { ArrowDown, ArrowUp, Bookmark, CalendarDays, ChevronDown, Filter, GripVertical, Inbox as InboxIcon, KanbanSquare, List, MessageSquare, Pause, Play, Plus, RotateCcw, Search, Table2, WifiOff, X } from '@lucide/svelte';
+	import { ArrowDown, ArrowUp, Bookmark, CalendarDays, ChevronDown, Filter, GripVertical, Inbox as InboxIcon, KanbanSquare, List, MessageSquare, Pause, Play, Plus, Search, Table2, X } from '@lucide/svelte';
 	import { columnTone } from '#ui/tones';
 	import { syncAllProjects, syncStatus } from '#ui/sync-status.svelte';
-	import { formatTime } from '#ui/format';
 	import { dragSource, dropZone } from '#ui/pointer-drag';
 	import { editTask, toggleTaskTimer } from '#ui/task-actions';
 	import type { AppError } from '#core/shared/errors';
@@ -39,6 +38,7 @@
 		type SortKey
 	} from '#ui/inbox-query';
 	import Kbd from '#ui/components/Kbd.svelte';
+	import SyncErrorBanner from '#ui/components/SyncErrorBanner.svelte';
 	import ColumnChip from '#ui/components/ColumnChip.svelte';
 	import { priorityName } from '#ui/priority-name';
 	import PrStack from '#ui/components/PrStack.svelte';
@@ -402,22 +402,12 @@
 		{/if}
 	</div>
 
-	{#if syncStatus.problem !== null}
-		<div class="flex-none px-5 pt-3">
-			<div class="flex items-center gap-3 rounded-lg bg-err-bg px-3.5 py-2.5 text-[12.5px]" role="alert" data-testid="inbox-sync-error">
-				<WifiOff size={18} strokeWidth={1.75} class="flex-none text-err" aria-hidden="true" />
-				<div class="flex min-w-0 flex-1 flex-col">
-					<span class="font-semibold">No se pudo sincronizar con GitHub</span>
-					<span class="text-text-2"
-						>{syncStatus.problem}.{syncStatus.lastRunAt === null ? '' : ` Muestro la copia de las ${formatTime(syncStatus.lastRunAt)}.`} Los cambios de columna y prioridad se envían al reconectar.</span
-					>
-				</div>
-				<button type="button" class="nx-btn nx-btn-secondary" data-tip="Volver a sincronizar con GitHub ahora (R)" onclick={() => syncAllProjects()}
-					><RotateCcw size={14} strokeWidth={1.75} aria-hidden="true" />Reintentar <Kbd keys={['R']} /></button
-				>
-			</div>
-		</div>
-	{/if}
+	<SyncErrorBanner
+		testId="inbox-sync-error"
+		class="mx-5 mt-3 flex-none"
+		savedCopy={(time) => `Muestro la copia de las ${time}`}
+		onReconnect="Los cambios de columna y prioridad se envían al reconectar."
+	/>
 
 	<div class="min-h-0 flex-1 overflow-auto" data-testid="inbox-{layout}">
 		{#if inbox === null}

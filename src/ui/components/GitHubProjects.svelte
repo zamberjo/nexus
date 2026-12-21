@@ -10,9 +10,9 @@
 	import { errorMessage } from '../error-message';
 	import ProjectImportFilter from './ProjectImportFilter.svelte';
 	import ProjectWorkflow from './ProjectWorkflow.svelte';
+	import ColumnChip from './ColumnChip.svelte';
 	import { notifyDataChanged } from '../data-version.svelte';
 	import { syncAllProjects, withSyncLock } from '../sync-status.svelte';
-	import { columnTone } from '../tones';
 
 	// Projects que Nexus sigue y formulario para añadir otro con su mapeo de Custom Fields.
 	let configured = $state<readonly GitHubProjectConfig[] | null>(null);
@@ -231,9 +231,7 @@
 					</div>
 					<div class="mt-2.5 flex flex-wrap gap-1.5" data-testid="project-columns-chips">
 						{#each config.columns as column (column.optionId)}
-							<span class="inline-flex h-5 items-center gap-[5px] rounded-sm px-[7px] text-[11.5px] font-medium {config.importFilter.excludedColumnOptionIds.includes(column.optionId) ? 'opacity-55' : ''}" style="background: color-mix(in srgb, {columnTone(column.name)} 12%, transparent)"
-								><span class="size-[7px] rounded-full" style="background: {columnTone(column.name)}"></span>{column.name}</span
-							>
+							<span class={config.importFilter.excludedColumnOptionIds.includes(column.optionId) ? 'opacity-55' : ''}><ColumnChip current={column} /></span>
 						{/each}
 					</div>
 					<p class="hidden">Columnas: <span data-testid="project-columns">{config.columns.map((c) => c.name).join(' · ')}</span></p>

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { CalendarDays, ChevronLeft, ChevronRight, CircleCheck, Pencil, Plus, RotateCcw, Sparkles, TriangleAlert, WifiOff, X } from '@lucide/svelte';
+	import { CalendarDays, ChevronLeft, ChevronRight, CircleCheck, Pencil, Plus, Sparkles, TriangleAlert, X } from '@lucide/svelte';
 	import { openTask } from '#ui/drawer';
 	import { syncAllProjects, syncStatus } from '#ui/sync-status.svelte';
 	import type { AppError } from '#core/shared/errors';
@@ -12,7 +12,7 @@
 	import { dataVersion } from '#ui/data-version.svelte';
 	import { timer } from '#ui/timer.svelte';
 	import { actionFor } from '#ui/shortcuts';
-	import { formatLongDate, formatMinutes, formatTime, shiftDate } from '#ui/format';
+	import { formatLongDate, formatMinutes, shiftDate } from '#ui/format';
 	import {
 		changeCapacity,
 		completeTask,
@@ -30,6 +30,7 @@
 	import TaskRow from '#ui/components/TaskRow.svelte';
 	import PlanAdd from '#ui/components/PlanAdd.svelte';
 	import Kbd from '#ui/components/Kbd.svelte';
+	import SyncErrorBanner from '#ui/components/SyncErrorBanner.svelte';
 	import DensityToggle from '#ui/components/DensityToggle.svelte';
 	import type { GitHubProjectConfig } from '#core/domain/project/github-project-config';
 	import { priorityName } from '#ui/priority-name';
@@ -281,20 +282,13 @@
 		<button data-tip="Propone qué tareas caben en la capacidad del día según su columna y su estimación; luego la aceptas o la descartas" type="button" class="nx-btn {view !== null && view.tasks.length === 0 ? 'nx-btn-secondary' : 'nx-btn-primary'}" onclick={propose} data-testid="plan-propose"><Sparkles size={14} strokeWidth={1.75} aria-hidden="true" />Proponer plan</button>
 	</div>
 
-	{#if syncStatus.problem !== null}
-		<div class="mb-3 flex items-center gap-3 rounded-lg bg-err-bg px-3.5 py-2.5 text-[12.5px]" role="alert" data-testid="day-sync-error">
-			<WifiOff size={18} strokeWidth={1.75} class="flex-none text-err" aria-hidden="true" />
-			<div class="flex min-w-0 flex-1 flex-col">
-				<span class="font-semibold">No se pudo sincronizar con GitHub</span>
-				<span class="text-text-2"
-					>{syncStatus.problem}.{syncStatus.lastRunAt === null ? '' : ` Muestro lo guardado a las ${formatTime(syncStatus.lastRunAt)}.`} El tiempo imputado se sube al reconectar; lo demás funciona sin red.</span
-				>
-			</div>
-			<button type="button" class="nx-btn nx-btn-secondary" data-tip="Volver a sincronizar con GitHub ahora (R)" onclick={() => syncAllProjects()} data-testid="day-sync-retry"
-				><RotateCcw size={14} strokeWidth={1.75} aria-hidden="true" />Reintentar <Kbd keys={['R']} /></button
-			>
-		</div>
-	{/if}
+	<SyncErrorBanner
+		testId="day-sync-error"
+		retryTestId="day-sync-retry"
+		class="mb-3"
+		savedCopy={(time) => `Muestro lo guardado a las ${time}`}
+		onReconnect="El tiempo imputado se sube al reconectar; lo demás funciona sin red."
+	/>
 
 	{#if view === null}
 		<section class="flex flex-col gap-2.5 rounded-lg border border-border bg-elevated px-4 py-3.5" data-testid="day-loading">

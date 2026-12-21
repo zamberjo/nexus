@@ -20,6 +20,7 @@
 	import LabelChip from './LabelChip.svelte';
 	import Avatar from './Avatar.svelte';
 	import PriorityGlyph from './PriorityGlyph.svelte';
+	import ColumnChip from './ColumnChip.svelte';
 	import { paletteMarks } from '../palette-marks';
 	import { PRIORITY_LABEL } from '../inbox-query';
 
@@ -411,9 +412,7 @@
 									>{#if item.kind === 'task'}{#each paletteMarks(item.label, plainQuery) as part, p (p)}{#if part.hit}<mark class="rounded-[2px] bg-accent-bg font-semibold text-accent" data-testid="palette-mark">{part.text}</mark>{:else}{part.text}{/if}{/each}{:else}{item.label}{/if}</span
 								>
 								{#if item.kind === 'task' && item.task?.kanbanColumn}
-									<span class="inline-flex h-5 flex-none items-center gap-[5px] rounded-sm px-[7px] text-[11.5px] font-medium text-text" style="background: color-mix(in srgb, {columnTone(item.task.kanbanColumn.name)} 12%, transparent)"
-										><span class="size-[7px] rounded-full" style="background: {columnTone(item.task.kanbanColumn.name)}"></span>{item.task.kanbanColumn.name}</span
-									>
+									<ColumnChip current={item.task.kanbanColumn} />
 								{/if}
 								{#if item.hint !== ''}
 									{#if item.kind === 'task' || item.kind === 'option'}<span class="num w-[100px] flex-none truncate text-right text-[11.5px] text-text-3">{item.hint}</span>
@@ -440,9 +439,7 @@
 						<p class="text-sm leading-snug font-semibold" data-testid="palette-preview-title">{t.title.value}</p>
 						<div class="flex flex-wrap items-center gap-1.5">
 							{#if t.kanbanColumn !== null}
-								<span class="inline-flex h-5 items-center gap-[5px] rounded-sm px-[7px] text-[11.5px] font-medium" style="background: color-mix(in srgb, {columnTone(t.kanbanColumn.name)} 12%, transparent)"
-									><span class="size-[7px] rounded-full" style="background: {columnTone(t.kanbanColumn.name)}"></span>{t.kanbanColumn.name}</span
-								>
+								<ColumnChip current={t.kanbanColumn} />
 							{/if}
 							<PriorityGlyph level={t.priority.level} name={PRIORITY_LABEL[t.priority.level] ?? t.priority.level} />
 							{#each t.details.labels as label (label.name)}<LabelChip {label} />{/each}

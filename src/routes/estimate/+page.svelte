@@ -1,20 +1,21 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { Check, CheckCheck, RotateCcw, WifiOff } from '@lucide/svelte';
+	import { Check, CheckCheck } from '@lucide/svelte';
 	import type { Task } from '#core/domain/task/task';
 	import { nexus } from '#ui/nexus';
 	import { errorMessage } from '#ui/error-message';
 	import { dataVersion } from '#ui/data-version.svelte';
-	import { formatMinutes, formatTime, parseDuration } from '#ui/format';
+	import { formatMinutes, parseDuration } from '#ui/format';
 	import { preferences } from '#ui/preferences.svelte';
 	import { actionFor, isTyping } from '#ui/shortcuts';
 	import { openTask, taskHref } from '#ui/drawer';
 	import { setEstimate } from '#ui/task-actions';
 	import { unestimatedTasks } from '#ui/unestimated';
 	import { syncAllProjects, syncStatus } from '#ui/sync-status.svelte';
-	import { columnTone } from '#ui/tones';
 	import Kbd from '#ui/components/Kbd.svelte';
+	import SyncErrorBanner from '#ui/components/SyncErrorBanner.svelte';
+	import ColumnChip from '#ui/components/ColumnChip.svelte';
 
 	/**
 	 * Estimar de un tirón lo que te toca y no tiene estimación (rediseño 1.1):
@@ -156,20 +157,11 @@
 				{/if}
 			</div>
 
-			{#if syncStatus.problem !== null}
-				<div class="flex items-center gap-3 rounded-lg bg-err-bg px-3.5 py-2.5 text-[12.5px]" role="alert" data-testid="unestimated-sync-error">
-					<WifiOff size={18} strokeWidth={1.75} class="flex-none text-err" aria-hidden="true" />
-					<div class="flex min-w-0 flex-1 flex-col">
-						<span class="font-semibold">No se pudo sincronizar con GitHub</span>
-						<span class="text-text-2"
-							>{syncStatus.problem}.{syncStatus.lastRunAt === null ? '' : ` Última sincronización a las ${formatTime(syncStatus.lastRunAt)}.`} Las estimaciones quedan guardadas aquí y se envían al campo del Project al reconectar.</span
-						>
-					</div>
-					<button type="button" class="nx-btn nx-btn-secondary" data-tip="Volver a sincronizar con GitHub ahora (R)" onclick={() => syncAllProjects()}
-						><RotateCcw size={14} strokeWidth={1.75} aria-hidden="true" />Reintentar <Kbd keys={['R']} /></button
-					>
-				</div>
-			{/if}
+			<SyncErrorBanner
+				testId="unestimated-sync-error"
+				savedCopy={(time) => `Última sincronización a las ${time}`}
+				onReconnect="Las estimaciones quedan guardadas aquí y se envían al campo del Project al reconectar."
+			/>
 			{#if error !== null}<p class="text-[12px] text-err" role="alert" data-testid="unestimated-error">{error}</p>{/if}
 
 			{#if rows === null}
@@ -215,11 +207,7 @@
 								<a href={taskHref(task.id.value)} class="truncate text-sm font-medium hover:underline {isSkipped ? 'text-text-3' : ''}" data-tip="{task.title.value} · abrir el detalle" data-testid="unestimated-title">{task.title.value}</a>
 								<div class="flex items-center gap-2">
 									<span class="num text-[11.5px] text-text-3">{task.github?.issue.toString() ?? 'local'}</span>
-									<span
-										class="inline-flex h-5 items-center gap-[5px] rounded-sm px-[7px] text-[11.5px] font-medium"
-										style="background: color-mix(in srgb, {columnTone(task.kanbanColumn?.name ?? '')} 12%, transparent)"
-										><span class="size-[7px] rounded-full" style="background: {columnTone(task.kanbanColumn?.name ?? '')}"></span>{task.kanbanColumn?.name ?? 'tarea local'}</span
-									>
+									<ColumnChip current={task.kanbanColumn} />
 								</div>
 							</div>
 							<div class="flex flex-none flex-wrap items-center justify-end gap-1.5">
