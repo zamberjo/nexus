@@ -4,6 +4,8 @@
 # Secret Service donde Rust guarda el token de GitHub) y un X virtual (Xvfb).
 set -eu
 cd "$(dirname "$0")/../.."
+# The inner sh expands "$@": the single quotes are on purpose.
+# shellcheck disable=SC2016
 exec dbus-run-session -- sh -c '
 	printf "nexus-e2e" | gnome-keyring-daemon --unlock --components=secrets >/dev/null
 	# Sin WAYLAND_DISPLAY y con GDK en X11: si el contenedor ve el Wayland del

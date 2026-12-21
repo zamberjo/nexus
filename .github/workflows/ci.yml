@@ -57,6 +57,8 @@ jobs:
           workspaces: src-tauri
       - run: cargo fmt --manifest-path src-tauri/Cargo.toml --check
       - run: cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
+      # shellcheck ships with the Ubuntu runner image.
+      - run: shellcheck tests/e2e/run.sh scripts/*.sh .devcontainer/own-volumes.sh
 
   test:
     name: Tests (Vitest y Rust)
