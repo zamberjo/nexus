@@ -1,3 +1,29 @@
+## v0.2.0-alpha.14 (2026-12-21)
+
+### Feat
+
+- **ui**: add a typed message catalog for user-facing text
+
+### Fix
+
+- **ui**: give focus back when a modal closes and mark the palette as modal
+- **tauri**: enable a Content Security Policy for the webview
+- **infra**: report corrupt priority options and log swallowed IPC errors
+
+### Refactor
+
+- **ui**: move the shell's text and the tray menu to the message catalog
+- **ui**: move the settings screens' text to the message catalog
+- **ui**: move the GitHub Inbox's text to the message catalog
+- **ui**: move the task detail's text to the message catalog
+- **ui**: move the Kanban and estimate screens' text to the message catalog
+- **ui**: move the task inbox's text to the message catalog
+- **ui**: move the Today screen's text to the message catalog
+- **ui**: read priority and PR state names from the catalog
+- **ui**: share the help state, move age() to format and name magic numbers
+- **ui**: share the sync error banner and the static column chip
+- **ui**: import UI modules through a #ui alias
+
 ## v0.2.0-alpha.13 (2026-12-17)
 
 ### Feat
