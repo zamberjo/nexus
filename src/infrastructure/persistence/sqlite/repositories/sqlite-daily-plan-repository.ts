@@ -10,9 +10,9 @@ import { readRow } from '../row-reader';
 import type { SqlDatabase, SqlRow, SqlStatement, SqlValue } from '../sql-database';
 
 /**
- * `DailyPlanRepository` sobre `daily_plans` + `daily_plan_items`. El orden del
- * plan es la columna `position`; `added_at` conserva cuándo entró cada tarea
- * aunque luego se reordene.
+ * `DailyPlanRepository` over `daily_plans` + `daily_plan_items`. Plan order is
+ * the `position` column; `added_at` keeps when each task was added even after
+ * reordering.
  */
 export class SqliteDailyPlanRepository implements DailyPlanRepository {
 	constructor(
@@ -75,7 +75,7 @@ export class SqliteDailyPlanRepository implements DailyPlanRepository {
 	}
 }
 
-/** UPSERT de cada item con su posición: los que ya estaban conservan `added_at`. */
+/** UPSERT of each item with its position: items already there keep their `added_at`. */
 function itemStatements(plan: DailyPlan): SqlStatement[] {
 	return plan.taskIds.map((id, position) => ({
 		sql: `INSERT INTO daily_plan_items (plan_date, task_id, position, added_at) VALUES (?, ?, ?, ?)

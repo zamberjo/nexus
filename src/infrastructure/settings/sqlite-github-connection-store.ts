@@ -7,7 +7,7 @@ import type { SqlDatabase } from '../persistence/sqlite/sql-database';
 
 const KEY = 'github.account';
 
-/** Cuenta de GitHub conectada en `app_settings` (sin el token, que vive en el llavero). */
+/** Connected GitHub account in `app_settings` (without the token, which lives in the keychain). */
 export class SqliteGitHubConnectionStore implements GitHubConnectionStore {
 	constructor(
 		private readonly db: SqlDatabase,

@@ -27,12 +27,12 @@ rusqlite = { version = "0.43.0", features = ["bundled"] }
 keyring = { version = "3.6.3", features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust"] }
 ureq = { version = "3.5.2", features = ["json"] }
 
-# Inactividad del escritorio por D-Bus (GNOME y freedesktop). Ya está en el árbol por el llavero.
+# Desktop idle time over D-Bus (GNOME and freedesktop). Already in the tree through the keyring.
 [target.'cfg(target_os = "linux")'.dependencies]
 dbus = "0.9.12"
 
-# Sin información de depuración en las dependencias y solo números de línea en el
-# crate propio: target/ ocupa una fracción y los backtraces siguen siendo útiles.
+# No debug info for dependencies and line numbers only for our own crate:
+# target/ takes a fraction of the space and backtraces stay useful.
 [profile.dev]
 debug = "line-tables-only"
 

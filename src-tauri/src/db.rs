@@ -1,8 +1,8 @@
-//! Acceso a SQLite para la webview.
+//! SQLite access for the webview.
 //!
-//! El core (TypeScript) construye las sentencias; aquí solo se ejecutan. Las
-//! escrituras llegan en lote y se aplican en una única transacción, de modo
-//! que un fallo a mitad nunca deja la base a medio escribir.
+//! The core (TypeScript) builds the statements; they are only executed here.
+//! Writes arrive in a batch and are applied in a single transaction, so a
+//! failure halfway never leaves the database half written.
 
 use std::path::Path;
 use std::sync::Mutex;
@@ -12,7 +12,7 @@ use rusqlite::{Connection, params_from_iter};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Number, Value};
 
-/// Migraciones en orden. `PRAGMA user_version` guarda cuántas se han aplicado.
+/// Migrations in order. `PRAGMA user_version` stores how many have been applied.
 const MIGRATIONS: &[&str] = &[
     include_str!("../../src/infrastructure/persistence/sqlite/migrations/0001_initial.sql"),
     include_str!(
@@ -48,7 +48,7 @@ pub struct Statement {
     expect_changes: Option<usize>,
 }
 
-/// Error serializado hacia TypeScript, donde se traduce a `StorageError` o
+/// Error serialized to TypeScript, where it becomes `StorageError` or
 /// `UnmetExpectationError`.
 #[derive(Debug, Serialize, PartialEq)]
 #[serde(tag = "kind")]
@@ -87,7 +87,7 @@ impl Db {
     }
 
     fn init(mut conn: Connection) -> DbResult<Self> {
-        // `foreign_keys` es por conexión y no tiene efecto dentro de una transacción.
+        // `foreign_keys` is per connection and has no effect inside a transaction.
         conn.pragma_update(None, "foreign_keys", true)?;
         conn.pragma_update(None, "busy_timeout", 5000)?;
         migrate(&mut conn)?;
@@ -121,7 +121,7 @@ impl Db {
             if let Some(expected) = statement.expect_changes
                 && changes != expected
             {
-                // Al salir sin commit, `tx` hace rollback.
+                // Dropping `tx` without a commit rolls back.
                 return Err(DbError::UnmetExpectation {
                     statement_index: index,
                     expected,
@@ -210,7 +210,7 @@ mod tests {
     }
 
     #[test]
-    fn aplica_todas_las_migraciones_y_no_las_repite() {
+    fn applies_every_migration_and_does_not_repeat_them() {
         let db = Db::in_memory().unwrap();
         let version = db.select("PRAGMA user_version", &[]).unwrap();
         assert_eq!(version[0]["user_version"], json!(MIGRATIONS.len()));
@@ -218,7 +218,7 @@ mod tests {
     }
 
     #[test]
-    fn cada_fichero_de_migraciones_esta_registrado() {
+    fn every_migration_file_is_registered() {
         let dir = concat!(
             env!("CARGO_MANIFEST_DIR"),
             "/../src/infrastructure/persistence/sqlite/migrations"
@@ -242,7 +242,7 @@ mod tests {
     }
 
     #[test]
-    fn el_sqlite_empaquetado_soporta_fts5_contentless_delete() {
+    fn bundled_sqlite_supports_fts5_contentless_delete() {
         let db = Db::in_memory().unwrap();
         db.transaction(&[
             stmt("INSERT INTO tasks (id, title, created_at, updated_at) VALUES ('t', 'Configuración', 1, 1)", vec![], None),
@@ -259,7 +259,7 @@ mod tests {
     }
 
     #[test]
-    fn devuelve_columnas_con_su_tipo() {
+    fn returns_columns_with_their_type() {
         let db = Db::in_memory().unwrap();
         db.transaction(&[stmt(
             "INSERT INTO tasks (id, title, estimate_minutes, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
@@ -280,7 +280,7 @@ mod tests {
     }
 
     #[test]
-    fn una_expectativa_incumplida_deshace_el_lote_entero() {
+    fn an_unmet_expectation_rolls_back_the_whole_batch() {
         let db = Db::in_memory().unwrap();
         let error = db
             .transaction(&[
@@ -308,7 +308,7 @@ mod tests {
     }
 
     #[test]
-    fn las_claves_foraneas_estan_activas() {
+    fn foreign_keys_are_on() {
         let db = Db::in_memory().unwrap();
         let error = db
             .transaction(&[stmt(
@@ -321,7 +321,7 @@ mod tests {
     }
 
     #[test]
-    fn el_error_se_serializa_como_espera_typescript() {
+    fn error_serializes_as_typescript_expects() {
         let error = DbError::UnmetExpectation {
             statement_index: 2,
             expected: 1,

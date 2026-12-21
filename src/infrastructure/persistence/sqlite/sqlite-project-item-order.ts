@@ -4,7 +4,7 @@ import type { ProjectItemOrderStore } from '#core/application/ports/project-item
 import { readRow } from './row-reader';
 import type { SqlDatabase } from './sql-database';
 
-/** `ProjectItemOrderStore` sobre `github_project_item_order`: una fila por Project con la lista de ids en JSON. */
+/** `ProjectItemOrderStore` over `github_project_item_order`: one row per Project with the id list as JSON. */
 export class SqliteProjectItemOrder implements ProjectItemOrderStore {
 	constructor(private readonly db: SqlDatabase) {}
 

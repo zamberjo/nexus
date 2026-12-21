@@ -6,7 +6,7 @@ import type { RemoteFields, RemoteFieldsStore } from '#core/application/ports/re
 import { readRow } from './row-reader';
 import type { SqlDatabase } from './sql-database';
 
-/** `RemoteFieldsStore` sobre `task_remote_fields`. */
+/** `RemoteFieldsStore` over `task_remote_fields`. */
 export class SqliteRemoteFields implements RemoteFieldsStore {
 	constructor(private readonly db: SqlDatabase) {}
 

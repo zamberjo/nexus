@@ -86,25 +86,25 @@ export interface NexusDeps {
 	readonly db: SqlDatabase;
 	readonly clock: ClockPort;
 	readonly ids: IdGeneratorPort;
-	/** Llavero del sistema (token de GitHub). */
+	/** System keychain (GitHub token). */
 	readonly credentials: SecureCredentialPort;
-	/** Transporte hacia la API GraphQL de GitHub, que añade el token del llavero. */
+	/** Transport to the GitHub GraphQL API; it adds the token from the keychain. */
 	readonly graphql: GraphQLTransport;
-	/** Navegador del sistema (abrir issues y PRs en GitHub). */
+	/** System browser (opens issues and PRs on GitHub). */
 	readonly browser: ExternalBrowserPort;
-	/** Inactividad del escritorio (preguntar qué hacer con un rato sin actividad). */
+	/** Desktop idle time (to ask what to do with an idle period). */
 	readonly idle: SystemIdlePort;
 }
 
-/** Lo único que ven la UI y las rutas: casos de uso, nunca repositorios ni SQL. */
+/** All the UI and routes get: use cases, never repositories or SQL. */
 export type Nexus = ReturnType<typeof wire>;
 
 const DEVICE_ID_KEY = 'device.id';
 
 /**
- * Composition Root. Cablea adaptadores y casos de uso con inyección por
- * constructor. Es asíncrono porque antes necesita el id de este dispositivo,
- * que firma cada evento del log.
+ * Composition root. Wires adapters and use cases with constructor injection.
+ * It is async because it first needs this device's id, which signs every
+ * event in the log.
  */
 export async function createNexus(deps: NexusDeps): AsyncResult<Nexus, StorageError> {
 	const deviceId = await ensureDeviceId(deps);
@@ -234,7 +234,7 @@ function wire({ db, clock, ids, credentials, graphql, browser, idle }: NexusDeps
 	} as const;
 }
 
-/** Id estable de esta instalación; se genera la primera vez que arranca la app. */
+/** Stable id of this installation, generated on the app's first start. */
 async function ensureDeviceId({ db, clock, ids }: NexusDeps): AsyncResult<string, StorageError> {
 	const created = await db.transaction([
 		{

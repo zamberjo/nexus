@@ -3,10 +3,10 @@ import { StorageError } from '#core/shared/errors';
 import type { SqlRow } from './sql-database';
 
 /**
- * Lectura tipada de una fila. Si una columna no trae el tipo esperado (fila
- * corrupta o esquema desalineado) anota el primer problema y devuelve un valor
- * de relleno, para que el mapeo no tenga que comprobar columna a columna:
- * `readRow` convierte ese problema en `StorageError` al final.
+ * Typed row reader. If a column does not have the expected type (corrupt row
+ * or schema drift) it records the first problem and returns a placeholder, so
+ * the mapping does not have to check column by column: `readRow` turns that
+ * problem into a `StorageError` at the end.
  */
 export class RowReader {
 	private problem: string | null = null;

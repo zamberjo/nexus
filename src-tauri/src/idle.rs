@@ -1,10 +1,10 @@
-//! Tiempo que lleva el sistema sin ratón ni teclado, para preguntar qué hacer
-//! con un rato de inactividad. Se lee del escritorio por D-Bus: GNOME (Mutter)
-//! o el ScreenSaver de freedesktop (KDE y otros). Si ninguno responde, la
-//! función no está disponible y la app no pregunta.
+//! How long the system has gone without mouse or keyboard input, to ask what
+//! to do with an idle period. Read from the desktop over D-Bus: GNOME (Mutter)
+//! or the freedesktop ScreenSaver (KDE and others). If neither answers, the
+//! feature is unavailable and the app does not ask.
 
-/// `NEXUS_IDLE_FILE` sustituye al escritorio en los tests e2e: el fichero
-/// tiene los milisegundos de inactividad (sin fichero, 0).
+/// `NEXUS_IDLE_FILE` stands in for the desktop in e2e tests: the file holds
+/// the idle milliseconds (no file means 0).
 fn from_file(path: &std::path::Path) -> Option<u64> {
     match std::fs::read_to_string(path) {
         Ok(text) => text.trim().parse().ok(),
@@ -45,7 +45,7 @@ fn from_desktop() -> Option<u64> {
     None
 }
 
-/// Milisegundos sin actividad, o `None` si este escritorio no lo dice.
+/// Idle milliseconds, or `None` if this desktop does not report them.
 pub fn idle_ms(override_file: Option<&std::path::Path>) -> Option<u64> {
     match override_file {
         Some(path) => from_file(path),
@@ -56,7 +56,7 @@ pub fn idle_ms(override_file: Option<&std::path::Path>) -> Option<u64> {
 #[tauri::command]
 pub async fn system_idle_ms() -> Option<u64> {
     let file = std::env::var_os("NEXUS_IDLE_FILE").map(std::path::PathBuf::from);
-    // D-Bus es bloqueante: fuera del hilo de la webview.
+    // D-Bus blocks: keep it off the webview thread.
     tauri::async_runtime::spawn_blocking(move || idle_ms(file.as_deref()))
         .await
         .ok()
@@ -68,7 +68,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn con_fichero_lee_los_milisegundos_y_sin_fichero_es_cero() {
+    fn reads_milliseconds_from_the_file_and_zero_without_one() {
         let dir = std::env::temp_dir().join(format!("nexus-idle-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let file = dir.join("idle");

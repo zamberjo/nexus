@@ -1,14 +1,14 @@
-//! Abre enlaces de GitHub en el navegador del sistema. La webview no puede
-//! (un `<a target="_blank">` no sale de ella en Linux), así que lo hace Rust,
-//! y solo para URLs de github.com: la webview no puede lanzar cualquier cosa.
+//! Opens GitHub links in the system browser. The webview cannot (an
+//! `<a target="_blank">` does not leave it on Linux), so Rust does it, and only
+//! for github.com URLs: the webview must not be able to launch arbitrary things.
 
 use std::io::Write;
 use std::process::{Command, Stdio};
 
 const ALLOWED_PREFIX: &str = "https://github.com/";
 
-/// ¿Se puede abrir? Solo `https://github.com/…`, sin espacios, comillas ni
-/// caracteres de control que un lanzador pudiera interpretar.
+/// Only `https://github.com/…`, with no spaces, quotes or control characters
+/// that a launcher could interpret.
 pub fn is_allowed(url: &str) -> bool {
     url.starts_with(ALLOWED_PREFIX)
         && url.len() <= 2048
@@ -17,7 +17,6 @@ pub fn is_allowed(url: &str) -> bool {
             .all(|c| c.is_ascii_graphic() && !matches!(c, '"' | '\'' | '`' | '\\' | '<' | '>'))
 }
 
-/// Lanzador del sistema para una URL.
 fn launcher(url: &str) -> Command {
     #[cfg(target_os = "macos")]
     let mut command = Command::new("open");
@@ -33,7 +32,7 @@ fn launcher(url: &str) -> Command {
     command
 }
 
-/// Abre `url`, o la apunta en `log` (una línea por URL) en lugar de abrirla.
+/// Opens `url`, or appends it to `log` (one line per URL) instead of opening it.
 pub fn open(url: &str, log: Option<&std::path::Path>) -> Result<(), String> {
     if !is_allowed(url) {
         return Err(format!("only {ALLOWED_PREFIX} links can be opened"));
@@ -49,7 +48,7 @@ pub fn open(url: &str, log: Option<&std::path::Path>) -> Result<(), String> {
     launcher(url).spawn().map(|_| ()).map_err(|e| e.to_string())
 }
 
-/// `NEXUS_BROWSER_LOG` hace que los tests e2e apunten las URLs en un fichero en vez de abrir un navegador.
+/// `NEXUS_BROWSER_LOG` makes e2e tests write URLs to a file instead of opening a browser.
 #[tauri::command]
 pub fn open_in_browser(url: String) -> Result<(), String> {
     let log = std::env::var_os("NEXUS_BROWSER_LOG").map(std::path::PathBuf::from);
@@ -61,7 +60,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn solo_admite_enlaces_de_github() {
+    fn only_allows_github_links() {
         assert!(is_allowed("https://github.com/acme/api/issues/773"));
         assert!(is_allowed(
             "https://github.com/acme/api/pull/12?tab=checks#x"
@@ -73,7 +72,7 @@ mod tests {
     }
 
     #[test]
-    fn rechaza_espacios_comillas_y_caracteres_de_control() {
+    fn rejects_spaces_quotes_and_control_characters() {
         assert!(!is_allowed("https://github.com/acme api"));
         assert!(!is_allowed("https://github.com/acme\"&calc"));
         assert!(!is_allowed("https://github.com/acme\n"));
@@ -81,7 +80,7 @@ mod tests {
     }
 
     #[test]
-    fn con_registro_apunta_la_url_en_vez_de_abrirla() {
+    fn with_a_log_writes_the_url_instead_of_opening_it() {
         let dir = std::env::temp_dir().join(format!("nexus-browser-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let log = dir.join("opened.txt");

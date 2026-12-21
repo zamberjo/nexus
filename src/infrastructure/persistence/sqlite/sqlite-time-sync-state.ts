@@ -6,7 +6,7 @@ import type { TimeSyncState, TimeSyncStateStore } from '#core/application/ports/
 import { readRow } from './row-reader';
 import type { SqlDatabase } from './sql-database';
 
-/** `TimeSyncStateStore` sobre `task_time_sync`. */
+/** `TimeSyncStateStore` over `task_time_sync`. */
 export class SqliteTimeSyncState implements TimeSyncStateStore {
 	constructor(private readonly db: SqlDatabase) {}
 

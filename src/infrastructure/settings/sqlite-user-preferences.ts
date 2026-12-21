@@ -7,9 +7,9 @@ import type { SqlDatabase } from '../persistence/sqlite/sql-database';
 const KEY = 'ui.preferences';
 
 /**
- * Preferencias de uso en `app_settings` como un único JSON. Lo que falte (o
- * sea de un tipo que no toca) se lee con su valor por defecto: una versión
- * nueva de la app puede añadir preferencias sin migración.
+ * Usage preferences in `app_settings` as a single JSON value. Anything missing
+ * (or of the wrong type) reads as its default, so a new app version can add
+ * preferences without a migration.
  */
 export class SqliteUserPreferences implements UserPreferencesPort {
 	constructor(

@@ -9,7 +9,7 @@ import type { SqlDatabase } from '../persistence/sqlite/sql-database';
 const CAPACITY_KEY = 'planning.default_capacity_minutes';
 const AUTO_SCHEDULE_KEY = 'planning.auto_schedule';
 
-/** Lee las preferencias de planificación de `app_settings` (JSON validado por el esquema). */
+/** Planning preferences from `app_settings` (JSON validated by the schema). */
 export class SqlitePlanningSettings implements PlanningSettingsPort {
 	constructor(private readonly db: SqlDatabase) {}
 

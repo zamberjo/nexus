@@ -9,7 +9,7 @@ import { createNexus, type Nexus } from './container';
 import { TauriExternalBrowser } from '../desktop/tauri-external-browser';
 import { TauriSystemIdle } from '../desktop/tauri-system-idle';
 
-/** Nexus de escritorio: SQLite, llavero y GitHub a través del shell de Tauri; reloj del sistema y UUIDs. */
+/** Desktop Nexus: SQLite, keychain and GitHub through the Tauri shell; system clock and UUIDs. */
 export function createDesktopNexus(): AsyncResult<Nexus, StorageError> {
 	return createNexus({
 		db: new TauriSqlDatabase(),

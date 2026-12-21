@@ -12,7 +12,7 @@ import type { GitHubError } from '#core/application/ports/github';
 import type { Invoke } from '../persistence/sqlite/tauri-sql-database';
 import type { GraphQLTransport } from './graphql-transport';
 
-/** `GraphQLTransport` sobre el comando `github_graphql` de `src-tauri/src/github.rs`. */
+/** `GraphQLTransport` over the `github_graphql` command in `src-tauri/src/github.rs`. */
 export class TauriGraphQLTransport implements GraphQLTransport {
 	constructor(private readonly invoke: Invoke = tauriInvoke) {}
 
@@ -33,7 +33,7 @@ export class TauriGraphQLTransport implements GraphQLTransport {
 	}
 }
 
-/** Traduce el `GitHubError` serializado por Rust a los errores tipados del core. */
+/** Maps the `GitHubError` serialized by Rust to the core's typed errors. */
 export function toGitHubError(e: unknown): GitHubError {
 	const error = typeof e === 'object' && e !== null ? (e as Record<string, unknown>) : {};
 	const message = typeof error['message'] === 'string' ? error['message'] : String(e);

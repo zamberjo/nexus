@@ -3,9 +3,9 @@ import type { IdGeneratorPort } from '#core/shared/id-generator';
 import type { SqlStatement } from './sql-database';
 
 /**
- * Escribe los eventos de un agregado en `domain_events` dentro del mismo lote
- * que el propio agregado: si la escritura falla, tampoco queda el evento.
- * Hoy sirve de auditoría; en la Fase 3 será la fuente del delta-sync.
+ * Writes an aggregate's events to `domain_events` in the same batch as the
+ * aggregate itself: if the write fails, the event is not kept either. Today it
+ * is an audit log; in Phase 3 it will feed delta sync.
  */
 export class DomainEventLog {
 	constructor(

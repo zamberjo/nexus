@@ -4,9 +4,9 @@ import type { LocalDataPort } from '#core/application/ports/local-data';
 import type { SqlDatabase } from '../persistence/sqlite/sql-database';
 
 /**
- * Tablas que se vacían al borrar todo, de hijas a padres. Una tabla nueva
- * tiene que añadirse aquí: un test compara esta lista con el esquema.
- * `tasks_fts` se vacía sola con los triggers de `tasks`.
+ * Tables emptied when wiping everything, children before parents. A new table
+ * must be added here: a test compares this list with the schema. `tasks_fts`
+ * empties itself through the `tasks` triggers.
  */
 export const WIPED_TABLES = [
 	'daily_plan_items',
@@ -28,13 +28,13 @@ export const WIPED_TABLES = [
 	'domain_events'
 ] as const;
 
-/** Ajustes que pone la migración inicial: se dejan con su valor de fábrica. */
+/** Settings seeded by the initial migration: they are reset to those defaults. */
 const SEEDED_SETTINGS: readonly [string, string][] = [
 	['planning.default_capacity_minutes', '360'],
 	['planning.auto_schedule', '{"preferredColumns":["In Progress","Todo"],"excludedColumns":["Done"],"unestimatedFallbackMinutes":null}']
 ];
 
-/** Vacía la base de datos SQLite en un único lote, sin tocar el esquema ni las migraciones. */
+/** Empties the SQLite database in a single batch, without touching the schema or the migrations. */
 export class SqliteLocalData implements LocalDataPort {
 	constructor(private readonly db: SqlDatabase) {}
 

@@ -6,7 +6,7 @@ import type { SqlDatabase } from '../persistence/sqlite/sql-database';
 
 const KEY = 'ui.saved_views';
 
-/** Vistas guardadas como una lista JSON en `app_settings`. */
+/** Saved views as a JSON list in `app_settings`. */
 export class SqliteSavedViews implements SavedViewsPort {
 	constructor(
 		private readonly db: SqlDatabase,

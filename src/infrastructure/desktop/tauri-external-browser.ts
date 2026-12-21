@@ -4,7 +4,7 @@ import { BrowserOpenError } from '#core/shared/errors';
 import type { ExternalBrowserPort } from '#core/application/ports/external-browser';
 import type { Invoke } from '../persistence/sqlite/tauri-sql-database';
 
-/** Navegador del sistema a través del comando `open_in_browser` de `src-tauri/src/browser.rs`. */
+/** System browser through the `open_in_browser` command in `src-tauri/src/browser.rs`. */
 export class TauriExternalBrowser implements ExternalBrowserPort {
 	constructor(private readonly invoke: Invoke = tauriInvoke) {}
 

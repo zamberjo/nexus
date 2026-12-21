@@ -19,13 +19,13 @@ import { ByRepositorySpec } from '#core/domain/task/search-query';
 import type { SqlValue } from './sql-database';
 
 /**
- * Condición SQL sobre la tabla `tasks` equivalente a una especificación.
+ * SQL condition on the `tasks` table equivalent to a specification.
  *
- * `exact = false` significa que la condición devuelve un superconjunto (en el
- * peor caso `1 = 1`) y el repositorio debe terminar de filtrar en memoria con
- * `spec.isSatisfiedBy`. Con un superconjunto basta para `AND` y `OR`; `NOT`
- * solo se traduce si su operando es exacto, porque negar un superconjunto
- * descartaría filas válidas.
+ * `exact = false` means the condition returns a superset (at worst `1 = 1`)
+ * and the repository must finish filtering in memory with
+ * `spec.isSatisfiedBy`. A superset is enough for `AND` and `OR`; `NOT` is only
+ * translated when its operand is exact, because negating a superset would drop
+ * valid rows.
  */
 export interface SqlFilter {
 	readonly sql: string;
@@ -45,7 +45,7 @@ export function translateTaskSpec(spec: Specification<Task>): SqlFilter {
 	}
 	if (spec instanceof OpenTaskSpec) return { sql: 'tasks.completed_at IS NULL', params: [], exact: true };
 	if (spec instanceof ByTaskIdsSpec) {
-		// json_each evita construir un IN (?, ?, …) con un parámetro por id.
+		// json_each avoids building an IN (?, ?, …) with one parameter per id.
 		return { sql: 'tasks.id IN (SELECT value FROM json_each(?))', params: [JSON.stringify(spec.values)], exact: true };
 	}
 	if (spec instanceof ByProjectConfigSpec) return { sql: 'tasks.gh_project_config_id = ?', params: [spec.configId], exact: true };
@@ -67,9 +67,9 @@ export function translateTaskSpec(spec: Specification<Task>): SqlFilter {
 			exact: true
 		};
 	}
-	// Specs sin equivalente fiel en SQL: `TitleContainsSpec` y `ByKanbanColumnNameSpec`
-	// ignoran tildes (LIKE y NOCASE no), y las de planificación dependen de datos
-	// en memoria. Se filtran después de leer.
+	// Specs with no faithful SQL equivalent: `TitleContainsSpec` and `ByKanbanColumnNameSpec`
+	// ignore accents (LIKE and NOCASE do not), and the planning ones depend on
+	// in-memory data. They are filtered after reading.
 	return EVERYTHING;
 }
 
@@ -77,7 +77,7 @@ function combine(op: 'AND' | 'OR', left: SqlFilter, right: SqlFilter): SqlFilter
 	return { sql: `(${left.sql}) ${op} (${right.sql})`, params: [...left.params, ...right.params], exact: left.exact && right.exact };
 }
 
-/** GitHub no distingue mayúsculas en owner/repo, y sus nombres son ASCII: NOCASE es fiel. */
+/** GitHub owner/repo names are case-insensitive and ASCII, so NOCASE is faithful. */
 function repositoryIs(ownerColumn: string, nameColumn: string, repo: RepositoryRef): { sql: string; params: SqlValue[] } {
 	return { sql: `${ownerColumn} = ? COLLATE NOCASE AND ${nameColumn} = ? COLLATE NOCASE`, params: [repo.owner, repo.name] };
 }

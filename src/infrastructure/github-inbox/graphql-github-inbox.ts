@@ -68,7 +68,7 @@ const time = (v: unknown): number | null => {
 	return Number.isNaN(parsed) ? null : parsed;
 };
 
-/** El Inbox de GitHub: búsquedas, releases y comentarios por GraphQL; notificaciones por REST (vía Rust). */
+/** The GitHub Inbox: searches, releases and comments over GraphQL; notifications over REST (through Rust). */
 export class GraphQLGitHubInbox implements GitHubInboxPort {
 	constructor(private readonly transport: GraphQLTransport) {}
 
@@ -88,7 +88,7 @@ export class GraphQLGitHubInbox implements GitHubInboxPort {
 	async notifications(sinceEpochMs: number): AsyncResult<readonly GitHubNotificationThread[] | null, GitHubError> {
 		const since = new Date(sinceEpochMs).toISOString();
 		const body = await this.transport.rest('GET', `/notifications?all=false&per_page=50&since=${encodeURIComponent(since)}`);
-		// Un token de grano fino no puede leer notificaciones: GitHub responde 403 (o 404).
+		// A fine-grained token cannot read notifications: GitHub answers 403 (or 404).
 		if (body.isErr() && body.error.kind === 'GitHubApiError' && /^HTTP (403|404)\b/.test(body.error.message)) return ok(null);
 		return body.andThen((list) => (Array.isArray(list) ? ok(list.flatMap((n) => toThread(n) ?? [])) : err(new GitHubApiError('unexpected notifications shape'))));
 	}
@@ -207,7 +207,7 @@ function toPullRequestState(node: unknown): GitHubSearchItem['pullRequest'] {
 	};
 }
 
-/** `https://api.github.com/repos/o/r/issues/12` (o `/pulls/12`) → `o/r#12`. */
+/** `https://api.github.com/repos/o/r/issues/12` (or `/pulls/12`) → `o/r#12`. */
 function referenceOf(apiUrl: string | null): string | null {
 	const match = apiUrl === null ? null : /\/repos\/([^/]+\/[^/]+)\/(?:issues|pulls)\/(\d+)$/.exec(apiUrl);
 	return match === null ? null : `${match[1]}#${match[2]}`;

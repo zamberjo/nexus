@@ -1,6 +1,6 @@
-//! Credenciales en el llavero del sistema (Keychain en macOS, Credential Manager en
-//! Windows, Secret Service en Linux). El token de GitHub nunca se guarda en SQLite ni
-//! llega a la webview: la webview solo puede guardarlo, borrarlo o preguntar si existe.
+//! Credentials in the system keychain (Keychain on macOS, Credential Manager on
+//! Windows, Secret Service on Linux). The GitHub token is never stored in SQLite nor
+//! reaches the webview: the webview can only set it, clear it or ask whether it exists.
 
 use serde::Serialize;
 use std::sync::Mutex;
@@ -22,9 +22,9 @@ impl From<keyring::Error> for SecretError {
     }
 }
 
-/// Un único acceso al llavero a la vez. Con el Secret Service de Linux (D-Bus),
-/// dos llamadas simultáneas desde hilos distintos (p. ej. la sincronización
-/// automática al arrancar y la pantalla de Ajustes) podían quedarse colgadas.
+/// One keychain access at a time. With Linux's Secret Service (D-Bus), two
+/// simultaneous calls from different threads (e.g. the automatic sync on
+/// startup and the Settings screen) could hang.
 static KEYCHAIN: Mutex<()> = Mutex::new(());
 
 fn with_keychain<T>(operation: impl FnOnce() -> Result<T, SecretError>) -> Result<T, SecretError> {
@@ -34,8 +34,8 @@ fn with_keychain<T>(operation: impl FnOnce() -> Result<T, SecretError>) -> Resul
     operation()
 }
 
-/// Ejecuta una operación del llavero fuera del runtime asíncrono: son llamadas
-/// bloqueantes (D-Bus, Keychain) y no deben ocupar un hilo de Tauri.
+/// Runs a keychain operation outside the async runtime: these are blocking
+/// calls (D-Bus, Keychain) and must not tie up a Tauri thread.
 async fn blocking<T: Send + 'static>(
     operation: impl FnOnce() -> Result<T, SecretError> + Send + 'static,
 ) -> Result<T, SecretError> {
@@ -46,7 +46,7 @@ async fn blocking<T: Send + 'static>(
         })?
 }
 
-/// `NEXUS_KEYRING_SERVICE` aísla las credenciales de cada spec e2e.
+/// `NEXUS_KEYRING_SERVICE` isolates each e2e spec's credentials.
 fn service() -> String {
     std::env::var("NEXUS_KEYRING_SERVICE").unwrap_or_else(|_| DEFAULT_SERVICE.into())
 }
@@ -55,7 +55,7 @@ fn github_entry() -> Result<keyring::Entry, SecretError> {
     Ok(keyring::Entry::new(&service(), GITHUB_TOKEN)?)
 }
 
-/// Token guardado, o `None` si no hay. Bloqueante: llamar desde un hilo de bloqueo.
+/// Stored token, or `None` if there is none. Blocking: call it from a blocking thread.
 pub fn github_token() -> Result<Option<String>, SecretError> {
     with_keychain(read_token)
 }

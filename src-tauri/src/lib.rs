@@ -7,7 +7,7 @@ mod tray;
 
 use tauri::{Manager, WindowEvent};
 
-/// ¿Se ve el icono de la bandeja? Si no, cerrar la ventana sale de la app.
+/// Whether the tray icon is visible. If not, closing the window quits the app.
 pub struct TrayAvailable(pub bool);
 
 #[tauri::command]
@@ -26,7 +26,7 @@ pub fn run() {
                         .build(),
                 )?;
             }
-            // NEXUS_DATA_DIR permite a los tests e2e usar una base de datos aislada por spec.
+            // NEXUS_DATA_DIR lets e2e tests use an isolated database per spec.
             let data_dir = match std::env::var_os("NEXUS_DATA_DIR") {
                 Some(dir) => std::path::PathBuf::from(dir),
                 None => app.path().app_data_dir()?,
@@ -37,7 +37,7 @@ pub fn run() {
                 .map_err(|e| format!("cannot open {}: {e:?}", path.display()))?;
             log::info!("database ready at {}", path.display());
             app.manage(database);
-            // Sin bandeja (p. ej. GNOME sin la extensión AppIndicator) la app funciona igual, sin icono.
+            // Without a tray (e.g. GNOME without the AppIndicator extension) the app works the same, just without an icon.
             let shown = tray::available()
                 && tray::setup(app.handle())
                     .map_err(|e| log::warn!("no tray icon: {e}"))
@@ -46,7 +46,7 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| {
-            // Con icono en la bandeja, cerrar la ventana la esconde: el cronómetro sigue y se sale desde el menú.
+            // With a tray icon, closing the window hides it: the timer keeps running and the app quits from the menu.
             if let WindowEvent::CloseRequested { api, .. } = event
                 && window.state::<TrayAvailable>().0
             {

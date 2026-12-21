@@ -18,14 +18,13 @@ const TASK_COLUMNS = `tasks.id, tasks.title, tasks.priority, tasks.estimate_minu
 	tasks.kanban_option_id, tasks.kanban_column_name, tasks.gh_labels, tasks.gh_assignees, tasks.gh_comment_count, tasks.gh_fields,
 	tasks.created_at, tasks.updated_at`;
 
-/** Límite holgado por debajo de los 32 766 parámetros que admite SQLite. */
+/** Comfortably below the 32 766 parameters SQLite allows. */
 const IN_CHUNK = 500;
 
 /**
- * `TaskRepository` sobre SQLite. Una tarea ocupa una fila de `tasks` más sus
- * filas en `linked_pull_requests`; ambas se escriben en el mismo lote que los
- * eventos de dominio. Las tareas con `deleted_at` (tombstones) no existen
- * para el dominio.
+ * `TaskRepository` over SQLite. A task is one `tasks` row plus its
+ * `linked_pull_requests` rows, both written in the same batch as the domain
+ * events. Tasks with `deleted_at` (tombstones) do not exist for the domain.
  */
 export class SqliteTaskRepository implements TaskRepository {
 	constructor(
@@ -77,7 +76,7 @@ export class SqliteTaskRepository implements TaskRepository {
 		return result.mapErr((e) => (e.kind === 'StorageError' ? e : new NotFoundError('Task', task.id.value)));
 	}
 
-	/** `update` escribe sobre una tarea viva; `restore`, sobre un tombstone, que deja de serlo. */
+	/** `update` writes a live task; `restore` writes a tombstone, which stops being one. */
 	private async write(task: Task, mode: 'update' | 'restore', readAt: Instant | null = null): AsyncResult<void, StorageError | NotFoundError> {
 		const s = toTaskSnapshot(task);
 		const result = await this.db.transaction([
@@ -119,7 +118,7 @@ export class SqliteTaskRepository implements TaskRepository {
 		return filter.exact ? tasks : tasks.map((found) => spec.filter(found));
 	}
 
-	/** Lee las tareas que cumplen `where`, ordenadas por antigüedad, con sus PRs. */
+	/** Reads the tasks matching `where`, oldest first, with their PRs. */
 	private async query(
 		where: string,
 		params: readonly SqlValue[],
@@ -214,7 +213,7 @@ function readChecks(state: string | null, passed: number | null, total: number |
 	return state === null || passed === null || total === null ? null : { state, passed, total };
 }
 
-/** JSON de una columna con lista; si no es una lista, vacía (el CHECK del esquema ya exige JSON válido). */
+/** JSON list column; anything that is not a list reads as empty (the schema's CHECK already requires valid JSON). */
 function parseJsonArray(text: string): unknown[] {
 	const value: unknown = JSON.parse(text);
 	return Array.isArray(value) ? value : [];
@@ -226,7 +225,7 @@ function issueParams(issue: GitHubIssueId): SqlValue[] {
 	return [issue.repository.owner, issue.repository.name, issue.number.value];
 }
 
-/** Columnas que cambian con las transiciones, en el orden de los INSERT/UPDATE. */
+/** Columns that transitions change, in INSERT/UPDATE order. */
 function mutableColumns(s: TaskSnapshot): SqlValue[] {
 	const [owner, name] = s.github === null ? [null, null] : splitSlug(s.github.repository);
 	return [
@@ -276,7 +275,7 @@ function pullRequestInserts(s: TaskSnapshot): SqlStatement[] {
 	});
 }
 
-/** El snapshot ya viene validado por `RepositoryRef`: siempre es `owner/name`. */
+/** The snapshot was already validated by `RepositoryRef`: it is always `owner/name`. */
 function splitSlug(slug: string): [string, string] {
 	const slash = slug.indexOf('/');
 	return [slug.slice(0, slash), slug.slice(slash + 1)];

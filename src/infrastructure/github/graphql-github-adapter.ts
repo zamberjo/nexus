@@ -13,7 +13,7 @@ const PROJECT_SUMMARY = `fragment ProjectSummary on ProjectV2 {
   owner { __typename ... on Organization { login } ... on User { login } }
 }`;
 
-/** Hasta 100 Projects propios y 100 por organización: sin paginar todavía. */
+/** Up to 100 own Projects and 100 per organization: no pagination yet. */
 const VIEWER_PROJECTS_QUERY = `query ViewerProjects {
   viewer {
     login
@@ -77,7 +77,7 @@ const ISSUE_CONVERSATION_QUERY = `query IssueConversation($id: ID!) {
   }
 }`;
 
-/** Valores de los campos de un item (columna, estimación, tiempo y el resto, para enseñarlos). */
+/** An item's field values (column, estimate, time, and the rest for display). */
 const FIELD_VALUES = `fieldValues(first: 50) {
             nodes {
               __typename
@@ -90,9 +90,9 @@ const FIELD_VALUES = `fieldValues(first: 50) {
           }`;
 
 /**
- * Lista ligera de todos los items: lo justo para decidir cuáles se importan
- * (issue, estado, asignados y campos). Sin PRs ni checks, que es lo pesado:
- * en un Project de una organización casi todos los items son de otros.
+ * Light list of every item: just enough to decide which ones are imported
+ * (issue, state, assignees and fields). No PRs or checks, which are the heavy
+ * part: in an organization's Project almost every item belongs to someone else.
  */
 const PROJECT_ITEMS_QUERY = `query ProjectItems($id: ID!, $first: Int!, $after: String) {
   node(id: $id) {
@@ -116,7 +116,7 @@ const PROJECT_ITEMS_QUERY = `query ProjectItems($id: ID!, $first: Int!, $after: 
   }
 }`;
 
-/** Todo lo de los items que se importan, pedidos por id. */
+/** Everything about the imported items, fetched by id. */
 const ITEM_DETAILS_QUERY = `query ItemDetails($ids: [ID!]!) {
   nodes(ids: $ids) {
     ... on ProjectV2Item {
@@ -158,18 +158,18 @@ const ITEM_DETAILS_QUERY = `query ItemDetails($ids: [ID!]!) {
 }`;
 
 /**
- * Items por página en la lista ligera, y por petición en el detalle. Si
- * GitHub corta una consulta por pesada (502 o un 200 sin cuerpo), se pide otra
- * vez con la mitad, hasta el mínimo.
+ * Items per page in the light list, and per request in the details. If GitHub
+ * cuts a query off as too heavy (502 or a 200 with no body), it is retried
+ * with half as many, down to the minimum.
  */
 const ITEMS_PAGE = 100;
 const MIN_ITEMS_PAGE = 25;
 const DETAILS_BATCH = 25;
 const MIN_DETAILS_BATCH = 5;
-/** Tope de páginas: un Project con más items se corta aquí. */
+/** Page cap: a Project with more items is truncated here. */
 const MAX_ITEM_PAGES = 1000;
 
-/** Fallo de GitHub al servir una consulta pesada (lo que Rust ya reintentó). */
+/** GitHub failed to serve a heavy query (after Rust's own retries). */
 function isOverloaded(error: GitHubError): boolean {
 	return error.kind === 'GitHubApiError' && /^HTTP (2\d\d|50[234])\b/.test(error.message);
 }
@@ -219,7 +219,7 @@ const PROJECT_FIELDS_QUERY = `query ProjectFields($id: ID!) {
 }
 ${PROJECT_SUMMARY}`;
 
-/** `GitHubPort` sobre la API GraphQL v4. Valida la forma de cada respuesta. */
+/** `GitHubPort` over the GraphQL v4 API. Validates the shape of every response. */
 export class GraphQLGitHubAdapter implements GitHubPort {
 	constructor(private readonly transport: GraphQLTransport) {}
 
@@ -237,10 +237,10 @@ export class GraphQLGitHubAdapter implements GitHubPort {
 	}
 
 	/**
-	 * Tolera respuestas parciales: si el token no puede leer los Projects de
-	 * un dueño, GitHub devuelve `projectsV2: null` ahí y un error con ese
-	 * `path`. Ese dueño se anota como inaccesible y se sigue con el resto.
-	 * Un error en cualquier otro sitio sigue siendo `GitHubApiError`.
+	 * Tolerates partial responses: if the token cannot read an owner's
+	 * Projects, GitHub returns `projectsV2: null` there plus an error with that
+	 * `path`. That owner is recorded as inaccessible and the rest go on.
+	 * An error anywhere else is still a `GitHubApiError`.
 	 */
 	async listProjects(): AsyncResult<GitHubProjectListing, GitHubError> {
 		const body = await this.transport.request(VIEWER_PROJECTS_QUERY, {});
@@ -265,9 +265,9 @@ export class GraphQLGitHubAdapter implements GitHubPort {
 	}
 
 	/**
-	 * GitHub responde a un dueño o número que no existe con un error
-	 * `NOT_FOUND`; eso es `null`. Cualquier otro error (p. ej. FORBIDDEN por
-	 * falta de permisos) es `GitHubApiError` con su mensaje.
+	 * GitHub answers an owner or number that does not exist with a `NOT_FOUND`
+	 * error; that becomes `null`. Any other error (e.g. FORBIDDEN for missing
+	 * permissions) is a `GitHubApiError` with its message.
 	 */
 	async findProject(
 		ownerType: 'organization' | 'user',
@@ -298,7 +298,7 @@ export class GraphQLGitHubAdapter implements GitHubPort {
 		return ok(listed.value.map((item) => details.value.get(item.itemId) ?? item));
 	}
 
-	/** Lista ligera de todos los items-issue (sin detalle). */
+	/** Light list of every issue item (no details). */
 	private async listItems(projectNodeId: string): AsyncResult<GitHubProjectItem[] | null, GitHubError> {
 		const items: GitHubProjectItem[] = [];
 		let after: string | null = null;
@@ -328,7 +328,7 @@ export class GraphQLGitHubAdapter implements GitHubPort {
 		return ok(items);
 	}
 
-	/** Detalle (labels, comentarios, PRs con sus checks) de los items `ids`, en lotes. */
+	/** Details (labels, comments, PRs with their checks) of items `ids`, in batches. */
 	private async itemDetails(ids: readonly string[]): AsyncResult<Map<string, GitHubProjectItem>, GitHubError> {
 		const byId = new Map<string, GitHubProjectItem>();
 		let batch = DETAILS_BATCH;
@@ -378,7 +378,7 @@ export class GraphQLGitHubAdapter implements GitHubPort {
 		return this.changeAssignees(REMOVE_ASSIGNEES_MUTATION, issueNodeId, logins);
 	}
 
-	/** Las mutaciones de asignados piden ids de usuario: se resuelve cada login antes. */
+	/** Assignee mutations take user ids, so each login is resolved first. */
 	private async changeAssignees(mutation: string, issueNodeId: string, logins: readonly string[]): AsyncResult<void, GitHubError> {
 		if (logins.length === 0) return ok(undefined);
 		const ids: string[] = [];
@@ -393,7 +393,7 @@ export class GraphQLGitHubAdapter implements GitHubPort {
 		return body.andThen(dataOf).map(() => undefined);
 	}
 
-	/** Mutación sobre un item de Project que responde con `{ <payload>: { projectV2Item { id } } }`. */
+	/** Mutation on a Project item that answers `{ <payload>: { projectV2Item { id } } }`. */
 	private async mutateItem(mutation: string, payload: string, variables: Record<string, unknown>): AsyncResult<void, GitHubError> {
 		const body = await this.transport.request(mutation, variables);
 		return body.andThen(dataOf).andThen((data) =>
@@ -419,7 +419,7 @@ export class GraphQLGitHubAdapter implements GitHubPort {
 		const read = await this.transport.request(PULL_REQUEST_BODY_QUERY, { id: pullRequestNodeId });
 		const node = read.andThen(dataOf).map((data) => field(data, 'node'));
 		if (node.isErr()) return err(node.error);
-		// Sin nodo, la PR no existe o el token no la ve. `body` puede venir vacío en una PR sin descripción.
+		// No node: the PR does not exist or the token cannot see it. `body` may be empty for a PR without a description.
 		if (typeof field(node.value, 'id') !== 'string') return err(new GitHubApiError('pull request not found'));
 		const body = field(node.value, 'body');
 		const text = typeof body === 'string' ? body : '';
@@ -441,7 +441,7 @@ export class GraphQLGitHubAdapter implements GitHubPort {
 			if (description === null) return err(new GitHubApiError('unexpected issue shape'));
 			const comments = nodes(field(node, 'comments')).map(toComment).filter((c): c is GitHubComment => c !== null);
 			const total = field(field(node, 'comments'), 'totalCount');
-			// En una PR, las reviews (con lo que decidieron) y sus comentarios de código, en orden con lo demás.
+			// On a PR, reviews (with their decision) and their code comments, interleaved in order with the rest.
 			const reviews = nodes(field(node, 'reviews')).flatMap((r) => {
 				const review = toComment(r);
 				const inline = nodes(field(r, 'comments'))
@@ -449,7 +449,7 @@ export class GraphQLGitHubAdapter implements GitHubPort {
 					.filter((c): c is GitHubComment => c !== null)
 					.map((c): GitHubComment => ({ ...c, kind: 'review_comment' }));
 				const state = REVIEW_STATE[String(field(r, 'state'))] ?? null;
-				// Una review «comentada» sin texto solo agrupa comentarios de código: no se enseña sola.
+				// A "commented" review with no text only groups code comments: it is not shown on its own.
 				const keep = review !== null && (review.markdown.trim() !== '' || (state !== null && state !== 'commented'));
 				return [...(keep ? [{ ...review!, kind: 'review' as const, reviewState: state }] : []), ...inline];
 			});
@@ -463,7 +463,7 @@ export class GraphQLGitHubAdapter implements GitHubPort {
 		const body = await this.transport.request(PROJECT_FIELDS_QUERY, { id: projectNodeId });
 		return body.andThen(dataOf).andThen((data) => {
 			const node = field(data, 'node');
-			// Un id que no es de un ProjectV2 devuelve `{}`: los fragmentos no aplican.
+			// An id that is not a ProjectV2 returns `{}`: the fragments do not apply.
 			if (node === null || node === undefined || field(node, 'id') === undefined) return ok(null);
 			return toSummary(node).andThen((project) => {
 				const singleSelectFields: { id: string; name: string; options: GitHubSelectOption[] }[] = [];
@@ -507,7 +507,7 @@ function toSummary(node: unknown): Result<GitHubProjectSummary, GitHubError> {
 	return ok({ nodeId: id, number, title, closed, ownerLogin, ownerType: typename === 'Organization' ? 'organization' : 'user' });
 }
 
-/** Item con issue, o `null` si es un borrador, una PR o una issue que el token no ve (`content: null`). */
+/** Item with an issue, or `null` for a draft, a PR or an issue the token cannot see (`content: null`). */
 function toItem(node: unknown, detailed: boolean): Result<GitHubProjectItem | null, GitHubError> {
 	const itemId = field(node, 'id');
 	const content = field(node, 'content');
@@ -565,9 +565,9 @@ function toItem(node: unknown, detailed: boolean): Result<GitHubProjectItem | nu
 }
 
 /**
- * PR vinculado, o `null` si no tiene la forma esperada (se ignora: un PR raro
- * no debe impedir sincronizar su issue). El estado de GitHub se traduce al de
- * Nexus: borrador, abierto, en revisión (con decisión de revisión), fusionado o cerrado.
+ * Linked PR, or `null` if it lacks the expected shape (it is skipped: an odd
+ * PR must not block syncing its issue). GitHub's state maps to Nexus's: draft,
+ * open, in review (with a review decision), merged or closed.
  */
 function toPullRequest(node: unknown): GitHubPullRequest | null {
 	const nodeId = field(node, 'id');
@@ -617,9 +617,9 @@ function toPullRequest(node: unknown): GitHubPullRequest | null {
 }
 
 /**
- * Resumen de checks del último commit. GitHub da un estado global y los
- * recuentos por estado de los CheckRun y de los StatusContext: cuentan como
- * pasados los que acaban en éxito, neutros o saltados.
+ * Check summary of the latest commit. GitHub gives an overall state and
+ * per-state counts of CheckRuns and StatusContexts: success, neutral and
+ * skipped all count as passed.
  */
 function toChecks(rollup: unknown): GitHubPullRequest['checks'] {
 	const state = field(rollup, 'state');
@@ -655,7 +655,7 @@ function toOptions(value: unknown): Result<GitHubSelectOption[], GitHubError> {
 	return ok(options);
 }
 
-/** Extrae `data` de una respuesta GraphQL o convierte su lista `errors` en `GitHubApiError`. */
+/** Extracts `data` from a GraphQL response, or turns its `errors` list into a `GitHubApiError`. */
 export function dataOf(body: unknown): Result<unknown, GitHubError> {
 	const errors = field(body, 'errors');
 	if (Array.isArray(errors) && errors.length > 0) {
@@ -672,10 +672,10 @@ function errorList(body: unknown): unknown[] {
 }
 
 /**
- * Dueño cuyos Projects señala el `path` de un error de `ViewerProjects`:
- * `viewer.projectsV2…` es el propio usuario y
- * `viewer.organizations.nodes[i].projectsV2…`, la organización i. `null` si el
- * error está en otro sitio.
+ * Owner whose Projects the `path` of a `ViewerProjects` error points at:
+ * `viewer.projectsV2…` is the user and
+ * `viewer.organizations.nodes[i].projectsV2…` is organization i. `null` if the
+ * error is somewhere else.
  */
 function projectsOwnerAt(path: unknown, viewer: unknown): string | null {
 	if (!Array.isArray(path) || path[0] !== 'viewer') return null;
@@ -684,7 +684,7 @@ function projectsOwnerAt(path: unknown, viewer: unknown): string | null {
 		return typeof login === 'string' ? login : null;
 	}
 	if (path[1] === 'organizations' && path[2] === 'nodes' && typeof path[3] === 'number' && path[4] === 'projectsV2') {
-		// Índice sobre la lista cruda: `nodes()` quita los null y desplazaría las posiciones.
+		// Index into the raw list: `nodes()` drops nulls and would shift the positions.
 		const orgs = field(field(viewer, 'organizations'), 'nodes');
 		const org = Array.isArray(orgs) ? orgs[path[3]] : undefined;
 		const orgLogin = field(org, 'login');
@@ -693,7 +693,7 @@ function projectsOwnerAt(path: unknown, viewer: unknown): string | null {
 	return null;
 }
 
-/** `nodes` de una conexión GraphQL, o `[]` si no tiene esa forma. */
+/** `nodes` of a GraphQL connection, or `[]` if it lacks that shape. */
 export function nodes(connection: unknown): unknown[] {
 	const list = field(connection, 'nodes');
 	return Array.isArray(list) ? list.filter((n) => n !== null) : [];
@@ -703,7 +703,7 @@ export function field(value: unknown, key: string): unknown {
 	return typeof value === 'object' && value !== null ? (value as Record<string, unknown>)[key] : undefined;
 }
 
-/** Comentario (o descripción) con su autor; `null` si no tiene la forma esperada. */
+/** Comment (or description) with its author; `null` if it lacks the expected shape. */
 function toComment(node: unknown): GitHubComment | null {
 	const html = field(node, 'bodyHTML');
 	const url = field(node, 'url');
@@ -726,7 +726,7 @@ function toComment(node: unknown): GitHubComment | null {
 	};
 }
 
-/** Valor de un campo como texto: la opción, el número (sin decimales sobrantes), el texto, la fecha o la iteración. */
+/** A field value as text: the option, the number (without trailing decimals), the text, the date or the iteration. */
 function displayValue(value: unknown): string | null {
 	const number = field(value, 'number');
 	if (typeof number === 'number') return String(Math.round(number * 100) / 100);

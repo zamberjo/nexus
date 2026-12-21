@@ -6,9 +6,9 @@ import { UnmetExpectationError, type SqlDatabase, type SqlRow, type SqlStatement
 export type Invoke = <T>(command: string, args: Record<string, unknown>) => Promise<T>;
 
 /**
- * `SqlDatabase` sobre los comandos `db_select` y `db_transaction` del shell de
- * Rust (`src-tauri/src/db.rs`), que ejecuta cada lote en una transacción.
- * `invoke` se inyecta para poder probar la traducción de errores sin Tauri.
+ * `SqlDatabase` over the `db_select` and `db_transaction` commands of the Rust
+ * shell (`src-tauri/src/db.rs`), which runs each batch in one transaction.
+ * `invoke` is injected so error mapping can be tested without Tauri.
  */
 export class TauriSqlDatabase implements SqlDatabase {
 	constructor(private readonly invoke: Invoke = tauriInvoke) {}
@@ -32,7 +32,7 @@ export class TauriSqlDatabase implements SqlDatabase {
 	}
 }
 
-/** Traduce el `DbError` serializado por Rust (o cualquier otro rechazo del IPC). */
+/** Maps the `DbError` serialized by Rust (or any other IPC rejection). */
 function toError(e: unknown): StorageError | UnmetExpectationError {
 	if (typeof e === 'object' && e !== null && 'kind' in e) {
 		const error = e as Record<string, unknown>;

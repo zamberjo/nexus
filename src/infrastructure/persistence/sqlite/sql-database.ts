@@ -1,7 +1,7 @@
 import type { AsyncResult } from '#core/shared/result';
 import { AppError, type StorageError } from '#core/shared/errors';
 
-/** Valores que cruzan la frontera con SQLite: los mismos que admite el esquema. */
+/** Values that cross the SQLite boundary: the same ones the schema accepts. */
 export type SqlValue = string | number | null;
 export type SqlRow = Readonly<Record<string, SqlValue>>;
 
@@ -9,15 +9,15 @@ export interface SqlStatement {
 	readonly sql: string;
 	readonly params: readonly SqlValue[];
 	/**
-	 * Filas que debe afectar la sentencia. Si no coincide, la transacción entera
-	 * se deshace y se devuelve `UnmetExpectationError` con el índice de la
-	 * sentencia. Los repositorios lo usan para detectar un `update` sobre una
-	 * fila inexistente sin una lectura previa.
+	 * Rows the statement must affect. On a mismatch the whole transaction is
+	 * rolled back and `UnmetExpectationError` is returned with the statement's
+	 * index. Repositories use it to detect an `update` on a missing row without
+	 * reading it first.
 	 */
 	readonly expectChanges?: number;
 }
 
-/** Una sentencia con `expectChanges` afectó a un número distinto de filas. */
+/** A statement with `expectChanges` affected a different number of rows. */
 export class UnmetExpectationError extends AppError {
 	readonly kind = 'UnmetExpectationError' as const;
 	constructor(
@@ -30,12 +30,12 @@ export class UnmetExpectationError extends AppError {
 }
 
 /**
- * Puerto mínimo sobre SQLite que comparten los repositorios.
+ * Minimal SQLite port shared by the repositories.
  *
- * Las escrituras van siempre en lote (`transaction`) porque el driver real
- * vive al otro lado del IPC de Tauri: el lote entero se ejecuta en Rust en una
- * sola transacción, sin idas y vueltas que dejen la base a medio escribir.
- * Los adaptadores traducen cualquier excepción del driver a `StorageError`.
+ * Writes always go in a batch (`transaction`) because the real driver lives on
+ * the other side of Tauri's IPC: Rust runs the whole batch in one transaction,
+ * with no round trips that could leave the database half written. Adapters
+ * turn any driver exception into `StorageError`.
  */
 export interface SqlDatabase {
 	select(sql: string, params?: readonly SqlValue[]): AsyncResult<readonly SqlRow[], StorageError>;

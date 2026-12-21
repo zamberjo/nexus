@@ -6,7 +6,7 @@ import type { SqlDatabase } from '../persistence/sqlite/sql-database';
 
 const THEME_KEY = 'ui.theme';
 
-/** Tema de la interfaz en `app_settings`. Sin fila, `system`. */
+/** UI theme in `app_settings`. With no row, `system`. */
 export class SqliteAppearanceSettings implements AppearanceSettingsPort {
 	constructor(
 		private readonly db: SqlDatabase,

@@ -13,9 +13,9 @@ import type { SqlDatabase, SqlRow, SqlValue } from '../sql-database';
 const COLUMNS = 'id, task_id, started_at, ended_at, source, note, updated_at';
 
 /**
- * `TimeEntryRepository` sobre `time_entries`. La regla de "un único cronómetro
- * en marcha" la aplica el caso de uso `StartTimer`; el índice único parcial
- * del esquema es la segunda defensa y aquí llega como `StorageError`.
+ * `TimeEntryRepository` over `time_entries`. The "only one running timer" rule
+ * is enforced by the `StartTimer` use case; the schema's partial unique index
+ * is the second line of defence and surfaces here as `StorageError`.
  */
 export class SqliteTimeEntryRepository implements TimeEntryRepository {
 	constructor(

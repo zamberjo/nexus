@@ -4,7 +4,7 @@ import { StorageError } from '#core/shared/errors';
 import type { SecureCredentialPort } from '#core/application/ports/secure-credentials';
 import type { Invoke } from '../persistence/sqlite/tauri-sql-database';
 
-/** Llavero del sistema a través de los comandos `secrets_*` de `src-tauri/src/secrets.rs`. */
+/** System keychain through the `secrets_*` commands in `src-tauri/src/secrets.rs`. */
 export class TauriSecureCredentials implements SecureCredentialPort {
 	constructor(private readonly invoke: Invoke = tauriInvoke) {}
 

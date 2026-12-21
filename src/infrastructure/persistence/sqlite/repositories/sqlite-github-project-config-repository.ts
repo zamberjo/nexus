@@ -17,10 +17,10 @@ const CONFIG_COLUMNS = `id, owner_login, owner_type, project_number, project_nod
 	priority_field_id, priority_options`;
 
 /**
- * `GitHubProjectConfigRepository` sobre `github_project_configs` +
- * `project_status_options` (las columnas, con su `position`). Borrar una
- * configuración arrastra sus columnas y sus repos por `ON DELETE CASCADE`, y
- * deja las tareas sin Project por `ON DELETE SET NULL`.
+ * `GitHubProjectConfigRepository` over `github_project_configs` +
+ * `project_status_options` (the columns, with their `position`). Deleting a
+ * configuration takes its columns and repos with it (`ON DELETE CASCADE`) and
+ * leaves its tasks without a Project (`ON DELETE SET NULL`).
  */
 export class SqliteGitHubProjectConfigRepository implements GitHubProjectConfigRepository {
 	constructor(
@@ -87,7 +87,7 @@ export class SqliteGitHubProjectConfigRepository implements GitHubProjectConfigR
 				],
 				expectChanges: 1
 			},
-			// Las columnas pueden cambiar en cada descarga (GitHub añade o renombra opciones): se reescriben.
+			// Columns can change on every download (GitHub adds or renames options), so they are rewritten.
 			{ sql: 'DELETE FROM project_status_options WHERE config_id = ?', params: [config.id.value] },
 			...statusOptionRows(config),
 			...this.events.statements(config.domainEvents)
@@ -185,7 +185,7 @@ function toConfig(row: SqlRow, options: readonly SqlRow[]): Result<GitHubProject
 					project: {
 						nodeId: raw.nodeId,
 						ownerLogin: raw.ownerLogin,
-						// Los CHECK del esquema garantizan estos literales.
+						// The schema's CHECK constraints guarantee these literals.
 						ownerType: raw.ownerType as ProjectOwnerType,
 						number: raw.number,
 						title: raw.title
@@ -219,7 +219,6 @@ function toConfig(row: SqlRow, options: readonly SqlRow[]): Result<GitHubProject
 	);
 }
 
-/** Filas de `project_status_options`: una por columna, en orden. */
 function statusOptionRows(config: GitHubProjectConfig) {
 	return config.columns.map((column, position) => ({
 		sql: `INSERT INTO project_status_options (config_id, option_id, name, color, position, excluded_from_import)
@@ -234,7 +233,7 @@ function statusOptionRows(config: GitHubProjectConfig) {
 	}));
 }
 
-/** Opciones de prioridad en orden, como JSON `[{optionId, name}]` (el nivel sale del orden al leer). */
+/** Priority options in order, as JSON `[{optionId, name}]` (the level comes from the order when read back). */
 function priorityOptionsJson(config: GitHubProjectConfig): string {
 	return JSON.stringify(config.priority.options.map((o) => ({ optionId: o.optionId, name: o.name })));
 }

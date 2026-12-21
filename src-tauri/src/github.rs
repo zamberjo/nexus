@@ -1,6 +1,6 @@
-//! Cliente HTTP mínimo para la API GraphQL de GitHub. Rust añade el token del
-//! llavero a cada petición; las consultas y la interpretación de las respuestas
-//! viven en TypeScript (`src/infrastructure/github`).
+//! Minimal HTTP client for the GitHub GraphQL API. Rust adds the keychain
+//! token to every request; queries and response parsing live in TypeScript
+//! (`src/infrastructure/github`).
 
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -12,7 +12,7 @@ use crate::secrets;
 const DEFAULT_ENDPOINT: &str = "https://api.github.com/graphql";
 const USER_AGENT: &str = "nexus-desktop";
 
-/// Error serializado hacia TypeScript, que lo traduce a los errores tipados del core.
+/// Error serialized to TypeScript, which maps it to the core's typed errors.
 #[derive(Debug, Serialize, PartialEq)]
 #[serde(tag = "kind")]
 pub enum GitHubError {
@@ -34,7 +34,7 @@ pub enum GitHubError {
     Storage { message: String },
 }
 
-/// `NEXUS_GITHUB_API_URL` apunta los tests e2e a un GitHub falso local.
+/// `NEXUS_GITHUB_API_URL` points e2e tests at a local fake GitHub.
 fn endpoint() -> String {
     std::env::var("NEXUS_GITHUB_API_URL").unwrap_or_else(|_| DEFAULT_ENDPOINT.into())
 }
@@ -59,9 +59,9 @@ pub fn graphql(
     interpret(response)
 }
 
-/// Llamadas REST que la webview puede pedir: leer las notificaciones del
-/// usuario, marcar un hilo como leído (PATCH) o hecho (DELETE) y silenciarlo
-/// (PUT de su suscripción). Nada más.
+/// REST calls the webview may request: read the user's notifications, mark a
+/// thread as read (PATCH) or done (DELETE), and mute it (PUT on its
+/// subscription). Nothing else.
 fn rest_call_allowed(method: &str, path: &str) -> bool {
     let thread = |rest: &str| !rest.is_empty() && rest.chars().all(|c| c.is_ascii_digit());
     match method {
@@ -82,7 +82,7 @@ fn rest_call_allowed(method: &str, path: &str) -> bool {
     }
 }
 
-/// Base de la API REST: la del GraphQL sin `/graphql` (`https://api.github.com`, o el GitHub falso de los tests).
+/// REST API base: the GraphQL endpoint without `/graphql` (`https://api.github.com`, or the tests' fake GitHub).
 fn rest_base(graphql_endpoint: &str) -> String {
     graphql_endpoint
         .strip_suffix("/graphql")
@@ -90,8 +90,8 @@ fn rest_base(graphql_endpoint: &str) -> String {
         .to_owned()
 }
 
-/// Llamada a la API REST de GitHub (solo `rest_call_allowed`), con el token
-/// del llavero. Una respuesta 2xx sin cuerpo (204, 205) se devuelve como `null`.
+/// Call to the GitHub REST API (only `rest_call_allowed`) with the keychain
+/// token. A 2xx response with no body (204, 205) is returned as `null`.
 pub fn rest_call(
     base: &str,
     token: &str,
@@ -150,7 +150,7 @@ pub fn rest_call(
     interpret(response)
 }
 
-/// Traduce la respuesta de GitHub (estado, cabeceras de cuota y cuerpo JSON) a `Value` o a `GitHubError`.
+/// Maps GitHub's response (status, rate-limit headers and JSON body) to a `Value` or a `GitHubError`.
 fn interpret(mut response: ureq::http::Response<ureq::Body>) -> Result<Value, GitHubError> {
     let status = response.status().as_u16();
     let header = |name: &str| {
@@ -200,11 +200,11 @@ fn now_ms() -> u64 {
         .unwrap_or(0)
 }
 
-/// Intentos ante un fallo pasajero de GitHub.
+/// Attempts on a transient GitHub failure.
 const ATTEMPTS: u32 = 3;
 
-/// ¿Merece la pena repetir la petición? GitHub responde 502/503/504 o un 200
-/// sin cuerpo cuando una consulta pesada se le corta por tiempo.
+/// Whether the request is worth retrying. GitHub answers 502/503/504, or a 200
+/// with no body, when a heavy query times out on its side.
 fn is_transient(error: &GitHubError) -> bool {
     match error {
         GitHubError::Http { status, .. } => matches!(status, 200..=299 | 502..=504),
@@ -213,8 +213,8 @@ fn is_transient(error: &GitHubError) -> bool {
     }
 }
 
-/// `graphql` con hasta `ATTEMPTS` intentos ante fallos pasajeros, esperando
-/// `backoff`, el doble la segunda vez, y así.
+/// `graphql` with up to `ATTEMPTS` attempts on transient failures, waiting
+/// `backoff`, then twice that, and so on.
 pub fn graphql_with_retry(
     endpoint: &str,
     token: &str,
@@ -236,8 +236,8 @@ pub fn graphql_with_retry(
     }
 }
 
-/// Notificaciones del usuario (REST). Solo funcionan con un token clásico con
-/// permiso `notifications` o `repo`; con uno de grano fino GitHub responde 403.
+/// The user's notifications (REST). They only work with a classic token with
+/// the `notifications` or `repo` scope; with a fine-grained one GitHub answers 403.
 #[tauri::command]
 pub async fn github_rest(
     method: String,
@@ -266,7 +266,7 @@ pub async fn github_rest(
 
 #[tauri::command]
 pub async fn github_graphql(query: String, variables: Value) -> Result<Value, GitHubError> {
-    // El token se lee en el hilo de bloqueo, igual que la petición: el llavero es bloqueante.
+    // The token is read on the blocking thread, like the request: the keychain blocks.
     tauri::async_runtime::spawn_blocking(move || {
         let token = secrets::github_token()
             .map_err(|e| GitHubError::Storage {
@@ -295,7 +295,7 @@ mod tests {
     use std::sync::mpsc;
     use std::thread;
 
-    /// Servidor HTTP de un solo uso: responde `response` y devuelve la petición recibida.
+    /// One-shot HTTP server: answers `response` and returns the request it received.
     fn serve_once(response: &'static str) -> (String, mpsc::Receiver<String>) {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let url = format!("http://{}/graphql", listener.local_addr().unwrap());
@@ -325,7 +325,7 @@ mod tests {
     }
 
     #[test]
-    fn envia_la_consulta_con_el_token_y_devuelve_el_json() {
+    fn sends_the_query_with_the_token_and_returns_the_json() {
         let (url, request) = serve_once(
             "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 36\r\n\r\n{\"data\":{\"viewer\":{\"login\":\"octo\"}}}",
         );
@@ -344,7 +344,7 @@ mod tests {
     }
 
     #[test]
-    fn un_401_es_un_error_de_autenticacion() {
+    fn a_401_is_an_authentication_error() {
         let (url, _) = serve_once(
             "HTTP/1.1 401 Unauthorized\r\nContent-Type: application/json\r\nContent-Length: 29\r\n\r\n{\"message\":\"Bad credentials\"}",
         );
@@ -358,7 +358,7 @@ mod tests {
     }
 
     #[test]
-    fn un_403_sin_cuota_es_rate_limit_con_la_hora_de_reinicio() {
+    fn a_403_with_no_quota_left_is_a_rate_limit_with_the_reset_time() {
         let (url, _) = serve_once(
             "HTTP/1.1 403 Forbidden\r\nX-RateLimit-Remaining: 0\r\nX-RateLimit-Reset: 1795000000\r\nContent-Length: 2\r\n\r\n{}",
         );
@@ -373,13 +373,13 @@ mod tests {
     }
 
     #[test]
-    fn un_200_que_no_es_json_es_un_error_y_no_un_null() {
+    fn a_200_that_is_not_json_is_an_error_not_a_null() {
         let (url, _) = serve_once("HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nhello");
         let error = graphql(&url, "t", "q", &json!({})).unwrap_err();
         assert!(matches!(error, GitHubError::Http { status: 200, .. }));
     }
 
-    /// Servidor que responde cada petición con la siguiente de `responses`.
+    /// Server that answers each request with the next entry of `responses`.
     fn serve_sequence(responses: Vec<&'static str>) -> (String, mpsc::Receiver<()>) {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let url = format!("http://{}/graphql", listener.local_addr().unwrap());
@@ -412,7 +412,7 @@ mod tests {
     const OK_200: &str = "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 11\r\nConnection: close\r\n\r\n{\"data\":{}}";
 
     #[test]
-    fn un_200_vacio_se_reintenta_y_vale_la_siguiente_respuesta() {
+    fn an_empty_200_is_retried_and_the_next_response_is_used() {
         let (url, served) = serve_sequence(vec![EMPTY_200, EMPTY_200, OK_200]);
         let body =
             graphql_with_retry(&url, "t", "q", &json!({}), Duration::from_millis(1)).unwrap();
@@ -421,7 +421,7 @@ mod tests {
     }
 
     #[test]
-    fn tras_tres_intentos_vacios_devuelve_el_error() {
+    fn after_three_empty_attempts_returns_the_error() {
         let (url, _) = serve_sequence(vec![EMPTY_200, EMPTY_200, EMPTY_200]);
         let error =
             graphql_with_retry(&url, "t", "q", &json!({}), Duration::from_millis(1)).unwrap_err();
@@ -432,7 +432,7 @@ mod tests {
     }
 
     #[test]
-    fn un_401_no_se_reintenta() {
+    fn a_401_is_not_retried() {
         let (url, served) = serve_sequence(vec![
             "HTTP/1.1 401 Unauthorized\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}",
             OK_200,
@@ -444,7 +444,7 @@ mod tests {
     }
 
     #[test]
-    fn solo_se_permiten_las_llamadas_de_notificaciones() {
+    fn only_notification_calls_are_allowed() {
         assert!(rest_call_allowed("GET", "/notifications"));
         assert!(rest_call_allowed(
             "GET",
@@ -478,12 +478,12 @@ mod tests {
     }
 
     #[test]
-    fn el_get_rest_lleva_el_token_y_devuelve_el_json() {
+    fn rest_get_sends_the_token_and_returns_the_json() {
         let (url, request) = serve_once(
             "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 2\r\n\r\n[]",
         );
         let base = rest_base(&url);
-        // serve_once lee un cuerpo de Content-Length: un GET no lleva, así que lee 0 bytes.
+        // serve_once reads a Content-Length body: a GET has none, so it reads 0 bytes.
         let body = rest_call(&base, "ghp_secret", "GET", "/notifications?all=false", None).unwrap();
         assert_eq!(body, json!([]));
         let request = request.recv().unwrap().to_ascii_lowercase();
@@ -493,7 +493,7 @@ mod tests {
     }
 
     #[test]
-    fn marcar_un_hilo_como_hecho_responde_sin_cuerpo() {
+    fn marking_a_thread_done_answers_with_no_body() {
         let (url, request) = serve_once("HTTP/1.1 204 No Content\r\nContent-Length: 0\r\n\r\n");
         let body = rest_call(
             &rest_base(&url),
@@ -514,14 +514,14 @@ mod tests {
     }
 
     #[test]
-    fn otro_estado_http_conserva_el_codigo() {
+    fn other_http_statuses_keep_their_code() {
         let (url, _) = serve_once("HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\n\r\n");
         let error = graphql(&url, "t", "query { viewer { login } }", &json!({})).unwrap_err();
         assert!(matches!(error, GitHubError::Http { status: 502, .. }));
     }
 
     #[test]
-    fn sin_servidor_es_un_error_de_red() {
+    fn no_server_is_a_network_error() {
         let port = TcpListener::bind("127.0.0.1:0")
             .unwrap()
             .local_addr()
@@ -538,7 +538,7 @@ mod tests {
     }
 
     #[test]
-    fn los_errores_se_serializan_como_espera_typescript() {
+    fn errors_serialize_as_typescript_expects() {
         assert_eq!(
             serde_json::to_value(GitHubError::NotConnected).unwrap(),
             json!({ "kind": "notConnected" })

@@ -4,7 +4,7 @@ import { StorageError } from '#core/shared/errors';
 import type { SystemIdlePort } from '#core/application/ports/system-idle';
 import type { Invoke } from '../persistence/sqlite/tauri-sql-database';
 
-/** Inactividad del escritorio con el comando `system_idle_ms` de `src-tauri/src/idle.rs`. */
+/** Desktop idle time through the `system_idle_ms` command in `src-tauri/src/idle.rs`. */
 export class TauriSystemIdle implements SystemIdlePort {
 	constructor(private readonly invoke: Invoke = tauriInvoke) {}
 

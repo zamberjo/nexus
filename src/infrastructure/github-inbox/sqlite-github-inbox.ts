@@ -19,7 +19,7 @@ import type { SqlDatabase } from '../persistence/sqlite/sql-database';
 
 const storage = (e: { kind: string; message: string }) => (e.kind === 'StorageError' ? (e as StorageError) : new StorageError(e.message));
 
-/** Copia del Inbox en `github_inbox_snapshot` (una sola fila). */
+/** Inbox copy in `github_inbox_snapshot` (a single row). */
 export class SqliteInboxSnapshotStore implements InboxSnapshotStore {
 	constructor(private readonly db: SqlDatabase) {}
 
@@ -47,7 +47,7 @@ export class SqliteInboxSnapshotStore implements InboxSnapshotStore {
 	}
 }
 
-/** Triaje de cada elemento en `github_inbox_triage`. */
+/** Per-item triage in `github_inbox_triage`. */
 export class SqliteInboxTriageRepository implements InboxTriageRepository {
 	constructor(private readonly db: SqlDatabase) {}
 
@@ -86,7 +86,7 @@ export class SqliteInboxTriageRepository implements InboxTriageRepository {
 	}
 }
 
-/** Repos seguidos en `github_followed_repositories`, por nombre. */
+/** Followed repos in `github_followed_repositories`, by name. */
 export class SqliteFollowedRepositories implements FollowedRepositoriesRepository {
 	constructor(
 		private readonly db: SqlDatabase,
@@ -123,7 +123,7 @@ export class SqliteFollowedRepositories implements FollowedRepositoriesRepositor
 	}
 }
 
-/** Búsquedas guardadas en `github_saved_searches`, en el orden en que se crearon. */
+/** Saved searches in `github_saved_searches`, in creation order. */
 export class SqliteSavedSearches implements SavedSearchesRepository {
 	constructor(
 		private readonly db: SqlDatabase,
