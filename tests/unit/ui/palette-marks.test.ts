@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { paletteMarks } from '../../../src/ui/palette-marks';
 
-describe('Resaltado de la búsqueda en la paleta', () => {
-	it('marca cada aparición sin distinguir mayúsculas y conserva el texto original', () => {
+describe('Highlighting the search in the palette', () => {
+	it('marks every occurrence ignoring case and keeps the original text', () => {
 		expect(paletteMarks('Error al exportar Facturas y facturas', 'fact')).toEqual([
 			{ text: 'Error al exportar ', hit: false },
 			{ text: 'Fact', hit: true },
@@ -12,7 +12,7 @@ describe('Resaltado de la búsqueda en la paleta', () => {
 		]);
 	});
 
-	it('sin búsqueda o sin coincidencias, el texto entero', () => {
+	it('with no search or no matches, the whole text', () => {
 		expect(paletteMarks('Migrar', '')).toEqual([{ text: 'Migrar', hit: false }]);
 		expect(paletteMarks('Migrar', 'xyz')).toEqual([{ text: 'Migrar', hit: false }]);
 	});

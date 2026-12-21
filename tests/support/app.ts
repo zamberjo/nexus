@@ -8,7 +8,7 @@ import { SqlitePlanningSettings } from '#infrastructure/settings/sqlite-planning
 import { NodeSqliteDatabase } from './node-sqlite';
 import { at, day, SequentialIds, TestClock } from './fixtures';
 
-/** Repositorios reales sobre un SQLite en memoria, con reloj e ids controlados. */
+/** Real repositories over an in-memory SQLite, with a controlled clock and ids. */
 export function testApp(startIso = '2026-11-03T09:00:00Z') {
 	const db = NodeSqliteDatabase.inMemory();
 	const clock = new TestClock(at(startIso), day(startIso.slice(0, 10)));

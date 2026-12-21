@@ -54,8 +54,8 @@ beforeEach(async () => {
 
 afterEach(() => github.stop());
 
-describe('Elegir un Project v2', () => {
-	it('lista los Projects abiertos del usuario y de sus organizaciones, por dueño y número', async () => {
+describe('Choosing a Project v2', () => {
+	it('lists the open Projects of the user and their organizations, by owner and number', async () => {
 		const listing = unwrap(await available.execute());
 		expect(listing.projects.map((p) => `${p.ownerLogin}#${p.number} ${p.title} (${p.ownerType})`)).toEqual([
 			'acme#7 Sprint board (organization)',
@@ -64,26 +64,26 @@ describe('Elegir un Project v2', () => {
 		expect(listing.inaccessibleOwners).toEqual([]);
 	});
 
-	it('si el token no puede leer los Projects de una organización, lista el resto y dice cuál falta', async () => {
+	it('if the token cannot read the Projects of an organization, lists the rest and says which one is missing', async () => {
 		github.forbidProjectsOf('acme');
 		const listing = unwrap(await available.execute());
 		expect(listing.projects.map((p) => p.nodeId)).toEqual(['PVT_personal']);
 		expect(listing.inaccessibleOwners).toEqual(['acme']);
 	});
 
-	it('lo mismo con los Projects personales: ninguno accesible no es un error', async () => {
+	it('same with personal Projects: none being accessible is not an error', async () => {
 		github.forbidProjectsOf('acme');
 		github.forbidProjectsOf('octo-nexus');
 		expect(unwrap(await available.execute())).toEqual({ projects: [], inaccessibleOwners: ['acme', 'octo-nexus'] });
 	});
 
-	it('sin cuenta conectada no llama a GitHub', async () => {
+	it('without a connected account it does not call GitHub', async () => {
 		keychain.token = null;
 		expect(unwrapErr(await available.execute()).kind).toBe('GitHubNotConnectedError');
 		expect(github.requests).toEqual([]);
 	});
 
-	it('ofrece solo los campos que Nexus sabe usar y propone el mapeo por nombre', async () => {
+	it('offers only the fields Nexus can use and proposes the mapping by name', async () => {
 		const view = unwrap(await fields.execute('PVT_sprint'));
 		expect(view.fields.singleSelectFields.map((f) => f.name)).toEqual(['Status', 'Priority']);
 		expect(view.fields.numberFields.map((f) => f.name)).toEqual(['Estimate', 'Time Spent']);
@@ -91,18 +91,18 @@ describe('Elegir un Project v2', () => {
 		expect(github.requests.at(-1)).toMatchObject({ operation: 'ProjectFields', variables: { id: 'PVT_sprint' } });
 	});
 
-	it('sin campos numéricos propone solo el Status', async () => {
+	it('without number fields it proposes only the Status', async () => {
 		const view = unwrap(await fields.execute('PVT_personal'));
 		expect(view.suggested).toEqual({ statusFieldId: 'PVTSSF_personal_status', estimateFieldId: null, timeSpentFieldId: null });
 	});
 
-	it('un Project que no existe es NotFoundError', async () => {
+	it('a Project that does not exist is a NotFoundError', async () => {
 		expect(unwrapErr(await fields.execute('PVT_missing')).kind).toBe('NotFoundError');
 	});
 });
 
-describe('Añadir un Project con su mapeo', () => {
-	it('copia las opciones de Status como columnas y lo guarda', async () => {
+describe('Adding a Project with its mapping', () => {
+	it('copies the Status options as columns and saves it', async () => {
 		const config = unwrap(await add.execute(sprintMapping));
 		expect(config.project).toEqual({ nodeId: 'PVT_sprint', ownerLogin: 'acme', ownerType: 'organization', number: 7, title: 'Sprint board' });
 		expect(config.columns.map((c) => c.name)).toEqual(['Todo', 'In Progress', 'Done']);
@@ -113,7 +113,7 @@ describe('Añadir un Project con su mapeo', () => {
 		expect(stored[0]!.fieldMapping).toEqual({ statusFieldId: 'PVTSSF_status', estimateFieldId: 'PVTF_estimate', timeSpentFieldId: 'PVTF_spent' });
 	});
 
-	it('una columna excluida que no es opción del Status elegido es ValidationError', async () => {
+	it('an excluded column that is not an option of the chosen Status is a ValidationError', async () => {
 		const filter = { onlyAssignedToMe: true, excludedColumnOptionIds: ['opt_p1'] };
 		expect(unwrapErr(await add.execute({ ...sprintMapping, importFilter: filter }))).toMatchObject({
 			kind: 'ValidationError',
@@ -121,30 +121,30 @@ describe('Añadir un Project con su mapeo', () => {
 		});
 	});
 
-	it('el mismo Project no se añade dos veces', async () => {
+	it('the same Project is not added twice', async () => {
 		unwrap(await add.execute(sprintMapping));
 		expect(unwrapErr(await add.execute(sprintMapping)).kind).toBe('ProjectAlreadyConfiguredError');
 	});
 
 	it.each([
-		['Status que no es single-select', { statusFieldId: 'PVTF_estimate' }, 'fieldMapping.statusFieldId'],
-		['tiempo en un campo que no es numérico', { timeSpentFieldId: 'PVTF_title' }, 'fieldMapping.timeSpentFieldId'],
-		['estimación en un campo que no existe', { estimateFieldId: 'PVTF_gone' }, 'fieldMapping.estimateFieldId'],
-		['estimación y tiempo en el mismo campo', { timeSpentFieldId: 'PVTF_estimate' }, 'fieldMapping.timeSpentFieldId']
-	] as const)('rechaza un mapeo con %s y no guarda nada', async (_, overrides, field) => {
+		['a Status that is not single-select', { statusFieldId: 'PVTF_estimate' }, 'fieldMapping.statusFieldId'],
+		['time in a field that is not a number', { timeSpentFieldId: 'PVTF_title' }, 'fieldMapping.timeSpentFieldId'],
+		['the estimate in a field that does not exist', { estimateFieldId: 'PVTF_gone' }, 'fieldMapping.estimateFieldId'],
+		['the estimate and time in the same field', { timeSpentFieldId: 'PVTF_estimate' }, 'fieldMapping.timeSpentFieldId']
+	] as const)('rejects a mapping with %s and saves nothing', async (_, overrides, field) => {
 		expect(unwrapErr(await add.execute({ ...sprintMapping, ...overrides }))).toMatchObject({ kind: 'ValidationError', field });
 		expect(unwrap(await configured.execute())).toEqual([]);
 	});
 
-	it('si GitHub no responde, no guarda nada', async () => {
+	it('if GitHub does not respond, nothing is saved', async () => {
 		await github.stop();
 		expect(unwrapErr(await add.execute(sprintMapping)).kind).toBe('NetworkError');
 		expect(unwrap(await configured.execute())).toEqual([]);
 	});
 });
 
-describe('Cambiar el filtro de importación', () => {
-	it('se guarda y vuelve al leer', async () => {
+describe('Changing the import filter', () => {
+	it('is saved and comes back when read', async () => {
 		const change = new ChangeProjectImportFilter(app.projectConfigs, app.clock, app.tasks, app.timeEntries, new SqliteGitHubConnectionStore(app.db, app.clock));
 		const config = unwrap(await add.execute(sprintMapping));
 		unwrap(await change.execute(config.id.value, { onlyAssignedToMe: false, excludedColumnOptionIds: ['opt_todo', 'opt_done'] }));
@@ -154,14 +154,14 @@ describe('Cambiar el filtro de importación', () => {
 		});
 	});
 
-	it('de un Project que no existe es NotFoundError', async () => {
+	it('for a Project that does not exist is a NotFoundError', async () => {
 		const change = new ChangeProjectImportFilter(app.projectConfigs, app.clock, app.tasks, app.timeEntries, new SqliteGitHubConnectionStore(app.db, app.clock));
 		expect(unwrapErr(await change.execute('cfg-x', { onlyAssignedToMe: true, excludedColumnOptionIds: [] })).kind).toBe('NotFoundError');
 	});
 });
 
-describe('Quitar un Project', () => {
-	it('deja de seguirlo; quitarlo otra vez es NotFoundError', async () => {
+describe('Removing a Project', () => {
+	it('stops following it; removing it again is a NotFoundError', async () => {
 		const config = unwrap(await add.execute(sprintMapping));
 		unwrap(await remove.execute(config.id.value));
 		expect(unwrap(await configured.execute())).toEqual([]);
@@ -169,13 +169,13 @@ describe('Quitar un Project', () => {
 	});
 });
 
-describe('Buscar un Project por su URL', () => {
+describe('Finding a Project by its URL', () => {
 	let findByUrl: FindGitHubProjectByUrl;
 	beforeEach(() => {
 		findByUrl = new FindGitHubProjectByUrl(new GraphQLGitHubAdapter(new FetchGraphQLTransport(github.url, keychain)));
 	});
 
-	it('encuentra un Project de organización que no sale en la lista, con la URL de una vista filtrada', async () => {
+	it('finds an organization Project that is not in the list, from the URL of a filtered view', async () => {
 		github.hideOrganization('acme');
 		expect(unwrap(await available.execute()).projects.map((p) => p.nodeId)).toEqual(['PVT_personal']);
 
@@ -185,19 +185,19 @@ describe('Buscar un Project por su URL', () => {
 		expect(unwrap(await add.execute(sprintMapping)).project.number).toBe(7);
 	});
 
-	it('encuentra un Project personal', async () => {
+	it('finds a personal Project', async () => {
 		expect(unwrap(await findByUrl.execute('github.com/users/octo-nexus/projects/1')).nodeId).toBe('PVT_personal');
 		expect(github.requests.at(-1)).toMatchObject({ operation: 'UserProject' });
 	});
 
 	it.each([
-		['un número que no existe', 'https://github.com/orgs/acme/projects/99'],
-		['una organización que no existe', 'https://github.com/orgs/nobody/projects/1']
-	])('con %s es NotFoundError', async (_, url) => {
+		['a number that does not exist', 'https://github.com/orgs/acme/projects/99'],
+		['an organization that does not exist', 'https://github.com/orgs/nobody/projects/1']
+	])('with %s it is a NotFoundError', async (_, url) => {
 		expect(unwrapErr(await findByUrl.execute(url)).kind).toBe('NotFoundError');
 	});
 
-	it('sin permiso sobre la organización, el error de GitHub llega tal cual', async () => {
+	it('without permission on the organization, the GitHub error comes through as is', async () => {
 		github.forbidProjectsOf('acme');
 		expect(unwrapErr(await findByUrl.execute('https://github.com/orgs/acme/projects/7'))).toMatchObject({
 			kind: 'GitHubApiError',
@@ -206,7 +206,7 @@ describe('Buscar un Project por su URL', () => {
 	});
 
 	it.each(['', 'https://github.com/acme/repo/issues/7', 'https://gitlab.com/orgs/acme/projects/7', 'https://github.com/orgs/acme/projects/0'])(
-		'rechaza "%s" sin llamar a GitHub',
+		'rejects "%s" without calling GitHub',
 		async (url) => {
 			expect(unwrapErr(await findByUrl.execute(url)).kind).toBe('ValidationError');
 			expect(github.requests).toEqual([]);

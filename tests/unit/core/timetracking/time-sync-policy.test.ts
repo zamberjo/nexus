@@ -8,7 +8,7 @@ import { at, taskId, unwrap, unwrapErr } from '../../../support/fixtures';
 const NOW = at('2026-11-23T18:00:00Z');
 let seq = 0;
 
-/** Entrada cerrada de `minutes` minutos (los segundos sueltos permiten probar la acumulación). */
+/** Closed entry of `minutes` minutes (the extra seconds let us test accumulation). */
 function closed(minutes: number, extraSeconds = 0): TimeEntry {
 	seq += 1;
 	const start = at('2026-11-23T08:00:00Z');
@@ -27,9 +27,9 @@ function closed(minutes: number, extraSeconds = 0): TimeEntry {
 const policy = (overrides: Partial<TimeSyncPolicyConfig> = {}) =>
 	unwrap(TimeSyncPolicy.create({ ...TimeSyncPolicy.DEFAULT_CONFIG, ...overrides }));
 
-describe('TimeSyncPolicy: acumulación y redondeo', () => {
-	it('suma en ms antes de redondear, para no perder tiempo en sesiones cortas', () => {
-		// 4 sesiones de 1m30s = 6 min; redondeando por sesión saldrían 4 u 8.
+describe('TimeSyncPolicy: accumulation and rounding', () => {
+	it('adds up in ms before rounding, so short sessions do not lose time', () => {
+		// 4 sessions of 1m30s = 6 min; rounding per session would give 4 or 8.
 		const entries = [closed(1, 30), closed(1, 30), closed(1, 30), closed(1, 30)];
 		expect(policy().trackedMinutes(entries, NOW)).toBe(6);
 	});
@@ -39,24 +39,24 @@ describe('TimeSyncPolicy: acumulación y redondeo', () => {
 		['nearest', 67, 60],
 		['nearest', 68, 75],
 		['down', 74, 60]
-	] as const)('modo %s con incremento de 15: %i min → %i min', (roundingMode, minutes, expected) => {
+	] as const)('%s mode with a 15 increment: %i min → %i min', (roundingMode, minutes, expected) => {
 		expect(policy({ roundingMode }).round(minutes)).toBe(expected);
 	});
 
-	it('convierte al formato del Custom Field (horas con 2 decimales o minutos)', () => {
+	it('converts to the Custom Field format (hours with 2 decimals, or minutes)', () => {
 		expect(policy().toFieldValue(100)).toBe(1.67);
 		expect(policy({ fieldUnit: 'minutes' }).toFieldValue(100)).toBe(100);
 	});
 
-	it('valida la configuración', () => {
+	it('validates the configuration', () => {
 		expect(unwrapErr(TimeSyncPolicy.create({ ...TimeSyncPolicy.DEFAULT_CONFIG, roundingIncrementMinutes: 0 })).kind).toBe(
 			'ValidationError'
 		);
 	});
 });
 
-describe('TimeSyncPolicy: cuándo subir a GitHub', () => {
-	it('sube el TOTAL redondeado la primera vez que hay tiempo', () => {
+describe('TimeSyncPolicy: when to push to GitHub', () => {
+	it('pushes the rounded TOTAL the first time there is time', () => {
 		expect(policy().decide({ entries: [closed(100)], now: NOW, baselineMinutes: 0, lastSyncedFieldValue: null })).toEqual({
 			kind: 'push',
 			roundedMinutes: 105,
@@ -64,14 +64,14 @@ describe('TimeSyncPolicy: cuándo subir a GitHub', () => {
 		});
 	});
 
-	it('no sube mientras el cronómetro corre, salvo pushWhileRunning', () => {
+	it('does not push while the timer runs, unless pushWhileRunning', () => {
 		const runningEntry = TimeEntry.start({ id: unwrap(TimeEntryId.of('run')), taskId: taskId('t'), at: at('2026-11-23T17:00:00Z'), note: null });
 		const input = { entries: [closed(30), runningEntry], now: NOW, baselineMinutes: 0, lastSyncedFieldValue: null };
 		expect(policy().decide(input)).toMatchObject({ kind: 'skip', reason: 'timer_running' });
 		expect(policy({ pushWhileRunning: true }).decide(input)).toMatchObject({ kind: 'push', roundedMinutes: 90 });
 	});
 
-	it('omite cambios nulos o menores que el delta mínimo', () => {
+	it('skips zero changes and changes below the minimum delta', () => {
 		expect(policy().decide({ entries: [], now: NOW, baselineMinutes: 0, lastSyncedFieldValue: null })).toMatchObject({ reason: 'nothing_tracked' });
 		expect(policy().decide({ entries: [closed(60)], now: NOW, baselineMinutes: 0, lastSyncedFieldValue: 1 })).toMatchObject({ reason: 'unchanged' });
 		expect(
@@ -79,7 +79,7 @@ describe('TimeSyncPolicy: cuándo subir a GitHub', () => {
 		).toMatchObject({ reason: 'below_minimum_delta' });
 	});
 
-	it('suma la base que ya tenía GitHub y no sube si Nexus no ha añadido nada', () => {
+	it('adds the baseline GitHub already had and does not push if Nexus added nothing', () => {
 		expect(policy().decide({ entries: [closed(30)], now: NOW, baselineMinutes: 120, lastSyncedFieldValue: null })).toEqual({
 			kind: 'push',
 			roundedMinutes: 150,
@@ -94,7 +94,7 @@ describe('TimeSyncPolicy: cuándo subir a GitHub', () => {
 		});
 	});
 
-	it('también sube correcciones a la baja (se borró una entrada)', () => {
+	it('also pushes downward corrections (an entry was deleted)', () => {
 		expect(policy().decide({ entries: [closed(30)], now: NOW, baselineMinutes: 0, lastSyncedFieldValue: 2 })).toEqual({
 			kind: 'push',
 			roundedMinutes: 30,

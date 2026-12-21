@@ -45,7 +45,7 @@ beforeEach(async () => {
 });
 afterEach(() => github.stop());
 
-describe('Inbox de GitHub: qué te pide atención', () => {
+describe('GitHub Inbox: what needs your attention', () => {
 	beforeEach(() => {
 		github.searches.push(
 			{
@@ -72,7 +72,7 @@ describe('Inbox de GitHub: qué te pide atención', () => {
 		);
 	});
 
-	it('reparte en grupos: lo que te piden, tus PRs que piden acción y lo que espera', async () => {
+	it('splits into groups: what is asked of you, your PRs that need action and what is waiting', async () => {
 		const inbox = unwrap(await nexus.inbox.refresh.execute());
 		expect(rows(inbox.view.entries)).toEqual([
 			'asks acme/api#398 mentioned',
@@ -97,7 +97,7 @@ describe('Inbox de GitHub: qué te pide atención', () => {
 		expect(inbox.view.counts).toEqual({ asks: 4, my_prs: 5, waiting: 2, following: 0 });
 	});
 
-	it('urgente es la mención o la review pedida sin leer; la asignación no', async () => {
+	it('an unread mention or review request is urgent; an assignment is not', async () => {
 		const inbox = unwrap(await nexus.inbox.refresh.execute());
 		expect([inbox.view.urgent, inbox.view.unread]).toEqual([3, 11]);
 		unwrap(await nexus.inbox.triage.execute(['acme/api#398'], { kind: 'read' }));
@@ -105,7 +105,7 @@ describe('Inbox de GitHub: qué te pide atención', () => {
 		expect([after.view.urgent, after.view.unread]).toEqual([2, 10]);
 	});
 
-	it('la copia se guarda: sin red se enseña lo último descargado', async () => {
+	it('the copy is saved: offline, the last download is shown', async () => {
 		unwrap(await nexus.inbox.refresh.execute());
 		await github.stop();
 		expect(unwrapErr(await nexus.inbox.refresh.execute()).kind).toBe('NetworkError');
@@ -116,13 +116,13 @@ describe('Inbox de GitHub: qué te pide atención', () => {
 	});
 });
 
-describe('Inbox de GitHub: triaje', () => {
+describe('GitHub Inbox: triage', () => {
 	beforeEach(() => {
 		github.searches.push({ match: 'mentions:@me', items: [issue(398, 'Migrar cola'), issue(421, 'Rate limit')] });
 		github.notifications.push({ id: '9001', reason: 'mention', unread: true, updatedAt: '2026-12-10T10:00:00Z', subject: { title: 'Migrar cola', type: 'Issue', repository: 'acme/api', number: 398 } });
 	});
 
-	it('hecho lo quita y lo marca como hecho en GitHub; vuelve, sin leer, si hay novedades', async () => {
+	it('done removes it and marks it done on GitHub; it comes back unread if there is new activity', async () => {
 		unwrap(await nexus.inbox.refresh.execute());
 		const [result] = unwrap(await nexus.inbox.triage.execute(['acme/api#398'], { kind: 'done' }));
 		expect(result!.queued).toBe(false);
@@ -135,14 +135,14 @@ describe('Inbox de GitHub: triaje', () => {
 		expect(back.view.entries.find((e) => e.item.key === 'acme/api#398')?.unread).toBe(true);
 	});
 
-	it('deshacer devuelve el estado anterior', async () => {
+	it('undo restores the previous state', async () => {
 		unwrap(await nexus.inbox.refresh.execute());
 		const [result] = unwrap(await nexus.inbox.triage.execute(['acme/api#421'], { kind: 'done' }));
 		unwrap(await nexus.inbox.triage.execute(['acme/api#421'], { kind: 'restore', previous: result!.previous }));
 		expect(unwrap(await nexus.inbox.get.execute()).view.entries).toHaveLength(2);
 	});
 
-	it('posponer lo esconde hasta la hora elegida', async () => {
+	it('snoozing hides it until the chosen time', async () => {
 		unwrap(await nexus.inbox.refresh.execute());
 		unwrap(await nexus.inbox.triage.execute(['acme/api#421'], { kind: 'snooze', untilEpochMs: at('2026-12-10T17:00:00Z').epochMs }));
 		const snoozed = unwrap(await nexus.inbox.get.execute()).view;
@@ -154,7 +154,7 @@ describe('Inbox de GitHub: triaje', () => {
 		expect(unwrapErr(await nexus.inbox.triage.execute(['acme/api#421'], { kind: 'snooze', untilEpochMs: at('2026-12-10T08:00:00Z').epochMs })).kind).toBe('ValidationError');
 	});
 
-	it('un pospuesto se puede devolver al Inbox antes de su hora', async () => {
+	it('a snoozed item can be returned to the Inbox before its time', async () => {
 		unwrap(await nexus.inbox.refresh.execute());
 		unwrap(await nexus.inbox.triage.execute(['acme/api#421'], { kind: 'snooze', untilEpochMs: at('2026-12-11T09:00:00Z').epochMs }));
 		expect(unwrap(await nexus.inbox.get.execute()).view.entries).toHaveLength(1);
@@ -165,7 +165,7 @@ describe('Inbox de GitHub: triaje', () => {
 		expect(view.snoozed.entries).toEqual([]);
 	});
 
-	it('silenciar lo esconde para siempre y deja de seguir el hilo en GitHub', async () => {
+	it('muting hides it for good and unsubscribes from the thread on GitHub', async () => {
 		unwrap(await nexus.inbox.refresh.execute());
 		unwrap(await nexus.inbox.triage.execute(['acme/api#398'], { kind: 'mute' }));
 		expect(github.threadActions).toEqual([{ action: 'muted', threadId: '9001' }]);
@@ -173,13 +173,13 @@ describe('Inbox de GitHub: triaje', () => {
 		expect(rows(unwrap(await nexus.inbox.refresh.execute()).view.entries)).toEqual(['asks acme/api#421 mentioned']);
 	});
 
-	it('sin red queda en cola y se envía a GitHub al refrescar', async () => {
+	it('offline it is queued and sent to GitHub on the next refresh', async () => {
 		unwrap(await nexus.inbox.refresh.execute());
 		const url = github.url;
 		await github.stop();
 		const [result] = unwrap(await nexus.inbox.triage.execute(['acme/api#398'], { kind: 'done' }));
 		expect(result!.queued).toBe(true);
-		// El mismo puerto: el transporte apunta a la URL del GitHub caído.
+		// Same port: the transport points at the URL of the GitHub that is down.
 		github = await FakeGitHub.startAt(url);
 		github.acceptToken('ghp_inbox', { login: 'octo-nexus', name: null });
 		github.notifications.push({ id: '9001', reason: 'mention', unread: true, updatedAt: '2026-12-10T10:00:00Z', subject: { title: 'Migrar cola', type: 'Issue', repository: 'acme/api', number: 398 } });
@@ -188,7 +188,7 @@ describe('Inbox de GitHub: triaje', () => {
 		expect(after.view.entries.some((e) => e.queued)).toBe(false);
 	});
 
-	it('marcar como no leído es solo de Nexus', async () => {
+	it('marking as unread stays in Nexus', async () => {
 		unwrap(await nexus.inbox.refresh.execute());
 		unwrap(await nexus.inbox.triage.execute(['acme/api#421'], { kind: 'read' }));
 		expect(unwrap(await nexus.inbox.get.execute()).view.entries.find((e) => e.item.key === 'acme/api#421')?.unread).toBe(false);
@@ -197,8 +197,8 @@ describe('Inbox de GitHub: triaje', () => {
 	});
 });
 
-describe('Inbox de GitHub: seguimiento', () => {
-	it('los hilos de las notificaciones que no salen en otro grupo van a Seguimiento', async () => {
+describe('GitHub Inbox: following', () => {
+	it('notification threads that do not appear in another group go to Following', async () => {
 		github.notifications.push(
 			{ id: '1', reason: 'subscribed', unread: true, updatedAt: '2026-12-09T10:00:00Z', subject: { title: 'Documentar /v2/orders', type: 'Issue', repository: 'acme/api', number: 390 } },
 			{ id: '2', reason: 'subscribed', unread: false, updatedAt: '2026-12-09T10:00:00Z', subject: { title: 'Ya leída', type: 'Issue', repository: 'acme/api', number: 391 } }
@@ -209,7 +209,7 @@ describe('Inbox de GitHub: seguimiento', () => {
 		expect(inbox.notificationsAvailable).toBe(true);
 	});
 
-	it('con un token que no puede leer notificaciones, el resto funciona y se avisa', async () => {
+	it('with a token that cannot read notifications, the rest works and the user is told', async () => {
 		github.notificationsForbidden = true;
 		github.searches.push({ match: 'mentions:@me', items: [issue(398, 'Migrar cola')] });
 		const inbox = unwrap(await nexus.inbox.refresh.execute());
@@ -217,7 +217,7 @@ describe('Inbox de GitHub: seguimiento', () => {
 		expect(inbox.view.entries).toHaveLength(1);
 	});
 
-	it('de un repo seguido llega lo que pide su nivel de ruido, menos lo tuyo', async () => {
+	it('a watched repo brings what its noise level asks for, except your own activity', async () => {
 		unwrap(await nexus.inbox.follows.follow.execute('acme/infra', 'releases'));
 		unwrap(await nexus.inbox.follows.follow.execute('acme/web', 'prs'));
 		github.releases.set('acme/infra', [
@@ -241,8 +241,8 @@ describe('Inbox de GitHub: seguimiento', () => {
 	});
 });
 
-describe('Búsquedas guardadas', () => {
-	it('se guardan con nombre, se editan, se ejecutan con su total y se quitan', async () => {
+describe('Saved searches', () => {
+	it('are saved with a name, edited, run with their total and removed', async () => {
 		github.searches.push({ match: 'label:bug no:assignee', items: [issue(7, 'Bug sin dueño'), issue(8, 'Otro')] });
 		const saved = unwrap(await nexus.inbox.searches.save.execute(null, ' Bugs sin asignar ', 'is:issue   is:open label:bug no:assignee'));
 		expect(saved).toEqual({ id: saved.id, name: 'Bugs sin asignar', query: 'is:issue is:open label:bug no:assignee' });
@@ -257,14 +257,14 @@ describe('Búsquedas guardadas', () => {
 	});
 });
 
-describe('Tus PRs: la issue que cierran y lo que te piden', () => {
-	it('cada PR trae las issues que cierra, para trabajar en su tarea', async () => {
+describe('Your PRs: the issue they close and what is asked of you', () => {
+	it('each PR brings the issues it closes, so you can work on their task', async () => {
 		github.searches.push({ match: 'author:@me', items: [pr(427, 'Cola con reintentos', { reviewDecision: 'CHANGES_REQUESTED', linkedIssues: [{ repository: 'acme/api', number: 412, title: 'Reintentos en webhooks' }] })] });
 		const [entry] = unwrap(await nexus.inbox.refresh.execute()).view.entries;
 		expect(entry!.item.pullRequest!.linkedIssues).toEqual([{ key: 'acme/api#412', title: 'Reintentos en webhooks', url: 'https://github.com/acme/api/issues/412' }]);
 	});
 
-	it('la conversación de una PR incluye sus reviews y los comentarios de código, en orden', async () => {
+	it('a PR conversation includes its reviews and code comments, in order', async () => {
 		github.searches.push({
 			match: 'author:@me',
 			items: [
@@ -286,8 +286,8 @@ describe('Tus PRs: la issue que cierran y lo que te piden', () => {
 	});
 });
 
-describe('Comentar desde el Inbox', () => {
-	it('publica el comentario y, si se pide, cierra la issue', async () => {
+describe('Commenting from the Inbox', () => {
+	it('posts the comment and, if asked, closes the issue', async () => {
 		unwrap(await nexus.inbox.comment.execute('I_398', 'issue', 'Lo miro hoy', true));
 		expect(github.comments).toEqual([{ subjectId: 'I_398', body: 'Lo miro hoy' }]);
 		expect(github.closed).toEqual(['I_398']);

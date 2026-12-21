@@ -7,13 +7,13 @@ import type { Task } from '#core/domain/task/task';
 import type { TaskSnapshot } from '#core/domain/task/task-snapshot';
 import { TaskId } from '#core/domain/task/task-id';
 
-/** Desenvuelve un `Ok` o hace fallar el test con el error. Solo para tests. */
+/** Unwraps an `Ok` or fails the test with the error. Tests only. */
 export function unwrap<T, E>(result: Result<T, E>): T {
 	if (result.isErr()) throw new Error(`expected Ok, got Err: ${JSON.stringify(result.error)}`);
 	return result.value;
 }
 
-/** Desenvuelve un `Err` o hace fallar el test. */
+/** Unwraps an `Err` or fails the test. */
 export function unwrapErr<T, E>(result: Result<T, E>): E {
 	if (result.isOk()) throw new Error(`expected Err, got Ok: ${String(result.value)}`);
 	return result.error;
@@ -23,7 +23,7 @@ export const at = (iso: string): Instant => unwrap(Instant.fromIso(iso));
 export const day = (iso: string): LocalDate => unwrap(LocalDate.parse(iso));
 export const taskId = (value: string): TaskId => unwrap(TaskId.of(value));
 
-/** Los relojes de test cuentan los días en UTC. */
+/** Test clocks count days in UTC. */
 function utcDayBounds(date: LocalDate): { start: Instant; end: Instant } {
 	const start = at(`${date.iso}T00:00:00Z`);
 	return { start, end: unwrap(Instant.fromEpochMs(start.epochMs + 86_400_000)) };
@@ -79,12 +79,12 @@ export const GITHUB_IN_PROJECT: NonNullable<TaskSnapshot['github']> = {
 
 const factory = new TaskFactory(new SequentialIds(), new FixedClock(at('2026-11-01T09:00:00Z'), day('2026-11-01')));
 
-/** Reconstituye una tarea válida sobrescribiendo solo los campos relevantes para el test. */
+/** Reconstitutes a valid task, overriding only the fields the test cares about. */
 export function aTask(overrides: Partial<TaskSnapshot> = {}): Task {
 	return unwrap(factory.reconstitute({ ...BASE_SNAPSHOT, ...overrides }));
 }
 
-/** Reloj que los tests mueven a mano (cronómetros, varios días seguidos). */
+/** Clock the tests move by hand (timers, several days in a row). */
 export class TestClock implements ClockPort {
 	constructor(
 		private instant: Instant,

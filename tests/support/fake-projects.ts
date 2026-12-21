@@ -1,6 +1,6 @@
 import type { FakeProject } from './fake-github';
 
-/** Project de una organización con los tres campos que Nexus mapea y alguno que ignora. */
+/** Organization Project with the three fields Nexus maps and some it ignores. */
 export const sprintBoard: FakeProject = {
 	id: 'PVT_sprint',
 	number: 7,
@@ -25,7 +25,7 @@ export const sprintBoard: FakeProject = {
 	]
 };
 
-/** Project personal sin campos numéricos. */
+/** Personal Project without number fields. */
 export const personalBoard: FakeProject = {
 	id: 'PVT_personal',
 	number: 1,
@@ -41,7 +41,7 @@ export const personalBoard: FakeProject = {
 	]
 };
 
-/** Project cerrado: no se ofrece para añadir. */
+/** Closed Project: not offered for adding. */
 export const archivedBoard: FakeProject = {
 	id: 'PVT_archived',
 	number: 2,

@@ -24,21 +24,21 @@ async function setup() {
 	return { browser, open: new OpenOnGitHub(app.tasks, browser) };
 }
 
-describe('Abrir en GitHub', () => {
-	it('abre la issue de la tarea', async () => {
+describe('Opening on GitHub', () => {
+	it('opens the task issue', async () => {
 		const { browser, open } = await setup();
 		unwrap(await open.execute({ taskId: 'gh', pullRequestNumber: null }));
 		expect(browser.opened).toEqual(['https://github.com/acme/web/issues/42']);
 	});
 
-	it('o una de sus PRs vinculadas', async () => {
+	it('or one of its linked PRs', async () => {
 		const { browser, open } = await setup();
 		unwrap(await open.execute({ taskId: 'gh', pullRequestNumber: 7 }));
 		expect(browser.opened).toEqual(['https://github.com/acme/web/pull/7']);
 		expect(unwrapErr(await open.execute({ taskId: 'gh', pullRequestNumber: 8 })).kind).toBe('NotFoundError');
 	});
 
-	it('una tarea local no tiene nada que abrir', async () => {
+	it('a local task has nothing to open', async () => {
 		const { browser, open } = await setup();
 		expect(unwrapErr(await open.execute({ taskId: 'local', pullRequestNumber: null })).kind).toBe('TaskNotLinkedToIssueError');
 		expect(browser.opened).toEqual([]);

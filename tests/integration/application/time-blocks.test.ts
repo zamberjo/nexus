@@ -40,8 +40,8 @@ async function logA(fromIso: string, toIso: string): Promise<string> {
 	return unwrap(await log.execute({ taskId: a.id.value, startedAtEpochMs: ms(fromIso), endedAtEpochMs: ms(toIso), note: null })).id.value;
 }
 
-describe('Bloques de tiempo de una tarea', () => {
-	it('lista los bloques del más reciente al más antiguo y suma lo que lleva el cronómetro', async () => {
+describe('Time blocks of a task', () => {
+	it('lists blocks from newest to oldest and adds what the running timer has', async () => {
 		await logA('2026-11-03T07:00:00Z', '2026-11-03T07:30:00Z');
 		await logA('2026-11-03T08:00:00Z', '2026-11-03T08:15:00Z');
 		unwrap(await start.execute({ taskId: a.id.value, note: null }));
@@ -56,7 +56,7 @@ describe('Bloques de tiempo de una tarea', () => {
 		expect(time.trackedMinutes).toBe(55);
 	});
 
-	it('corregir un bloque cambia su inicio, su fin y su nota', async () => {
+	it('adjusting a block changes its start, end and note', async () => {
 		const id = await logA('2026-11-03T07:00:00Z', '2026-11-03T07:30:00Z');
 		unwrap(await adjust.execute({ entryId: id, startedAtEpochMs: ms('2026-11-03T06:45:00Z'), endedAtEpochMs: ms('2026-11-03T07:45:00Z'), note: ' revisión ' }));
 		const [entry] = unwrap(await list.execute(a.id.value)).entries;
@@ -65,14 +65,14 @@ describe('Bloques de tiempo de una tarea', () => {
 	});
 
 	it.each([
-		['con el fin antes del inicio', '2026-11-03T08:00:00Z', '2026-11-03T07:00:00Z', 'ValidationError'],
-		['de menos de un minuto', '2026-11-03T07:00:00Z', '2026-11-03T07:00:30Z', 'EmptyTimeEntryError']
-	])('no se puede dejar un bloque %s', async (_, from, to, kind) => {
+		['with the end before the start', '2026-11-03T08:00:00Z', '2026-11-03T07:00:00Z', 'ValidationError'],
+		['shorter than a minute', '2026-11-03T07:00:00Z', '2026-11-03T07:00:30Z', 'EmptyTimeEntryError']
+	])('a block cannot be left %s', async (_, from, to, kind) => {
 		const id = await logA('2026-11-03T07:00:00Z', '2026-11-03T07:30:00Z');
 		expect(unwrapErr(await adjust.execute({ entryId: id, startedAtEpochMs: ms(from), endedAtEpochMs: ms(to), note: null })).kind).toBe(kind);
 	});
 
-	it('borrar un bloque lo quita del total; borrarlo otra vez es NotFoundError', async () => {
+	it('deleting a block removes it from the total; deleting it again is NotFoundError', async () => {
 		const id = await logA('2026-11-03T07:00:00Z', '2026-11-03T07:30:00Z');
 		await logA('2026-11-03T08:00:00Z', '2026-11-03T08:15:00Z');
 		unwrap(await remove.execute(id));
@@ -80,7 +80,7 @@ describe('Bloques de tiempo de una tarea', () => {
 		expect(unwrapErr(await remove.execute(id)).kind).toBe('NotFoundError');
 	});
 
-	it('el cronómetro en marcha no se corrige ni se borra: primero hay que pararlo', async () => {
+	it('the running timer cannot be adjusted or deleted: it has to be stopped first', async () => {
 		const { started } = unwrap(await start.execute({ taskId: a.id.value, note: null }));
 		expect(unwrapErr(await remove.execute(started.id.value)).kind).toBe('TimeEntryStillRunningError');
 		expect(
@@ -89,8 +89,8 @@ describe('Bloques de tiempo de una tarea', () => {
 	});
 });
 
-describe('Pausar y reanudar', () => {
-	it('reanudar arranca un bloque nuevo en la tarea del último bloque terminado', async () => {
+describe('Pausing and resuming', () => {
+	it('resuming starts a new block on the task of the last finished block', async () => {
 		unwrap(await start.execute({ taskId: b.id.value, note: null }));
 		app.clock.set('2026-11-03T09:20:00Z');
 		unwrap(await stop.execute());
@@ -102,7 +102,7 @@ describe('Pausar y reanudar', () => {
 		expect(unwrap(await list.execute(b.id.value)).entries).toHaveLength(2);
 	});
 
-	it('sin bloques anteriores no hay nada que reanudar', async () => {
+	it('without earlier blocks there is nothing to resume', async () => {
 		expect(unwrapErr(await resume.execute()).kind).toBe('NotFoundError');
 	});
 });

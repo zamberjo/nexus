@@ -13,7 +13,7 @@ import {
 
 const MIGRATIONS_DIR = join(import.meta.dirname, '../../src/infrastructure/persistence/sqlite/migrations');
 
-/** Migraciones en orden, las mismas que aplica el shell de Rust al arrancar. */
+/** Migrations in order, the same ones the Rust shell applies on startup. */
 export function migrations(): string[] {
 	return readdirSync(MIGRATIONS_DIR)
 		.filter((f) => f.endsWith('.sql'))
@@ -22,11 +22,11 @@ export function migrations(): string[] {
 }
 
 /**
- * Driver de `SqlDatabase` sobre `node:sqlite` para los tests. Se comporta como
- * el de Tauri: lote en una transacción, `expectChanges` y errores como `Err`.
+ * `SqlDatabase` driver over `node:sqlite` for the tests. It behaves like the
+ * Tauri one: a batch in one transaction, `expectChanges` and errors as `Err`.
  */
 export class NodeSqliteDatabase implements SqlDatabase {
-	/** Llamadas recibidas: en escritorio cada una es un viaje a Rust por IPC. */
+	/** Calls received: on desktop each one is an IPC round trip to Rust. */
 	readonly calls = { select: 0, transaction: 0 };
 
 	private constructor(readonly raw: DatabaseSync) {}

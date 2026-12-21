@@ -48,14 +48,14 @@ const mapping = (projectNodeId: string, statusFieldId: string) => ({
 	importFilter: { onlyAssignedToMe: true, excludedColumnOptionIds: [] }
 });
 
-describe('Sincronizar todos los Projects', () => {
-	it('sin cuenta conectada no hace nada ni llama a GitHub', async () => {
+describe('Syncing every Project', () => {
+	it('without a connected account it does nothing and does not call GitHub', async () => {
 		keychain.token = null;
 		expect(unwrap(await syncAll.execute())).toEqual({ status: 'disconnected' });
 		expect(github.requests).toEqual([]);
 	});
 
-	it('sincroniza cada Project; si uno falla, el resto sigue', async () => {
+	it('syncs each Project; if one fails, the rest carry on', async () => {
 		const sprint = unwrap(await add.execute(mapping('PVT_sprint', 'PVTSSF_status')));
 		const personal = unwrap(await add.execute(mapping('PVT_personal', 'PVTSSF_personal_status')));
 		github.addItem('PVT_personal', {
@@ -63,7 +63,7 @@ describe('Sincronizar todos los Projects', () => {
 			content: { type: 'Issue', id: 'I_p1', number: 1, title: 'Personal', repository: 'octo-nexus/notes', assignees: ['octo-nexus'] },
 			values: { PVTSSF_personal_status: 'opt_p_todo' }
 		});
-		// El primer Project ya no existe en GitHub.
+		// The first Project no longer exists on GitHub.
 		app.db.raw.exec(`UPDATE github_project_configs SET project_node_id = 'PVT_gone' WHERE id = '${sprint.id.value}'`);
 
 		const result = unwrap(await syncAll.execute());

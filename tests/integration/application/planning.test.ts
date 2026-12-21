@@ -25,8 +25,8 @@ beforeEach(() => {
 	dayView = new GetDayView(app.tasks, app.plans, app.timeEntries, app.settings, app.clock);
 });
 
-describe('Vista Hoy', () => {
-	it('un día sin plan se muestra vacío con la capacidad por defecto y sin guardarse', async () => {
+describe('Today view', () => {
+	it('a day without a plan shows empty with the default capacity and is not saved', async () => {
 		const view = unwrap(await dayView.execute(null));
 		expect(view.date.iso).toBe('2026-11-03');
 		expect(view.persisted).toBe(false);
@@ -34,7 +34,7 @@ describe('Vista Hoy', () => {
 		expect(unwrap(await app.plans.findByDate(day('2026-11-03')))).toBeNull();
 	});
 
-	it('planificar crea el plan del día y la barra suma las estimaciones', async () => {
+	it('planning creates the day plan and the bar adds up the estimates', async () => {
 		const a = await newTask('A', 120);
 		const b = await newTask('B', null);
 		unwrap(await schedule.execute({ date: null, taskIds: [a.id.value, b.id.value] }));
@@ -49,12 +49,12 @@ describe('Vista Hoy', () => {
 		expect(view.runningEntry?.id.equals(running.started.id)).toBe(true);
 	});
 
-	it('planificar una tarea que no existe es NotFoundError y no abre el plan', async () => {
+	it('planning a task that does not exist is NotFoundError and does not open the plan', async () => {
 		expect(unwrapErr(await schedule.execute({ date: null, taskIds: ['ghost'] })).kind).toBe('NotFoundError');
 		expect(unwrap(await app.plans.findByDate(day('2026-11-03')))).toBeNull();
 	});
 
-	it('reordenar, quitar y cambiar capacidad se guardan', async () => {
+	it('reordering, removing and changing capacity are saved', async () => {
 		const [a, b, c] = [await newTask('A', 60), await newTask('B', 60), await newTask('C', 60)];
 		unwrap(await schedule.execute({ date: '2026-11-04', taskIds: [a!.id.value, b!.id.value, c!.id.value] }));
 		unwrap(await new ReorderPlannedTask(app.plans, app.settings, app.clock).execute({ date: '2026-11-04', taskId: c!.id.value, toIndex: 0 }));
@@ -67,13 +67,13 @@ describe('Vista Hoy', () => {
 		expect(view.usage.overload.minutes).toBe(30);
 	});
 
-	it('cuenta el tiempo de cada tarea del plan ese día y en total, con el cronómetro en marcha', async () => {
+	it('counts the time of each planned task that day and in total, including the running timer', async () => {
 		const a = await newTask('A', 120);
 		const b = await newTask('B', 60);
 		unwrap(await schedule.execute({ date: null, taskIds: [a.id.value, b.id.value] }));
 		const log = new LogManualTime(app.tasks, app.timeEntries, app.ids, app.clock);
 		const ms = (iso: string) => Date.parse(iso);
-		// Ayer 30 min y uno que cruza la medianoche (20 min ayer, 15 hoy); hoy 45 min.
+		// Yesterday 30 min plus one that crosses midnight (20 min yesterday, 15 today); today 45 min.
 		unwrap(await log.execute({ taskId: a.id.value, startedAtEpochMs: ms('2026-11-02T10:00:00Z'), endedAtEpochMs: ms('2026-11-02T10:30:00Z'), note: null }));
 		unwrap(await log.execute({ taskId: a.id.value, startedAtEpochMs: ms('2026-11-02T23:40:00Z'), endedAtEpochMs: ms('2026-11-03T00:15:00Z'), note: null }));
 		unwrap(await log.execute({ taskId: a.id.value, startedAtEpochMs: ms('2026-11-03T07:00:00Z'), endedAtEpochMs: ms('2026-11-03T07:45:00Z'), note: null }));
@@ -87,15 +87,15 @@ describe('Vista Hoy', () => {
 		expect(unwrap(await dayView.execute('2026-11-02')).trackedOnDay).toBe(0);
 	});
 
-	it('quitar una tarea que no está en el plan devuelve el error del dominio', async () => {
+	it('removing a task that is not in the plan returns the domain error', async () => {
 		const a = await newTask('A', 60);
 		const error = unwrapErr(await new UnscheduleTask(app.plans, app.settings, app.clock).execute({ date: null, taskId: a.id.value }));
 		expect(error.kind).toBe('TaskNotPlannedError');
 	});
 });
 
-describe('Auto-planificación', () => {
-	it('propone lo que cabe, con lo arrastrado de ayer primero, y la propuesta se acepta tal cual', async () => {
+describe('Auto-scheduling', () => {
+	it('proposes what fits, with what carried over from yesterday first, and the proposal is accepted as is', async () => {
 		const carried = await newTask('Arrastrada', 60);
 		const doneYesterday = await newTask('Hecha ayer', 60);
 		const big = await newTask('Enorme', 600);

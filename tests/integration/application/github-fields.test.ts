@@ -21,7 +21,7 @@ let move: MoveTaskToColumn;
 let edit: EditTask;
 let configId: string;
 
-/** Issue 1 de acme/api, asignada a octo-nexus; `estimate` en horas. */
+/** Issue 1 of acme/api, assigned to octo-nexus; `estimate` in hours. */
 function issue(status: string, estimate: number | null = null): FakeProjectItem {
 	const values: Record<string, string | number> = { PVTSSF_status: status };
 	if (estimate !== null) values['PVTF_estimate'] = estimate;
@@ -69,15 +69,15 @@ beforeEach(async () => {
 
 afterEach(() => github.stop());
 
-describe('Subir columna y estimación cambiadas en Nexus', () => {
-	it('mover la tarea de columna la mueve en GitHub al sincronizar', async () => {
+describe('Pushing a column and estimate changed in Nexus', () => {
+	it('moving the task to another column moves it on GitHub when syncing', async () => {
 		unwrap(await move.execute({ taskId: (await task()).id.value, optionId: 'opt_doing' }));
 		expect(unwrap(await sync.execute(configId)).fieldsPushed).toBe(1);
 		expect(github.itemValue('PVTI_1', 'PVTSSF_status')).toBe('opt_doing');
 		expect((await task()).kanbanColumn?.name).toBe('In Progress');
 	});
 
-	it('cambiar la estimación la escribe en la unidad del Project, y borrarla vacía el campo', async () => {
+	it('changing the estimate writes it in the Project unit, and clearing it empties the field', async () => {
 		unwrap(await edit.execute({ taskId: (await task()).id.value, estimateMinutes: 90 }));
 		unwrap(await sync.execute(configId));
 		expect(github.itemValue('PVTI_1', 'PVTF_estimate')).toBe(1.5);
@@ -88,13 +88,13 @@ describe('Subir columna y estimación cambiadas en Nexus', () => {
 		expect((await task()).estimate).toBeNull();
 	});
 
-	it('sin cambios locales, sincronizar no escribe nada', async () => {
+	it('without local changes, syncing writes nothing', async () => {
 		unwrap(await sync.execute(configId));
 		unwrap(await sync.execute(configId));
 		expect(writes()).toEqual([]);
 	});
 
-	it('si se cambia en GitHub y no en Nexus, gana GitHub y no se sube nada', async () => {
+	it('if it changes on GitHub and not in Nexus, GitHub wins and nothing is pushed', async () => {
 		github.updateItem('PVTI_1', () => issue('opt_doing', 3));
 		expect(unwrap(await sync.execute(configId))).toMatchObject({ fieldsPushed: 0, pull: { updated: 1 } });
 		expect((await task()).kanbanColumn?.name).toBe('In Progress');
@@ -102,8 +102,8 @@ describe('Subir columna y estimación cambiadas en Nexus', () => {
 		expect(writes()).toEqual([]);
 	});
 
-	it('cada campo se resuelve por separado; si cambió en los dos sitios, gana GitHub', async () => {
-		// Columna: solo cambia en Nexus. Estimación: cambia en Nexus (30 min) y en GitHub (4 h).
+	it('each field is resolved separately; if it changed in both places, GitHub wins', async () => {
+		// Column: changes only in Nexus. Estimate: changes in Nexus (30 min) and on GitHub (4 h).
 		unwrap(await move.execute({ taskId: (await task()).id.value, optionId: 'opt_doing' }));
 		unwrap(await edit.execute({ taskId: (await task()).id.value, estimateMinutes: 30 }));
 		github.updateItem('PVTI_1', () => issue('opt_todo', 4));
@@ -115,7 +115,7 @@ describe('Subir columna y estimación cambiadas en Nexus', () => {
 		expect(github.itemValue('PVTI_1', 'PVTF_estimate')).toBe(4);
 	});
 
-	it('tras subir un cambio local, un cambio posterior en GitHub vuelve a Nexus', async () => {
+	it('after pushing a local change, a later change on GitHub comes back to Nexus', async () => {
 		unwrap(await move.execute({ taskId: (await task()).id.value, optionId: 'opt_doing' }));
 		unwrap(await edit.execute({ taskId: (await task()).id.value, estimateMinutes: 90 }));
 		unwrap(await sync.execute(configId));
@@ -126,7 +126,7 @@ describe('Subir columna y estimación cambiadas en Nexus', () => {
 		expect(writes()).toHaveLength(2);
 	});
 
-	it('si GitHub falla al subir, el cambio local sigue pendiente y se sube en la siguiente', async () => {
+	it('if GitHub fails during the push, the local change stays pending and is pushed on the next sync', async () => {
 		unwrap(await move.execute({ taskId: (await task()).id.value, optionId: 'opt_doing' }));
 		github.rateLimitResetEpochSeconds = 1_795_000_000;
 		expect(unwrapErr(await sync.execute(configId)).kind).toBe('GitHubRateLimitError');
@@ -137,12 +137,12 @@ describe('Subir columna y estimación cambiadas en Nexus', () => {
 	});
 });
 
-describe('Mover una tarea de columna', () => {
-	it('a una opción que no es columna de su Project es ValidationError', async () => {
+describe('Moving a task to another column', () => {
+	it('to an option that is not a column of its Project is a ValidationError', async () => {
 		expect(unwrapErr(await move.execute({ taskId: (await task()).id.value, optionId: 'opt_p1' })).kind).toBe('ValidationError');
 	});
 
-	it('una tarea local no tiene columnas', async () => {
+	it('a local task has no columns', async () => {
 		const local = unwrap(app.factory.create({ title: 'Local', priority: null, estimateMinutes: null, dueDate: null }));
 		unwrap(await app.tasks.create(local));
 		expect(unwrapErr(await move.execute({ taskId: local.id.value, optionId: 'opt_doing' })).kind).toBe('TaskNotInProjectError');

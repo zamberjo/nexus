@@ -19,8 +19,8 @@ const input = (overrides: Partial<ConfigureProjectInput> = {}): ConfigureProject
 	...overrides
 });
 
-describe('Configurar un Project v2', () => {
-	it('guarda el mapeo y las columnas, con la política de tiempo por defecto en la unidad elegida', () => {
+describe('Configuring a Project v2', () => {
+	it('stores the mapping and columns, with the default time policy in the chosen unit', () => {
 		const config = unwrap(GitHubProjectConfig.configure(input({ timeFieldUnit: 'minutes' })));
 		expect(config.columns.map((c) => c.name)).toEqual(['Todo', 'Done']);
 		expect(config.timeSync).toEqual({ ...TimeSyncPolicy.DEFAULT_CONFIG, fieldUnit: 'minutes' });
@@ -34,7 +34,7 @@ describe('Configurar un Project v2', () => {
 		]);
 	});
 
-	it('estimación y tiempo imputado son opcionales', () => {
+	it('estimate and time spent are optional', () => {
 		const config = unwrap(
 			GitHubProjectConfig.configure(input({ fieldMapping: { statusFieldId: 'F_status', estimateFieldId: null, timeSpentFieldId: null } }))
 		);
@@ -42,31 +42,31 @@ describe('Configurar un Project v2', () => {
 	});
 
 	it.each([
-		['sin columnas', { columns: [] }, 'columns'],
-		['con columnas repetidas', { columns: [column('opt', 'A'), column('opt', 'B')] }, 'columns'],
+		['with no columns', { columns: [] }, 'columns'],
+		['with repeated columns', { columns: [column('opt', 'A'), column('opt', 'B')] }, 'columns'],
 		[
-			'que excluye una opción que no es columna',
+			'that excludes an option that is not a column',
 			{ importFilter: { onlyAssignedToMe: true, excludedColumnOptionIds: ['opt_gone'] } },
 			'importFilter.excludedColumnOptionIds'
 		],
-		['con número de Project no positivo', { project: { ...input().project, number: 0 } }, 'project.number'],
+		['with a non-positive Project number', { project: { ...input().project, number: 0 } }, 'project.number'],
 		[
-			'con estimación y tiempo en el mismo campo',
+			'with estimate and time in the same field',
 			{ fieldMapping: { statusFieldId: 'F_status', estimateFieldId: 'F_n', timeSpentFieldId: 'F_n' } },
 			'fieldMapping.timeSpentFieldId'
 		],
 		[
-			'con el tiempo en el campo Status',
+			'with time in the Status field',
 			{ fieldMapping: { statusFieldId: 'F_status', estimateFieldId: null, timeSpentFieldId: 'F_status' } },
 			'fieldMapping.timeSpentFieldId'
 		]
-	] as const)('rechaza un Project %s', (_, overrides, field) => {
+	] as const)('rejects a Project %s', (_, overrides, field) => {
 		expect(unwrapErr(GitHubProjectConfig.configure(input(overrides)))).toMatchObject({ kind: 'ValidationError', field });
 	});
 });
 
-describe('Quitar un Project', () => {
-	it('emite el evento con el Project que deja de seguirse', () => {
+describe('Removing a Project', () => {
+	it('emits the event with the Project that is no longer followed', () => {
 		const config = unwrap(GitHubProjectConfig.configure(input())).clearEvents();
 		const removed = config.remove(at('2026-11-04T09:00:00Z'));
 		expect(removed.domainEvents).toEqual([
@@ -75,37 +75,37 @@ describe('Quitar un Project', () => {
 	});
 });
 
-describe('Filtro de importación', () => {
+describe('Import filter', () => {
 	const config = unwrap(GitHubProjectConfig.configure(input())).clearEvents();
 
 	it.each([
-		['asignada a mí en una columna incluida', ['Octo', 'other'], 'opt_todo', true],
-		['asignada a otra persona', ['other'], 'opt_todo', false],
-		['sin asignar', [], 'opt_todo', false],
-		['asignada a mí en una columna excluida', ['octo'], 'opt_done', false],
-		['asignada a mí y sin columna', ['octo'], null, true]
-	] as const)('una issue %s: %s', (_, assignees, statusOptionId, admitted) => {
+		['assigned to me in an included column', ['Octo', 'other'], 'opt_todo', true],
+		['assigned to someone else', ['other'], 'opt_todo', false],
+		['unassigned', [], 'opt_todo', false],
+		['assigned to me in an excluded column', ['octo'], 'opt_done', false],
+		['assigned to me and with no column', ['octo'], null, true]
+	] as const)('an issue %s: %s', (_, assignees, statusOptionId, admitted) => {
 		expect(config.admitsForImport({ assignees, statusOptionId }, 'octo')).toBe(admitted);
 	});
 
-	it('sin "solo asignadas a mí" admite las de cualquiera, pero respeta las columnas excluidas', () => {
+	it('without "only assigned to me" it admits anyone\'s, but respects excluded columns', () => {
 		const all = unwrap(config.changeImportFilter({ onlyAssignedToMe: false, excludedColumnOptionIds: ['opt_done'] }, T0));
 		expect(all.admitsForImport({ assignees: [], statusOptionId: 'opt_todo' }, 'octo')).toBe(true);
 		expect(all.admitsForImport({ assignees: [], statusOptionId: 'opt_done' }, 'octo')).toBe(false);
 		expect(all.domainEvents.map((e) => e.type)).toEqual(['GitHubProjectImportFilterChanged']);
 	});
 
-	it('cambiar el filtro por el mismo (en otro orden) no emite nada', () => {
+	it('replacing the filter with the same one (in another order) emits nothing', () => {
 		expect(unwrap(config.changeImportFilter({ onlyAssignedToMe: true, excludedColumnOptionIds: ['opt_done'] }, T0))).toBe(config);
 	});
 
-	it('una opción de Status que no está en las columnas no tiene columna', () => {
+	it('a Status option that is not among the columns has no column', () => {
 		expect(config.columnFor('opt_todo')?.name).toBe('Todo');
 		expect(config.columnFor('opt_new')).toBeNull();
 		expect(config.columnFor(null)).toBeNull();
 	});
 
-	it('anotar una descarga guarda cuándo y emite el resumen', () => {
+	it('recording a pull stores when it happened and emits the summary', () => {
 		const pulled = config.markPulled(at('2026-11-04T10:00:00Z'), { created: 2, updated: 1, removed: 0 });
 		expect(pulled.lastPulledAt?.epochMs).toBe(at('2026-11-04T10:00:00Z').epochMs);
 		expect(pulled.domainEvents).toEqual([expect.objectContaining({ type: 'GitHubProjectPulled', payload: { created: 2, updated: 1, removed: 0 } })]);

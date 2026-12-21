@@ -63,8 +63,8 @@ beforeEach(async () => {
 });
 afterEach(() => github.stop());
 
-describe('Prioridad desde el campo del Project', () => {
-	it('al añadir el Project se detecta el campo Priority; P0 es la más prioritaria y P2 la menor', async () => {
+describe('Priority from the Project field', () => {
+	it('adding the Project detects the Priority field; P0 is the highest priority and P2 the lowest', async () => {
 		expect((await config()).priority.options.map((o) => [o.name, o.level])).toEqual([
 			['P0', 'urgent'],
 			['P1', 'high'],
@@ -72,7 +72,7 @@ describe('Prioridad desde el campo del Project', () => {
 		]);
 	});
 
-	it('la descarga pone a cada tarea la prioridad de su issue', async () => {
+	it('the pull gives each task the priority of its issue', async () => {
 		github.addItem('PVT_p', issue(1, 'p0'));
 		github.addItem('PVT_p', issue(2, 'p2'));
 		github.addItem('PVT_p', issue(3, null));
@@ -80,19 +80,19 @@ describe('Prioridad desde el campo del Project', () => {
 		expect([(await taskOf(1)).priority.level, (await taskOf(2)).priority.level, (await taskOf(3)).priority.level]).toEqual(['urgent', 'medium', 'none']);
 	});
 
-	it('cambiarla en Nexus la sube a GitHub con la opción de ese nivel', async () => {
+	it('changing it in Nexus pushes it to GitHub with the option for that level', async () => {
 		github.addItem('PVT_p', issue(1, 'p2'));
 		unwrap(await sync.execute(configId));
 		const task = await taskOf(1);
 		unwrap(await app.tasks.update(task.prioritize(unwrap(TaskPriority.of('high')), at('2026-11-03T10:00:00Z'))));
 		unwrap(await sync.execute(configId));
 		expect(github.itemValue('PVTI_1', 'F_prio')).toBe('p1');
-		// Y la siguiente sincronización no la cambia.
+		// And the next sync does not change it.
 		unwrap(await sync.execute(configId));
 		expect((await taskOf(1)).priority.level).toBe('high');
 	});
 
-	it('si la cambian en GitHub, gana GitHub', async () => {
+	it('if it is changed on GitHub, GitHub wins', async () => {
 		github.addItem('PVT_p', issue(1, 'p2'));
 		unwrap(await sync.execute(configId));
 		github.updateItem('PVTI_1', (i) => ({ ...i, values: { ...i.values, F_prio: 'p0' } }));
@@ -100,7 +100,7 @@ describe('Prioridad desde el campo del Project', () => {
 		expect((await taskOf(1)).priority.level).toBe('urgent');
 	});
 
-	it('se puede elegir otro campo o ninguno; sin campo, la prioridad es solo de Nexus', async () => {
+	it('another field or none can be chosen; without a field, the priority lives only in Nexus', async () => {
 		unwrap(await configure.execute(configId, 'F_size'));
 		expect((await config()).priority.options.map((o) => o.name)).toEqual(['S']);
 		unwrap(await configure.execute(configId, null));
@@ -110,7 +110,7 @@ describe('Prioridad desde el campo del Project', () => {
 		expect((await taskOf(1)).priority.level).toBe('none');
 	});
 
-	it('si en GitHub cambian las opciones, la descarga las pone al día', async () => {
+	it('if the options change on GitHub, the pull updates them', async () => {
 		github.setFieldOptions('PVT_p', 'F_prio', [
 			{ id: 'p0', name: 'Crítica' },
 			{ id: 'p1', name: 'P1' }

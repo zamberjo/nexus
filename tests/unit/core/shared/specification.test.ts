@@ -15,16 +15,16 @@ class GreaterThan extends Specification<number> {
 	}
 }
 
-describe('Composición de especificaciones', () => {
+describe('Composing specifications', () => {
 	const numbers = [1, 2, 3, 4, 5, 6];
 
-	it('and / or / not combinan predicados', () => {
+	it('and / or / not combine predicates', () => {
 		expect(new Even().and(new GreaterThan(3)).filter(numbers)).toEqual([4, 6]);
 		expect(new Even().or(new GreaterThan(4)).filter(numbers)).toEqual([2, 4, 5, 6]);
 		expect(new Even().not().filter(numbers)).toEqual([1, 3, 5]);
 	});
 
-	it('expone el árbol para que un adaptador pueda traducirlo (p. ej. a SQL)', () => {
+	it('exposes the tree so an adapter can translate it (e.g. to SQL)', () => {
 		const spec = new Even().and(new GreaterThan(3));
 		expect(spec).toBeInstanceOf(AndSpecification);
 		const tree = spec as AndSpecification<number>;

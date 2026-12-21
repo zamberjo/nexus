@@ -16,7 +16,7 @@ const CONFIG: AutoScheduleConfig = {
 };
 
 let issue = 0;
-/** Tarea de GitHub en una columna del Kanban (o local si `column` es null). */
+/** GitHub task in a Kanban column (or local if `column` is null). */
 function task(id: string, estimate: number | null, column: string | null, extra: Partial<TaskSnapshot> = {}) {
 	issue += 1;
 	return aTask({
@@ -36,8 +36,8 @@ const plan = (hours: number) => DailyPlan.open({ date: TODAY, capacity: unwrap(D
 const policy = (overrides: Partial<AutoScheduleConfig> = {}) => unwrap(DailyAutoSchedulePolicy.create({ ...CONFIG, ...overrides }));
 const proposed = (p: { toSchedule: readonly { value: string }[] }) => p.toSchedule.map((id) => id.value);
 
-describe('DailyAutoSchedulePolicy: orden de preferencia', () => {
-	it('prioriza columna preferida, luego prioridad, luego fecha límite', () => {
+describe('DailyAutoSchedulePolicy: order of preference', () => {
+	it('favours the preferred column, then priority, then due date', () => {
 		const tasks = [
 			task('todo-low', 60, 'Todo', { priority: 'low' }),
 			task('todo-high', 60, 'Todo', { priority: 'high' }),
@@ -50,7 +50,7 @@ describe('DailyAutoSchedulePolicy: orden de preferencia', () => {
 		expect(proposed(result)).toEqual(['wip', 'todo-high-due', 'todo-high', 'todo-low', 'backlog', 'local']);
 	});
 
-	it('las tareas vencidas o arrastradas de ayer van primero', () => {
+	it('overdue tasks and tasks carried over from yesterday go first', () => {
 		const tasks = [
 			task('wip', 60, 'In Progress'),
 			task('overdue', 60, 'Backlog', { dueDate: '2026-11-20' }),
@@ -61,8 +61,8 @@ describe('DailyAutoSchedulePolicy: orden de preferencia', () => {
 	});
 });
 
-describe('DailyAutoSchedulePolicy: presupuesto de tiempo', () => {
-	it('llena de forma voraz: salta lo que no cabe y sigue con tareas más pequeñas', () => {
+describe('DailyAutoSchedulePolicy: time budget', () => {
+	it('fills greedily: skips what does not fit and goes on with smaller tasks', () => {
 		const tasks = [task('big', 300, 'In Progress'), task('medium', 120, 'Todo'), task('small', 45, 'Todo')];
 		const result = policy().propose({ plan: plan(3), today: TODAY, tasks, carriedOverIds: new Set() });
 		expect(proposed(result)).toEqual(['small', 'medium']);
@@ -70,7 +70,7 @@ describe('DailyAutoSchedulePolicy: presupuesto de tiempo', () => {
 		expect(result.remainingAfter.minutes).toBe(15);
 	});
 
-	it('descuenta lo ya planificado y no repropone tareas ya en el plan', () => {
+	it('subtracts what is already planned and does not propose tasks already in the plan', () => {
 		const tasks = [task('already', 120, 'Todo'), task('a', 60, 'Todo'), task('b', 60, 'Todo')];
 		const today = unwrap(plan(3).schedule(taskId('already'), T));
 		const result = policy().propose({ plan: today, today: TODAY, tasks, carriedOverIds: new Set() });
@@ -78,7 +78,7 @@ describe('DailyAutoSchedulePolicy: presupuesto de tiempo', () => {
 		expect(result.skipped.map((s) => s.taskId.value)).toEqual(['b']);
 	});
 
-	it('sin estimación: se salta, salvo que haya una estimación por defecto', () => {
+	it('without an estimate a task is skipped, unless there is a default estimate', () => {
 		const tasks = [task('unknown', null, 'Todo')];
 		const input = { plan: plan(2), today: TODAY, tasks, carriedOverIds: new Set<string>() };
 		expect(policy().propose(input).skipped[0]?.reason).toBe('no_estimate');
@@ -87,12 +87,12 @@ describe('DailyAutoSchedulePolicy: presupuesto de tiempo', () => {
 		expect(withFallback.remainingAfter.minutes).toBe(90);
 	});
 
-	it('ignora tareas completadas y columnas excluidas', () => {
+	it('ignores completed tasks and excluded columns', () => {
 		const tasks = [task('done-col', 30, 'Done'), task('completed', 30, 'Todo', { completedAt: T.epochMs }), task('ok', 30, 'todo')];
 		expect(proposed(policy().propose({ plan: plan(8), today: TODAY, tasks, carriedOverIds: new Set() }))).toEqual(['ok']);
 	});
 
-	it('rechaza una configuración contradictoria', () => {
+	it('rejects a contradictory configuration', () => {
 		expect(unwrapErr(DailyAutoSchedulePolicy.create({ ...CONFIG, excludedColumns: ['todo'] })).kind).toBe('ValidationError');
 	});
 });

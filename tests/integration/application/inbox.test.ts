@@ -21,8 +21,8 @@ beforeEach(() => {
 const create = (title: string) =>
 	new CreateTask(app.factory, app.tasks).execute({ title, priority: null, estimateMinutes: null, dueDate: null }).then(unwrap);
 
-describe('Bandeja', () => {
-	it('trae abiertas y completadas, qué está planificado hoy y el tiempo de cada tarea', async () => {
+describe('Inbox (Bandeja)', () => {
+	it('returns open and completed tasks, what is planned today and the time of each task', async () => {
 		const a = await create('A');
 		const b = await create('B');
 		const c = await create('C');
@@ -46,13 +46,13 @@ describe('Bandeja', () => {
 	});
 });
 
-describe('Vistas guardadas', () => {
+describe('Saved views', () => {
 	const setup = () => {
 		const port = new SqliteSavedViews(app.db, app.clock);
 		return { list: new ListSavedViews(port), save: new SaveView(port, app.ids), remove: new DeleteSavedView(port) };
 	};
 
-	it('se guardan en orden; guardar otra vez con el mismo nombre la actualiza', async () => {
+	it('are saved in order; saving again with the same name updates it', async () => {
 		const { list, save } = setup();
 		const bugs = unwrap(await save.execute({ name: 'Bugs', layout: 'list', query: 'label=bug' }));
 		unwrap(await save.execute({ name: 'Sin estimar', layout: 'table', query: 'unestimated=1' }));
@@ -66,13 +66,13 @@ describe('Vistas guardadas', () => {
 	});
 
 	it.each([
-		['sin nombre', { name: '  ', layout: 'list', query: '' }, 'savedView.name'],
-		['con una vista que no existe', { name: 'X', layout: 'gantt', query: '' }, 'savedView.layout']
-	])('rechaza una vista %s', async (_, input, field) => {
+		['without a name', { name: '  ', layout: 'list', query: '' }, 'savedView.name'],
+		['with a layout that does not exist', { name: 'X', layout: 'gantt', query: '' }, 'savedView.layout']
+	])('rejects a view %s', async (_, input, field) => {
 		expect(unwrapErr(await setup().save.execute(input))).toMatchObject({ kind: 'ValidationError', field });
 	});
 
-	it('se borran; borrar una que no existe es NotFoundError', async () => {
+	it('can be deleted; deleting one that does not exist is NotFoundError', async () => {
 		const { list, save, remove } = setup();
 		const view = unwrap(await save.execute({ name: 'Bugs', layout: 'list', query: '' }));
 		unwrap(await remove.execute(view.id));

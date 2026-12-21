@@ -3,9 +3,9 @@ import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
- * Regla de dependencia de la arquitectura hexagonal:
- * `src/core` es TypeScript puro, portable a Web/Mobile/servidor.
- * (Los globals de navegador/Node los vigila `tsconfig.core.json`, que compila sin `lib: DOM` ni `@types/node`.)
+ * Dependency rule of the hexagonal architecture:
+ * `src/core` is pure TypeScript, portable to web, mobile and server.
+ * (Browser and Node globals are guarded by `tsconfig.core.json`, which compiles without `lib: DOM` or `@types/node`.)
  */
 const ROOT = join(import.meta.dirname, '../../src/core');
 const IMPORT_RE = /^\s*(?:import|export)[^'"]*from\s+['"]([^'"]+)['"]/gm;
@@ -20,10 +20,10 @@ function importsOf(file: string): string[] {
 	return [...readFileSync(file, 'utf8').matchAll(IMPORT_RE)].map((m) => m[1]!);
 }
 
-describe('Regla de dependencia del core', () => {
+describe('Core dependency rule', () => {
 	const files = filesUnder(ROOT);
 
-	it('el core solo importa módulos relativos (sin frameworks, Tauri, Node ni paquetes npm)', () => {
+	it('the core only imports relative modules (no frameworks, Tauri, Node or npm packages)', () => {
 		const offenders = files.flatMap((file) =>
 			importsOf(file)
 				.filter((spec) => !spec.startsWith('.'))
@@ -32,7 +32,7 @@ describe('Regla de dependencia del core', () => {
 		expect(offenders).toEqual([]);
 	});
 
-	it('el dominio no depende de la capa de aplicación', () => {
+	it('the domain does not depend on the application layer', () => {
 		const offenders = files
 			.filter((file) => relative(ROOT, file).startsWith('domain/'))
 			.flatMap((file) => importsOf(file).filter((spec) => spec.includes('/application/')).map((spec) => `${relative(ROOT, file)} → ${spec}`));

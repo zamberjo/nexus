@@ -28,8 +28,8 @@ beforeEach(async () => {
 
 afterEach(() => github.stop());
 
-describe('Conectar la cuenta de GitHub', () => {
-	it('un token válido queda en el llavero y la cuenta se recuerda', async () => {
+describe('Connecting the GitHub account', () => {
+	it('a valid token is stored in the keychain and the account is remembered', async () => {
 		const account = unwrap(await connect.execute('  ghp_valid \n'));
 		expect(account.login).toBe('octo-nexus');
 		expect(keychain.token).toBe('ghp_valid');
@@ -39,39 +39,39 @@ describe('Conectar la cuenta de GitHub', () => {
 		expect(state).toEqual({ status: 'connected', account: { login: 'octo-nexus', name: 'Octo Nexus', connectedAt: app.clock.now() } });
 	});
 
-	it('un token que GitHub rechaza no se queda guardado', async () => {
+	it('a token that GitHub rejects is not stored', async () => {
 		const error = unwrapErr(await connect.execute('ghp_wrong'));
 		expect(error.kind).toBe('GitHubAuthError');
 		expect(keychain.token).toBeNull();
 		expect(unwrap(await connection.execute())).toEqual({ status: 'disconnected' });
 	});
 
-	it('si GitHub limita las peticiones, el error dice cuándo reintentar', async () => {
+	it('if GitHub rate-limits the requests, the error says when to retry', async () => {
 		github.rateLimitResetEpochSeconds = 1_795_000_000;
 		const error = unwrapErr(await connect.execute('ghp_valid'));
 		expect(error).toMatchObject({ kind: 'GitHubRateLimitError', resetsAtEpochMs: 1_795_000_000_000 });
 		expect(keychain.token).toBeNull();
 	});
 
-	it('si GitHub no responde, es un error de red', async () => {
+	it('if GitHub does not respond, it is a network error', async () => {
 		await github.stop();
 		expect(unwrapErr(await connect.execute('ghp_valid')).kind).toBe('NetworkError');
 	});
 
-	it.each(['', '   ', 'ghp_with space'])('rechaza "%s" sin llamar a GitHub', async (token) => {
+	it.each(['', '   ', 'ghp_with space'])('rejects "%s" without calling GitHub', async (token) => {
 		expect(unwrapErr(await connect.execute(token)).kind).toBe('ValidationError');
 		expect(github.requests).toEqual([]);
 	});
 });
 
-describe('Estado y desconexión', () => {
-	it('sin token en el llavero no hay conexión aunque quede una cuenta recordada', async () => {
+describe('Status and disconnecting', () => {
+	it('without a token in the keychain there is no connection, even if an account is still remembered', async () => {
 		unwrap(await connect.execute('ghp_valid'));
 		keychain.token = null;
 		expect(unwrap(await connection.execute())).toEqual({ status: 'disconnected' });
 	});
 
-	it('desconectar borra token y cuenta, y repetirlo no falla', async () => {
+	it('disconnecting deletes the token and the account, and doing it again does not fail', async () => {
 		unwrap(await connect.execute('ghp_valid'));
 		unwrap(await disconnect.execute());
 		unwrap(await disconnect.execute());
@@ -80,7 +80,7 @@ describe('Estado y desconexión', () => {
 		expect(unwrap(await connection.execute())).toEqual({ status: 'disconnected' });
 	});
 
-	it('reconectar con otra cuenta sustituye la recordada', async () => {
+	it('reconnecting with another account replaces the remembered one', async () => {
 		github.acceptToken('ghp_other', { login: 'other', name: null });
 		unwrap(await connect.execute('ghp_valid'));
 		unwrap(await connect.execute('ghp_other'));

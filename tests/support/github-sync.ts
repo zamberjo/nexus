@@ -9,7 +9,7 @@ import { SqliteTimeSyncState } from '#infrastructure/persistence/sqlite/sqlite-t
 import { SqliteProjectItemOrder } from '#infrastructure/persistence/sqlite/sqlite-project-item-order';
 import type { testApp } from './app';
 
-/** Descarga, subida de campos, subida de tiempo y sincronización completa sobre la app de test. */
+/** Pull, field push, time push and full sync over the test app. */
 export function githubSync(app: ReturnType<typeof testApp>, github: GitHubPort, account: GitHubConnectionStore) {
 	const timeSync = new SqliteTimeSyncState(app.db);
 	const remoteFields = new SqliteRemoteFields(app.db);

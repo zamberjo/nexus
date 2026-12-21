@@ -4,18 +4,18 @@ import { aTask } from '../../support/fixtures';
 
 const withFields = (fields: { name: string; value: string }[]) => aTask({ details: { labels: [], assignees: [], commentCount: 0, fields } });
 
-describe('Chips de Sprint y Domain de la tarjeta', () => {
-	it('el Sprint se abrevia con su último número', () => {
+describe('Sprint and Domain chips on the card', () => {
+	it('the Sprint is shortened to its last number', () => {
 		expect([shortSprint('Sprint 24'), shortSprint('Iteration 2026-12 #7'), shortSprint('Q4')]).toEqual(['S24', 'S7', 'S4']);
 		expect(shortSprint('Actual')).toBe('Actual');
 	});
 
-	it('se reconocen por el nombre del campo, en inglés o español', () => {
+	it('they are recognised by the field name, in English or Spanish', () => {
 		expect(fieldChips(withFields([{ name: 'Sprint', value: 'Sprint 24' }, { name: 'Domains', value: 'Backend' }]))).toEqual({ sprint: 'S24', domain: 'Backend' });
 		expect(fieldChips(withFields([{ name: 'Iteración', value: 'Ciclo 3' }, { name: 'Área', value: 'Infra' }]))).toEqual({ sprint: 'S3', domain: 'Infra' });
 	});
 
-	it('sin esos campos no hay chips', () => {
+	it('without those fields there are no chips', () => {
 		expect(fieldChips(withFields([{ name: 'Spent', value: '2.5' }]))).toEqual({ sprint: null, domain: null });
 	});
 });

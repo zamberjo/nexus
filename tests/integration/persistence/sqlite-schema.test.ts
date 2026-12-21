@@ -4,9 +4,9 @@ import { DatabaseSync } from 'node:sqlite';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 /**
- * Valida la migración inicial contra un SQLite real (el `node:sqlite` integrado).
- * Las restricciones del esquema replican invariantes del dominio como segunda
- * línea de defensa frente a escrituras corruptas.
+ * Checks the initial migration against a real SQLite (the built-in `node:sqlite`).
+ * The schema constraints mirror domain invariants as a second line of defence
+ * against corrupt writes.
  */
 const MIGRATION = readFileSync(
 	join(import.meta.dirname, '../../../src/infrastructure/persistence/sqlite/migrations/0001_initial.sql'),
@@ -33,43 +33,43 @@ const issueCols = (n: number, owner = 'acme', name = 'web') => ({
 	gh_issue_node_id: `I_${owner}_${name}_${n}`
 });
 
-describe('Esquema: vínculo con GitHub', () => {
-	it('los campos de issue van todos juntos o ninguno', () => {
+describe('Schema: GitHub link', () => {
+	it('the issue fields are all set together or none', () => {
 		expect(() => insertTask({ id: 't', gh_repo_owner: 'acme' })).toThrow(/CHECK/);
 	});
 
-	it('una columna de Kanban exige que la issue sea item de un Project', () => {
+	it('a Kanban column requires the issue to be a Project item', () => {
 		expect(() => insertTask({ id: 't', ...issueCols(1), kanban_option_id: 'o', kanban_column_name: 'Todo' })).toThrow(/CHECK/);
 		insertTask({ id: 't', ...issueCols(1), gh_project_item_id: 'PVTI_1', kanban_option_id: 'o', kanban_column_name: 'Todo' });
 	});
 
-	it('una issue (repo sin distinguir mayúsculas + número) solo se importa una vez', () => {
+	it('an issue (case-insensitive repo + number) is imported only once', () => {
 		insertTask({ id: 'a', ...issueCols(42) });
 		expect(() => insertTask({ id: 'b', ...issueCols(42, 'ACME', 'Web') })).toThrow(/UNIQUE/);
 	});
 });
 
-describe('Esquema: time tracking', () => {
+describe('Schema: time tracking', () => {
 	beforeEach(() => insertTask({ id: 't' }));
 	const entry = (id: string, endedAt: number | null, source = 'timer') =>
 		db
 			.prepare('INSERT INTO time_entries (id, task_id, started_at, ended_at, source, created_at, updated_at) VALUES (?, ?, 10, ?, ?, 10, 10)')
 			.run(id, 't', endedAt, source);
 
-	it('solo puede haber un cronómetro en marcha en toda la app', () => {
+	it('there can be only one running timer in the whole app', () => {
 		entry('e1', null);
 		entry('e2', 20);
 		expect(() => entry('e3', null)).toThrow(/UNIQUE/);
 	});
 
-	it('una entrada manual siempre está cerrada y ningún rango es negativo', () => {
+	it('a manual entry is always closed and no range is negative', () => {
 		expect(() => entry('m', null, 'manual')).toThrow(/CHECK/);
 		expect(() => entry('neg', 5)).toThrow(/CHECK/);
 	});
 });
 
-describe('Esquema: búsqueda full-text', () => {
-	it('encuentra por prefijo y sin tildes, y se mantiene al renombrar', () => {
+describe('Schema: full-text search', () => {
+	it('finds by prefix and ignoring accents, and stays up to date on rename', () => {
 		insertTask({ id: 't', title: 'Configuración del Kanban' });
 		const search = (q: string) =>
 			db.prepare('SELECT t.id FROM tasks_fts f JOIN tasks t ON t.rowid = f.rowid WHERE tasks_fts MATCH ?').all(q).map((r) => r.id);
@@ -81,7 +81,7 @@ describe('Esquema: búsqueda full-text', () => {
 	});
 });
 
-describe('Esquema: Outbox de sincronización', () => {
+describe('Schema: sync Outbox', () => {
 	const enqueue = (id: string, payload: string) =>
 		db
 			.prepare(
@@ -92,27 +92,27 @@ describe('Esquema: Outbox de sincronización', () => {
 			)
 			.run(id, payload, `key-${id}`);
 
-	it('coalesce: varias escrituras "último valor gana" dejan un único item pendiente', () => {
+	it('coalesce: several "last value wins" writes leave a single pending item', () => {
 		enqueue('o1', '{"value":1}');
 		enqueue('o2', '{"value":1.5}');
 		expect(db.prepare('SELECT id, payload FROM sync_outbox').all()).toEqual([{ id: 'o1', payload: '{"value":1.5}' }]);
 	});
 
-	it('tras completarse, un nuevo cambio abre otro item pendiente', () => {
+	it('once completed, a new change opens another pending item', () => {
 		enqueue('o1', '{"value":1}');
 		db.exec(`UPDATE sync_outbox SET status = 'done', completed_at = 1 WHERE id = 'o1'`);
 		enqueue('o2', '{"value":2}');
 		expect(db.prepare('SELECT count(*) AS n FROM sync_outbox').get()?.n).toBe(2);
 	});
 
-	it('rechaza payloads que no son JSON y estados incoherentes', () => {
+	it('rejects non-JSON payloads and inconsistent states', () => {
 		expect(() => enqueue('bad', 'not json')).toThrow(/CHECK/);
 		enqueue('o1', '{}');
 		expect(() => db.exec(`UPDATE sync_outbox SET status = 'done' WHERE id = 'o1'`)).toThrow(/CHECK/);
 	});
 });
 
-describe('Esquema: flujo de trabajo (0006)', () => {
+describe('Schema: workflow (0006)', () => {
 	beforeEach(() => {
 		const dir = join(import.meta.dirname, '../../../src/infrastructure/persistence/sqlite/migrations');
 		for (const file of ['0002_project_import_filter.sql', '0003_time_sync_baseline.sql', '0004_task_remote_fields.sql', '0005_github_context.sql', '0006_project_workflow.sql']) {
@@ -124,18 +124,18 @@ describe('Esquema: flujo de trabajo (0006)', () => {
 	const reference = (closed: number | null) =>
 		db.prepare(`INSERT OR REPLACE INTO task_remote_fields (task_id, status_option_id, estimate_minutes, issue_closed, synced_at) VALUES ('t', 'o', NULL, ?, 1)`).run(closed);
 
-	it('la referencia guarda si la issue estaba cerrada: 0, 1 o no se sabe', () => {
+	it('the reference stores whether the issue was closed: 0, 1 or unknown', () => {
 		for (const closed of [0, 1, null]) reference(closed);
 		expect(() => reference(2)).toThrow(/CHECK/);
 	});
 
-	it('las columnas del flujo de trabajo empiezan vacías en los Projects que ya existían', () => {
+	it('the workflow columns start empty in Projects that already existed', () => {
 		const columns = (db.prepare(`SELECT name FROM pragma_table_info('github_project_configs')`).all() as { name: string }[]).map((c) => c.name);
 		expect(columns).toEqual(expect.arrayContaining(['on_start_option_id', 'on_complete_option_id']));
 	});
 });
 
-describe('Esquema: prioridad del Project (0007)', () => {
+describe('Schema: Project priority (0007)', () => {
 	beforeEach(() => {
 		const dir = join(import.meta.dirname, '../../../src/infrastructure/persistence/sqlite/migrations');
 		for (const file of ['0002_project_import_filter.sql', '0003_time_sync_baseline.sql', '0004_task_remote_fields.sql', '0005_github_context.sql', '0006_project_workflow.sql', '0007_project_priority.sql']) {
@@ -151,7 +151,7 @@ describe('Esquema: prioridad del Project (0007)', () => {
 			)
 			.run(options);
 
-	it('las opciones de prioridad son JSON y por defecto una lista vacía', () => {
+	it('the priority options are JSON and default to an empty list', () => {
 		expect(() => config('no es json')).toThrow(/CHECK/);
 		config('[{"optionId":"p0","name":"P0"}]');
 		db.exec(`INSERT INTO github_project_configs (id, owner_login, owner_type, project_number, project_node_id, title, status_field_id, created_at, updated_at) VALUES ('d', 'acme', 'organization', 2, 'PVT_2', 'P', 'F', 1, 1)`);

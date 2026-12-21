@@ -21,30 +21,30 @@ const all = [login, api, local];
 
 const search = (q: string) => unwrap(SearchQuery.parse(q)).toSpecification().filter(all).map((t) => t.id.value);
 
-describe('SearchQuery: búsqueda instantánea por #id, PR, repo, estado y texto', () => {
-	it('#id busca la issue en cualquier repositorio; owner/repo#id en uno concreto', () => {
+describe('SearchQuery: instant search by #id, PR, repo, status and text', () => {
+	it('#id finds the issue in any repository; owner/repo#id in a specific one', () => {
 		expect(search('#42')).toEqual(['login', 'api']);
 		expect(search('acme/api#42')).toEqual(['api']);
 	});
 
-	it('pr:N / pr#N encuentra la tarea a la que está vinculado el PR', () => {
+	it('pr:N / pr#N finds the task the PR is linked to', () => {
 		expect(search('pr:51')).toEqual(['login']);
 		expect(search('PR#51')).toEqual(['login']);
 	});
 
-	it('texto libre: todas las palabras, sin distinguir mayúsculas ni tildes', () => {
+	it('free text: all the words, ignoring case and accents', () => {
 		expect(search('login')).toEqual(['login', 'local']);
 		expect(search('CONFIGURACION login')).toEqual(['login']);
 	});
 
-	it('filtros combinables: repo:, status:"…", is:open|done', () => {
+	it('combinable filters: repo:, status:"…", is:open|done', () => {
 		expect(search('repo:acme/web')).toEqual(['login']);
 		expect(search('status:"in progress"')).toEqual(['login']);
 		expect(search('login is:done')).toEqual(['local']);
 		expect(search('login is:open')).toEqual(['login']);
 	});
 
-	it('una consulta vacía lo devuelve todo; un repo mal formado es un error de validación', () => {
+	it('an empty query returns everything; a malformed repo is a validation error', () => {
 		expect(unwrap(SearchQuery.parse('   ')).isEmpty).toBe(true);
 		expect(search('')).toEqual(['login', 'api', 'local']);
 		expect(unwrapErr(SearchQuery.parse('repo:nope')).kind).toBe('ValidationError');

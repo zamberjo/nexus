@@ -48,8 +48,8 @@ const linkedTask = (overrides = {}) =>
 const search = async (query: string) =>
 	unwrap(await repo.findMatching(unwrap(SearchQuery.parse(query)).toSpecification())).map((t) => t.id.value);
 
-describe('Repositorio de tareas: guardar y leer', () => {
-	it('una tarea vinculada a GitHub vuelve igual que se guardó, con sus PRs', async () => {
+describe('Task repository: save and read', () => {
+	it('a task linked to GitHub comes back as it was saved, with its PRs', async () => {
 		const task = linkedTask();
 		unwrap(await repo.create(task));
 
@@ -65,7 +65,7 @@ describe('Repositorio de tareas: guardar y leer', () => {
 		expect(loaded!.domainEvents).toEqual([]);
 	});
 
-	it('el Project de Nexus de la tarea se guarda y, si se deja de seguir, queda en null', async () => {
+	it('the Nexus Project of the task is saved and, if it is no longer followed, becomes null', async () => {
 		db.raw.exec(`INSERT INTO github_project_configs (id, owner_login, owner_type, project_number, project_node_id, title,
 			status_field_id, created_at, updated_at) VALUES ('cfg-1', 'acme', 'organization', 7, 'PVT_7', 'Board', 'F', 0, 0)`);
 		const task = aTask({ github: { ...GITHUB_IN_PROJECT, projectConfigId: 'cfg-1' } });
@@ -78,11 +78,11 @@ describe('Repositorio de tareas: guardar y leer', () => {
 		expect(orphan.github?.projectItemId).toBe('PVTI_42');
 	});
 
-	it('una tarea que no existe se lee como null', async () => {
+	it('a task that does not exist reads as null', async () => {
 		expect(unwrap(await repo.findById(taskId('nope')))).toBeNull();
 	});
 
-	it('los eventos pendientes se guardan en el log en la misma escritura', async () => {
+	it('pending events are saved to the log in the same write', async () => {
 		const factory = new TaskFactory(new SequentialIds('new'), new FixedClock(at('2026-11-03T08:00:00Z'), day('2026-11-03')));
 		const task = unwrap(factory.create({ title: 'Nueva', priority: null, estimateMinutes: null, dueDate: null }));
 		unwrap(await repo.create(task));
@@ -93,7 +93,7 @@ describe('Repositorio de tareas: guardar y leer', () => {
 		]);
 	});
 
-	it('crear dos veces la misma tarea es un StorageError y deshace el lote entero', async () => {
+	it('creating the same task twice is a StorageError and rolls back the whole batch', async () => {
 		const factory = new TaskFactory(new SequentialIds('dup'), new FixedClock(at('2026-11-03T08:00:00Z'), day('2026-11-03')));
 		const task = unwrap(factory.create({ title: 'Duplicada', priority: null, estimateMinutes: null, dueDate: null }));
 		unwrap(await repo.create(task));
@@ -103,8 +103,8 @@ describe('Repositorio de tareas: guardar y leer', () => {
 	});
 });
 
-describe('Repositorio de tareas: actualizar', () => {
-	it('guarda la transición, sustituye los PRs y sube la versión', async () => {
+describe('Task repository: update', () => {
+	it('saves the transition, replaces the PRs and bumps the version', async () => {
 		const task = linkedTask();
 		unwrap(await repo.create(task));
 
@@ -122,14 +122,14 @@ describe('Repositorio de tareas: actualizar', () => {
 		]);
 	});
 
-	it('actualizar una tarea inexistente es NotFoundError, nunca un alta', async () => {
+	it('updating a missing task is NotFoundError, never an insert', async () => {
 		const error = unwrapErr(await repo.update(unwrap(aTask().complete(at('2026-11-04T12:00:00Z')))));
 		expect(error.kind).toBe('NotFoundError');
 		expect(db.raw.prepare('SELECT count(*) AS n FROM tasks').get()).toEqual({ n: 0 });
 		expect(db.raw.prepare('SELECT count(*) AS n FROM domain_events').get()).toEqual({ n: 0 });
 	});
 
-	it('una tarea borrada (tombstone) no existe para el dominio', async () => {
+	it('a deleted task (tombstone) does not exist for the domain', async () => {
 		unwrap(await repo.create(aTask()));
 		db.raw.exec(`UPDATE tasks SET deleted_at = 1 WHERE id = 'task-1'`);
 		expect(unwrap(await repo.findById(taskId('task-1')))).toBeNull();
@@ -137,10 +137,10 @@ describe('Repositorio de tareas: actualizar', () => {
 	});
 });
 
-describe('Repositorio de tareas: quitar y recuperar', () => {
+describe('Task repository: remove and restore', () => {
 	const issue = () => unwrap(GitHubIssueId.of({ repository: 'acme/web', number: 42, nodeId: 'I_kwDOA42' }));
 
-	it('una tarea quitada deja de existir, pero se encuentra entre las quitadas y conserva su tiempo', async () => {
+	it('a removed task stops existing, but is found among the removed ones and keeps its time', async () => {
 		const task = aTask({ github: GITHUB_IN_PROJECT });
 		unwrap(await repo.create(task));
 		db.raw.exec(`INSERT INTO time_entries (id, task_id, started_at, ended_at, source, created_at, updated_at)
@@ -156,7 +156,7 @@ describe('Repositorio de tareas: quitar y recuperar', () => {
 		});
 	});
 
-	it('recuperarla la devuelve con los cambios; quitar o recuperar lo que no toca es NotFoundError', async () => {
+	it('restoring brings it back with the changes; removing or restoring the wrong one is NotFoundError', async () => {
 		const task = aTask({ github: GITHUB_IN_PROJECT });
 		unwrap(await repo.create(task));
 		expect(unwrapErr(await repo.restore(task)).kind).toBe('NotFoundError');
@@ -171,7 +171,7 @@ describe('Repositorio de tareas: quitar y recuperar', () => {
 	});
 });
 
-describe('Repositorio de tareas: búsqueda', () => {
+describe('Task repository: search', () => {
 	beforeEach(async () => {
 		unwrap(await repo.create(linkedTask()));
 		unwrap(
@@ -188,7 +188,7 @@ describe('Repositorio de tareas: búsqueda', () => {
 		unwrap(await repo.create(aTask({ id: 'local', title: 'Revisar facturas' })));
 	});
 
-	it('encuentra una issue por repositorio sin distinguir mayúsculas', async () => {
+	it('finds an issue by repository ignoring case', async () => {
 		const issue = unwrap(GitHubIssueId.of({ repository: 'ACME/Web', number: 42, nodeId: 'x' }));
 		expect(unwrap(await repo.findByIssue(issue))?.id.value).toBe('linked');
 	});
@@ -203,23 +203,23 @@ describe('Repositorio de tareas: búsqueda', () => {
 		['status:"in progress"', ['linked']],
 		['configuracion', ['linked']],
 		['is:open revisar', ['local']]
-	])('"%s" devuelve %j', async (query, expected) => {
+	])('"%s" returns %j', async (query, expected) => {
 		expect(await search(query)).toEqual(expected);
 	});
 
-	it('niega bien una spec que SQL no sabe traducir (se resuelve en memoria)', async () => {
+	it('correctly negates a spec SQL cannot translate (resolved in memory)', async () => {
 		const spec = new TitleContainsSpec(['configuracion']).not().and(new OpenTaskSpec());
 		expect(unwrap(await repo.findMatching(spec)).map((t) => t.id.value)).toEqual(['local']);
 	});
 
-	it('busca por lista de ids en SQL, sin parámetros por id', async () => {
+	it('searches by a list of ids in SQL, without one parameter per id', async () => {
 		const spec = new ByTaskIdsSpec([taskId('local'), taskId('api'), taskId('ghost')]);
 		expect(translateTaskSpec(spec).exact).toBe(true);
 		expect(unwrap(await repo.findMatching(spec)).map((t) => t.id.value)).toEqual(['api', 'local']);
 		expect(unwrap(await repo.findMatching(new ByTaskIdsSpec([])))).toEqual([]);
 	});
 
-	it('una fila corrupta se reporta como StorageError en lugar de romper la lectura', async () => {
+	it('a corrupt row is reported as a StorageError instead of breaking the read', async () => {
 		db.raw.exec('PRAGMA ignore_check_constraints = ON');
 		db.raw.exec(`UPDATE tasks SET priority = 'critical' WHERE id = 'local'`);
 		const error = unwrapErr(await repo.findMatching(new OpenTaskSpec()));
@@ -228,30 +228,30 @@ describe('Repositorio de tareas: búsqueda', () => {
 	});
 });
 
-describe('Traducción de specs a SQL', () => {
+describe('Translating specs to SQL', () => {
 	const translate = (query: string) => translateTaskSpec(unwrap(SearchQuery.parse(query)).toSpecification());
 
-	it('las specs de GitHub, estado y columna por id se resuelven enteras en SQL', () => {
+	it('GitHub, status and column-by-id specs are resolved fully in SQL', () => {
 		expect(translate('acme/web#42 pr:7 is:done').exact).toBe(true);
 	});
 
-	it('las tareas de un Project se filtran enteras en SQL', () => {
+	it('the tasks of a Project are filtered fully in SQL', () => {
 		expect(translateTaskSpec(new ByProjectConfigSpec('cfg-1'))).toEqual({ sql: 'tasks.gh_project_config_id = ?', params: ['cfg-1'], exact: true });
 	});
 
-	it('el texto libre y la columna por nombre se terminan de filtrar en memoria', () => {
+	it('free text and column by name are finished in memory', () => {
 		expect(translate('#42 login').exact).toBe(false);
 		expect(translate('status:Todo').exact).toBe(false);
 	});
 
-	it('la negación de una spec inexacta no filtra nada en SQL', () => {
+	it('negating an inexact spec filters nothing in SQL', () => {
 		const filter = translateTaskSpec(new TitleContainsSpec(['x']).not());
 		expect(filter).toEqual({ sql: '1 = 1', params: [], exact: false });
 	});
 });
 
-describe('Escribir sin pisar un cambio hecho mientras tanto', () => {
-	it('updateIfUnchanged escribe si nadie la ha tocado desde que se leyó', async () => {
+describe('Writing without overwriting a change made in the meantime', () => {
+	it('updateIfUnchanged writes if nobody touched it since it was read', async () => {
 		const app = testApp();
 		const task = aTask({ id: 'u1' });
 		unwrap(await app.tasks.create(task));
@@ -261,12 +261,12 @@ describe('Escribir sin pisar un cambio hecho mientras tanto', () => {
 		expect(unwrap(await app.tasks.findById(task.id))?.title.value).toBe('Nuevo');
 	});
 
-	it('y no escribe nada si otro la cambió después de leerla', async () => {
+	it('and writes nothing if someone else changed it after it was read', async () => {
 		const app = testApp();
 		const task = aTask({ id: 'u2' });
 		unwrap(await app.tasks.create(task));
 		const read = unwrap(await app.tasks.findById(task.id))!;
-		// Mientras tanto, el usuario la completa.
+		// Meanwhile, the user completes it.
 		unwrap(await app.tasks.update(unwrap(read.complete(at('2026-11-05T09:00:00Z')))));
 		const stale = read.rename(unwrap(TaskTitle.of('De la sincronización')), at('2026-11-05T10:00:00Z'));
 		expect(unwrap(await app.tasks.updateIfUnchanged(stale, read.updatedAt))).toBe(false);

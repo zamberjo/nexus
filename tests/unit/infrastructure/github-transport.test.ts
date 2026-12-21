@@ -8,12 +8,12 @@ const resolving = (value: unknown): Invoke => async <T>() => value as T;
 const rejecting = (reason: unknown): Invoke => () => Promise.reject(reason);
 const viewer = (invoke: Invoke) => new GraphQLGitHubAdapter(new TauriGraphQLTransport(invoke)).viewer();
 
-describe('Adaptador GraphQL de GitHub sobre Tauri', () => {
-	it('lee el viewer de la respuesta', async () => {
+describe('GitHub GraphQL adapter over Tauri', () => {
+	it('reads the viewer from the response', async () => {
 		expect(unwrap(await viewer(resolving({ data: { viewer: { login: 'octo', name: null } } })))).toEqual({ login: 'octo', name: null });
 	});
 
-	it('los errores GraphQL y las respuestas con otra forma son GitHubApiError', async () => {
+	it('GraphQL errors and responses with another shape are GitHubApiError', async () => {
 		expect(unwrapErr(await viewer(resolving({ errors: [{ message: 'Field x missing' }] })))).toMatchObject({
 			kind: 'GitHubApiError',
 			message: 'Field x missing'
@@ -30,20 +30,20 @@ describe('Adaptador GraphQL de GitHub sobre Tauri', () => {
 		[{ kind: 'storage', message: 'keychain locked' }, 'StorageError'],
 		[{ kind: 'http', status: 502, message: '' }, 'GitHubApiError'],
 		['IPC caído', 'NetworkError']
-	])('el error de Rust %j llega como %s', async (reason, kind) => {
+	])('the Rust error %j arrives as %s', async (reason, kind) => {
 		expect(unwrapErr(await viewer(rejecting(reason))).kind).toBe(kind);
 	});
 
-	it('el rate limit conserva la hora de reinicio', async () => {
+	it('the rate limit keeps the reset time', async () => {
 		expect(unwrapErr(await viewer(rejecting({ kind: 'rateLimit', message: '', resetsAtEpochMs: 42 })))).toMatchObject({ resetsAtEpochMs: 42 });
 	});
 });
 
-describe('Lista de Projects con respuesta parcial', () => {
+describe('Project list with a partial response', () => {
 	const projects = (invoke: Invoke) => new GraphQLGitHubAdapter(new TauriGraphQLTransport(invoke)).listProjects();
 	const forbidden = (path: readonly (string | number)[]) => ({ type: 'FORBIDDEN', path, message: 'Resource not accessible by personal access token' });
 
-	it('el índice del path cuenta las organizaciones null que GitHub deja en la lista', async () => {
+	it('the path index counts the null organizations GitHub leaves in the list', async () => {
 		const body = {
 			data: { viewer: { login: 'octo', projectsV2: { nodes: [] }, organizations: { nodes: [null, { login: 'acme', projectsV2: null }] } } },
 			errors: [forbidden(['viewer', 'organizations', 'nodes', 1, 'projectsV2'])]
@@ -51,7 +51,7 @@ describe('Lista de Projects con respuesta parcial', () => {
 		expect(unwrap(await projects(resolving(body)))).toEqual({ projects: [], inaccessibleOwners: ['acme'] });
 	});
 
-	it('un error fuera de los projectsV2 de un dueño sigue siendo GitHubApiError', async () => {
+	it('an error outside an owner\'s projectsV2 is still GitHubApiError', async () => {
 		const body = {
 			data: { viewer: { login: 'octo', projectsV2: { nodes: [] }, organizations: null } },
 			errors: [forbidden(['viewer', 'organizations'])]

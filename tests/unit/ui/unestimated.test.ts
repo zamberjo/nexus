@@ -10,12 +10,12 @@ const local = aTask({ id: 'local' });
 const estimated = aTask({ id: 'estimated', estimateMinutes: 60 });
 const done = aTask({ id: 'done', completedAt: 1_795_000_000_000 });
 
-describe('Tareas sin estimar que te tocan', () => {
-	it('las tuyas de GitHub (sin distinguir mayúsculas) y las locales, abiertas y sin estimar', () => {
+describe('Unestimated tasks that are yours', () => {
+	it('your GitHub tasks (ignoring case) and local ones, open and unestimated', () => {
 		expect(unestimatedTasks([mine, theirs, local, estimated, done], 'octo-nexus').map((t) => t.id.value)).toEqual(['mine', 'local']);
 	});
 
-	it('sin cuenta conectada, solo las locales y las que no tienen a nadie asignado', () => {
+	it('with no account connected, only local tasks and those with nobody assigned', () => {
 		expect(unestimatedTasks([mine, local], null).map((t) => t.id.value)).toEqual(['local']);
 	});
 });

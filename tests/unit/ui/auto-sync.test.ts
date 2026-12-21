@@ -4,8 +4,8 @@ import { startAutoSync } from '../../../src/ui/auto-sync';
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
-describe('Sincronización automática', () => {
-	it('sincroniza al arrancar y después en cada intervalo hasta que se detiene', async () => {
+describe('Automatic sync', () => {
+	it('syncs on start and then on every interval until stopped', async () => {
 		const run = vi.fn(async () => {});
 		const stop = startAutoSync(run, 1000);
 		expect(run).toHaveBeenCalledTimes(1);
@@ -16,7 +16,7 @@ describe('Sincronización automática', () => {
 		expect(run).toHaveBeenCalledTimes(3);
 	});
 
-	it('no solapa ejecuciones: si la anterior sigue en marcha, ese turno se salta', async () => {
+	it('runs never overlap: if the previous one is still going, that turn is skipped', async () => {
 		let finish: () => void = () => {};
 		const run = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)));
 		const stop = startAutoSync(run, 1000);
@@ -28,7 +28,7 @@ describe('Sincronización automática', () => {
 		stop();
 	});
 
-	it('un fallo en una ejecución no detiene las siguientes', async () => {
+	it('a failure in one run does not stop the following ones', async () => {
 		const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
 		const run = vi.fn(async () => {
 			throw new Error('boom');

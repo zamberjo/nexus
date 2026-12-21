@@ -2,14 +2,14 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-/** Ficheros `.svelte` de la UI. */
+/** The UI's `.svelte` files. */
 function svelteFiles(dir: string): string[] {
 	return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
 		e.isDirectory() ? svelteFiles(join(dir, e.name)) : e.name.endsWith('.svelte') ? [join(dir, e.name)] : []
 	);
 }
 
-/** Etiquetas de apertura `<button …>` y `<a …>` (sin cortar en los `>` de las expresiones `{…}`). */
+/** Opening `<button …>` and `<a …>` tags (without cutting at the `>` inside `{…}` expressions). */
 function openingTags(source: string): string[] {
 	const tags: string[] = [];
 	for (const m of source.matchAll(/<(button|a)\b/g)) {
@@ -27,7 +27,7 @@ function openingTags(source: string): string[] {
 }
 
 describe('Tooltips', () => {
-	it('todo botón y todo enlace explica qué hace con data-tip (no con title)', () => {
+	it('every button and link explains what it does with data-tip (not title)', () => {
 		const missing = svelteFiles('src')
 			.flatMap((file) => openingTags(readFileSync(file, 'utf8')).map((tag) => ({ file, tag })))
 			.filter(({ tag }) => !/\sdata-tip=/.test(tag))
@@ -35,7 +35,7 @@ describe('Tooltips', () => {
 		expect(missing).toEqual([]);
 	});
 
-	it('nadie usa el title nativo', () => {
+	it('nobody uses the native title', () => {
 		const withTitle = svelteFiles('src').filter((file) => /<(?!title\b)[a-zA-Z][^>]*\stitle=["{]/.test(readFileSync(file, 'utf8')));
 		expect(withTitle).toEqual([]);
 	});

@@ -4,8 +4,8 @@ import { SqliteAppearanceSettings } from '#infrastructure/settings/sqlite-appear
 import { testApp } from '../../support/app';
 import { unwrap, unwrapErr } from '../../support/fixtures';
 
-describe('Tema de la interfaz', () => {
-	it('sin elegir, sigue al sistema; lo elegido se recuerda', async () => {
+describe('Interface theme', () => {
+	it('follows the system until one is chosen; the choice is remembered', async () => {
 		const app = testApp();
 		const settings = new SqliteAppearanceSettings(app.db, app.clock);
 		const get = new GetThemePreference(settings);
@@ -16,7 +16,7 @@ describe('Tema de la interfaz', () => {
 		expect(unwrap(await get.execute())).toBe('light');
 	});
 
-	it('un tema desconocido es ValidationError', async () => {
+	it('an unknown theme is a ValidationError', async () => {
 		const app = testApp();
 		const set = new SetThemePreference(new SqliteAppearanceSettings(app.db, app.clock));
 		expect(unwrapErr(await set.execute('sepia')).kind).toBe('ValidationError');

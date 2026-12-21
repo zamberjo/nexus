@@ -18,8 +18,8 @@ beforeEach(() => {
 	repo = new SqliteDailyPlanRepository(db, new DomainEventLog(new SequentialIds('evt'), 'device-1'));
 });
 
-describe('Repositorio de planes diarios', () => {
-	it('un plan vuelve con su capacidad y sus tareas en orden', async () => {
+describe('Daily plan repository', () => {
+	it('a plan comes back with its capacity and its tasks in order', async () => {
 		const plan = unwrap(DailyPlan.open({ date: day('2026-11-03'), capacity: capacity(6), at: T0 }).scheduleAll([taskId('b'), taskId('a')], T0));
 		unwrap(await repo.create(plan));
 
@@ -29,7 +29,7 @@ describe('Repositorio de planes diarios', () => {
 		expect(unwrap(await repo.findByDate(day('2026-11-04')))).toBeNull();
 	});
 
-	it('reordenar, quitar y añadir tareas se refleja tal cual y conserva cuándo entró cada una', async () => {
+	it('reordering, removing and adding tasks is stored as is and keeps when each one entered', async () => {
 		const plan = unwrap(DailyPlan.open({ date: day('2026-11-03'), capacity: capacity(6), at: T0 }).scheduleAll([taskId('a'), taskId('b')], T0)).clearEvents();
 		unwrap(await repo.create(plan));
 
@@ -48,7 +48,7 @@ describe('Repositorio de planes diarios', () => {
 		]);
 	});
 
-	it('el plan más reciente anterior a una fecha sirve para calcular lo arrastrado', async () => {
+	it('the latest plan before a date is used to compute the carry-over', async () => {
 		for (const date of ['2026-10-30', '2026-11-02', '2026-11-05']) {
 			unwrap(await repo.create(DailyPlan.open({ date: day(date), capacity: capacity(6), at: T0 })));
 		}
@@ -56,12 +56,12 @@ describe('Repositorio de planes diarios', () => {
 		expect(unwrap(await repo.findLatestBefore(day('2026-10-30')))).toBeNull();
 	});
 
-	it('actualizar un plan que no existe es NotFoundError', async () => {
+	it('updating a plan that does not exist is NotFoundError', async () => {
 		const plan = DailyPlan.open({ date: day('2026-11-03'), capacity: capacity(6), at: T0 });
 		expect(unwrapErr(await repo.update(plan)).kind).toBe('NotFoundError');
 	});
 
-	it('planificar una tarea que no existe falla entero por la clave foránea', async () => {
+	it('planning a task that does not exist fails as a whole because of the foreign key', async () => {
 		const plan = unwrap(DailyPlan.open({ date: day('2026-11-03'), capacity: capacity(6), at: T0 }).schedule(taskId('ghost'), T0));
 		expect(unwrapErr(await repo.create(plan)).kind).toBe('StorageError');
 		expect(unwrap(await repo.findByDate(day('2026-11-03')))).toBeNull();

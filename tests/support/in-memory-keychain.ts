@@ -12,8 +12,8 @@ import type { SecureCredentialPort } from '#core/application/ports/secure-creden
 import type { GraphQLTransport } from '#infrastructure/github/graphql-transport';
 
 /**
- * Llavero en memoria para Vitest (el real necesita D-Bus y lo cubren los e2e).
- * `FetchGraphQLTransport` lee de aquí el token, igual que Rust lo lee del llavero.
+ * In-memory keychain for Vitest (the real one needs D-Bus and is covered by the e2e suite).
+ * `FetchGraphQLTransport` reads the token from here, just as Rust reads it from the keychain.
  */
 export class InMemoryKeychain implements SecureCredentialPort {
 	token: string | null = null;
@@ -31,7 +31,7 @@ export class InMemoryKeychain implements SecureCredentialPort {
 	}
 }
 
-/** Transporte GraphQL con `fetch` de Node que traduce los estados HTTP igual que `src-tauri/src/github.rs`. */
+/** GraphQL transport over Node's `fetch` that maps HTTP statuses the same way as `src-tauri/src/github.rs`. */
 export class FetchGraphQLTransport implements GraphQLTransport {
 	constructor(
 		private readonly url: string,

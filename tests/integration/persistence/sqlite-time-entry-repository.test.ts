@@ -20,8 +20,8 @@ beforeEach(() => {
 	repo = new SqliteTimeEntryRepository(db, new DomainEventLog(new SequentialIds('evt'), 'device-1'));
 });
 
-describe('Repositorio de entradas de tiempo', () => {
-	it('un cronómetro arrancado se encuentra como el que está en marcha', async () => {
+describe('Time entry repository', () => {
+	it('a started timer is found as the running one', async () => {
 		unwrap(await repo.create(start('e1', '2026-11-03T09:00:00Z')));
 
 		const running = unwrap(await repo.findRunning());
@@ -30,7 +30,7 @@ describe('Repositorio de entradas de tiempo', () => {
 		expect(running?.source).toBe('timer');
 	});
 
-	it('parar el cronómetro guarda el fin y deja de haber uno en marcha', async () => {
+	it('stopping the timer saves the end and there is no running one anymore', async () => {
 		const entry = start('e1', '2026-11-03T09:00:00Z');
 		unwrap(await repo.create(entry));
 		unwrap(await repo.update(unwrap(entry.stop(at('2026-11-03T10:30:00Z'))).clearEvents()));
@@ -40,7 +40,7 @@ describe('Repositorio de entradas de tiempo', () => {
 		expect(stored?.elapsedMs(at('2030-01-01T00:00:00Z'))).toBe(90 * 60_000);
 	});
 
-	it('una entrada manual conserva rango y nota, y las de una tarea salen en orden cronológico', async () => {
+	it('a manual entry keeps its range and note, and the entries of a task come in chronological order', async () => {
 		const range = unwrap(TimeRange.between(at('2026-11-02T15:00:00Z'), at('2026-11-02T17:00:00Z')));
 		unwrap(await repo.create(start('late', '2026-11-03T09:00:00Z')));
 		unwrap(await repo.create(unwrap(TimeEntry.logManual({ id: entryId('early'), taskId: taskId('t1'), range, note: ' revisión ', at: at('2026-11-03T08:00:00Z') }))));
@@ -52,17 +52,17 @@ describe('Repositorio de entradas de tiempo', () => {
 		expect(entries[0]!.source).toBe('manual');
 	});
 
-	it('el esquema impide un segundo cronómetro aunque se salte el caso de uso', async () => {
+	it('the schema prevents a second timer even when the use case is bypassed', async () => {
 		unwrap(await repo.create(start('e1', '2026-11-03T09:00:00Z')));
 		expect(unwrapErr(await repo.create(start('e2', '2026-11-03T09:05:00Z', 't2'))).kind).toBe('StorageError');
 	});
 
-	it('actualizar una entrada inexistente es NotFoundError', async () => {
+	it('updating a missing entry is NotFoundError', async () => {
 		const ghost = unwrap(start('ghost', '2026-11-03T09:00:00Z').stop(at('2026-11-03T10:00:00Z')));
 		expect(unwrapErr(await repo.update(ghost)).kind).toBe('NotFoundError');
 	});
 
-	it('guarda los eventos de cada transición en el log', async () => {
+	it('saves the events of each transition to the log', async () => {
 		const entry = start('e1', '2026-11-03T09:00:00Z');
 		unwrap(await repo.create(entry));
 		unwrap(await repo.update(unwrap(entry.clearEvents().stop(at('2026-11-03T10:00:00Z')))));

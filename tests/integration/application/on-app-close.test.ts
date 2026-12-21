@@ -19,8 +19,8 @@ async function setup() {
 	};
 }
 
-describe('Al cerrar la app', () => {
-	it('por defecto para el cronómetro en marcha, a la hora de cerrar', async () => {
+describe('Closing the app', () => {
+	it('by default stops the running timer at the time of closing', async () => {
 		const { app, start, onClose } = await setup();
 		unwrap(await start());
 		app.clock.set('2026-11-03T09:45:00Z');
@@ -30,7 +30,7 @@ describe('Al cerrar la app', () => {
 		expect(entry?.range?.durationMs).toBe(45 * 60_000);
 	});
 
-	it('con la preferencia desactivada, el cronómetro sigue', async () => {
+	it('with the preference off, the timer keeps running', async () => {
 		const { app, start, onClose, updatePreferences } = await setup();
 		unwrap(await updatePreferences.execute({ stopTimerOnClose: false }));
 		unwrap(await start());
@@ -38,7 +38,7 @@ describe('Al cerrar la app', () => {
 		expect(unwrap(await app.timeEntries.findRunning())).not.toBeNull();
 	});
 
-	it('sin cronómetro en marcha no hace nada', async () => {
+	it('with no running timer it does nothing', async () => {
 		const { onClose } = await setup();
 		expect(unwrap(await onClose.execute())).toEqual({ stoppedTimer: false });
 	});

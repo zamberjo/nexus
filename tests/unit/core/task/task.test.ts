@@ -28,10 +28,10 @@ function pr(number: number, state: PullRequestState, updatedIso: string): Linked
 	);
 }
 
-describe('TaskFactory.create: alta de tareas locales', () => {
+describe('TaskFactory.create: creating local tasks', () => {
 	const factory = new TaskFactory(new SequentialIds('task'), new FixedClock(T1, day('2026-11-23')));
 
-	it('genera id y fechas, normaliza el título y emite TaskCreated', () => {
+	it('generates id and dates, normalises the title and emits TaskCreated', () => {
 		const task = unwrap(factory.create({ title: '  Write   docs ', priority: 'high', estimateMinutes: 90, dueDate: null }));
 		expect(task.id.value).toBe('task-1');
 		expect(task.title.value).toBe('Write docs');
@@ -42,15 +42,15 @@ describe('TaskFactory.create: alta de tareas locales', () => {
 		expect(task.domainEvents.map((e) => e.type)).toEqual(['TaskCreated']);
 	});
 
-	it('falla con ValidationError si algún dato no es válido', () => {
+	it('fails with ValidationError if any input is invalid', () => {
 		expect(unwrapErr(factory.create({ title: '', priority: null, estimateMinutes: null, dueDate: null })).field).toBe('title');
 		expect(unwrapErr(factory.create({ title: 'x', priority: 'mega', estimateMinutes: null, dueDate: null })).field).toBe('priority');
 		expect(unwrapErr(factory.create({ title: 'x', priority: null, estimateMinutes: -5, dueDate: null })).field).toBe('duration');
 	});
 });
 
-describe('TaskFactory.reconstitute: invariantes al leer de persistencia', () => {
-	it('snapshot → Task → snapshot es una ida y vuelta sin pérdidas ni eventos', () => {
+describe('TaskFactory.reconstitute: invariants when reading from persistence', () => {
+	it('snapshot → Task → snapshot is a lossless round trip with no events', () => {
 		const original = aTask({
 			github: GITHUB_IN_PROJECT,
 			kanbanColumn: { optionId: 'opt-todo', name: 'Todo' },
@@ -66,14 +66,14 @@ describe('TaskFactory.reconstitute: invariantes al leer de persistencia', () => 
 		expect(toTaskSnapshot(aTask(toTaskSnapshot(original)))).toEqual(toTaskSnapshot(original));
 	});
 
-	it('rechaza una columna de Kanban si la issue no está en un Project', () => {
+	it('rejects a Kanban column if the issue is not in a Project', () => {
 		expect(() => aTask({ kanbanColumn: { optionId: 'o', name: 'Todo' } })).toThrow(/kanbanColumn/);
 		expect(() =>
 			aTask({ github: { ...GITHUB_IN_PROJECT, projectItemId: null }, kanbanColumn: { optionId: 'o', name: 'Todo' } })
 		).toThrow(/kanbanColumn/);
 	});
 
-	it('rechaza PRs vinculados en tareas sin issue y PRs duplicados', () => {
+	it('rejects linked PRs on tasks without an issue, and duplicate PRs', () => {
 		const prSnap = { repository: 'acme/web', number: 7, nodeId: 'PR_7', title: 'Fix', url: 'https://github.com/x', state: 'open', remoteUpdatedAt: 1, branch: null, checks: null };
 		expect(() => aTask({ linkedPullRequests: [prSnap] })).toThrow(/linkedPullRequests/);
 		expect(() =>
@@ -82,8 +82,8 @@ describe('TaskFactory.reconstitute: invariantes al leer de persistencia', () => 
 	});
 });
 
-describe('Task: transiciones inmutables con eventos', () => {
-	it('cada cambio devuelve otra instancia, actualiza updatedAt y acumula el evento', () => {
+describe('Task: immutable transitions with events', () => {
+	it('each change returns another instance, updates updatedAt and accumulates the event', () => {
 		const task = aTask();
 		const renamed = task.rename(unwrap(TaskTitle.of('New title')), T1);
 		const estimated = renamed.estimateAs(unwrap(DurationMinutes.of(30)), T1);
@@ -93,31 +93,31 @@ describe('Task: transiciones inmutables con eventos', () => {
 		expect(estimated.estimate?.minutes).toBe(30);
 		expect(estimated.updatedAt.equals(T1)).toBe(true);
 		expect(estimated.domainEvents.map((e) => e.type)).toEqual(['TaskRenamed', 'TaskEstimated']);
-		expect(estimated.equals(task)).toBe(true); // misma identidad
+		expect(estimated.equals(task)).toBe(true); // same identity
 		expect(estimated.clearEvents().domainEvents).toEqual([]);
 	});
 
-	it('un cambio que no cambia nada no emite eventos', () => {
+	it('a change that changes nothing emits no events', () => {
 		const task = aTask({ estimateMinutes: 30 });
 		expect(task.estimateAs(unwrap(DurationMinutes.of(30)), T1)).toBe(task);
 		expect(task.scheduleDueDate(null, T1)).toBe(task);
 	});
 
-	it('quitar la estimación (null) es distinto de estimar 0 minutos', () => {
+	it('clearing the estimate (null) is not the same as estimating 0 minutes', () => {
 		const task = aTask({ estimateMinutes: 30 });
 		expect(task.estimateAs(null, T1).estimate).toBeNull();
 		expect(task.estimateAs(DurationMinutes.ZERO, T1).estimate?.minutes).toBe(0);
 	});
 
-	it('updatedAt no retrocede si el reloj del sistema va hacia atrás', () => {
+	it('updatedAt does not go back if the system clock goes backwards', () => {
 		const task = aTask({ updatedAt: Date.parse('2026-11-30T00:00:00Z') });
 		const renamed = task.rename(unwrap(TaskTitle.of('x')), T1);
 		expect(renamed.updatedAt.toIso()).toBe('2026-11-30T00:00:00.000Z');
 	});
 });
 
-describe('Task: completar y reabrir', () => {
-	it('complete fija completedAt y no puede repetirse; reopen lo revierte', () => {
+describe('Task: completing and reopening', () => {
+	it('complete sets completedAt and cannot be repeated; reopen reverts it', () => {
 		const done = unwrap(aTask().complete(T1));
 		expect(done.isCompleted).toBe(true);
 		expect(unwrapErr(done.complete(T1)).kind).toBe('TaskAlreadyCompletedError');
@@ -128,8 +128,8 @@ describe('Task: completar y reabrir', () => {
 	});
 });
 
-describe('Task: columna del Kanban', () => {
-	it('mueve de columna una tarea que es item de un Project', () => {
+describe('Task: Kanban column', () => {
+	it('moves a task that is a Project item to another column', () => {
 		const task = aTask({ github: GITHUB_IN_PROJECT, kanbanColumn: { optionId: 'opt-todo', name: 'Todo' } });
 		const moved = unwrap(task.moveToColumn(inProgress, T1));
 		expect(moved.kanbanColumn?.name).toBe('In Progress');
@@ -139,28 +139,28 @@ describe('Task: columna del Kanban', () => {
 		});
 	});
 
-	it('mover a la misma columna no es un cambio', () => {
+	it('moving to the same column is not a change', () => {
 		const task = aTask({ github: GITHUB_IN_PROJECT, kanbanColumn: { optionId: 'opt-todo', name: 'Todo' } });
 		expect(unwrap(task.moveToColumn(todo, T1))).toBe(task);
 	});
 
-	it('la misma opción con otro nombre (renombrada en GitHub) guarda el nombre nuevo', () => {
+	it('the same option under another name (renamed on GitHub) stores the new name', () => {
 		const task = aTask({ github: GITHUB_IN_PROJECT, kanbanColumn: { optionId: 'opt-todo', name: 'To do' } });
 		expect(unwrap(task.moveToColumn(todo, T1)).kanbanColumn?.name).toBe('Todo');
 	});
 
-	it('falla si la tarea es local o su issue no está en un Project', () => {
+	it('fails if the task is local or its issue is not in a Project', () => {
 		expect(unwrapErr(aTask().moveToColumn(todo, T1)).kind).toBe('TaskNotInProjectError');
 		const notInProject = aTask({ github: { ...GITHUB_IN_PROJECT, projectItemId: null } });
 		expect(unwrapErr(notInProject.moveToColumn(todo, T1)).kind).toBe('TaskNotInProjectError');
 	});
 });
 
-describe('Task: espejo de una issue de un Project', () => {
+describe('Task: mirror of a Project issue', () => {
 	const issue = unwrap(GitHubIssueId.of({ repository: 'acme/web', number: 42, nodeId: 'I_kwDOA42' }));
 	const factory = new TaskFactory(new SequentialIds('t'), new FixedClock(T1, day('2026-11-02')));
 
-	it('nace con su vínculo, columna y estimación; cerrada, nace completada', () => {
+	it('is born with its link, column and estimate; if closed, it is born completed', () => {
 		const link = unwrap(GitHubLink.of(issue, 'PVTI_42', 'cfg-1'));
 		const task = unwrap(
 			factory.createFromIssue({ link, title: 'Arreglar login', column: todo, estimate: unwrap(DurationMinutes.of(90)), closed: true, details: IssueDetails.NONE })
@@ -172,11 +172,11 @@ describe('Task: espejo de una issue de un Project', () => {
 		expect(task.domainEvents.map((e) => e.type)).toEqual(['TaskCreated']);
 	});
 
-	it('el Project de Nexus exige item de Project', () => {
+	it('the Nexus Project requires a Project item', () => {
 		expect(unwrapErr(GitHubLink.of(issue, null, 'cfg-1'))).toMatchObject({ kind: 'ValidationError', field: 'projectConfigId' });
 	});
 
-	it('relink pasa una tarea vinculada a la issue a su item de Project', () => {
+	it('relink moves a task linked to the issue onto its Project item', () => {
 		const task = aTask({ github: { ...GITHUB_IN_PROJECT, projectItemId: null } });
 		const inProject = unwrap(task.relink(unwrap(GitHubLink.of(issue, 'PVTI_42', 'cfg-1')), T1));
 		expect(inProject.github?.projectItemId).toBe('PVTI_42');
@@ -184,7 +184,7 @@ describe('Task: espejo de una issue de un Project', () => {
 		expect(unwrap(inProject.relink(unwrap(GitHubLink.of(issue, 'PVTI_42', 'cfg-1')), T1))).toBe(inProject);
 	});
 
-	it('relink no cambia de issue ni vincula una tarea local', () => {
+	it('relink does not switch issues or link a local task', () => {
 		const other = unwrap(GitHubIssueId.of({ repository: 'acme/web', number: 7, nodeId: 'I_7' }));
 		expect(unwrapErr(aTask({ github: GITHUB_IN_PROJECT }).relink(unwrap(GitHubLink.of(other, null)), T1)).kind).toBe(
 			'TaskAlreadyLinkedToIssueError'
@@ -193,8 +193,8 @@ describe('Task: espejo de una issue de un Project', () => {
 	});
 });
 
-describe('Task: vínculo con issue y PRs', () => {
-	it('una tarea local puede vincularse una sola vez a una issue', () => {
+describe('Task: link to the issue and PRs', () => {
+	it('a local task can be linked to an issue only once', () => {
 		const issue = unwrap(GitHubIssueId.of({ repository: 'acme/web', number: 9, nodeId: 'I_9' }));
 		const link = unwrap(GitHubLink.of(issue, null));
 		const linked = unwrap(aTask().linkToIssue(link, T1));
@@ -202,7 +202,7 @@ describe('Task: vínculo con issue y PRs', () => {
 		expect(unwrapErr(linked.linkToIssue(link, T1)).kind).toBe('TaskAlreadyLinkedToIssueError');
 	});
 
-	it('vincular un PR ya conocido solo lo actualiza si el payload es más reciente', () => {
+	it('linking a known PR only updates it if the payload is newer', () => {
 		const task = unwrap(aTask({ github: GITHUB_IN_PROJECT }).linkPullRequest(pr(7, 'open', '2026-11-20T00:00:00Z'), T1));
 
 		const stale = unwrap(task.linkPullRequest(pr(7, 'merged', '2026-11-19T00:00:00Z'), T1));
@@ -213,7 +213,7 @@ describe('Task: vínculo con issue y PRs', () => {
 		expect(merged.linkedPullRequests[0]?.state).toBe('merged');
 	});
 
-	it('no admite PRs en tareas sin issue y permite desvincular', () => {
+	it('rejects PRs on tasks without an issue and allows unlinking', () => {
 		expect(unwrapErr(aTask().linkPullRequest(pr(7, 'open', '2026-11-20T00:00:00Z'), T1)).kind).toBe(
 			'TaskNotLinkedToIssueError'
 		);

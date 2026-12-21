@@ -6,14 +6,14 @@ import { NodeSqliteDatabase } from '../support/node-sqlite';
 import { FetchGraphQLTransport, InMemoryKeychain } from '../support/in-memory-keychain';
 import { at, day, SequentialIds, TestClock, unwrap } from '../support/fixtures';
 
-/** Llavero vacío y un GitHub inalcanzable: estos tests no hablan con GitHub. */
+/** Empty keychain and an unreachable GitHub: these tests never talk to GitHub. */
 function offlineGitHub() {
 	const credentials = new InMemoryKeychain();
 	return { credentials, graphql: new FetchGraphQLTransport('http://127.0.0.1:9/graphql', credentials), browser: new RecordingBrowser(), idle: new FixedIdle() };
 }
 
 describe('Composition Root', () => {
-	it('cablea los casos de uso de punta a punta sobre la misma base de datos', async () => {
+	it('wires the use cases end to end over the same database', async () => {
 		const db = NodeSqliteDatabase.inMemory();
 		const nexus = unwrap(await createNexus({ db, clock: new TestClock(at('2026-11-03T09:00:00Z'), day('2026-11-03')), ids: new SequentialIds(), ...offlineGitHub() }));
 
@@ -27,7 +27,7 @@ describe('Composition Root', () => {
 		expect(db.raw.prepare('SELECT DISTINCT device_id FROM domain_events').all()).toEqual([{ device_id: nexus.deviceId }]);
 	});
 
-	it('el id del dispositivo se genera una vez y se conserva entre arranques', async () => {
+	it('the device id is generated once and kept across restarts', async () => {
 		const db = NodeSqliteDatabase.inMemory();
 		const clock = new TestClock(at('2026-11-03T09:00:00Z'), day('2026-11-03'));
 		const first = unwrap(await createNexus({ db, clock, ids: new SequentialIds('a'), ...offlineGitHub() }));

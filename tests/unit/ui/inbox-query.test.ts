@@ -61,13 +61,13 @@ const ctx = { plannedToday: new Set(['login', 'demo']), trackedMinutes: new Map(
 const q = (overrides: Partial<InboxQuery>): InboxQuery => ({ ...EMPTY_QUERY, ...overrides });
 const ids = (tasks: readonly { id: { value: string } }[]) => tasks.map((t) => t.id.value);
 
-describe('Filtros de la Bandeja', () => {
-	it('por defecto solo abiertas; completadas solo si se piden', () => {
+describe('Inbox filters', () => {
+	it('open tasks only by default; completed ones only on request', () => {
 		expect(ids(applyQuery(all, EMPTY_QUERY, ctx))).toEqual(['login', 'csv', 'demo']);
 		expect(ids(applyQuery(all, q({ completed: true }), ctx))).toEqual(['login', 'csv', 'vite', 'demo']);
 	});
 
-	it('combina tipos con AND y valores de un tipo con OR', () => {
+	it('combines kinds with AND and values of one kind with OR', () => {
 		expect(ids(applyQuery(all, q({ labels: ['bug'] }), ctx))).toEqual(['login', 'csv']);
 		expect(ids(applyQuery(all, q({ labels: ['bug'], assignees: ['jl'] }), ctx))).toEqual(['csv']);
 		expect(ids(applyQuery(all, q({ assignees: ['jl', 'marta-r'] }), ctx))).toEqual(['login', 'csv']);
@@ -78,18 +78,18 @@ describe('Filtros de la Bandeja', () => {
 		expect(ids(applyQuery(all, q({ unestimated: true }), ctx))).toEqual(['demo']);
 	});
 
-	it('la búsqueda mira título e issue, sin tildes ni mayúsculas', () => {
+	it('search looks at title and issue, ignoring accents and case', () => {
 		expect(ids(applyQuery(all, q({ text: 'exportacion' }), ctx))).toEqual(['csv']);
 		expect(ids(applyQuery(all, q({ text: '#412' }), ctx))).toEqual(['login']);
 	});
 
-	it('la consulta va y vuelve por la URL sin perder nada', () => {
+	it('the query round-trips through the URL without losing anything', () => {
 		const query = q({ text: 'sso', labels: ['bug', 'auth'], prStates: ['in_review'], planned: false, unestimated: true, groupBy: 'repo', sort: { key: 'estimate', dir: 'desc' } });
 		expect(parseQuery(serializeQuery(query))).toEqual(query);
 		expect(serializeQuery(EMPTY_QUERY)).toBe('');
 	});
 
-	it('cada filtro activo es un chip que se puede quitar', () => {
+	it('each active filter is a removable chip', () => {
 		const query = toggleValue(toggleValue(q({ unestimated: true }), 'repo', 'acme/api'), 'repo', 'acme/web');
 		const chips = chipsOf(query);
 		expect(chips.map((c) => `${c.label} ${c.value}`)).toEqual(['repo acme/api · acme/web', 'estimación sin estimar']);
@@ -98,7 +98,7 @@ describe('Filtros de la Bandeja', () => {
 		expect(clearFilters({ ...query, groupBy: 'repo' })).toEqual(q({ groupBy: 'repo' }));
 	});
 
-	it('ofrece los valores que aparecen en las tareas', () => {
+	it('offers the values that appear in the tasks', () => {
 		expect(filterOptions(all)).toEqual({
 			repo: ['acme/api', 'acme/web'],
 			label: ['auth', 'bug'],
@@ -109,8 +109,8 @@ describe('Filtros de la Bandeja', () => {
 	});
 });
 
-describe('Agrupar y ordenar', () => {
-	it('por columna en el orden de GitHub, con las locales al final', () => {
+describe('Grouping and sorting', () => {
+	it('by column in GitHub order, with local tasks last', () => {
 		const groups = groupTasks(all, 'column', ['Todo', 'In Progress', 'Done']);
 		expect(groups.map((g) => [g.label, ids(g.tasks)])).toEqual([
 			['Todo', ['csv']],
@@ -120,12 +120,12 @@ describe('Agrupar y ordenar', () => {
 		]);
 	});
 
-	it('por prioridad de más a menos y por asignado (una tarea puede estar en varios grupos)', () => {
+	it('by priority from highest to lowest and by assignee (a task can be in several groups)', () => {
 		expect(groupTasks(all, 'priority', []).map((g) => g.label)).toEqual(['Urgente', 'Alta', 'Sin prioridad']);
 		expect(groupTasks(all, 'assignee', []).map((g) => g.label)).toEqual(['@jl', '@marta-r', 'Sin asignar']);
 	});
 
-	it('ordena por estimación, tiempo o fecha; lo que no tiene valor va al final', () => {
+	it('sorts by estimate, time or date; what has no value goes last', () => {
 		expect(ids(sortTasks(all, { key: 'estimate', dir: 'asc' }, ctx, []))).toEqual(['csv', 'login', 'vite', 'demo']);
 		expect(ids(sortTasks(all, { key: 'tracked', dir: 'desc' }, ctx, []))).toEqual(['login', 'csv', 'vite', 'demo']);
 		expect(ids(sortTasks(all, { key: 'due', dir: 'asc' }, ctx, []))[0]).toBe('demo');

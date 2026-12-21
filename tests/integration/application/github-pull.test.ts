@@ -25,7 +25,7 @@ let app: ReturnType<typeof testApp>;
 let pull: PullGitHubProject;
 let configId: string;
 
-/** Issue de acme/api en el Sprint board, asignada a octo-nexus y en Todo salvo que se diga otra cosa. */
+/** Issue of acme/api on the Sprint board, assigned to octo-nexus and in Todo unless stated otherwise. */
 function issue(number: number, overrides: Partial<{ assignees: string[]; status: string; estimate: number; state: 'OPEN' | 'CLOSED'; title: string }> = {}): FakeProjectItem {
 	const values: Record<string, string | number> = { PVTSSF_status: overrides.status ?? 'opt_todo' };
 	if (overrides.estimate !== undefined) values['PVTF_estimate'] = overrides.estimate;
@@ -74,8 +74,8 @@ beforeEach(async () => {
 
 afterEach(() => github.stop());
 
-describe('Descargar las issues de un Project', () => {
-	it('crea una tarea por issue abierta que pasa el filtro, con columna, estimación y vínculo al Project', async () => {
+describe('Pulling the issues of a Project', () => {
+	it('creates a task for each open issue that passes the filter, with column, estimate and link to the Project', async () => {
 		github.addItem('PVT_sprint', issue(1, { title: 'Arreglar login', status: 'opt_doing', estimate: 1.5 }));
 		github.addItem('PVT_sprint', issue(2, { assignees: ['someone-else'] }));
 		github.addItem('PVT_sprint', issue(3, { status: 'opt_done' }));
@@ -96,7 +96,7 @@ describe('Descargar las issues de un Project', () => {
 		expect(unwrap(await app.projectConfigs.findAll())[0]!.lastPulledAt?.epochMs).toBe(summary.pulledAt.epochMs);
 	});
 
-	it('guarda los demás campos del Project (Sprint, Spent…) como texto, sin columna, estimación ni prioridad', async () => {
+	it('stores the other Project fields (Sprint, Spent…) as text, without column, estimate or priority', async () => {
 		const item = issue(1, { estimate: 2 });
 		github.addItem('PVT_sprint', { ...item, values: { ...item.values, PVTF_spent: 3.25, PVTIF_sprint: 'Sprint 12', PVTSSF_priority: 'opt_p1' } });
 		unwrap(await pull.execute(configId));
@@ -106,7 +106,7 @@ describe('Descargar las issues de un Project', () => {
 		]);
 	});
 
-	it('se salta borradores, PRs e issues de repositorios que el token no ve', async () => {
+	it('skips drafts, PRs and issues from repositories the token cannot see', async () => {
 		github.addItem('PVT_sprint', { id: 'PVTI_draft', content: { type: 'DraftIssue', title: 'Idea' } });
 		github.addItem('PVT_sprint', { id: 'PVTI_pr', content: { type: 'PullRequest', id: 'PR_1' } });
 		github.addItem('PVT_sprint', { id: 'PVTI_hidden', content: null });
@@ -114,14 +114,14 @@ describe('Descargar las issues de un Project', () => {
 		expect(unwrap(await pull.execute(configId))).toMatchObject({ created: 1, updated: 0, skipped: 0 });
 	});
 
-	it('lee todas las páginas del Project', async () => {
+	it('reads every page of the Project', async () => {
 		github.itemsPageSize = 2;
 		for (const n of [1, 2, 3, 4, 5]) github.addItem('PVT_sprint', issue(n));
 		expect(unwrap(await pull.execute(configId)).created).toBe(5);
 		expect(github.requests.filter((r) => r.operation === 'ProjectItems')).toHaveLength(3);
 	});
 
-	it('si GitHub corta una página por pesada (200 sin cuerpo), la pide con menos items', async () => {
+	it('if GitHub cuts a page for being too heavy (200 without a body), it asks for it with fewer items', async () => {
 		github.emptyResponseAbovePageSize = 30;
 		for (let n = 1; n <= 40; n++) github.addItem('PVT_sprint', issue(n));
 		expect(unwrap(await pull.execute(configId)).created).toBe(40);
@@ -130,28 +130,28 @@ describe('Descargar las issues de un Project', () => {
 	});
 
 
-	it('si ni con la página mínima responde, la descarga falla sin tocar nada', async () => {
+	it('if not even the smallest page gets a response, the pull fails without touching anything', async () => {
 		github.emptyResponseAbovePageSize = 20;
 		github.addItem('PVT_sprint', issue(1));
 		expect(unwrapErr(await pull.execute(configId)).kind).toBe('GitHubApiError');
 		expect(unwrap(await app.tasks.findMatching(new OpenTaskSpec()))).toHaveLength(0);
 	});
 
-	it('sin "solo asignadas a mí" importa también las de otros', async () => {
+	it('without "only assigned to me" it also imports other people\'s issues', async () => {
 		unwrap(await new ChangeProjectImportFilter(app.projectConfigs, app.clock, app.tasks, app.timeEntries, new SqliteGitHubConnectionStore(app.db, app.clock)).execute(configId, { onlyAssignedToMe: false, excludedColumnOptionIds: [] }));
 		github.addItem('PVT_sprint', issue(2, { assignees: [] }));
 		expect(unwrap(await pull.execute(configId)).created).toBe(1);
 	});
 });
 
-describe('Descargar otra vez', () => {
-	it('repetir la descarga sin cambios en GitHub no toca nada', async () => {
+describe('Pulling again', () => {
+	it('repeating the pull without changes on GitHub touches nothing', async () => {
 		github.addItem('PVT_sprint', issue(1, { estimate: 2 }));
 		unwrap(await pull.execute(configId));
 		expect(unwrap(await pull.execute(configId))).toMatchObject({ created: 0, updated: 0, skipped: 0 });
 	});
 
-	it('refleja título, columna, estimación y cierre de las que siguen pasando el filtro', async () => {
+	it('reflects title, column, estimate and closing of the ones that still pass the filter', async () => {
 		github.addItem('PVT_sprint', issue(1, { estimate: 2 }));
 		unwrap(await pull.execute(configId));
 
@@ -167,9 +167,9 @@ describe('Descargar otra vez', () => {
 	});
 
 	it.each([
-		['se mueve a una columna excluida', { status: 'opt_done' }],
-		['se asigna a otra persona', { assignees: ['someone-else'] }]
-	])('quita la tarea cuando su issue %s', async (_, change) => {
+		['moves to an excluded column', { status: 'opt_done' }],
+		['is assigned to someone else', { assignees: ['someone-else'] }]
+	])('removes the task when its issue %s', async (_, change) => {
 		github.addItem('PVT_sprint', issue(1));
 		github.addItem('PVT_sprint', issue(2));
 		unwrap(await pull.execute(configId));
@@ -181,7 +181,7 @@ describe('Descargar otra vez', () => {
 		expect(unwrap(await app.tasks.findMatching(new OpenTaskSpec())).map((t) => t.title.value)).toEqual(['Issue 2']);
 	});
 
-	it('quita la tarea cuando su item sale del Project', async () => {
+	it('removes the task when its item leaves the Project', async () => {
 		github.addItem('PVT_sprint', issue(1));
 		unwrap(await pull.execute(configId));
 		github.updateItem('PVTI_1', () => ({ id: 'PVTI_1', content: { type: 'DraftIssue', title: 'ya no es issue' } }));
@@ -189,7 +189,7 @@ describe('Descargar otra vez', () => {
 		expect(await taskOf(1)).toBeNull();
 	});
 
-	it('si la issue vuelve a pasar el filtro, recupera la misma tarea con su tiempo imputado', async () => {
+	it('if the issue passes the filter again, it restores the same task with its logged time', async () => {
 		github.addItem('PVT_sprint', issue(1));
 		unwrap(await pull.execute(configId));
 		const original = (await taskOf(1))!;
@@ -216,7 +216,7 @@ describe('Descargar otra vez', () => {
 		expect(unwrap(await app.timeEntries.findByTask(back.id))).toHaveLength(1);
 	});
 
-	it('no quita la tarea que tiene el cronómetro en marcha', async () => {
+	it('does not remove the task whose timer is running', async () => {
 		github.addItem('PVT_sprint', issue(1));
 		unwrap(await pull.execute(configId));
 		const task = (await taskOf(1))!;
@@ -227,7 +227,7 @@ describe('Descargar otra vez', () => {
 		expect((await taskOf(1))?.kanbanColumn?.name).toBe('Done');
 	});
 
-	it('una issue reabierta reabre la tarea', async () => {
+	it('a reopened issue reopens the task', async () => {
 		github.addItem('PVT_sprint', issue(1));
 		unwrap(await pull.execute(configId));
 		github.updateItem('PVTI_1', () => issue(1, { state: 'CLOSED' }));
@@ -237,7 +237,7 @@ describe('Descargar otra vez', () => {
 		expect((await taskOf(1))!.isCompleted).toBe(false);
 	});
 
-	it('una tarea local vinculada a la issue pasa a ser del Project, sin duplicarse', async () => {
+	it('a local task linked to the issue becomes part of the Project, without duplicating', async () => {
 		const local = unwrap(app.factory.create({ title: 'Local', priority: null, estimateMinutes: null, dueDate: null }));
 		const issueId = unwrap(GitHubIssueId.of({ repository: 'ACME/api', number: 1, nodeId: 'I_1' }));
 		unwrap(await app.tasks.create(unwrap(local.linkToIssue(unwrap(GitHubLink.of(issueId, null)), app.clock.now()))));
@@ -251,11 +251,11 @@ describe('Descargar otra vez', () => {
 	});
 });
 
-describe('Cambiar el filtro de importación', () => {
+describe('Changing the import filter', () => {
 	const changeFilter = (filter: { onlyAssignedToMe: boolean; excludedColumnOptionIds: string[] }) =>
 		new ChangeProjectImportFilter(app.projectConfigs, app.clock, app.tasks, app.timeEntries, new SqliteGitHubConnectionStore(app.db, app.clock)).execute(configId, filter);
 
-	it('excluir una columna quita al momento las tareas que estaban en ella, sin esperar a sincronizar', async () => {
+	it('excluding a column removes its tasks right away, without waiting for a sync', async () => {
 		github.addItem('PVT_sprint', issue(1, { status: 'opt_todo' }));
 		github.addItem('PVT_sprint', issue(2, { status: 'opt_doing' }));
 		unwrap(await changeFilter({ onlyAssignedToMe: true, excludedColumnOptionIds: [] }));
@@ -267,7 +267,7 @@ describe('Cambiar el filtro de importación', () => {
 		expect(await taskOf(2)).not.toBeNull();
 	});
 
-	it('pedir solo las asignadas a mí quita las de otros', async () => {
+	it('asking only for the ones assigned to me removes other people\'s', async () => {
 		unwrap(await changeFilter({ onlyAssignedToMe: false, excludedColumnOptionIds: [] }));
 		github.addItem('PVT_sprint', issue(3, { assignees: ['marta-r'] }));
 		unwrap(await pull.execute(configId));
@@ -276,23 +276,23 @@ describe('Cambiar el filtro de importación', () => {
 		expect(await taskOf(3)).toBeNull();
 	});
 
-	it('la tarea con el cronómetro en marcha no se quita', async () => {
+	it('the task with the running timer is not removed', async () => {
 		github.addItem('PVT_sprint', issue(1, { status: 'opt_todo' }));
 		unwrap(await changeFilter({ onlyAssignedToMe: true, excludedColumnOptionIds: [] }));
 		unwrap(await pull.execute(configId));
 		unwrap(await new StartTimer(app.tasks, app.timeEntries, app.ids, app.clock, app.projectConfigs).execute({ taskId: (await taskOf(1))!.id.value, note: null }));
-		// Al arrancar, el flujo del Project la pasa a In Progress: se excluye esa columna.
+		// Starting the timer moves it to In Progress through the Project workflow; that column is the one excluded.
 		expect((await taskOf(1))?.kanbanColumn?.optionId).toBe('opt_doing');
 		unwrap(await changeFilter({ onlyAssignedToMe: true, excludedColumnOptionIds: ['opt_doing'] }));
 		expect(await taskOf(1)).not.toBeNull();
 	});
 });
 
-describe('Tareas completadas en Nexus', () => {
+describe('Tasks completed in Nexus', () => {
 	const complete = async (number: number) =>
 		unwrap(await new CompleteTask(app.tasks, app.timeEntries, app.clock, app.projectConfigs).execute((await taskOf(number))!.id.value));
 
-	it('siguen completadas aunque la issue siga abierta: completar no cierra la issue', async () => {
+	it('stay completed while the issue stays open: completing does not close the issue', async () => {
 		github.addItem('PVT_sprint', issue(1));
 		unwrap(await pull.execute(configId));
 		await complete(1);
@@ -300,7 +300,7 @@ describe('Tareas completadas en Nexus', () => {
 		expect((await taskOf(1))?.isCompleted).toBe(true);
 	});
 
-	it('se reabren si en GitHub alguien mueve la issue de columna', async () => {
+	it('are reopened if someone moves the issue to another column on GitHub', async () => {
 		github.addItem('PVT_sprint', issue(1));
 		unwrap(await pull.execute(configId));
 		await complete(1);
@@ -310,7 +310,7 @@ describe('Tareas completadas en Nexus', () => {
 		expect((await taskOf(1))?.kanbanColumn?.name).toBe('In Progress');
 	});
 
-	it('una issue cerrada completa la tarea, y reabrirla en GitHub la reabre', async () => {
+	it('a closed issue completes the task, and reopening it on GitHub reopens it', async () => {
 		github.addItem('PVT_sprint', issue(1));
 		unwrap(await pull.execute(configId));
 		github.updateItem('PVTI_1', (i) => (i.content?.type === 'Issue' ? { ...i, content: { ...i.content, state: 'CLOSED' } } : i));
@@ -322,7 +322,7 @@ describe('Tareas completadas en Nexus', () => {
 	});
 });
 
-describe('Columnas que cambian en GitHub', () => {
+describe('Columns that change on GitHub', () => {
 	const options = [
 		{ id: 'opt_todo', name: 'Todo' },
 		{ id: 'opt_doing', name: 'In Progress' },
@@ -330,7 +330,7 @@ describe('Columnas que cambian en GitHub', () => {
 		{ id: 'opt_done', name: 'Done' }
 	];
 
-	it('una opción de Status creada después de configurar el Project se convierte en columna y la tarea se mueve a ella', async () => {
+	it('a Status option created after configuring the Project becomes a column and the task moves to it', async () => {
 		github.addItem('PVT_sprint', issue(1));
 		unwrap(await pull.execute(configId));
 		github.setFieldOptions('PVT_sprint', 'PVTSSF_status', options);
@@ -342,7 +342,7 @@ describe('Columnas que cambian en GitHub', () => {
 		expect(config?.columns.map((c) => c.name)).toEqual(['Todo', 'In Progress', 'In Review', 'Done']);
 	});
 
-	it('renombrar una opción en GitHub cambia el nombre de la columna en sus tareas', async () => {
+	it('renaming an option on GitHub renames the column in its tasks', async () => {
 		github.addItem('PVT_sprint', issue(1));
 		unwrap(await pull.execute(configId));
 		github.setFieldOptions('PVT_sprint', 'PVTSSF_status', [{ id: 'opt_todo', name: 'Pendiente' }, ...options.slice(1)]);
@@ -351,7 +351,7 @@ describe('Columnas que cambian en GitHub', () => {
 		expect((await taskOf(1))?.kanbanColumn?.name).toBe('Pendiente');
 	});
 
-	it('una columna excluida que desaparece de GitHub sale del filtro de importación', async () => {
+	it('an excluded column that disappears from GitHub leaves the import filter', async () => {
 		unwrap(await new ChangeProjectImportFilter(app.projectConfigs, app.clock, app.tasks, app.timeEntries, new SqliteGitHubConnectionStore(app.db, app.clock)).execute(configId, { onlyAssignedToMe: true, excludedColumnOptionIds: ['opt_done'] }));
 		github.setFieldOptions('PVT_sprint', 'PVTSSF_status', options.slice(0, 2));
 
@@ -362,7 +362,7 @@ describe('Columnas que cambian en GitHub', () => {
 	});
 });
 
-describe('PRs vinculadas', () => {
+describe('Linked PRs', () => {
 	const pr = (number: number, overrides: Partial<FakePullRequest> = {}): FakePullRequest => ({
 		id: `PR_${number}`,
 		number,
@@ -378,7 +378,7 @@ describe('PRs vinculadas', () => {
 	};
 	const prsOf = async (number: number) => (await taskOf(number))!.linkedPullRequests.map((p) => `${p.ref.toString()} ${p.state}`);
 
-	it('trae las PRs que cerrarán la issue, con su estado traducido', async () => {
+	it('brings the PRs that will close the issue, with their state translated', async () => {
 		github.addItem(
 			'PVT_sprint',
 			withPrs(1, [
@@ -401,7 +401,7 @@ describe('PRs vinculadas', () => {
 		expect(linked.url).toBe('https://github.com/acme/api/pull/10');
 	});
 
-	it('actualiza el estado de una PR más reciente y desvincula las que ya no están', async () => {
+	it('updates the state of a newer PR and unlinks the ones that are gone', async () => {
 		github.addItem('PVT_sprint', withPrs(1, [pr(10), pr(11)]));
 		unwrap(await pull.execute(configId));
 		github.updateItem('PVTI_1', () => withPrs(1, [pr(10, { state: 'MERGED', updatedAt: '2026-11-03T10:00:00Z' })]));
@@ -409,14 +409,14 @@ describe('PRs vinculadas', () => {
 		expect(await prsOf(1)).toEqual(['acme/api#10 merged']);
 	});
 
-	it('sin cambios en las PRs, repetir la descarga no toca la tarea', async () => {
+	it('without changes in the PRs, repeating the pull does not touch the task', async () => {
 		github.addItem('PVT_sprint', withPrs(1, [pr(10)]));
 		unwrap(await pull.execute(configId));
 		expect(unwrap(await pull.execute(configId))).toMatchObject({ updated: 0 });
 	});
 });
 
-describe('Contexto de GitHub', () => {
+describe('GitHub context', () => {
 	function rich(overrides: Partial<{ labels: { name: string; color: string }[]; comments: number; assignees: string[]; checks: FakePullRequest['checks'] }> = {}): FakeProjectItem {
 		const base = issue(1, { assignees: overrides.assignees ?? ['octo-nexus', 'marta-r'] });
 		return {
@@ -441,7 +441,7 @@ describe('Contexto de GitHub', () => {
 		};
 	}
 
-	it('guarda labels, asignados, comentarios, rama y checks', async () => {
+	it('stores labels, assignees, comments, branch and checks', async () => {
 		github.addItem('PVT_sprint', rich());
 		unwrap(await pull.execute(configId));
 		const task = (await taskOf(1))!;
@@ -451,7 +451,7 @@ describe('Contexto de GitHub', () => {
 		expect(task.linkedPullRequests[0]).toMatchObject({ branch: 'fix/sso-login', checks: { state: 'pending', passed: 2, total: 4 } });
 	});
 
-	it('refleja cambios de labels, comentarios y checks; sin cambios no toca la tarea', async () => {
+	it('reflects changes in labels, comments and checks; without changes it does not touch the task', async () => {
 		github.addItem('PVT_sprint', rich());
 		unwrap(await pull.execute(configId));
 		expect(unwrap(await pull.execute(configId))).toMatchObject({ updated: 0 });
@@ -465,21 +465,21 @@ describe('Contexto de GitHub', () => {
 	});
 });
 
-describe('Errores al descargar', () => {
-	it('sin cuenta conectada no llama a GitHub', async () => {
+describe('Pull errors', () => {
+	it('without a connected account it does not call GitHub', async () => {
 		unwrap(await new SqliteGitHubConnectionStore(app.db, app.clock).clear());
 		const before = github.requests.length;
 		expect(unwrapErr(await pull.execute(configId)).kind).toBe('GitHubNotConnectedError');
 		expect(github.requests.length).toBe(before);
 	});
 
-	it('si GitHub falla, no se anota la descarga', async () => {
+	it('if GitHub fails, the pull is not recorded', async () => {
 		await github.stop();
 		expect(unwrapErr(await pull.execute(configId)).kind).toBe('NetworkError');
 		expect(unwrap(await app.projectConfigs.findAll())[0]!.lastPulledAt).toBeNull();
 	});
 
-	it('un Project que no existe es NotFoundError', async () => {
+	it('a Project that does not exist is a NotFoundError', async () => {
 		expect(unwrapErr(await pull.execute('cfg-x')).kind).toBe('NotFoundError');
 	});
 });

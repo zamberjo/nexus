@@ -20,7 +20,7 @@ let sync: SyncGitHubProject;
 let logTime: LogManualTime;
 let configId: string;
 
-/** Issue de acme/api asignada a octo-nexus en Todo; `spent` es lo que ya tiene Time Spent en GitHub (horas). */
+/** Issue of acme/api assigned to octo-nexus in Todo; `spent` is what Time Spent already holds on GitHub (hours). */
 function issue(number: number, spent: number | null = null, status = 'opt_todo'): FakeProjectItem {
 	const values: Record<string, string | number> = { PVTSSF_status: status };
 	if (spent !== null) values['PVTF_spent'] = spent;
@@ -37,7 +37,7 @@ async function taskOf(number: number): Promise<Task> {
 	return task;
 }
 
-/** Imputa `minutes` a la tarea de la issue, terminando en la hora actual del reloj de test. */
+/** Logs `minutes` to the issue's task, ending at the test clock's current time. */
 async function log(number: number, minutes: number): Promise<void> {
 	const end = app.clock.now().epochMs;
 	unwrap(await logTime.execute({ taskId: (await taskOf(number)).id.value, startedAtEpochMs: end - minutes * 60_000, endedAtEpochMs: end, note: null }));
@@ -71,8 +71,8 @@ beforeEach(async () => {
 
 afterEach(() => github.stop());
 
-describe('Subir el tiempo imputado', () => {
-	it('sube la base que ya tenía GitHub más lo imputado en Nexus, redondeado', async () => {
+describe('Pushing logged time', () => {
+	it('pushes the baseline GitHub already had plus the time logged in Nexus, rounded', async () => {
 		github.addItem('PVT_sprint', issue(1, 2));
 		unwrap(await sync.execute(configId));
 		expect(pushes()).toEqual([]);
@@ -84,7 +84,7 @@ describe('Subir el tiempo imputado', () => {
 		expect(github.itemValue('PVTI_1', 'PVTF_spent')).toBe(2.5);
 	});
 
-	it('una issue sin tiempo en GitHub parte de cero', async () => {
+	it('an issue without time on GitHub starts from zero', async () => {
 		github.addItem('PVT_sprint', issue(1));
 		unwrap(await sync.execute(configId));
 		await log(1, 90);
@@ -92,7 +92,7 @@ describe('Subir el tiempo imputado', () => {
 		expect(github.itemValue('PVTI_1', 'PVTF_spent')).toBe(1.5);
 	});
 
-	it('repetir sin cambios no vuelve a escribir, ni siquiera tras releer el valor que subió Nexus', async () => {
+	it('repeating without changes does not write again, not even after reading back the value Nexus pushed', async () => {
 		github.addItem('PVT_sprint', issue(1, 2));
 		unwrap(await sync.execute(configId));
 		await log(1, 30);
@@ -102,7 +102,7 @@ describe('Subir el tiempo imputado', () => {
 		expect(github.itemValue('PVTI_1', 'PVTF_spent')).toBe(2.5);
 	});
 
-	it('un cambio menor que el mínimo espera a acumular más', async () => {
+	it('a change below the minimum waits until more accumulates', async () => {
 		github.addItem('PVT_sprint', issue(1));
 		unwrap(await sync.execute(configId));
 		await log(1, 60);
@@ -119,7 +119,7 @@ describe('Subir el tiempo imputado', () => {
 		expect(github.itemValue('PVTI_1', 'PVTF_spent')).toBe(1.25);
 	});
 
-	it('no sube mientras el cronómetro de la tarea está en marcha', async () => {
+	it('does not push while the task timer is running', async () => {
 		github.addItem('PVT_sprint', issue(1));
 		unwrap(await sync.execute(configId));
 		await log(1, 60);
@@ -128,7 +128,7 @@ describe('Subir el tiempo imputado', () => {
 		expect(pushes()).toEqual([]);
 	});
 
-	it('si GitHub falla al escribir, no se da por subido y la siguiente sincronización lo reintenta', async () => {
+	it('if GitHub fails to write, it is not considered pushed and the next sync retries it', async () => {
 		github.addItem('PVT_sprint', issue(1, 1));
 		unwrap(await sync.execute(configId));
 		await log(1, 60);
@@ -140,7 +140,7 @@ describe('Subir el tiempo imputado', () => {
 		expect(github.itemValue('PVTI_1', 'PVTF_spent')).toBe(2);
 	});
 
-	it('un Project sin campo de tiempo no sube nada', async () => {
+	it('a Project without a time field pushes nothing', async () => {
 		app.db.raw.exec(`UPDATE github_project_configs SET time_spent_field_id = NULL`);
 		github.addItem('PVT_sprint', issue(1));
 		unwrap(await sync.execute(configId));
@@ -149,7 +149,7 @@ describe('Subir el tiempo imputado', () => {
 		expect(pushes()).toEqual([]);
 	});
 
-	it('una tarea quitada del Project no se sube', async () => {
+	it('a task removed from the Project is not pushed', async () => {
 		github.addItem('PVT_sprint', issue(1));
 		unwrap(await sync.execute(configId));
 		await log(1, 60);

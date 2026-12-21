@@ -26,8 +26,8 @@ beforeEach(() => {
 	app = testApp();
 });
 
-describe('Repositorio de Projects configurados', () => {
-	it('una configuración vuelve con su mapeo, su política de tiempo y las columnas en el orden de GitHub', async () => {
+describe('Configured Projects repository', () => {
+	it('a configuration comes back with its mapping, its time policy and the columns in GitHub order', async () => {
 		const config = aConfig('cfg-1', 'PVT_1', 7);
 		unwrap(await app.projectConfigs.create(config));
 
@@ -43,7 +43,7 @@ describe('Repositorio de Projects configurados', () => {
 		expect(unwrap(await app.projectConfigs.findByProjectNodeId('PVT_other'))).toBeNull();
 	});
 
-	it('findAll devuelve cada configuración con sus propias columnas, por orden de alta', async () => {
+	it('findAll returns each configuration with its own columns, in order of creation', async () => {
 		unwrap(await app.projectConfigs.create(aConfig('cfg-1', 'PVT_1', 7)));
 		app.clock.set('2026-11-03T10:00:00Z');
 		unwrap(await app.projectConfigs.create(aConfig('cfg-2', 'PVT_2', 8)));
@@ -54,7 +54,7 @@ describe('Repositorio de Projects configurados', () => {
 		]);
 	});
 
-	it('el alta y la baja quedan en el log de eventos, y la baja borra también las columnas', async () => {
+	it('adding and removing go to the event log, and removing also deletes the columns', async () => {
 		const config = aConfig('cfg-1', 'PVT_1', 7);
 		unwrap(await app.projectConfigs.create(config));
 		unwrap(await app.projectConfigs.delete(config.clearEvents().remove(at('2026-11-04T09:00:00Z'))));
@@ -67,13 +67,13 @@ describe('Repositorio de Projects configurados', () => {
 		]);
 	});
 
-	it('borrar una configuración que ya no existe es NotFoundError y no deja evento', async () => {
+	it('deleting a configuration that no longer exists is NotFoundError and leaves no event', async () => {
 		const config = aConfig('cfg-1', 'PVT_1', 7).clearEvents().remove(T0);
 		expect(unwrapErr(await app.projectConfigs.delete(config)).kind).toBe('NotFoundError');
 		expect(app.db.raw.prepare('SELECT count(*) AS n FROM domain_events').get()).toEqual({ n: 0 });
 	});
 
-	it('update guarda el filtro de importación y la última descarga', async () => {
+	it('update saves the import filter and the last pull', async () => {
 		const config = aConfig('cfg-1', 'PVT_1', 7);
 		unwrap(await app.projectConfigs.create(config));
 		const later = at('2026-11-04T09:00:00Z');
@@ -88,11 +88,11 @@ describe('Repositorio de Projects configurados', () => {
 		expect(loaded.columns.map((c) => c.name)).toEqual(['Doing', 'Todo']);
 	});
 
-	it('update de una configuración que no existe es NotFoundError', async () => {
+	it('update of a configuration that does not exist is NotFoundError', async () => {
 		expect(unwrapErr(await app.projectConfigs.update(aConfig('cfg-x', 'PVT_x', 9))).kind).toBe('NotFoundError');
 	});
 
-	it('el mismo Project no se puede dar de alta dos veces', async () => {
+	it('the same Project cannot be added twice', async () => {
 		unwrap(await app.projectConfigs.create(aConfig('cfg-1', 'PVT_1', 7)));
 		expect(unwrapErr(await app.projectConfigs.create(aConfig('cfg-2', 'PVT_1', 7))).kind).toBe('StorageError');
 	});

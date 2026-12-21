@@ -52,28 +52,28 @@ beforeEach(async () => {
 });
 
 /**
- * Coste de sincronizar un Project grande (600 items, 30 tuyos). En escritorio
- * cada petición a GitHub tarda del orden de un segundo y cada llamada a la base
- * de datos es un viaje por IPC a Rust: lo que se mide son esos viajes.
+ * Cost of syncing a large Project (600 items, 30 of them yours). On desktop
+ * each GitHub request takes around a second and each database call is an IPC
+ * round trip to Rust: those round trips are what is measured.
  */
-describe('Sincronizar un Project grande', () => {
-	it('la primera vez importa solo las tuyas', async () => {
+describe('Syncing a large Project', () => {
+	it('the first time it imports only yours', async () => {
 		const summary = unwrap(await sync.execute(configId));
 		expect(summary.pull.created).toBe(MINE);
-		// Lista ligera de 600 items en páginas de 100 y el detalle solo de las 30 tuyas.
+		// Light list of 600 items in pages of 100, and details only for your 30.
 		const details = github.requests.filter((r) => r.operation === 'ItemDetails').flatMap((r) => (r.variables as { ids: string[] }).ids);
 		expect(details).toHaveLength(MINE);
 		expect(github.requests.filter((r) => r.operation === 'ProjectItems')).toHaveLength(ITEMS / 100);
 	});
 
-	it('repetirla sin cambios en GitHub pide poco a GitHub y casi nada a la base de datos', async () => {
+	it('repeating it without changes on GitHub asks GitHub for little and the database for almost nothing', async () => {
 		unwrap(await sync.execute(configId));
 		const requests = github.requests.length;
 		app.db.calls.select = 0;
 		app.db.calls.transaction = 0;
 		const summary = unwrap(await sync.execute(configId));
 		expect(summary.pull).toMatchObject({ created: 0, updated: 0 });
-		// Antes: 13 peticiones a GitHub, 706 lecturas y 61 escrituras en la base.
+		// Before: 13 requests to GitHub, 706 reads and 61 writes to the database.
 		expect(github.requests.length - requests).toBeLessThanOrEqual(9);
 		expect(app.db.calls.select).toBeLessThanOrEqual(25);
 		expect(app.db.calls.transaction).toBeLessThanOrEqual(1);

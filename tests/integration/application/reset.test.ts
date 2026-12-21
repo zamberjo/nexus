@@ -7,7 +7,7 @@ import { FetchGraphQLTransport, InMemoryKeychain } from '../../support/in-memory
 import { RecordingBrowser } from '../../support/recording-browser';
 import { at, day, SequentialIds, TestClock, unwrap } from '../../support/fixtures';
 
-/** Tablas del esquema que guardan datos (sin las internas de SQLite ni las sombras de FTS). */
+/** Schema tables that hold data (without SQLite internals or FTS shadow tables). */
 function dataTables(db: NodeSqliteDatabase): string[] {
 	return (db.raw.prepare(`SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE 'tasks_fts%' ORDER BY name`).all() as { name: string }[]).map(
 		(r) => r.name
@@ -39,8 +39,8 @@ async function nexusWithData() {
 	return { db, credentials, nexus };
 }
 
-describe('Borrar todos los datos', () => {
-	it('vacía tareas, tiempo, planes y eventos, y quita el token del llavero', async () => {
+describe('Deleting all data', () => {
+	it('empties tasks, time, plans and events, and removes the token from the keychain', async () => {
 		const { db, credentials, nexus } = await nexusWithData();
 		expect(rows(db, 'SELECT id FROM tasks')).toHaveLength(1);
 
@@ -52,18 +52,18 @@ describe('Borrar todos los datos', () => {
 		expect(unwrap(await nexus.tasks.inbox.execute()).tasks).toEqual([]);
 	});
 
-	it('los ajustes vuelven a los de fábrica, igual que en una base de datos nueva', async () => {
+	it('settings go back to factory defaults, the same as in a new database', async () => {
 		const { db, nexus } = await nexusWithData();
 		unwrap(await nexus.resetAllData.execute());
 		const fresh = NodeSqliteDatabase.inMemory();
 		expect(rows(db, 'SELECT key, value FROM app_settings ORDER BY key')).toEqual(rows(fresh, 'SELECT key, value FROM app_settings ORDER BY key'));
 		expect(unwrap(await nexus.appearance.theme.execute())).toBe('system');
 		expect(unwrap(await nexus.preferences.get.execute()).stopTimerOnClose).toBe(true);
-		// El plan de hoy se vuelve a abrir con la capacidad por defecto.
+		// Today's plan opens again with the default capacity.
 		expect(unwrap(await nexus.planning.dayView.execute(null)).tasks).toEqual([]);
 	});
 
-	it('la lista de tablas que se vacían cubre todo el esquema (una tabla nueva hay que añadirla)', () => {
+	it('the list of wiped tables covers the whole schema (a new table has to be added to it)', () => {
 		const db = NodeSqliteDatabase.inMemory();
 		expect([...WIPED_TABLES, 'app_settings'].sort()).toEqual(dataTables(db));
 	});

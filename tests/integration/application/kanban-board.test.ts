@@ -53,12 +53,12 @@ beforeEach(async () => {
 
 afterEach(() => github.stop());
 
-describe('Tablero Kanban', () => {
-	it('sin Projects no hay tablero', async () => {
+describe('Kanban board', () => {
+	it('without Projects there is no board', async () => {
 		expect(unwrap(await board.execute(null))).toBeNull();
 	});
 
-	it('agrupa las tareas del Project por columna, en el orden de GitHub', async () => {
+	it('groups the Project tasks by column, in GitHub order', async () => {
 		const sprint = unwrap(await add.execute(mapping('PVT_sprint', 'PVTSSF_status')));
 		github.addItem('PVT_sprint', issue(1, 'opt_doing'));
 		github.addItem('PVT_sprint', issue(2, 'opt_todo'));
@@ -76,7 +76,7 @@ describe('Tablero Kanban', () => {
 		expect(view.withoutColumn.map((t) => t.title.value)).toEqual(['Issue 4']);
 	});
 
-	it('dentro de cada columna ordena como GitHub: por prioridad y, a igual prioridad, por su posición', async () => {
+	it('sorts each column like GitHub: by priority and, for equal priority, by position', async () => {
 		const sprint = unwrap(await add.execute(mapping('PVT_sprint', 'PVTSSF_status')));
 		for (const n of [4, 2, 3, 1]) github.addItem('PVT_sprint', issue(n, 'opt_todo'));
 		github.updateItem('PVTI_3', (item) => ({ ...item, values: { ...item.values, PVTSSF_priority: 'opt_p1' } }));
@@ -84,13 +84,13 @@ describe('Tablero Kanban', () => {
 		const todo = async () => unwrap(await board.execute(null))!.columns[0]!.tasks.map((t) => t.title.value);
 		expect(await todo()).toEqual(['Issue 3', 'Issue 4', 'Issue 2', 'Issue 1']);
 
-		// Si en GitHub se reordenan las tarjetas, la siguiente descarga lo trae.
+		// If the cards are reordered on GitHub, the next pull brings the new order.
 		github.moveItem('PVT_sprint', 'PVTI_1', 0);
 		unwrap(await sync.execute(sprint.id.value));
 		expect(await todo()).toEqual(['Issue 3', 'Issue 1', 'Issue 4', 'Issue 2']);
 	});
 
-	it('se puede pedir el tablero de otro Project; uno que no existe es NotFoundError', async () => {
+	it('the board of another Project can be requested; one that does not exist is NotFoundError', async () => {
 		unwrap(await add.execute(mapping('PVT_sprint', 'PVTSSF_status')));
 		const personal = unwrap(await add.execute(mapping('PVT_personal', 'PVTSSF_personal_status')));
 		const view = unwrap(await board.execute(personal.id.value))!;

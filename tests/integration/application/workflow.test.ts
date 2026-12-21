@@ -50,25 +50,25 @@ async function setup() {
 	};
 }
 
-describe('Flujo de trabajo de un Project', () => {
-	it('un Project nuevo mueve a su columna «en curso» al iniciar, y no mueve al completar', async () => {
+describe('Project workflow', () => {
+	it('a new Project moves to its "in progress" column on start, and does not move on complete', async () => {
 		const { config } = await setup();
 		expect((await config()).workflow).toEqual({ onStartTimerOptionId: 'opt_doing', onCompleteOptionId: null });
 	});
 
-	it('iniciar el cronómetro pasa a In Progress una tarea que estaba antes', async () => {
+	it('starting the timer moves a task from an earlier column to In Progress', async () => {
 		const { start, columnOf } = await setup();
 		unwrap(await start('todo'));
 		expect(await columnOf('todo')).toBe('In Progress');
 	});
 
-	it('pero no hace retroceder a una que ya está más adelante', async () => {
+	it('but does not move back one that is already further along', async () => {
 		const { start, columnOf } = await setup();
 		unwrap(await start('review'));
 		expect(await columnOf('review')).toBe('Tech validation');
 	});
 
-	it('sin regla, iniciar no mueve nada; y una tarea local no tiene columna', async () => {
+	it('without a rule, starting moves nothing; and a local task has no column', async () => {
 		const { start, columnOf, workflow } = await setup();
 		unwrap(await workflow(null, null));
 		unwrap(await start('todo'));
@@ -77,7 +77,7 @@ describe('Flujo de trabajo de un Project', () => {
 		expect(await columnOf('local')).toBeNull();
 	});
 
-	it('completar pasa a la columna elegida (p. ej. Tech validation) y la deja completada', async () => {
+	it('completing moves to the chosen column (e.g. Tech validation) and leaves it completed', async () => {
 		const { app, complete, columnOf, workflow } = await setup();
 		unwrap(await workflow('opt_doing', 'opt_techval'));
 		unwrap(await complete('todo'));
@@ -85,12 +85,12 @@ describe('Flujo de trabajo de un Project', () => {
 		expect(unwrap(await app.tasks.findById(aTask({ id: 'todo' }).id))?.isCompleted).toBe(true);
 	});
 
-	it('las columnas del flujo tienen que ser del Project', async () => {
+	it('the workflow columns must belong to the Project', async () => {
 		const { workflow } = await setup();
 		expect(unwrapErr(await workflow('opt_nope', null)).kind).toBe('ValidationError');
 	});
 
-	it('también guarda el redondeo y el cambio mínimo con que se sube el tiempo', async () => {
+	it('also saves the rounding and the minimum change used to push time', async () => {
 		const { configure, config } = await setup();
 		unwrap(await configure.execute('cfg', { onStartTimerOptionId: null, onCompleteOptionId: 'opt_done', roundingIncrementMinutes: 5, minimumDeltaMinutes: 0 }));
 		const saved = await config();
@@ -101,7 +101,7 @@ describe('Flujo de trabajo de un Project', () => {
 		);
 	});
 
-	it('si la columna de una regla desaparece de GitHub, la regla se queda sin destino', async () => {
+	it('if the column of a rule disappears from GitHub, the rule is left without a target', async () => {
 		const { app, workflow, config } = await setup();
 		unwrap(await workflow('opt_doing', 'opt_techval'));
 		const fewer = unwrap(combineAll([KanbanColumn.of('opt_todo', 'Todo'), KanbanColumn.of('opt_doing', 'In Progress')]));

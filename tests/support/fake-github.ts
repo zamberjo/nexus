@@ -2,11 +2,11 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import type { AddressInfo } from 'node:net';
 
 /**
- * GitHub falso para Vitest y los e2e: un servidor HTTP local que habla como la
- * API GraphQL v4 en lo que Nexus usa. No ejecuta GraphQL de verdad: reconoce la
- * operación por su nombre (`query Viewer { … }`) y responde con el estado que
- * el test haya preparado. Importa solo de `node:*` para poder usarse desde
- * cualquiera de los dos runners.
+ * Fake GitHub for Vitest and the e2e suite: a local HTTP server that speaks like
+ * the GraphQL v4 API for the parts Nexus uses. It doesn't really run GraphQL: it
+ * recognises the operation by its name (`query Viewer { … }`) and answers with
+ * the state the test has set up. It imports only from `node:*` so both runners
+ * can use it.
  */
 export interface FakeViewer {
 	readonly login: string;
@@ -17,7 +17,7 @@ export type FakeProjectField =
 	| { readonly id: string; readonly name: string; readonly dataType: 'SINGLE_SELECT'; readonly options: readonly { id: string; name: string }[] }
 	| { readonly id: string; readonly name: string; readonly dataType: 'NUMBER' | 'TEXT' | 'DATE' | 'ITERATION' };
 
-/** Project v2. Los de dueño `User` aparecen como propios del viewer; los de `Organization`, bajo su organización. */
+/** Project v2. Those owned by a `User` show up as the viewer's own; those owned by an `Organization`, under that organization. */
 export interface FakeProject {
 	readonly id: string;
 	readonly number: number;
@@ -39,7 +39,7 @@ export interface FakePullRequest {
 	/** ISO 8601. */
 	readonly updatedAt: string;
 	readonly branch?: string;
-	/** Checks del último commit: estado global de GitHub y cuántos pasan de cuántos. */
+	/** Checks of the last commit: GitHub's overall state and how many of how many pass. */
 	readonly checks?: { readonly state: 'SUCCESS' | 'FAILURE' | 'PENDING'; readonly passed: number; readonly total: number };
 }
 
@@ -51,26 +51,26 @@ export interface FakeIssue {
 	readonly repository: string;
 	readonly state?: 'OPEN' | 'CLOSED';
 	readonly assignees?: readonly string[];
-	/** PRs que cerrarán la issue (`closedByPullRequestsReferences`). */
+	/** PRs that will close the issue (`closedByPullRequestsReferences`). */
 	readonly pullRequests?: readonly FakePullRequest[];
 	readonly labels?: readonly { readonly name: string; readonly color: string }[];
 	readonly comments?: number;
-	/** Descripción ya en HTML (como `bodyHTML` de GitHub) y su markdown (`body`). */
+	/** Description already in HTML (like GitHub's `bodyHTML`) and its markdown (`body`). */
 	readonly bodyHtml?: string;
 	readonly body?: string;
-	/** Hilo de comentarios, en HTML y en markdown. */
+	/** Comment thread, in HTML and in markdown. */
 	readonly thread?: readonly { readonly author: string; readonly createdAt: string; readonly bodyHtml: string; readonly body?: string }[];
 }
 
-/** Item de un Project: una issue, un borrador, una PR o `null` (contenido que el token no ve). */
+/** Project item: an issue, a draft, a PR or `null` (content the token can't see). */
 export interface FakeProjectItem {
 	readonly id: string;
 	readonly content: ({ readonly type: 'Issue' } & FakeIssue) | { readonly type: 'DraftIssue'; readonly title: string } | { readonly type: 'PullRequest'; readonly id: string } | null;
-	/** Por id de campo: id de opción (single-select) o número. */
+	/** By field id: option id (single-select) or number. */
 	readonly values?: Readonly<Record<string, string | number>>;
 }
 
-/** Issue o PR que devuelven las búsquedas del Inbox (`search(type: ISSUE)`). */
+/** Issue or PR returned by the Inbox searches (`search(type: ISSUE)`). */
 export interface FakeSearchItem {
 	readonly type: 'Issue' | 'PullRequest';
 	readonly id: string;
@@ -79,7 +79,7 @@ export interface FakeSearchItem {
 	/** `owner/name`. */
 	readonly repository: string;
 	readonly author?: string;
-	/** ISO 8601; por defecto, `updatedAt`. */
+	/** ISO 8601; defaults to `updatedAt`. */
 	readonly createdAt?: string;
 	readonly updatedAt: string;
 	readonly state?: 'OPEN' | 'CLOSED' | 'MERGED';
@@ -91,14 +91,14 @@ export interface FakeSearchItem {
 	readonly reviewDecision?: 'REVIEW_REQUIRED' | 'CHANGES_REQUESTED' | 'APPROVED' | null;
 	readonly mergeable?: 'MERGEABLE' | 'CONFLICTING' | 'UNKNOWN';
 	readonly baseRefName?: string;
-	/** Checks del último commit: estado global y cada check con su conclusión. */
+	/** Checks of the last commit: overall state and each check with its conclusion. */
 	readonly checks?: { readonly state: 'SUCCESS' | 'FAILURE' | 'PENDING'; readonly runs: readonly { readonly name: string; readonly conclusion: string | null }[] };
 	readonly reviewRequests?: readonly ({ readonly login: string } | { readonly team: string })[];
-	/** Autor del último comentario de cada hilo de review sin resolver. */
+	/** Author of the last comment in each unresolved review thread. */
 	readonly unresolvedThreadsLastBy?: readonly string[];
-	/** Issues que cierra la PR (`closingIssuesReferences`). */
+	/** Issues the PR closes (`closingIssuesReferences`). */
 	readonly linkedIssues?: readonly { readonly repository: string; readonly number: number; readonly title: string }[];
-	/** Reviews de la PR, con lo que decidieron y sus comentarios de código. */
+	/** The PR's reviews, with their decision and their code comments. */
 	readonly reviews?: readonly {
 		readonly author: string;
 		readonly state: 'APPROVED' | 'CHANGES_REQUESTED' | 'COMMENTED' | 'DISMISSED';
@@ -112,7 +112,7 @@ export interface FakeSearchItem {
 	readonly thread?: readonly { readonly author: string; readonly createdAt: string; readonly bodyHtml: string; readonly body?: string }[];
 }
 
-/** Hilo de `GET /notifications`, en la forma de la API REST. */
+/** A `GET /notifications` thread, shaped like the REST API. */
 export interface FakeNotification {
 	readonly id: string;
 	readonly reason: string;
@@ -141,31 +141,31 @@ export class FakeGitHub {
 	private readonly forbiddenOwners = new Set<string>();
 	private readonly hiddenOrganizations = new Set<string>();
 	private readonly items = new Map<string, FakeProjectItem[]>();
-	/** PRs del usuario que devuelve la búsqueda (las más recientes primero) y su descripción. */
+	/** The user's PRs returned by the search (most recent first) and their description. */
 	readonly myPullRequests: (FakePullRequest & { body: string })[] = [];
 	/**
-	 * Resultados de las búsquedas del Inbox: la primera entrada cuyo `match`
-	 * aparezca en la consulta da sus items (sin ninguna, la búsqueda sale vacía).
+	 * Inbox search results: the first entry whose `match` appears in the query
+	 * gives its items (with none, the search comes back empty).
 	 */
 	readonly searches: { match: string; items: FakeSearchItem[] }[] = [];
-	/** Releases de cada repo (`owner/name`), de la más nueva a la más vieja. */
+	/** Releases per repo (`owner/name`), newest first. */
 	readonly releases = new Map<string, FakeRelease[]>();
-	/** Notificaciones (REST). Con `notificationsForbidden`, `GET /notifications` responde 403 como con un token de grano fino. */
+	/** Notifications (REST). With `notificationsForbidden`, `GET /notifications` answers 403 as it does for a fine-grained token. */
 	readonly notifications: FakeNotification[] = [];
 	notificationsForbidden = false;
-	/** Lo que se ha hecho con los hilos por REST: `done` (DELETE) o `muted` (PUT subscription). */
+	/** What was done to threads over REST: `done` (DELETE) or `muted` (PUT subscription). */
 	readonly threadActions: { action: 'done' | 'muted'; threadId: string }[] = [];
-	/** Comentarios publicados (`addComment`) y lo que se ha cerrado (`closeIssue`/`closePullRequest`). */
+	/** Posted comments (`addComment`) and what was closed (`closeIssue`/`closePullRequest`). */
 	readonly comments: { subjectId: string; body: string }[] = [];
 	readonly closed: string[] = [];
-	/** Máximo de items por página en `ProjectItems`, además del `first` que pida la consulta. */
+	/** Maximum items per page in `ProjectItems`, on top of the `first` the query asks for. */
 	itemsPageSize = 100;
 	/**
-	 * Si no es null, una página de `ProjectItems` con más items que este
-	 * número responde 200 sin cuerpo, como GitHub cuando la consulta le pesa.
+	 * When not null, a `ProjectItems` page with more items than this answers
+	 * 200 with no body, as GitHub does when the query is too heavy.
 	 */
 	emptyResponseAbovePageSize: number | null = null;
-	/** Si no es null, toda petición responde 403 de rate limit hasta esa fecha (epoch s). */
+	/** When not null, every request answers a rate-limit 403 until that time (epoch s). */
 	rateLimitResetEpochSeconds: number | null = null;
 
 	private constructor(private readonly server: Server) {}
@@ -178,7 +178,7 @@ export class FakeGitHub {
 		return fake;
 	}
 
-	/** Arranca en el puerto de `url` (la de otro GitHub falso ya parado): simula que GitHub vuelve tras caerse. */
+	/** Starts on the port of `url` (that of another fake GitHub already stopped): simulates GitHub coming back after an outage. */
 	static async startAt(url: string): Promise<FakeGitHub> {
 		let fake: FakeGitHub | null = null;
 		const server = createServer((req, res) => void fake!.handle(req, res));
@@ -191,7 +191,7 @@ export class FakeGitHub {
 		return `http://127.0.0.1:${(this.server.address() as AddressInfo).port}/graphql`;
 	}
 
-	/** Da por válido `token`, cuyo dueño es `viewer`. */
+	/** Accepts `token`, owned by `viewer`. */
 	acceptToken(token: string, viewer: FakeViewer): void {
 		this.tokens.set(token, viewer);
 	}
@@ -201,21 +201,21 @@ export class FakeGitHub {
 	}
 
 	/**
-	 * El token no puede leer los Projects de `login` (organización o el propio
-	 * usuario). GitHub responde entonces con datos parciales: `projectsV2: null`
-	 * en ese dueño y un error FORBIDDEN con su `path`, como hace con un PAT de
-	 * grano fino sin permiso de Projects.
+	 * The token can't read the Projects of `login` (an organization or the user
+	 * themselves). GitHub then answers with partial data: `projectsV2: null` on
+	 * that owner and a FORBIDDEN error with its `path`, as it does for a
+	 * fine-grained PAT without Projects permission.
 	 */
 	forbidProjectsOf(login: string): void {
 		this.forbiddenOwners.add(login);
 	}
 
-	/** Añade una issue (u otro contenido) al Project `projectId`. */
+	/** Adds an issue (or other content) to the Project `projectId`. */
 	addItem(projectId: string, item: FakeProjectItem): void {
 		this.items.set(projectId, [...(this.items.get(projectId) ?? []), item]);
 	}
 
-	/** Mueve una tarjeta dentro del Project (su posición manual en GitHub). */
+	/** Moves a card within the Project (its manual position on GitHub). */
 	moveItem(projectId: string, itemId: string, toIndex: number): void {
 		const list = [...(this.items.get(projectId) ?? [])];
 		const from = list.findIndex((i) => i.id === itemId);
@@ -225,7 +225,7 @@ export class FakeGitHub {
 		this.items.set(projectId, list);
 	}
 
-	/** Valor actual de un campo de un item (lo que GitHub mostraría). */
+	/** Current value of an item's field (what GitHub would show). */
 	itemValue(itemId: string, fieldId: string): string | number | undefined {
 		for (const list of this.items.values()) {
 			const item = list.find((i) => i.id === itemId);
@@ -234,7 +234,7 @@ export class FakeGitHub {
 		return undefined;
 	}
 
-	/** Asignados actuales de la issue con ese node id (lo que mostraría GitHub). */
+	/** Current assignees of the issue with that node id (what GitHub would show). */
 	issueAssignees(issueNodeId: string): readonly string[] | undefined {
 		for (const list of this.items.values()) {
 			const item = list.find((i) => i.content?.type === 'Issue' && i.content.id === issueNodeId);
@@ -243,8 +243,7 @@ export class FakeGitHub {
 		return undefined;
 	}
 
-	/** Sustituye un item ya añadido, p. ej. para moverlo de columna o cerrar su issue. */
-	/** Cambia las opciones de un campo single-select (añadir, renombrar o quitar columnas en GitHub). */
+	/** Changes the options of a single-select field (adding, renaming or removing columns on GitHub). */
 	setFieldOptions(projectId: string, fieldId: string, options: readonly { id: string; name: string }[]): void {
 		const index = this.projects.findIndex((p) => p.id === projectId);
 		const project = this.projects[index];
@@ -252,6 +251,7 @@ export class FakeGitHub {
 		this.projects[index] = { ...project, fields: project.fields.map((f) => (f.id === fieldId ? { ...f, options } : f)) };
 	}
 
+	/** Replaces an already added item, e.g. to move it to another column or close its issue. */
 	updateItem(itemId: string, change: (item: FakeProjectItem) => FakeProjectItem): void {
 		for (const [projectId, list] of this.items) {
 			this.items.set(projectId, list.map((item) => (item.id === itemId ? change(item) : item)));
@@ -259,9 +259,9 @@ export class FakeGitHub {
 	}
 
 	/**
-	 * La organización no sale en `viewer.organizations`, pero sus Projects se
-	 * pueden pedir directamente (`organization(login)`). Pasa con un PAT de
-	 * grano fino cuyo dueño es la organización.
+	 * The organization isn't listed in `viewer.organizations`, but its Projects
+	 * can be requested directly (`organization(login)`). This happens with a
+	 * fine-grained PAT owned by the organization.
 	 */
 	hideOrganization(login: string): void {
 		this.hiddenOrganizations.add(login);
@@ -295,7 +295,7 @@ export class FakeGitHub {
 		return errors.length === 0 ? { data } : { data, errors };
 	}
 
-	/** `organization(login).projectV2(number)` o `user(login)…`, con los errores que daría GitHub. */
+	/** `organization(login).projectV2(number)` or `user(login)…`, with the errors GitHub would give. */
 	private ownerProject(type: 'Organization' | 'User', variables: unknown): unknown {
 		const { login, number } = (variables ?? {}) as { login?: string; number?: number };
 		const owned = this.projects.filter((p) => p.owner.type === type && p.owner.login.toLowerCase() === login?.toLowerCase());
@@ -322,7 +322,7 @@ export class FakeGitHub {
 		return { data: { owner: { projectV2: projectNode(project, false) } } };
 	}
 
-	/** API REST de notificaciones: listar, marcar como hecho (DELETE) y silenciar (PUT subscription). */
+	/** Notifications REST API: list, mark as done (DELETE) and mute (PUT subscription). */
 	private handleRest(req: IncomingMessage, res: ServerResponse, token: string | null): void {
 		if (token === null || !this.tokens.has(token)) return send(res, 401, { message: 'Bad credentials' });
 		if (this.notificationsForbidden) return send(res, 403, { message: 'Resource not accessible by personal access token' });
@@ -372,7 +372,7 @@ export class FakeGitHub {
 		for await (const chunk of req) chunks.push(chunk as Buffer);
 		const body = safeJson(Buffer.concat(chunks).toString('utf8')) as { query?: unknown; variables?: unknown } | null;
 		const token = /^bearer\s+(.+)$/i.exec(req.headers.authorization ?? '')?.[1] ?? null;
-		// Las llamadas REST se registran como «GET /notifications…».
+		// REST calls are recorded as "GET /notifications…".
 		const operation =
 			typeof body?.query === 'string' ? (/^\s*(?:query|mutation)\s+(\w+)/.exec(body.query)?.[1] ?? null) : req.url?.startsWith('/notifications') ? `${req.method} ${req.url.split('?')[0]}` : null;
 		this.requests.push({ token, operation, variables: body?.variables ?? null });
@@ -445,7 +445,7 @@ export class FakeGitHub {
 									author: { login: c.author }
 								}))
 							},
-							// Solo las PRs de las búsquedas traen reviews.
+							// Only PRs from the searches carry reviews.
 							...(searched?.type === 'PullRequest'
 								? {
 										reviews: {
@@ -534,7 +534,7 @@ export class FakeGitHub {
 				const pr = this.myPullRequests.find((p) => p.id === id);
 				if (pr === undefined || typeof text !== 'string') return send(res, 200, { data: { updatePullRequest: null }, errors: [{ type: 'NOT_FOUND', message: 'no such pull request' }] });
 				pr.body = text;
-				// Como GitHub: «Closes owner/repo#n» enlaza la PR con esa issue (Development).
+				// Like GitHub: "Closes owner/repo#n" links the PR to that issue (Development).
 				for (const match of text.matchAll(/closes\s+([\w.-]+\/[\w.-]+)#(\d+)/gi)) {
 					for (const [projectId, list] of this.items) {
 						this.items.set(
@@ -666,7 +666,7 @@ function itemNode(item: FakeProjectItem, fields: readonly FakeProjectField[]): u
 						}
 					: { __typename: content.type },
 		fieldValues: {
-			// Cada valor con el tipo de su campo: opción (por id), número, texto, fecha o iteración (por título).
+			// Each value with its field's type: option (by id), number, text, date or iteration (by title).
 			nodes: Object.entries(item.values ?? {}).map(([fieldId, value]) => {
 				const def = fields.find((f) => f.id === fieldId);
 				const ref = { id: fieldId, name: def?.name ?? fieldId, dataType: def?.dataType ?? (typeof value === 'number' ? 'NUMBER' : 'SINGLE_SELECT') };
@@ -681,7 +681,7 @@ function itemNode(item: FakeProjectItem, fields: readonly FakeProjectField[]): u
 	};
 }
 
-/** `statusCheckRollup` con `passed` CheckRun en éxito y el resto fallidos (o en curso si está pendiente). */
+/** `statusCheckRollup` with `passed` CheckRuns succeeded and the rest failed (or in progress when pending). */
 function rollup(checks: NonNullable<FakePullRequest['checks']>): unknown {
 	const failing = checks.total - checks.passed;
 	const counts = [{ state: 'SUCCESS', count: checks.passed }];

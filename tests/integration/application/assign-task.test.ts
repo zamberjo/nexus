@@ -50,8 +50,8 @@ beforeEach(async () => {
 
 afterEach(() => github.stop());
 
-describe('Asignar una tarea', () => {
-	it('añade y quita personas en GitHub y en la tarea', async () => {
+describe('Assigning a task', () => {
+	it('adds and removes people on GitHub and on the task', async () => {
 		const task = unwrap(await assign.execute({ taskId, logins: ['marta-r', 'jl'] }));
 		expect(task.details.assignees).toEqual(['marta-r', 'jl']);
 		expect(github.issueAssignees('I_1')).toEqual(['marta-r', 'jl']);
@@ -61,19 +61,19 @@ describe('Asignar una tarea', () => {
 		expect(unwrap(await app.tasks.findById(task.id))?.details.assignees).toEqual(['marta-r', 'jl']);
 	});
 
-	it('sin cambios no llama a ninguna mutación', async () => {
+	it('without changes it calls no mutation', async () => {
 		const before = github.requests.length;
 		unwrap(await assign.execute({ taskId, logins: ['octo-nexus'] }));
 		expect(github.requests.length).toBe(before);
 	});
 
-	it('un usuario que no existe en GitHub es un error y la tarea no cambia', async () => {
+	it('a user that does not exist on GitHub is an error and the task does not change', async () => {
 		expect(unwrapErr(await assign.execute({ taskId, logins: ['ghost'] })).kind).toBe('GitHubApiError');
 		const task = unwrap(await app.tasks.findByIssue(unwrap(GitHubIssueId.of({ repository: 'acme/api', number: 1, nodeId: 'I_1' }))))!;
 		expect(task.details.assignees).toEqual(['octo-nexus']);
 	});
 
-	it('una tarea local no se puede asignar', async () => {
+	it('a local task cannot be assigned', async () => {
 		const local = unwrap(await new CreateTask(app.factory, app.tasks).execute({ title: 'L', priority: null, estimateMinutes: null, dueDate: null }));
 		expect(unwrapErr(await assign.execute({ taskId: local.id.value, logins: ['jl'] })).kind).toBe('TaskNotLinkedToIssueError');
 	});

@@ -18,7 +18,7 @@ async function setup() {
 	return { app, start, resolve, entriesOf };
 }
 
-/** Cronómetro de «Informe» desde las 09:00; inactivo de 10:00 a 10:30; se vuelve a las 10:30. */
+/** Timer on «Informe» since 09:00; idle from 10:00 to 10:30; back at 10:30. */
 async function idleWhileTiming() {
 	const s = await setup();
 	unwrap(await s.start.execute({ taskId: 'informe', note: null }));
@@ -28,14 +28,14 @@ async function idleWhileTiming() {
 
 const IDLE = { fromEpochMs: ms('2026-11-03T10:00:00Z'), toEpochMs: ms('2026-11-03T10:30:00Z') };
 
-describe('Un rato sin actividad con el cronómetro en marcha', () => {
-	it('«seguía trabajando» no toca nada: el rato cuenta', async () => {
+describe('An idle period with the timer running', () => {
+	it('"I was still working" changes nothing: the period counts', async () => {
 		const { resolve, entriesOf } = await idleWhileTiming();
 		unwrap(await resolve.execute({ ...IDLE, resolution: { kind: 'keep' } }));
 		expect(await entriesOf('informe')).toEqual([[ms('2026-11-03T09:00:00Z'), null]]);
 	});
 
-	it('un descanso corta el cronómetro al irse y lo vuelve a arrancar al volver', async () => {
+	it('a break cuts the timer when you left and starts it again when you come back', async () => {
 		const { resolve, entriesOf } = await idleWhileTiming();
 		unwrap(await resolve.execute({ ...IDLE, resolution: { kind: 'break' } }));
 		expect(await entriesOf('informe')).toEqual([
@@ -44,7 +44,7 @@ describe('Un rato sin actividad con el cronómetro en marcha', () => {
 		]);
 	});
 
-	it('dedicarlo a otra tarea lo imputa a esa tarea y el cronómetro sigue con la suya', async () => {
+	it('assigning it to another task logs it there and the timer keeps running on its own task', async () => {
 		const { resolve, entriesOf } = await idleWhileTiming();
 		unwrap(await resolve.execute({ ...IDLE, resolution: { kind: 'assign', taskId: 'reunion' } }));
 		expect(await entriesOf('reunion')).toEqual([[ms('2026-11-03T10:00:00Z'), ms('2026-11-03T10:30:00Z')]]);
@@ -55,8 +55,8 @@ describe('Un rato sin actividad con el cronómetro en marcha', () => {
 	});
 });
 
-describe('Un rato sin actividad sin cronómetro', () => {
-	it('se puede imputar a una tarea', async () => {
+describe('An idle period with no timer', () => {
+	it('can be logged to a task', async () => {
 		const { app, resolve, entriesOf } = await setup();
 		app.clock.set('2026-11-03T10:30:00Z');
 		unwrap(await resolve.execute({ ...IDLE, resolution: { kind: 'assign', taskId: 'reunion' } }));
@@ -64,7 +64,7 @@ describe('Un rato sin actividad sin cronómetro', () => {
 		expect(unwrap(await app.timeEntries.findRunning())).toBeNull();
 	});
 
-	it('un descanso no hace nada', async () => {
+	it('a break does nothing', async () => {
 		const { app, resolve, entriesOf } = await setup();
 		app.clock.set('2026-11-03T10:30:00Z');
 		unwrap(await resolve.execute({ ...IDLE, resolution: { kind: 'break' } }));

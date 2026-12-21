@@ -23,8 +23,8 @@ beforeEach(async () => {
 	stop = new StopTimer(app.timeEntries, app.clock);
 });
 
-describe('Cronómetro único', () => {
-	it('arrancar el de otra tarea para el anterior en el mismo instante', async () => {
+describe('Single timer', () => {
+	it('starting another task timer stops the previous one at the same instant', async () => {
 		unwrap(await start.execute({ taskId: a.id.value, note: null }));
 		app.clock.set('2026-11-03T09:25:00Z');
 
@@ -35,18 +35,18 @@ describe('Cronómetro único', () => {
 		expect(unwrap(await app.timeEntries.findRunning())?.taskId.value).toBe(b.id.value);
 	});
 
-	it('arrancar el que ya corre es un error y no abre otra entrada', async () => {
+	it('starting the one already running is an error and opens no other entry', async () => {
 		unwrap(await start.execute({ taskId: a.id.value, note: null }));
 		expect(unwrapErr(await start.execute({ taskId: a.id.value, note: null })).kind).toBe('TimerAlreadyRunningError');
 		expect(unwrap(await app.timeEntries.findByTask(a.id))).toHaveLength(1);
 	});
 
-	it('no se puede cronometrar una tarea completada', async () => {
+	it('a completed task cannot be timed', async () => {
 		unwrap(await new CompleteTask(app.tasks, app.timeEntries, app.clock, app.projectConfigs).execute(a.id.value));
 		expect(unwrapErr(await start.execute({ taskId: a.id.value, note: null })).kind).toBe('TaskAlreadyCompletedError');
 	});
 
-	it('pausar y reanudar deja dos entradas auditables', async () => {
+	it('pausing and resuming leaves two auditable entries', async () => {
 		unwrap(await start.execute({ taskId: a.id.value, note: null }));
 		app.clock.set('2026-11-03T09:30:00Z');
 		unwrap(await stop.execute());
@@ -59,15 +59,15 @@ describe('Cronómetro único', () => {
 		expect(entries.map((e) => e.elapsedMs(app.clock.now()) / 60_000)).toEqual([30, 15]);
 	});
 
-	it('parar sin cronómetro en marcha es NoRunningTimerError', async () => {
+	it('stopping with no running timer is NoRunningTimerError', async () => {
 		expect(unwrapErr(await stop.execute()).kind).toBe('NoRunningTimerError');
 	});
 });
 
-describe('Imputación manual', () => {
+describe('Manual time logging', () => {
 	const log = () => new LogManualTime(app.tasks, app.timeEntries, app.ids, app.clock);
 
-	it('guarda un bloque cerrado con su nota', async () => {
+	it('saves a closed block with its note', async () => {
 		const entry = unwrap(
 			await log().execute({
 				taskId: a.id.value,
@@ -80,7 +80,7 @@ describe('Imputación manual', () => {
 		expect(unwrap(await app.timeEntries.findById(entry.id))?.note).toBe('pairing');
 	});
 
-	it('rechaza rangos invertidos o de menos de un minuto', async () => {
+	it('rejects reversed ranges or ranges shorter than a minute', async () => {
 		const t = Date.parse('2026-11-02T15:00:00Z');
 		expect(unwrapErr(await log().execute({ taskId: a.id.value, startedAtEpochMs: t, endedAtEpochMs: t - 1, note: null })).kind).toBe('ValidationError');
 		expect(unwrapErr(await log().execute({ taskId: a.id.value, startedAtEpochMs: t, endedAtEpochMs: t + 30_000, note: null })).kind).toBe('EmptyTimeEntryError');

@@ -35,8 +35,8 @@ beforeEach(async () => {
 });
 afterEach(() => github.stop());
 
-describe('Descripción y comentarios de una issue', () => {
-	it('se piden a GitHub por el id de la issue de la tarea', async () => {
+describe('Description and comments of an issue', () => {
+	it('are requested from GitHub by the id of the task issue', async () => {
 		const result = unwrap(await conversation.execute('gh'));
 		expect(result?.description.bodyHtml).toBe('<p>Hola</p>');
 		expect(result?.comments.map((c) => [c.author, c.bodyHtml, c.createdAtEpochMs])).toEqual([['marta-r', '<p>Vale</p>', Date.parse('2026-12-01T10:00:00Z')]]);
@@ -44,12 +44,12 @@ describe('Descripción y comentarios de una issue', () => {
 		expect(github.requests.at(-1)).toMatchObject({ operation: 'IssueConversation', variables: { id: 'I_kwDOA42' } });
 	});
 
-	it('una tarea local no tiene, y no se pregunta a GitHub', async () => {
+	it('a local task has none, and GitHub is not asked', async () => {
 		expect(unwrap(await conversation.execute('local'))).toBeNull();
 		expect(github.requests).toHaveLength(0);
 	});
 
-	it('una tarea que no existe es NotFoundError', async () => {
+	it('a task that does not exist is NotFoundError', async () => {
 		expect(unwrapErr(await conversation.execute('nope')).kind).toBe('NotFoundError');
 	});
 });

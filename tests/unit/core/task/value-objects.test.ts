@@ -4,8 +4,8 @@ import { KanbanColumn } from '#core/domain/task/kanban-column';
 import { TaskTitle } from '#core/domain/task/task-title';
 import { unwrap, unwrapErr } from '../../../support/fixtures';
 
-describe('Referencias de GitHub', () => {
-	it('repositorio: valida owner/name y compara sin distinguir mayúsculas', () => {
+describe('GitHub references', () => {
+	it('repository: validates owner/name and compares ignoring case', () => {
 		const repo = unwrap(RepositoryRef.parse('Acme/Web-App'));
 		expect(repo.slug).toBe('Acme/Web-App');
 		expect(repo.equals(unwrap(RepositoryRef.parse('acme/web-app')))).toBe(true);
@@ -13,7 +13,7 @@ describe('Referencias de GitHub', () => {
 		expect(unwrapErr(RepositoryRef.parse('-acme/web')).field).toBe('repository.owner');
 	});
 
-	it('issue: la identidad es repo + número (el nodeId no participa)', () => {
+	it('issue: identity is repo + number (the nodeId does not count)', () => {
 		const a = unwrap(GitHubIssueId.of({ repository: 'acme/web', number: 1, nodeId: 'I_a' }));
 		const b = unwrap(GitHubIssueId.of({ repository: 'ACME/web', number: 1, nodeId: 'I_b' }));
 		expect(a.equals(b)).toBe(true);
@@ -22,13 +22,13 @@ describe('Referencias de GitHub', () => {
 	});
 });
 
-describe('KanbanColumn y TaskTitle', () => {
-	it('una columna es la misma opción aunque cambie su nombre', () => {
+describe('KanbanColumn and TaskTitle', () => {
+	it('a column is the same option even if its name changes', () => {
 		expect(unwrap(KanbanColumn.of('o1', 'Todo')).equals(unwrap(KanbanColumn.of('o1', 'Backlog')))).toBe(true);
 		expect(unwrapErr(KanbanColumn.of(' ', 'Todo')).field).toBe('kanbanColumn.optionId');
 	});
 
-	it('el título se normaliza y respeta el límite de GitHub', () => {
+	it('the title is normalised and respects the GitHub limit', () => {
 		expect(unwrap(TaskTitle.of('  a \n b ')).value).toBe('a b');
 		expect(unwrapErr(TaskTitle.of('x'.repeat(257))).kind).toBe('ValidationError');
 	});

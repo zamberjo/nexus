@@ -16,26 +16,26 @@ function run(samples: [number, number | null][]) {
 	return { state, periods };
 }
 
-describe('Detectar que el usuario se fue y ha vuelto', () => {
-	it('sin pasar del umbral no hay nada que preguntar', () => {
+describe('Detecting that the user left and came back', () => {
+	it('below the threshold there is nothing to ask', () => {
 		expect(run([[0, 0], [5, 5], [9, 9], [10, 0]]).periods).toEqual([]);
 	});
 
-	it('al volver, el rato va desde que dejó de haber actividad hasta la última actividad', () => {
-		// Sin actividad desde el minuto 2; a los 12 pasa el umbral; vuelve en el 30 (la muestra del 31 dice 1 min).
+	it('on return, the period runs from when activity stopped until the last activity', () => {
+		// No activity since minute 2; the threshold passes at 12; back at 30 (the sample at 31 says 1 min).
 		expect(run([[0, 0], [12, 10], [20, 18], [31, 1]]).periods).toEqual([{ from: 2, to: 30 }]);
 	});
 
-	it('el inicio no se mueve mientras sigue ausente', () => {
+	it('the start does not move while still away', () => {
 		const { state } = run([[12, 10], [40, 38]]);
 		expect(state.awaySinceEpochMs).toBe(T0 + 2 * MIN);
 	});
 
-	it('si el escritorio no dice la inactividad, no pregunta nunca', () => {
+	it('if the desktop does not report idle time, it never asks', () => {
 		expect(run([[0, null], [30, null]]).periods).toEqual([]);
 	});
 
-	it('dos ausencias dan dos ratos', () => {
+	it('two absences give two periods', () => {
 		expect(run([[12, 10], [15, 0], [40, 11], [50, 0]]).periods).toEqual([{ from: 2, to: 15 }, { from: 29, to: 50 }]);
 	});
 });
