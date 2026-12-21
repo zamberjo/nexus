@@ -1,4 +1,5 @@
 import type { Task } from '#core/domain/task/task';
+import { t } from './i18n';
 
 /** Qué hace Enter en «Añadir al plan…»: planificar una tarea que ya existe o crear una local. */
 export type PlanAddOption = { readonly kind: 'task'; readonly task: Task } | { readonly kind: 'create'; readonly title: string };
@@ -32,7 +33,7 @@ export function planAddChoice(text: string, found: readonly Task[], plannedIds: 
 
 	if (isIssueRef(title)) {
 		if (tasks.length > 0) return { options: tasks, selected: 0, message: null };
-		const message = open.length > 0 ? `${title} ya está en el plan` : `No hay ninguna tarea abierta con la issue ${title}. Sincroniza el Project o comprueba el número.`;
+		const message = open.length > 0 ? t('today.planAdd.alreadyPlanned', { ref: title }) : t('today.planAdd.notImported', { ref: title });
 		return { options: [], selected: -1, message };
 	}
 

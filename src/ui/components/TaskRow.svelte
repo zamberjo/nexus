@@ -17,6 +17,7 @@
 	import PrStack from './PrStack.svelte';
 	import { dragSource, dropZone } from '../pointer-drag';
 	import ChecksBadge from './ChecksBadge.svelte';
+	import { t } from '../i18n';
 
 	/**
 	 * Fila de una tarea (rediseño 1.1): ocho elementos siempre a la vista
@@ -34,7 +35,7 @@
 		tracked = null,
 		variant = 'plan',
 		density = 'compact',
-		dayLabel = 'hoy',
+		dayLabel = t('today.dayLabel.today'),
 		priorityName = null,
 		onMove,
 		onEstimate,
@@ -147,12 +148,12 @@
 				<a
 					href={taskHref(task.id.value)}
 					class="truncate text-[15px] leading-[22px] font-medium tracking-[-0.005em] hover:underline {task.isCompleted ? 'text-text-3 line-through' : ''}"
-					data-tip="{task.title.value} · abrir el detalle"
+					data-tip={t('today.row.openDetail', { title: task.title.value })}
 					data-testid="task-title">{task.title.value}</a
 				>
 			</div>
 			<div class="flex min-w-0 items-center gap-2 overflow-hidden text-xs whitespace-nowrap text-text-3" data-testid="task-line2">
-				<span class="num flex-none text-[11.5px]" data-testid="task-issue">{task.github?.issue.toString() ?? 'local'}</span>
+				<span class="num flex-none text-[11.5px]" data-testid="task-issue">{task.github?.issue.toString() ?? t('today.row.local')}</span>
 				<ColumnChip current={task.kanbanColumn} {columns} onMove={columns.length > 0 ? onMove : null} />
 				{#each task.details.labels.slice(0, 2) as label (label.name)}<LabelChip {label} />{/each}
 				{#if task.details.assignees.length > 0}
@@ -162,7 +163,7 @@
 				{/if}
 				{#if mainPr !== null}<span class="flex flex-none items-center gap-1.5"><PrBadge pr={mainPr} taskId={task.id.value} showState />{#if mainPr.checks}<ChecksBadge checks={mainPr.checks} />{/if}</span>{/if}
 				{#if task.details.commentCount > 0}
-					<span class="num inline-flex flex-none items-center gap-[3px] text-[11.5px]" data-tip="{task.details.commentCount} comentarios en GitHub" data-testid="task-comments"
+					<span class="num inline-flex flex-none items-center gap-[3px] text-[11.5px]" data-tip={t('today.row.comments', { count: task.details.commentCount })} data-testid="task-comments"
 						><MessageSquare size={13} strokeWidth={1.75} aria-hidden="true" />{task.details.commentCount}</span
 					>
 				{/if}
@@ -174,26 +175,26 @@
 			<a
 				href={taskHref(task.id.value)}
 				class="truncate text-[13.5px] font-medium hover:underline {task.isCompleted ? 'text-text-3 line-through' : ''}"
-				data-tip="{task.title.value} · abrir el detalle"
+				data-tip={t('today.row.openDetail', { title: task.title.value })}
 				data-testid="task-title">{task.title.value}</a
 			>
 		</div>
-		<span class="num w-[112px] flex-none truncate text-[11.5px] text-text-3" data-testid="task-issue">{task.github?.issue.toString() ?? 'local'}</span>
+		<span class="num w-[112px] flex-none truncate text-[11.5px] text-text-3" data-testid="task-issue">{task.github?.issue.toString() ?? t('today.row.local')}</span>
 		<div class="flex w-[100px] flex-none"><ColumnChip current={task.kanbanColumn} {columns} onMove={columns.length > 0 ? onMove : null} /></div>
 		<PrStack prs={task.linkedPullRequests} taskId={task.id.value} width={76} />
 	{/if}
 	<div class="flex flex-none flex-col items-end gap-px {comfortable ? 'w-[84px]' : 'w-[54px]'}">
 		<EstimatePicker value={task.estimate?.minutes ?? null} testId="task-estimate" compact emphasis={comfortable} onpick={(m) => onEstimate(m === null ? '' : String(m))} />
-		{#if comfortable}<span class="pr-1.5 text-[11px] text-text-3">{task.estimate === null ? 'sin estimar' : 'estimado'}</span>{/if}
+		{#if comfortable}<span class="pr-1.5 text-[11px] text-text-3">{task.estimate === null ? t('common.unestimated') : t('today.row.estimated')}</span>{/if}
 	</div>
 	<div
 		class="num flex flex-none flex-col items-end gap-px {comfortable ? 'w-[84px]' : 'w-[50px]'}"
 		data-testid={tracked === null ? undefined : 'task-tracked'}
-		data-tip={tracked === null ? undefined : `Imputado ${dayLabel}${tracked.total > 0 ? ` · ${formatMinutes(tracked.total)} en total` : ''}`}
+		data-tip={tracked === null ? undefined : t('today.row.trackedTip', dayLabel, tracked.total > 0 ? formatMinutes(tracked.total) : null)}
 	>
 		{#if tracked !== null}
 			<span class="{comfortable ? 'text-[12.5px]' : 'text-xs'} {tracked.day === 0 ? 'text-text-3' : 'text-text-2'}" data-testid="task-tracked-day">{tracked.day === 0 ? '—' : formatMinutes(tracked.day)}</span>
-			{#if comfortable}<span class="text-[11px] text-text-3" data-testid="task-tracked-label">{tracked.day === 0 ? 'sin imputar' : 'imputado'}</span>{/if}
+			{#if comfortable}<span class="text-[11px] text-text-3" data-testid="task-tracked-label">{tracked.day === 0 ? t('today.row.untracked') : t('today.row.tracked')}</span>{/if}
 		{/if}
 	</div>
 	<div class="relative flex w-16 flex-none items-center justify-end {reveal}" data-testid="task-actions">
@@ -201,10 +202,10 @@
 			<button
 				type="button"
 				class="nx-icon-btn"
-				aria-label="Imputar tiempo (I)"
+				aria-label={t('today.row.logMenu.button')}
 				aria-haspopup="menu"
 				aria-expanded={logMenu}
-				data-tip="Imputar tiempo: +15 min, +30 min, +1 h u otra cantidad (I)"
+				data-tip={t('today.row.logMenu.buttonTip')}
 				onclick={() => (logMenu ? (logMenu = false) : openLog())}
 				data-testid="task-log"><ClockPlus size={15} strokeWidth={1.75} /></button
 			>
@@ -215,7 +216,7 @@
 				bind:this={menu}
 				class="nx-palette-in absolute top-8 right-0 z-30 w-[190px] rounded-lg border border-border-strong bg-elevated p-1 shadow-1"
 				role="menu"
-				aria-label="Imputar tiempo"
+				aria-label={t('today.row.logMenu.label')}
 				tabindex="-1"
 				onkeydown={onMenuKeydown}
 				data-testid="task-log-menu"
@@ -225,10 +226,10 @@
 						type="button"
 						role="menuitem"
 						class="flex h-7 w-full items-center gap-2 rounded-[5px] px-2 text-left text-[12.5px] text-text-2 hover:bg-active hover:text-text focus:bg-active focus:text-text focus:outline-none"
-						data-tip="Imputar {formatMinutes(minutes)} terminando ahora"
+						data-tip={t('today.row.logMenu.presetTip', { amount: formatMinutes(minutes) })}
 						onclick={() => log(minutes)}
 						data-testid="task-log-option"
-						data-minutes={minutes}><span class="flex-1">+{minutes === 60 ? '1 h' : `${minutes} min`}</span><Kbd keys={[String(i + 1)]} /></button
+						data-minutes={minutes}><span class="flex-1">{t('today.row.logMenu.preset', minutes)}</span><Kbd keys={[String(i + 1)]} /></button
 					>
 				{/each}
 				{#if other === null}
@@ -236,9 +237,9 @@
 						type="button"
 						role="menuitem"
 						class="flex h-7 w-full items-center gap-2 rounded-[5px] px-2 text-left text-[12.5px] text-text-2 hover:bg-active hover:text-text focus:bg-active focus:text-text focus:outline-none"
-						data-tip="Escribir cuánto: 45, 1h, 1h30"
+						data-tip={t('today.row.logMenu.otherTip')}
 						onclick={() => (other = '')}
-						data-testid="task-log-other"><span class="flex-1">Otra cantidad…</span><Kbd keys={['T']} /></button
+						data-testid="task-log-other"><span class="flex-1">{t('today.row.logMenu.other')}</span><Kbd keys={['T']} /></button
 					>
 				{:else}
 					<form
@@ -253,25 +254,25 @@
 						<input
 							bind:value={other}
 							autofocus
-							placeholder="45, 1h, 1h30"
-							aria-label="Tiempo a imputar"
+							placeholder={t('today.row.logMenu.otherPlaceholder')}
+							aria-label={t('today.row.logMenu.otherLabel')}
 							aria-invalid={other !== '' && parseDuration(other ?? '') === null}
 							class="nx-field nx-field-sm num w-full"
 							data-testid="task-log-minutes"
 						/>
-						{#if other !== '' && parseDuration(other ?? '') === null}<span class="text-[11.5px] text-err">Usa 1h, 90m o 1h30m</span>{/if}
+						{#if other !== '' && parseDuration(other ?? '') === null}<span class="text-[11.5px] text-err">{t('today.row.logMenu.otherInvalid')}</span>{/if}
 					</form>
 				{/if}
 			</div>
 		{/if}
 	</div>
 	<button
-		data-tip={running ? 'Pausar el cronómetro de esta tarea (Ctrl .)' : 'Cronometrar esta tarea; para el que estuviera en marcha (Ctrl ↵)'}
+		data-tip={running ? t('today.row.timerPauseTip') : t('today.row.timerStartTip')}
 		type="button"
 		class="inline-flex {comfortable ? 'size-8' : 'size-7'} flex-none items-center justify-center rounded-full border {running
 			? 'border-transparent bg-ok/18 text-ok'
 			: 'border-border-strong text-text-2 hover:bg-hover'}"
-		aria-label={running ? 'Pausar cronómetro' : 'Iniciar cronómetro'}
+		aria-label={running ? t('today.row.timerPause') : t('today.row.timerStart')}
 		onclick={onToggleTimer}
 		data-testid={running ? 'task-timer-stop' : 'task-timer-start'}
 	>

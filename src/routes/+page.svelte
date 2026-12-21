@@ -35,6 +35,7 @@
 	import type { GitHubProjectConfig } from '#core/domain/project/github-project-config';
 	import { priorityName } from '#ui/priority-name';
 	import { densityOf, toggleDensity } from '#ui/density.svelte';
+	import { t } from '#ui/i18n';
 
 	// Vista Hoy: el plan del día con su capacidad, la propuesta automática y lo pendiente.
 	let date = $state<string | null>(null);
@@ -49,13 +50,13 @@
 		skipped: readonly { task: Task; reason: AutoScheduleSkipReason }[];
 		remainingAfter: string;
 	} | null>(null);
-	let status = $state('abriendo la base de datos…');
+	let status = $state(t('today.status.opening'));
 	let error = $state<string | null>(null);
 	let newTitle = $state('');
 	let selectedId = $state<string | null>(null);
 	let capacityInput = $state<HTMLInputElement | null>(null);
 
-	const SKIP_REASON: Record<AutoScheduleSkipReason, string> = { no_estimate: 'sin estimar', does_not_fit: 'no cabe' };
+	const SKIP_REASON: Record<AutoScheduleSkipReason, string> = { no_estimate: t('common.unestimated'), does_not_fit: t('today.proposal.doesNotFit') };
 
 	const planIds = $derived(new Set(view?.tasks.map((t) => t.id.value) ?? []));
 	const pending = $derived(openTasks.filter((t) => !planIds.has(t.id.value)));
@@ -66,7 +67,7 @@
 	async function load(day: string | null) {
 		const app = await nexus();
 		if (app.isErr()) {
-			status = `sin base de datos: ${app.error.message}`;
+			status = t('today.status.noDatabase', { message: app.error.message });
 			return;
 		}
 		const loaded = await app.value.planning.dayView.execute(day);
@@ -76,7 +77,7 @@
 		}
 		view = loaded.value;
 		const v = loaded.value;
-		status = `${day === null ? 'hoy ' : ''}${v.date.iso} · ${v.tasks.length} tareas · ${v.usage.capacity.format()} de capacidad`;
+		status = t('today.status.loaded', day === null, v.date.iso, v.tasks.length, v.usage.capacity.format());
 		(await app.value.github.projects.configured.execute()).match({
 			ok: (configs) => {
 				columnsByConfig = Object.fromEntries(configs.map((c) => [c.id.value, c.columns]));
@@ -257,37 +258,37 @@
 
 	<div class="mb-4 flex items-center gap-3">
 		<div class="flex flex-col gap-0.5">
-			<span class="text-xs text-text-3">{isToday ? 'Hoy' : 'Día'}</span>
+			<span class="text-xs text-text-3">{isToday ? t('today.header.today') : t('today.header.day')}</span>
 			<h1 class="text-xl font-semibold tracking-[-0.015em] first-letter:uppercase" data-testid="day-title">
 				{view === null ? '' : formatLongDate(view.date.iso)}
 			</h1>
 		</div>
 		<div class="flex-1"></div>
 		<div class="flex items-center gap-1">
-			<button data-tip="Ver el plan del día anterior (←)" type="button" class={iconButton} aria-label="Día anterior" onclick={() => (date = shiftDate(view?.date.iso ?? '', -1))} data-testid="day-prev"
+			<button data-tip={t('today.header.prevTip')} type="button" class={iconButton} aria-label={t('today.header.prev')} onclick={() => (date = shiftDate(view?.date.iso ?? '', -1))} data-testid="day-prev"
 				><ChevronLeft size={15} strokeWidth={1.75} /></button
 			>
-			<button data-tip="Volver al plan de hoy"
+			<button data-tip={t('today.header.todayTip')}
 				type="button"
 				class="{button} {isToday ? 'text-text-3' : ''}"
 				disabled={isToday}
 				onclick={() => (date = null)}
-				data-testid="day-today">hoy</button
+				data-testid="day-today">{t('today.header.todayButton')}</button
 			>
-			<button data-tip="Ver el plan del día siguiente (→)" type="button" class={iconButton} aria-label="Día siguiente" onclick={() => (date = shiftDate(view?.date.iso ?? '', 1))} data-testid="day-next"
+			<button data-tip={t('today.header.nextTip')} type="button" class={iconButton} aria-label={t('today.header.next')} onclick={() => (date = shiftDate(view?.date.iso ?? '', 1))} data-testid="day-next"
 				><ChevronRight size={15} strokeWidth={1.75} /></button
 			>
 		</div>
 		<DensityToggle view="today" hint />
-		<button data-tip="Propone qué tareas caben en la capacidad del día según su columna y su estimación; luego la aceptas o la descartas" type="button" class="nx-btn {view !== null && view.tasks.length === 0 ? 'nx-btn-secondary' : 'nx-btn-primary'}" onclick={propose} data-testid="plan-propose"><Sparkles size={14} strokeWidth={1.75} aria-hidden="true" />Proponer plan</button>
+		<button data-tip={t('today.propose.tip')} type="button" class="nx-btn {view !== null && view.tasks.length === 0 ? 'nx-btn-secondary' : 'nx-btn-primary'}" onclick={propose} data-testid="plan-propose"><Sparkles size={14} strokeWidth={1.75} aria-hidden="true" />{t('today.propose.button')}</button>
 	</div>
 
 	<SyncErrorBanner
 		testId="day-sync-error"
 		retryTestId="day-sync-retry"
 		class="mb-3"
-		savedCopy={(time) => `Muestro lo guardado a las ${time}`}
-		onReconnect="El tiempo imputado se sube al reconectar; lo demás funciona sin red."
+		savedCopy={(time) => t('today.sync.savedCopy', { time })}
+		onReconnect={t('today.sync.onReconnect')}
 	/>
 
 	{#if view === null}
@@ -295,7 +296,7 @@
 			<div class="flex gap-6">{#each [0, 1, 2] as i (i)}<div class="nx-skeleton h-7 w-[70px]"></div>{/each}</div>
 			<div class="nx-skeleton h-2 w-full"></div>
 		</section>
-		{#each ['Plan del día', 'Pendientes'] as section, s (section)}
+		{#each [t('today.plan.title'), t('today.pending.title')] as section, s (section)}
 			<div class="mt-[18px] mb-2 flex items-center gap-2"><h2 class="text-[12.5px] font-semibold">{section}</h2><span class="flex-1"></span><span class="nx-skeleton h-2.5 w-[60px]"></span></div>
 			<div class="overflow-hidden rounded-lg border border-border bg-elevated">
 				{#each s === 0 ? [62, 48, 70, 40] : [54, 66, 44] as width, i (i)}
@@ -313,11 +314,11 @@
 		<section class="flex flex-col gap-2.5 rounded-lg border border-border bg-elevated px-4 py-3.5" data-testid="capacity">
 			<div class="flex items-end gap-[18px]">
 				<div class="flex flex-col gap-0.5">
-					<span class="text-[11.5px] text-text-3">Planificado</span>
+					<span class="text-[11.5px] text-text-3">{t('today.capacity.planned')}</span>
 					<span class="num text-xl font-semibold tracking-[-0.02em] {planned === 0 ? 'text-text-3' : ''}" data-testid="capacity-planned">{usage.planned.format()}</span>
 				</div>
 				<label class="flex flex-col gap-[3px]">
-					<span class="text-[11.5px] text-text-3">Capacidad</span>
+					<span class="text-[11.5px] text-text-3">{t('today.capacity.capacity')}</span>
 					<span class="inline-flex h-7 items-center gap-1.5 rounded-md border border-dashed border-border-strong px-2">
 						{#key capacity}
 							<input
@@ -326,7 +327,7 @@
 								min="0"
 								max="24"
 								step="0.5"
-								aria-label="Capacidad del día en horas (c)"
+								aria-label={t('today.capacity.input')}
 								class="num w-9 bg-transparent text-[15px] font-semibold outline-none"
 								value={capacity / 60}
 								onchange={(e) => {
@@ -337,25 +338,25 @@
 								data-testid="capacity-input"
 							/>
 						{/key}
-						<span class="num -ml-1 text-[15px] font-semibold text-text-3">h</span>
+						<span class="num -ml-1 text-[15px] font-semibold text-text-3">{t('today.capacity.hoursUnit')}</span>
 						<Pencil size={13} strokeWidth={1.75} class="text-text-3" aria-hidden="true" />
 						<Kbd keys={['C']} />
 					</span>
 				</label>
 				{#if view.tasks.length > 0 || view.trackedOnDay > 0}
 					<div class="flex flex-col gap-0.5">
-						<span class="text-[11.5px] text-text-3">Imputado {isToday ? 'hoy' : 'ese día'}</span>
+						<span class="text-[11.5px] text-text-3">{t('today.capacity.tracked', { day: isToday ? t('today.dayLabel.today') : t('today.dayLabel.other') })}</span>
 						<span class="num text-xl font-semibold tracking-[-0.02em] text-text-2" data-testid="capacity-tracked">{formatMinutes(view.trackedOnDay)}</span>
 					</div>
 				{/if}
 				<div class="flex-1"></div>
 				{#if usage.isOverloaded}
 					<span class="inline-flex h-6 items-center gap-1.5 rounded-full bg-err-bg px-2.5 text-xs font-medium text-err" data-testid="capacity-overload"
-						><TriangleAlert size={13} strokeWidth={2} aria-hidden="true" />{usage.overload.format()} de más</span
+						><TriangleAlert size={13} strokeWidth={2} aria-hidden="true" />{t('today.capacity.overload', { amount: usage.overload.format() })}</span
 					>
 				{:else if planned > 0}
 					<span class="inline-flex h-6 items-center gap-1.5 rounded-full bg-ok-bg px-2.5 text-xs font-medium text-ok" data-testid="capacity-remaining"
-						><CircleCheck size={13} strokeWidth={2} aria-hidden="true" />Caben {usage.remaining.format()} más</span
+						><CircleCheck size={13} strokeWidth={2} aria-hidden="true" />{t('today.capacity.remaining', { amount: usage.remaining.format() })}</span
 					>
 				{/if}
 			</div>
@@ -372,11 +373,11 @@
 
 		{#if proposal !== null}
 			<section class="mt-4 rounded-lg border border-accent/40 bg-accent-bg p-4" data-testid="plan-proposal">
-				<div class="flex items-center gap-2 text-[13px] font-semibold"><Sparkles size={14} strokeWidth={1.75} class="text-accent" aria-hidden="true" />Propuesta de plan</div>
+				<div class="flex items-center gap-2 text-[13px] font-semibold"><Sparkles size={14} strokeWidth={1.75} class="text-accent" aria-hidden="true" />{t('today.proposal.title')}</div>
 				{#if proposal.toSchedule.length === 0}
-					<p class="mt-2 text-text-2">No hay tareas estimadas que quepan en lo que queda del día.</p>
+					<p class="mt-2 text-text-2">{t('today.proposal.nothingFits')}</p>
 				{:else}
-					<p class="mt-1 text-xs text-text-2">Entran {proposal.toSchedule.length} tareas; quedarían {proposal.remainingAfter} libres.</p>
+					<p class="mt-1 text-xs text-text-2">{t('today.proposal.summary', { count: proposal.toSchedule.length, remaining: proposal.remainingAfter })}</p>
 					<ul class="mt-2 flex flex-col gap-1">
 						{#each proposal.toSchedule as task (task.id.value)}
 							<li class="flex items-center gap-2" data-testid="proposal-item">
@@ -394,47 +395,47 @@
 				{/if}
 				<div class="mt-3 flex gap-2">
 					{#if proposal.toSchedule.length > 0}
-						<button data-tip="Añadir las tareas propuestas al plan del día"
+						<button data-tip={t('today.proposal.acceptTip')}
 							type="button"
 							class="nx-btn nx-btn-primary"
 							onclick={acceptProposal}
-							data-testid="plan-accept">Aceptar</button
+							data-testid="plan-accept">{t('today.proposal.accept')}</button
 						>
 					{/if}
-					<button data-tip="Descartar la propuesta sin cambiar el plan" type="button" class={button} onclick={() => (proposal = null)} data-testid="plan-discard">Descartar</button>
+					<button data-tip={t('today.proposal.discardTip')} type="button" class={button} onclick={() => (proposal = null)} data-testid="plan-discard">{t('today.proposal.discard')}</button>
 				</div>
 			</section>
 		{/if}
 
 		<div class="mt-[18px] mb-2 flex items-baseline gap-2">
-			<h2 class="text-[12.5px] font-semibold">Plan del día</h2>
-			<span class="text-xs text-text-3" data-testid="plan-count">{view.tasks.length} {view.tasks.length === 1 ? 'tarea' : 'tareas'}</span>
+			<h2 class="text-[12.5px] font-semibold">{t('today.plan.title')}</h2>
+			<span class="text-xs text-text-3" data-testid="plan-count">{t('today.plan.count', view.tasks.length)}</span>
 			<div class="flex-1"></div>
-			{#if view.tasks.length > 1}<span class="inline-flex items-center gap-1.5 text-[11.5px] text-text-3">Reordenar <Kbd keys={['Alt', '↑/↓']} /></span>{/if}
+			{#if view.tasks.length > 1}<span class="inline-flex items-center gap-1.5 text-[11.5px] text-text-3">{t('today.plan.reorder')} <Kbd keys={['Alt', '↑/↓']} /></span>{/if}
 		</div>
 		<div class="overflow-hidden rounded-lg border border-border bg-elevated">
 			{#if view.tasks.length === 0}
 				<div class="flex justify-center pt-[22px] pb-[26px]" data-testid="plan-empty">
 					<div class="flex max-w-[360px] flex-col items-center gap-2.5 px-6 py-8 text-center">
 						<span class="inline-flex size-11 items-center justify-center rounded-[10px] bg-hover text-text-2"><CalendarDays size={22} strokeWidth={1.75} aria-hidden="true" /></span>
-						<p class="text-sm font-semibold">Tu día aún no tiene plan</p>
-						<p class="text-[12.5px] leading-normal text-text-2">Pulsa P sobre una tarea de Pendientes o deja que Nexus proponga un plan que quepa en tus {view.usage.capacity.format()}.</p>
+						<p class="text-sm font-semibold">{t('today.plan.emptyTitle')}</p>
+						<p class="text-[12.5px] leading-normal text-text-2">{t('today.plan.emptyHint', { capacity: view.usage.capacity.format() })}</p>
 						<div class="mt-1 flex gap-2">
-							<button type="button" data-tip="Propone qué tareas caben en la capacidad del día según su columna y su estimación; luego la aceptas o la descartas" class="nx-btn nx-btn-primary" onclick={propose} data-testid="plan-empty-propose"
-								><Sparkles size={14} strokeWidth={1.75} aria-hidden="true" />Proponer plan</button
+							<button type="button" data-tip={t('today.propose.tip')} class="nx-btn nx-btn-primary" onclick={propose} data-testid="plan-empty-propose"
+								><Sparkles size={14} strokeWidth={1.75} aria-hidden="true" />{t('today.propose.button')}</button
 							>
-							<button type="button" data-tip="Escribir el número de una issue o el título de una tarea para añadirla al plan" class="nx-btn nx-btn-secondary" onclick={() => document.querySelector<HTMLInputElement>('[data-testid="plan-new-title"]')?.focus()}
-								><Plus size={14} strokeWidth={1.75} aria-hidden="true" />Añadir tarea</button
+							<button type="button" data-tip={t('today.plan.addTaskTip')} class="nx-btn nx-btn-secondary" onclick={() => document.querySelector<HTMLInputElement>('[data-testid="plan-new-title"]')?.focus()}
+								><Plus size={14} strokeWidth={1.75} aria-hidden="true" />{t('today.plan.addTask')}</button
 							>
 						</div>
 					</div>
 				</div>
 			{:else}
 				<div class="flex h-6 items-center gap-2.5 border-b border-border pr-2.5 text-[11px] font-medium tracking-[0.02em] text-text-3 {density === 'comfortable' ? 'pl-[54px]' : 'pl-[52px]'}" aria-hidden="true" data-testid="plan-columns">
-					<span class="flex-1">Tarea</span>
-					{#if density === 'compact'}<span class="w-[112px]">ID</span><span class="w-[100px]">Columna</span><span class="w-[76px]">PR</span>{/if}
-					<span class="text-right {density === 'comfortable' ? 'w-[84px]' : 'w-[54px]'}">Estimado</span>
-					<span class="text-right {density === 'comfortable' ? 'w-[84px]' : 'w-[50px]'}">Imputado</span>
+					<span class="flex-1">{t('today.columns.task')}</span>
+					{#if density === 'compact'}<span class="w-[112px]">{t('today.columns.id')}</span><span class="w-[100px]">{t('today.columns.column')}</span><span class="w-[76px]">{t('today.columns.pr')}</span>{/if}
+					<span class="text-right {density === 'comfortable' ? 'w-[84px]' : 'w-[54px]'}">{t('today.columns.estimated')}</span>
+					<span class="text-right {density === 'comfortable' ? 'w-[84px]' : 'w-[50px]'}">{t('today.columns.tracked')}</span>
 					<span class={density === 'comfortable' ? 'w-[108px]' : 'w-[102px]'}></span>
 				</div>
 				<ul data-testid="day-plan">
@@ -446,7 +447,7 @@
 							selected={selectedId === task.id.value}
 							testId="plan-row"
 							{density}
-							dayLabel={isToday ? 'hoy' : 'ese día'}
+							dayLabel={isToday ? t('today.dayLabel.today') : t('today.dayLabel.other')}
 							priorityName={priorityName(task, projects)}
 							tracked={view.tracked.get(task.id.value) ?? { day: 0, total: 0 }}
 							onDropRow={(dragged) => dropInPlan(dragged, index)}
@@ -458,10 +459,10 @@
 							{#snippet leading()}{@render completeBox(task)}{/snippet}
 							{#snippet trailing()}
 								<button
-									data-tip="Quitar del plan de este día; la tarea sigue en Pendientes (P)"
+									data-tip={t('today.plan.removeTip')}
 									type="button"
 									class="nx-icon-btn hover:text-err"
-									aria-label="Quitar del plan (P)"
+									aria-label={t('today.plan.remove')}
 									onclick={() => act(() => unplanTask(task))}
 									data-testid="plan-remove"><X size={15} strokeWidth={1.75} /></button
 								>
@@ -476,16 +477,16 @@
 
 	{#if view !== null}
 	<div class="mt-[18px] mb-2 flex items-baseline gap-2">
-		<h2 class="text-[12.5px] font-semibold">Pendientes</h2>
-		<span class="text-xs text-text-3">{pending.length} abiertas sin planificar</span>
+		<h2 class="text-[12.5px] font-semibold">{t('today.pending.title')}</h2>
+		<span class="text-xs text-text-3">{t('today.pending.count', { count: pending.length })}</span>
 	</div>
 	<div class="overflow-hidden rounded-lg border border-border bg-elevated">
 		<form class="flex h-9 items-center gap-2 border-b border-border px-3 text-text-3" onsubmit={addTask}>
 			<Plus size={14} strokeWidth={1.75} aria-hidden="true" />
 			<input
 				bind:value={newTitle}
-				placeholder="Nueva tarea pendiente… escribe el título y pulsa Enter"
-				aria-label="Nueva tarea pendiente"
+				placeholder={t('today.pending.newPlaceholder')}
+				aria-label={t('today.pending.newLabel')}
 				class="min-w-0 flex-1 bg-transparent text-[13px] text-text outline-none placeholder:text-text-3"
 				data-testid="task-new-title"
 			/>
@@ -513,16 +514,16 @@
 							<button
 								type="button"
 								class="nx-btn nx-btn-ghost nx-btn-sm"
-								data-tip="Planificar para este día (P)"
+								data-tip={t('today.pending.planTip')}
 								onclick={() => act(() => planForDay([task.id.value], date))}
-								data-testid="task-plan">+ día <Kbd keys={['P']} /></button
+								data-testid="task-plan">{t('today.pending.plan')} <Kbd keys={['P']} /></button
 							>
 						{/snippet}
 					</TaskRow>
 				{/each}
 			</ul>
 		{:else}
-			<p class="px-6 py-6 text-center text-xs text-text-3" data-testid="pending-empty">No hay tareas pendientes fuera del plan. Escribe arriba para añadir una.</p>
+			<p class="px-6 py-6 text-center text-xs text-text-3" data-testid="pending-empty">{t('today.pending.empty')}</p>
 		{/if}
 	</div>
 	{/if}
@@ -533,13 +534,13 @@
 
 	<div class="flex-1 pb-6"></div>
 	<footer class="sticky bottom-0 -mx-7 mt-2 flex h-8 flex-none items-center gap-4 border-t border-border bg-surface px-5 text-xs text-text-3" data-testid="day-shortcuts">
-		<span class="inline-flex items-center gap-1.5"><Kbd keys={['J', 'K']} /> moverse</span>
-		<span class="inline-flex items-center gap-1.5"><Kbd keys={['↵']} /> detalle</span>
-		<span class="inline-flex items-center gap-1.5"><Kbd keys={['Ctrl', '↵']} /> cronómetro</span>
-		<span class="inline-flex items-center gap-1.5"><Kbd keys={['X']} /> completar</span>
-		<span class="inline-flex items-center gap-1.5"><Kbd keys={['P']} /> planificar / quitar</span>
-		<span class="inline-flex items-center gap-1.5"><Kbd keys={['E']} /> estimar</span>
-		<span class="inline-flex items-center gap-1.5"><Kbd keys={['I']} /> imputar</span>
+		<span class="inline-flex items-center gap-1.5"><Kbd keys={['J', 'K']} /> {t('today.shortcuts.move')}</span>
+		<span class="inline-flex items-center gap-1.5"><Kbd keys={['↵']} /> {t('today.shortcuts.detail')}</span>
+		<span class="inline-flex items-center gap-1.5"><Kbd keys={['Ctrl', '↵']} /> {t('today.shortcuts.timer')}</span>
+		<span class="inline-flex items-center gap-1.5"><Kbd keys={['X']} /> {t('today.shortcuts.complete')}</span>
+		<span class="inline-flex items-center gap-1.5"><Kbd keys={['P']} /> {t('today.shortcuts.plan')}</span>
+		<span class="inline-flex items-center gap-1.5"><Kbd keys={['E']} /> {t('today.shortcuts.estimate')}</span>
+		<span class="inline-flex items-center gap-1.5"><Kbd keys={['I']} /> {t('today.shortcuts.log')}</span>
 	</footer>
 </main>
 
@@ -548,7 +549,7 @@
 		type="checkbox"
 		class="{density === 'comfortable' ? 'size-[18px]' : 'size-4'} cursor-pointer"
 		checked={task.isCompleted}
-		aria-label="Completada (x)"
+		aria-label={t('today.completed')}
 		onchange={() => act(() => (task.isCompleted ? reopenTask(task.id.value) : completeTask(task.id.value, task.title.value)))}
 		data-testid="task-complete"
 	/>

@@ -1,17 +1,18 @@
 <script lang="ts">
 	import type { Density, DensityView } from '#core/application/ports/user-preferences';
 	import { densityOf, setDensity } from '../density.svelte';
+	import { t } from '../i18n';
 
 	/** Selector «Compacta / Cómoda» de una lista. */
 	let { view, hint = false }: { view: DensityView; /** Enseñar la pista «V D». */ hint?: boolean } = $props();
 	const current = $derived(densityOf(view));
 	const OPTIONS: readonly { value: Density; label: string; tip: string; path: string }[] = [
-		{ value: 'compact', label: 'Compacta', tip: 'Una línea por tarea; cabe más en pantalla (V D)', path: 'M4 5h16M4 9.5h16M4 14h16M4 18.5h16' },
-		{ value: 'comfortable', label: 'Cómoda', tip: 'Dos líneas con repo, etiquetas, PR y checks (V D)', path: 'M4 6h16M4 10h10M4 15h16M4 19h10' }
+		{ value: 'compact', label: t('today.density.compact'), tip: t('today.density.compactTip'), path: 'M4 5h16M4 9.5h16M4 14h16M4 18.5h16' },
+		{ value: 'comfortable', label: t('today.density.comfortable'), tip: t('today.density.comfortableTip'), path: 'M4 6h16M4 10h10M4 15h16M4 19h10' }
 	];
 </script>
 
-<div class="inline-flex flex-none gap-0.5 rounded-lg border border-border bg-bg p-0.5" role="radiogroup" aria-label="Densidad de la lista" data-testid="density-toggle" data-density={current}>
+<div class="inline-flex flex-none gap-0.5 rounded-lg border border-border bg-bg p-0.5" role="radiogroup" aria-label={t('today.density.label')} data-testid="density-toggle" data-density={current}>
 	{#each OPTIONS as option (option.value)}
 		<button
 			type="button"

@@ -15,7 +15,6 @@ const LETTERS = /\p{L}{2,}/u;
 /** Components not migrated yet. The list only shrinks; empty means done. */
 const PENDING = new Set<string>([
 	'src/routes/+layout.svelte',
-	'src/routes/+page.svelte',
 	'src/routes/estimate/+page.svelte',
 	'src/routes/github/+page.svelte',
 	'src/routes/inbox/+page.svelte',
@@ -27,14 +26,12 @@ const PENDING = new Set<string>([
 	'src/ui/components/CommandPalette.svelte',
 	'src/ui/components/DatePicker.svelte',
 	'src/ui/components/DensitySettings.svelte',
-	'src/ui/components/DensityToggle.svelte',
 	'src/ui/components/EstimatePicker.svelte',
 	'src/ui/components/GitHubAccountSettings.svelte',
 	'src/ui/components/GitHubInboxSettings.svelte',
 	'src/ui/components/GitHubItemDrawer.svelte',
 	'src/ui/components/GitHubProjects.svelte',
 	'src/ui/components/IdlePrompt.svelte',
-	'src/ui/components/PlanAdd.svelte',
 	'src/ui/components/PrBadge.svelte',
 	'src/ui/components/PreferencesSettings.svelte',
 	'src/ui/components/PriorityGlyph.svelte',
@@ -46,7 +43,6 @@ const PENDING = new Set<string>([
 	'src/ui/components/SyncErrorBanner.svelte',
 	'src/ui/components/TaskDetail.svelte',
 	'src/ui/components/TaskDrawer.svelte',
-	'src/ui/components/TaskRow.svelte',
 	'src/ui/components/TimerBar.svelte',
 	'src/ui/components/Toaster.svelte',
 ]);

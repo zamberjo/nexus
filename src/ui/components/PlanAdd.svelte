@@ -6,6 +6,7 @@
 	import { planAddChoice, type PlanAddOption } from '../plan-add';
 	import { createTask, planForDay } from '../task-actions';
 	import Kbd from './Kbd.svelte';
+	import { t } from '../i18n';
 
 	/**
 	 * «Añadir al plan…» de Hoy: mientras se escribe busca entre las tareas
@@ -104,8 +105,8 @@
 		<input
 			bind:value={text}
 			{onkeydown}
-			placeholder="Añadir al plan… #número de issue o título, y Enter"
-			aria-label="Añadir al plan por número de issue o título"
+			placeholder={t('today.planAdd.placeholder')}
+			aria-label={t('today.planAdd.label')}
 			aria-autocomplete="list"
 			aria-expanded={choice.options.length > 0}
 			class="min-w-0 flex-1 bg-transparent text-[13px] text-text outline-none placeholder:text-text-3"
@@ -117,7 +118,7 @@
 		<ul class="absolute top-full right-0 left-0 z-20 mt-1 overflow-hidden rounded-lg border border-border bg-surface py-1 shadow-2" role="listbox" data-testid="plan-suggestions">
 			{#each choice.options as option, i (option.kind === 'task' ? option.task.id.value : 'create')}
 				<li role="option" aria-selected={i === selected}>
-					<button data-tip={option.kind === 'task' ? 'Planificar esta tarea para el día' : 'Crear una tarea local con este título y planificarla'}
+					<button data-tip={option.kind === 'task' ? t('today.planAdd.planTip') : t('today.planAdd.createTip')}
 						type="button"
 						class="flex w-full items-center gap-2.5 px-3 py-1.5 text-left text-[13px] {i === selected ? 'bg-active text-text' : 'text-text-2 hover:bg-hover'}"
 						onpointerdown={(e) => e.preventDefault()}
@@ -129,11 +130,11 @@
 						{#if option.kind === 'task'}
 							<CircleDot size={13} class="flex-none text-text-3" aria-hidden="true" />
 							<span class="min-w-0 flex-1 truncate" data-testid="plan-suggestion-title">{option.task.title.value}</span>
-							<span class="num flex-none text-[11px] text-text-3">{option.task.github?.issue.toString() ?? 'local'}</span>
+							<span class="num flex-none text-[11px] text-text-3">{option.task.github?.issue.toString() ?? t('today.row.local')}</span>
 						{:else}
 							<Plus size={13} class="flex-none text-text-3" aria-hidden="true" />
-							<span class="min-w-0 flex-1 truncate" data-testid="plan-suggestion-title">Crear tarea «{option.title}»</span>
-							<span class="flex-none text-[11px] text-text-3">nueva local</span>
+							<span class="min-w-0 flex-1 truncate" data-testid="plan-suggestion-title">{t('today.planAdd.create', { title: option.title })}</span>
+							<span class="flex-none text-[11px] text-text-3">{t('today.planAdd.newLocal')}</span>
 						{/if}
 					</button>
 				</li>
