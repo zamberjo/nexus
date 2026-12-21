@@ -66,6 +66,7 @@
 	import { syncAllProjects, syncStatus } from '../sync-status.svelte';
 	import { actionFor } from '../shortcuts';
 	import EstimatePicker from './EstimatePicker.svelte';
+	import { t } from '../i18n';
 
 	/**
 	 * Detalle de una tarea (rediseño 1.1). En el panel va en una columna con
@@ -100,45 +101,45 @@
 	});
 
 	async function sendComment() {
-		const t = task;
-		if (t === null || t.github === null || commentDraft.trim() === '' || commentSending) return;
+		const current = task;
+		if (current === null || current.github === null || commentDraft.trim() === '' || commentSending) return;
 		commentSending = true;
 		const app = await nexus();
 		if (app.isErr()) return;
-		const sent = await app.value.inbox.comment.execute(t.github.issue.nodeId, 'issue', commentDraft, false);
+		const sent = await app.value.inbox.comment.execute(current.github.issue.nodeId, 'issue', commentDraft, false);
 		commentSending = false;
 		if (sent.isErr()) {
-			commentError = sent.error.kind === 'NetworkError' ? 'No se pudo publicar: sin conexión. El texto sigue aquí.' : `No se pudo publicar: ${errorMessage(sent.error)}`;
+			commentError = sent.error.kind === 'NetworkError' ? t('detail.comments.offline') : t('detail.comments.failed', { reason: errorMessage(sent.error) });
 			return;
 		}
 		commentError = null;
 		commentDraft = '';
-		await loadConversation(t.id.value);
+		await loadConversation(current.id.value);
 	}
 
-	async function planToday(t: Task) {
-		const failure = await planForDay([t.id.value], null);
+	async function planToday(current: Task) {
+		const failure = await planForDay([current.id.value], null);
 		error = failure === null ? null : errorMessage(failure);
-		if (failure === null) showToast({ kind: 'info', message: `«${t.title.value}» en el plan de hoy`, action: null });
+		if (failure === null) showToast({ kind: 'info', message: t('detail.actions.plannedToday', { title: current.title.value }), action: null });
 	}
 
-	async function quickLog(t: Task, minutes: number) {
-		if (await act(() => logMinutes(t.id.value, minutes))) showToast({ kind: 'info', message: `${formatMinutes(minutes)} imputados a «${t.title.value}»`, action: null });
+	async function quickLog(current: Task, minutes: number) {
+		if (await act(() => logMinutes(current.id.value, minutes))) showToast({ kind: 'info', message: t('detail.time.logged', { duration: formatMinutes(minutes), title: current.title.value }), action: null });
 	}
 
-	const toggleComplete = (t: Task) => act(() => (t.isCompleted ? reopenTask(t.id.value) : completeTask(t.id.value, t.title.value)));
+	const toggleComplete = (current: Task) => act(() => (current.isCompleted ? reopenTask(current.id.value) : completeTask(current.id.value, current.title.value)));
 
 	function onKeydown(event: KeyboardEvent) {
-		const t = task;
-		if (t === null || event.defaultPrevented) return;
+		const current = task;
+		if (current === null || event.defaultPrevented) return;
 		if (document.querySelector('[data-testid="palette"]') !== null) return;
 		if (event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable="true"]') !== null) return;
 		const action = actionFor<() => void>(
 			{
-				'ctrl+enter': () => void act(() => toggleTaskTimer(t.id.value)),
-				p: () => void planToday(t),
+				'ctrl+enter': () => void act(() => toggleTaskTimer(current.id.value)),
+				p: () => void planToday(current),
 				i: () => (logOpen = !logOpen),
-				x: () => void toggleComplete(t),
+				x: () => void toggleComplete(current),
 				r: () => {
 					if (syncStatus.problem !== null) void syncAllProjects();
 				}
@@ -150,9 +151,9 @@
 		action();
 	}
 
-	async function copyMarkdown(markdown: string, what: string) {
+	async function copyMarkdown(markdown: string, copiedMessage: string) {
 		const copied = await copyText(markdown);
-		showToast(copied ? { kind: 'info', message: `Markdown ${what} copiado`, action: null } : { kind: 'error', message: 'No se pudo copiar al portapapeles', action: null });
+		showToast(copied ? { kind: 'info', message: copiedMessage, action: null } : { kind: 'error', message: t('detail.copyFailed'), action: null });
 	}
 
 	/** Icono de un campo del Project según su nombre. */
@@ -193,7 +194,7 @@
 			error = errorMessage(result.error);
 			return;
 		}
-		showToast({ kind: 'info', message: `${label} vinculada: aparece en «Development» de la issue`, action: null });
+		showToast({ kind: 'info', message: t('detail.prs.linked', { pr: label }), action: null });
 		// La PR llega a la tarea con la descarga.
 		void syncAllProjects();
 	}
@@ -240,11 +241,9 @@
 	async function logQuick(event: SubmitEvent) {
 		event.preventDefault();
 		const r = quickRange;
-		if (r === null) return act(async () => new ValidationError('duration', 'escribe cuánto tiempo, p. ej. 45, 1h o 1h30'));
+		if (r === null) return act(async () => new ValidationError('duration', t('detail.quickLog.durationInvalid')));
 		if (await act(() => logBlock(taskId, r.start, r.end, null))) quick = { date: quick.date, duration: '' };
 	}
-
-	const PRIORITY_LABEL: Record<string, string> = { none: 'Sin prioridad', low: 'Baja', medium: 'Media', high: 'Alta', urgent: 'Urgente' };
 
 	onMount(() => {
 		const tick = setInterval(() => (now = Date.now()), 1000);
@@ -291,7 +290,7 @@
 
 	/** Pasa el día y las horas del formulario a epoch ms, o devuelve el error de validación. */
 	function range(date: string, start: string, end: string): { start: number; end: number } | AppError {
-		return blockRange(date, start, end) ?? new ValidationError('timeEntry', 'indica la hora de inicio y de fin, p. ej. 9:00 y 10:30');
+		return blockRange(date, start, end) ?? new ValidationError('timeEntry', t('detail.block.rangeInvalid'));
 	}
 
 	/** Duración que tendrá el bloque, mientras se escribe. */
@@ -328,8 +327,8 @@
 		const d = new Date(epochMs);
 		const today = new Date();
 		const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
-		if (d.toDateString() === today.toDateString()) return 'Hoy';
-		if (d.toDateString() === yesterday.toDateString()) return 'Ayer';
+		if (d.toDateString() === today.toDateString()) return t('detail.history.today');
+		if (d.toDateString() === yesterday.toDateString()) return t('detail.history.yesterday');
 		return d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
 	};
 
@@ -350,10 +349,10 @@
 		<span class="nx-skeleton h-16"></span>
 	</div>
 {:else if notFound}
-	<p class="text-[13px] text-text-3" data-testid="detail-not-found">Esta tarea no existe o se ha quitado de Nexus.</p>
+	<p class="text-[13px] text-text-3" data-testid="detail-not-found">{t('detail.notFound')}</p>
 {:else if task !== null}
-	{@const t = task}
-	{@const running = timer.running?.taskId === t.id.value}
+	{@const current = task}
+	{@const running = timer.running?.taskId === current.id.value}
 
 	{#snippet sectionTitle(title: string, extra: import('svelte').Snippet | null = null)}
 		<div class="flex h-[22px] items-center gap-2">
@@ -366,28 +365,28 @@
 	{#snippet header()}
 		<div class="flex flex-col gap-2">
 			<div class="flex flex-wrap items-center gap-2">
-				{#if t.github !== null}
-					<span class="num text-[15px] font-semibold tracking-[-0.01em] text-text-2" data-testid="detail-issue">{t.github.issue.toString()}</span>
-					<button type="button" class="nx-btn nx-btn-ghost nx-btn-sm" onclick={() => act(() => openOnGitHub(t.id.value))} data-tip="Abrir la issue en el navegador (O)" data-testid="detail-open-github"
-						><ExternalLink size={13} strokeWidth={1.75} aria-hidden="true" />Abrir en GitHub <Kbd keys={['O']} /></button
+				{#if current.github !== null}
+					<span class="num text-[15px] font-semibold tracking-[-0.01em] text-text-2" data-testid="detail-issue">{current.github.issue.toString()}</span>
+					<button type="button" class="nx-btn nx-btn-ghost nx-btn-sm" onclick={() => act(() => openOnGitHub(current.id.value))} data-tip={t('detail.header.openOnGitHubTip')} data-testid="detail-open-github"
+						><ExternalLink size={13} strokeWidth={1.75} aria-hidden="true" />{t('detail.header.openOnGitHub')} <Kbd keys={['O']} /></button
 					>
 				{:else}
-					<span class="text-[15px] font-semibold text-text-3" data-testid="detail-issue">tarea local</span>
+					<span class="text-[15px] font-semibold text-text-3" data-testid="detail-issue">{t('common.localTask')}</span>
 				{/if}
 			</div>
-			<h1 class="{inDrawer ? 'text-xl' : 'text-2xl'} leading-snug font-semibold tracking-[-0.015em] {t.isCompleted ? 'text-text-3 line-through' : ''}" data-testid="detail-title">{t.title.value}</h1>
+			<h1 class="{inDrawer ? 'text-xl' : 'text-2xl'} leading-snug font-semibold tracking-[-0.015em] {current.isCompleted ? 'text-text-3 line-through' : ''}" data-testid="detail-title">{current.title.value}</h1>
 		</div>
 	{/snippet}
 
 	{#snippet syncBanner()}
-		{#if t.github !== null}
+		{#if current.github !== null}
 			<SyncErrorBanner
 				compact
 				testId="detail-sync-error"
 				retryTestId="detail-sync-retry"
-				lead={`No se pudo actualizar #${t.github.issue.number.value} desde GitHub: `}
-				savedCopy={(time) => `Ves la copia de las ${time}`}
-				onReconnect="Tus cambios se enviarán al reconectar."
+				lead={t('detail.sync.lead', { number: current.github.issue.number.value })}
+				savedCopy={(time) => t('detail.sync.savedCopy', { time })}
+				onReconnect={t('detail.sync.onReconnect')}
 			/>
 		{/if}
 	{/snippet}
@@ -395,16 +394,16 @@
 	{#snippet actionBar()}
 		<div class="flex items-center gap-2" data-testid="detail-action-bar">
 			<button
-				data-tip={running ? 'Pausar: cierra el bloque de tiempo en curso (Ctrl ↵)' : 'Cronometrar: abre un bloque de tiempo en esta tarea y para el cronómetro que hubiera (Ctrl ↵)'}
+				data-tip={running ? t('detail.actions.pauseTip') : t('detail.actions.trackTip')}
 				type="button"
 				class="nx-btn nx-btn-secondary {running ? 'border-ok/40 text-ok' : ''}"
-				onclick={() => act(() => toggleTaskTimer(t.id.value))}
+				onclick={() => act(() => toggleTaskTimer(current.id.value))}
 				data-testid="detail-timer"
 				data-running={running}
-				>{#if running}<Pause size={14} strokeWidth={2} aria-hidden="true" />Pausar{:else}<Play size={14} strokeWidth={2} aria-hidden="true" />Cronometrar{/if} <Kbd keys={['Ctrl', '↵']} /></button
+				>{#if running}<Pause size={14} strokeWidth={2} aria-hidden="true" />{t('detail.actions.pause')}{:else}<Play size={14} strokeWidth={2} aria-hidden="true" />{t('detail.actions.track')}{/if} <Kbd keys={['Ctrl', '↵']} /></button
 			>
-			<button data-tip="Añadir la tarea al plan de hoy (P)" type="button" class="nx-btn nx-btn-secondary" onclick={() => planToday(t)} data-testid="detail-plan"
-				><CalendarPlus size={14} strokeWidth={1.75} aria-hidden="true" />Para hoy <Kbd keys={['P']} /></button
+			<button data-tip={t('detail.actions.planTodayTip')} type="button" class="nx-btn nx-btn-secondary" onclick={() => planToday(current)} data-testid="detail-plan"
+				><CalendarPlus size={14} strokeWidth={1.75} aria-hidden="true" />{t('detail.actions.planToday')} <Kbd keys={['P']} /></button
 			>
 		</div>
 	{/snippet}
@@ -419,83 +418,83 @@
 	{#snippet props()}
 		<div class="grid {inDrawer ? 'grid-cols-2' : 'grid-cols-1'} gap-x-4 gap-y-0.5" data-testid="detail-props">
 			{#snippet columnBody()}
-				{#if t.github?.projectConfigId}
+				{#if current.github?.projectConfigId}
 					<ColumnChip
-						current={t.kanbanColumn}
+						current={current.kanbanColumn}
 						{columns}
 						onMove={(optionId) =>
-							act(() => moveTask(t.id.value, optionId, t.kanbanColumn === null ? null : { fromOptionId: t.kanbanColumn.optionId, toName: columns.find((c) => c.optionId === optionId)?.name ?? '' }))}
+							act(() => moveTask(current.id.value, optionId, current.kanbanColumn === null ? null : { fromOptionId: current.kanbanColumn.optionId, toName: columns.find((c) => c.optionId === optionId)?.name ?? '' }))}
 					/>
-					<span class="hidden" data-testid="detail-column">{t.kanbanColumn?.name ?? ''}</span>
+					<span class="hidden" data-testid="detail-column">{current.kanbanColumn?.name ?? ''}</span>
 				{:else}
-					<span class="text-text-3">tarea local</span>
+					<span class="text-text-3">{t('common.localTask')}</span>
 				{/if}
 			{/snippet}
-			{@render prop(Columns3, 'Columna', 'detail-cell-column', columnBody)}
+			{@render prop(Columns3, t('detail.props.column'), 'detail-cell-column', columnBody)}
 			{#snippet priorityBody()}
-				<select id="detail-priority" aria-label="Prioridad" class="{field} max-w-full" value={t.priority.level} onchange={(e) => act(() => editTask(t.id.value, { priority: e.currentTarget.value }))} data-testid="detail-priority">
+				<select id="detail-priority" aria-label={t('detail.props.priority')} class="{field} max-w-full" value={current.priority.level} onchange={(e) => act(() => editTask(current.id.value, { priority: e.currentTarget.value }))} data-testid="detail-priority">
 					{#if priorityOptions.length > 0}
-						<option value="none">Sin prioridad</option>
+						<option value="none">{t('labels.priority.none')}</option>
 						{#each priorityOptions as o (o.optionId)}<option value={o.level}>{o.name}</option>{/each}
 					{:else}
-						{#each PRIORITY_LEVELS as level (level)}<option value={level}>{PRIORITY_LABEL[level]}</option>{/each}
+						{#each PRIORITY_LEVELS as level (level)}<option value={level}>{t(`labels.priority.${level}`)}</option>{/each}
 					{/if}
 				</select>
 			{/snippet}
-			{@render prop(Flag, 'Prioridad', 'detail-cell-priority', priorityBody)}
+			{@render prop(Flag, t('detail.props.priority'), 'detail-cell-priority', priorityBody)}
 			{#snippet estimateBody()}
-				<EstimatePicker value={t.estimate?.minutes ?? null} testId="detail-estimate" onpick={(m) => act(() => setEstimate(t.id.value, m === null ? '' : String(m)))} />
+				<EstimatePicker value={current.estimate?.minutes ?? null} testId="detail-estimate" onpick={(m) => act(() => setEstimate(current.id.value, m === null ? '' : String(m)))} />
 			{/snippet}
-			{@render prop(Gauge, 'Estimación', 'detail-cell-estimate', estimateBody)}
+			{@render prop(Gauge, t('detail.props.estimate'), 'detail-cell-estimate', estimateBody)}
 			{#snippet dueBody()}
-				{#key t.dueDate?.iso}
-					<DatePicker value={t.dueDate?.iso ?? null} testId="detail-due" label="Fecha límite" clearable onpick={(day) => act(() => editTask(t.id.value, { dueDate: day }))} />
+				{#key current.dueDate?.iso}
+					<DatePicker value={current.dueDate?.iso ?? null} testId="detail-due" label={t('detail.props.dueDate')} clearable onpick={(day) => act(() => editTask(current.id.value, { dueDate: day }))} />
 				{/key}
 			{/snippet}
-			{@render prop(CalendarDays, 'Fecha límite', 'detail-cell-due', dueBody, true)}
-			{#each t.details.fields as f (f.name)}
+			{@render prop(CalendarDays, t('detail.props.dueDate'), 'detail-cell-due', dueBody, true)}
+			{#each current.details.fields as f (f.name)}
 				{#snippet fieldBody()}<span class="truncate" data-tip="{f.name}: {f.value}" data-testid="detail-field-value">{f.value}</span>{/snippet}
 				{@render prop(fieldIcon(f.name), f.name, 'detail-field', fieldBody)}
 			{/each}
-			{#if t.details.assignees.length > 0}
+			{#if current.details.assignees.length > 0}
 				{#snippet assigneesBody()}
-					<span class="flex flex-none items-center">{#each t.details.assignees.slice(0, 3) as login, i (login)}<span class={i > 0 ? '-ml-1.5' : ''}><Avatar {login} /></span>{/each}</span>
-					<span class="truncate text-text-2" data-tip={t.details.assignees.map((l) => `@${l}`).join(', ')}>@{t.details.assignees[0]}{t.details.assignees.length > 1 ? ` +${t.details.assignees.length - 1}` : ''}</span>
+					<span class="flex flex-none items-center">{#each current.details.assignees.slice(0, 3) as login, i (login)}<span class={i > 0 ? '-ml-1.5' : ''}><Avatar {login} /></span>{/each}</span>
+					<span class="truncate text-text-2" data-tip={current.details.assignees.map((l) => `@${l}`).join(', ')}>@{current.details.assignees[0]}{current.details.assignees.length > 1 ? ` +${current.details.assignees.length - 1}` : ''}</span>
 				{/snippet}
-				{@render prop(Users, 'Asignada a', 'detail-cell-assignees', assigneesBody)}
+				{@render prop(Users, t('detail.props.assignees'), 'detail-cell-assignees', assigneesBody)}
 			{/if}
-			{#if t.details.labels.length > 0}
-				{#snippet labelsBody()}{#each t.details.labels as label (label.name)}<LabelChip {label} />{/each}{/snippet}
-				{@render prop(Tag, 'Labels', 'detail-cell-labels', labelsBody)}
+			{#if current.details.labels.length > 0}
+				{#snippet labelsBody()}{#each current.details.labels as label (label.name)}<LabelChip {label} />{/each}{/snippet}
+				{@render prop(Tag, t('detail.props.labels'), 'detail-cell-labels', labelsBody)}
 			{/if}
 		</div>
 	{/snippet}
 
 	{#snippet prs()}
-		{#if t.github !== null}
+		{#if current.github !== null}
 			<section class="flex flex-col gap-2" data-testid="detail-prs">
 				{#snippet linkButton()}
 					<div class="relative">
 						<button
-							data-tip="Elegir una de tus PRs recientes (de cualquier repo) para vincularla a esta issue: aparece en «Development» y la cierra al mergear"
+							data-tip={t('detail.prs.linkTip')}
 							type="button"
 							class="nx-btn nx-btn-ghost nx-btn-sm"
 							onclick={toggleRecentPrs}
-							data-testid="detail-link-pr"><Plus size={13} strokeWidth={2} aria-hidden="true" />Vincular PR</button
+							data-testid="detail-link-pr"><Plus size={13} strokeWidth={2} aria-hidden="true" />{t('detail.prs.link')}</button
 						>
 						{#if recentPrs !== null}
-							<div class="absolute top-7 right-0 z-30 w-[380px] max-w-[80vw] rounded-lg border border-border bg-surface p-1.5 shadow-2" role="dialog" aria-label="PRs recientes" data-testid="recent-prs">
+							<div class="absolute top-7 right-0 z-30 w-[380px] max-w-[80vw] rounded-lg border border-border bg-surface p-1.5 shadow-2" role="dialog" aria-label={t('detail.prs.recent')} data-testid="recent-prs">
 								{#if recentPrs.state === 'loading'}
-									<p class="px-2 py-1.5 text-[12.5px] text-text-3">Buscando tus PRs recientes…</p>
+									<p class="px-2 py-1.5 text-[12.5px] text-text-3">{t('detail.prs.loading')}</p>
 								{:else if recentPrs.state === 'error'}
 									<p class="px-2 py-1.5 text-[12.5px] text-err">{recentPrs.message}</p>
 								{:else}
-									{@const candidates = recentPrs.list.filter((p) => !t.linkedPullRequests.some((l) => l.nodeId === p.nodeId))}
+									{@const candidates = recentPrs.list.filter((p) => !current.linkedPullRequests.some((l) => l.nodeId === p.nodeId))}
 									{#each candidates as pr (pr.nodeId)}
 										<button
 											type="button"
 											class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[12.5px] hover:bg-hover"
-											data-tip="Vincular {pr.repository}#{pr.number} a esta issue"
+											data-tip={t('detail.prs.linkOneTip', { pr: `${pr.repository}#${pr.number}` })}
 											onclick={() => linkPr(pr.nodeId, `${pr.repository}#${pr.number}`)}
 											data-testid="recent-pr"
 											data-pr-id={pr.nodeId}
@@ -504,29 +503,29 @@
 											></button
 										>
 									{:else}
-										<p class="px-2 py-1.5 text-[12.5px] text-text-3" data-testid="recent-prs-empty">No tienes PRs recientes sin vincular.</p>
+										<p class="px-2 py-1.5 text-[12.5px] text-text-3" data-testid="recent-prs-empty">{t('detail.prs.noRecent')}</p>
 									{/each}
 								{/if}
 							</div>
 						{/if}
 					</div>
 				{/snippet}
-				{@render sectionTitle('Pull requests', linkButton)}
-				{#each t.linkedPullRequests as pr (pr.nodeId)}
+				{@render sectionTitle(t('detail.prs.title'), linkButton)}
+				{#each current.linkedPullRequests as pr (pr.nodeId)}
 					<div class="flex min-w-0 items-center gap-2.5 rounded-lg border border-border bg-elevated px-3 py-[9px]">
-						<PrBadge {pr} taskId={t.id.value} testId="detail-pr" />
+						<PrBadge {pr} taskId={current.id.value} testId="detail-pr" />
 						<span class="min-w-0 flex-1 truncate text-[12.5px] text-text-2" data-tip={pr.title}>{pr.branch ?? pr.title}</span>
 						{#if pr.checks}<ChecksBadge checks={pr.checks} />{/if}
 					</div>
 				{:else}
-					<p class="text-[12.5px] text-text-3" data-testid="detail-prs-empty"><GitPullRequest size={13} strokeWidth={1.75} class="mr-1 inline" aria-hidden="true" />Sin PRs vinculadas.</p>
+					<p class="text-[12.5px] text-text-3" data-testid="detail-prs-empty"><GitPullRequest size={13} strokeWidth={1.75} class="mr-1 inline" aria-hidden="true" />{t('detail.prs.empty')}</p>
 				{/each}
 			</section>
 		{/if}
 	{/snippet}
 
 	{#snippet description()}
-		{#if t.github !== null}
+		{#if current.github !== null}
 			<section class="flex flex-col gap-2" data-testid="detail-conversation">
 				{#snippet copyButton()}
 					{#if conversation.state === 'ready' && conversation.value.description.markdown.trim() !== ''}
@@ -534,21 +533,21 @@
 						<button
 							type="button"
 							class="nx-btn nx-btn-ghost nx-btn-sm"
-							data-tip="Copiar la descripción en markdown, tal cual está escrita en GitHub"
-							onclick={() => copyMarkdown(markdown, 'de la descripción')}
-							data-testid="detail-copy-description"><Copy size={13} strokeWidth={1.75} aria-hidden="true" />Copiar markdown</button
+							data-tip={t('detail.description.copyTip')}
+							onclick={() => copyMarkdown(markdown, t('detail.description.copied'))}
+							data-testid="detail-copy-description"><Copy size={13} strokeWidth={1.75} aria-hidden="true" />{t('detail.description.copy')}</button
 						>
 					{/if}
 				{/snippet}
-				{@render sectionTitle('Descripción', copyButton)}
+				{@render sectionTitle(t('detail.description.title'), copyButton)}
 				{#if conversation.state === 'loading'}
 					<div class="flex flex-col gap-2 rounded-lg border border-border bg-elevated px-3.5 py-3" data-testid="conversation-loading">
 						<span class="nx-skeleton h-3 w-3/4"></span><span class="nx-skeleton h-3 w-1/2"></span>
 					</div>
 				{:else if conversation.state === 'error'}
 					<p class="flex items-center gap-2 text-[12.5px] text-text-3" data-testid="conversation-error">
-						No se ha podido cargar de GitHub: {conversation.message}
-						<button data-tip="Volver a pedir la descripción y los comentarios a GitHub" type="button" class="nx-btn nx-btn-ghost nx-btn-sm" onclick={() => loadConversation(t.id.value)}>Reintentar</button>
+						{t('detail.description.loadFailed', { reason: conversation.message })}
+						<button data-tip={t('detail.description.retryTip')} type="button" class="nx-btn nx-btn-ghost nx-btn-sm" onclick={() => loadConversation(current.id.value)}>{t('common.retry')}</button>
 					</p>
 				{:else if conversation.state === 'ready'}
 					{@const c = conversation.value}
@@ -556,7 +555,7 @@
 					<div class="relative rounded-lg border border-border bg-elevated {inDrawer ? 'px-3.5 py-3' : 'px-[18px] py-3.5'}">
 						<div bind:this={descriptionBox} class={clamp ? 'max-h-[240px] overflow-hidden' : ''}>
 							{#if c.description.bodyHtml.trim() === ''}
-								<p class="text-[12.5px] text-text-3" data-testid="detail-description-empty">Sin descripción.</p>
+								<p class="text-[12.5px] text-text-3" data-testid="detail-description-empty">{t('detail.description.empty')}</p>
 							{:else}
 								<GitHubMarkdown html={c.description.bodyHtml} testId="detail-description" />
 							{/if}
@@ -566,9 +565,9 @@
 								<button
 									type="button"
 									class="nx-btn nx-btn-ghost nx-btn-sm text-accent"
-									data-tip={clamp ? 'Enseñar la descripción entera' : 'Recortar la descripción'}
+									data-tip={clamp ? t('detail.description.showAllTip') : t('detail.description.showLessTip')}
 									onclick={() => (descriptionOpen = !descriptionOpen)}
-									data-testid="detail-description-more">{clamp ? 'Mostrar todo' : 'Mostrar menos'}</button
+									data-testid="detail-description-more">{clamp ? t('detail.description.showAll') : t('detail.description.showLess')}</button
 								>
 							</div>
 						{/if}
@@ -579,14 +578,14 @@
 	{/snippet}
 
 	{#snippet comments()}
-		{#if t.github !== null && conversation.state === 'ready'}
+		{#if current.github !== null && conversation.state === 'ready'}
 			{@const c = conversation.value}
 			<section class="flex flex-col gap-2" data-testid="detail-comments">
 				<div class="flex h-[22px] items-center gap-2">
-					<h2 class="text-xs font-semibold">Comentarios · <span class="num" data-testid="detail-comment-count">{c.totalComments}</span></h2>
+					<h2 class="text-xs font-semibold">{t('detail.comments.title')} · <span class="num" data-testid="detail-comment-count">{c.totalComments}</span></h2>
 				</div>
 				{#if c.totalComments > c.comments.length}
-					<p class="text-[11.5px] text-text-3">Se ven los {c.comments.length} más recientes; el resto, en GitHub.</p>
+					<p class="text-[11.5px] text-text-3">{t('detail.comments.onlyRecent', { count: c.comments.length })}</p>
 				{/if}
 				<ol class="flex flex-col gap-2.5">
 					{#each c.comments as comment (comment.url)}
@@ -594,16 +593,16 @@
 							{#if comment.author !== null}<span class="mt-0.5 flex-none"><Avatar login={comment.author} size={26} /></span>{:else}<span class="size-[26px] flex-none"></span>{/if}
 							<div class="flex min-w-0 flex-1 flex-col gap-1 rounded-lg border border-border bg-elevated px-3 py-2">
 								<p class="flex items-center gap-2 text-xs">
-									<span class="font-semibold" data-testid="comment-author">{comment.author ?? 'alguien'}</span>
+									<span class="font-semibold" data-testid="comment-author">{comment.author ?? t('detail.comments.someone')}</span>
 									<span class="num text-text-3">{new Date(comment.createdAtEpochMs).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
 									<span class="flex-1"></span>
 									{#if comment.markdown.trim() !== ''}
 										<button
 											type="button"
 											class="nx-icon-btn nx-icon-btn-sm"
-											aria-label="Copiar el comentario en markdown"
-											data-tip="Copiar este comentario en markdown"
-											onclick={() => copyMarkdown(comment.markdown, 'del comentario')}
+											aria-label={t('detail.comments.copyLabel')}
+											data-tip={t('detail.comments.copyTip')}
+											onclick={() => copyMarkdown(comment.markdown, t('detail.comments.copied'))}
 											data-testid="comment-copy"><Copy size={13} strokeWidth={1.75} /></button
 										>
 									{/if}
@@ -612,7 +611,7 @@
 							</div>
 						</li>
 					{:else}
-						<li class="text-[12.5px] text-text-3" data-testid="detail-comments-empty">Sin comentarios.</li>
+						<li class="text-[12.5px] text-text-3" data-testid="detail-comments-empty">{t('detail.comments.empty')}</li>
 					{/each}
 				</ol>
 				<form
@@ -636,15 +635,15 @@
 							}
 						}}
 						rows="2"
-						placeholder="Escribe un comentario… (Markdown)"
-						aria-label="Comentario"
+						placeholder={t('detail.comments.placeholder')}
+						aria-label={t('detail.comments.inputLabel')}
 						class="min-h-10 w-full resize-y rounded-lg border border-border-strong bg-surface px-3 py-2 text-[13px] outline-none placeholder:text-text-3 focus:border-accent-solid"
 						data-testid="detail-comment-input"
 					></textarea>
 					{#if commentDraft.trim() !== ''}
 						<div class="flex justify-end">
-							<button type="submit" class="nx-btn nx-btn-secondary nx-btn-sm" disabled={commentSending} data-tip="Publicar el comentario en la issue de GitHub (Ctrl ↵)" data-testid="detail-comment-send"
-								><Send size={13} strokeWidth={1.75} aria-hidden="true" />Comentar <Kbd keys={['Ctrl', '↵']} /></button
+							<button type="submit" class="nx-btn nx-btn-secondary nx-btn-sm" disabled={commentSending} data-tip={t('detail.comments.sendTip')} data-testid="detail-comment-send"
+								><Send size={13} strokeWidth={1.75} aria-hidden="true" />{t('detail.comments.send')} <Kbd keys={['Ctrl', '↵']} /></button
 							>
 						</div>
 					{/if}
@@ -657,32 +656,32 @@
 		{@const closedMs = (time?.entries ?? []).reduce((sum, e) => sum + (e.endedAt === null || e.range === null ? 0 : e.range.durationMs), 0)}
 		{@const blockMs = running && timer.running !== null ? Math.max(0, now - timer.running.startedAtEpochMs) : 0}
 		{@const totalMs = closedMs + blockMs}
-		{@const estimateMs = t.estimate === null ? null : t.estimate.minutes * 60_000}
+		{@const estimateMs = current.estimate === null ? null : current.estimate.minutes * 60_000}
 		{@const blocks = (time?.entries ?? []).length}
 		<section class="flex flex-col gap-2">
-			{@render sectionTitle('Tiempo')}
+			{@render sectionTitle(t('detail.time.title'))}
 			<div class="flex flex-col gap-2.5 rounded-lg border px-3.5 py-3 {running ? 'border-ok/30 bg-ok-bg' : 'border-border bg-elevated'}" data-testid="detail-time-hero">
 				<div class="flex flex-wrap items-center gap-3.5">
 					<div class="flex flex-col gap-px">
-						<span class="text-[11.5px] text-text-3">Tiempo total</span>
+						<span class="text-[11.5px] text-text-3">{t('detail.time.total')}</span>
 						<span class="num {inDrawer ? 'text-2xl' : 'text-[26px]'} leading-tight font-semibold tracking-[-0.02em] {running ? 'text-ok' : ''}" data-testid="detail-total" data-ms={totalMs}>{formatClock(totalMs)}</span>
 					</div>
 					<div class="flex-1"></div>
 					<div class="flex flex-col gap-px">
-						<span class="text-[11.5px] text-text-3">Histórico</span>
-						<span class="text-[12.5px] text-text-2"><span class="num" data-testid="detail-tracked">{formatMinutes(time?.trackedMinutes ?? 0)}</span> · {blocks} {blocks === 1 ? 'bloque' : 'bloques'}</span>
+						<span class="text-[11.5px] text-text-3">{t('detail.time.history')}</span>
+						<span class="text-[12.5px] text-text-2"><span class="num" data-testid="detail-tracked">{formatMinutes(time?.trackedMinutes ?? 0)}</span> · {t('detail.time.blocks', blocks)}</span>
 					</div>
 					<button
 						type="button"
 						class="nx-btn nx-btn-secondary"
 						aria-expanded={logOpen}
-						data-tip={logOpen ? 'Ocultar los formularios para imputar tiempo (I)' : 'Imputar tiempo a mano: una duración (45, 1h30) o un bloque con horas exactas (I)'}
+						data-tip={logOpen ? t('detail.time.logHideTip') : t('detail.time.logShowTip')}
 						onclick={() => (logOpen = !logOpen)}
-						data-testid="detail-log-toggle"><Clock size={14} strokeWidth={1.75} aria-hidden="true" />Imputar <Kbd keys={['I']} /><ChevronDown size={13} strokeWidth={1.75} class={logOpen ? 'rotate-180' : ''} aria-hidden="true" /></button
+						data-testid="detail-log-toggle"><Clock size={14} strokeWidth={1.75} aria-hidden="true" />{t('detail.time.log')} <Kbd keys={['I']} /><ChevronDown size={13} strokeWidth={1.75} class={logOpen ? 'rotate-180' : ''} aria-hidden="true" /></button
 					>
 				</div>
 				{#if running && timer.running !== null}
-					<p class="flex items-center gap-1.5 text-xs text-ok"><span class="size-[7px] rounded-full bg-ok" aria-hidden="true"></span>Cronometrando · <span class="num" data-testid="detail-block">{formatClock(blockMs)}</span> en este bloque</p>
+					<p class="flex items-center gap-1.5 text-xs text-ok"><span class="size-[7px] rounded-full bg-ok" aria-hidden="true"></span>{t('detail.time.running')} · <span class="num" data-testid="detail-block">{formatClock(blockMs)}</span> {t('detail.time.inThisBlock')}</p>
 				{/if}
 				{#if estimateMs !== null}
 					{@const ratio = estimateMs === 0 ? 1 : totalMs / estimateMs}
@@ -690,7 +689,7 @@
 						<div class="h-full rounded-full {ratio > 1 ? 'bg-err' : running ? 'bg-ok' : 'bg-accent-solid'}" style="width: {Math.min(100, ratio * 100)}%"></div>
 					</div>
 					<p class="num -mt-1 text-[11.5px] {ratio > 1 ? 'text-err' : 'text-text-3'}" data-testid="detail-vs-estimate">
-						{Math.round(ratio * 100)}% de {formatMinutes(t.estimate!.minutes)} estimadas{ratio > 1 ? ` · ${formatMinutes((totalMs - estimateMs) / 60_000)} de más` : ''}
+						{t('detail.time.vsEstimate', { percent: Math.round(ratio * 100), estimate: formatMinutes(current.estimate!.minutes) })}{ratio > 1 ? t('detail.time.over', { over: formatMinutes((totalMs - estimateMs) / 60_000) }) : ''}
 					</p>
 				{/if}
 				<div class="h-px bg-border"></div>
@@ -699,8 +698,8 @@
 						<button
 							type="button"
 							class="num inline-flex h-6 items-center rounded-full border border-border-strong px-[9px] text-xs text-text-2 hover:bg-hover hover:text-text"
-							data-tip="Imputar {formatMinutes(m)} que terminan ahora"
-							onclick={() => quickLog(t, m)}
+							data-tip={t('detail.time.quickTip', { duration: formatMinutes(m) })}
+							onclick={() => quickLog(current, m)}
 							data-testid="detail-quick"
 							data-minutes={m}>+{formatMinutes(m)}</button
 						>
@@ -710,39 +709,39 @@
 
 			{#if logOpen}
 				<form class="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2.5 text-[12.5px]" onsubmit={logQuick} data-testid="quick-log">
-					<span class="font-medium text-text-2">Imputar</span>
+					<span class="font-medium text-text-2">{t('detail.quickLog.title')}</span>
 					{#each QUICK_MINUTES as m (m)}
 						<button
 							type="button"
-							data-tip="Poner {formatMinutes(m)}; luego «Imputar» lo guarda"
+							data-tip={t('detail.quickLog.presetTip', { duration: formatMinutes(m) })}
 							class="num inline-flex h-7 items-center rounded-full border px-2.5 {parseDuration(quick.duration) === m ? 'border-accent bg-accent-bg text-accent' : 'border-border text-text-2 hover:border-border-strong hover:text-text'}"
 							onclick={() => (quick.duration = formatMinutes(m))}
 							data-testid="quick-log-preset"
 							data-minutes={m}>{formatMinutes(m)}</button
 						>
 					{/each}
-					<input class="{field} num w-20" placeholder="1h30" bind:value={quick.duration} aria-label="Tiempo a imputar" data-testid="quick-log-duration" />
-					<DatePicker bind:value={quick.date} testId="quick-log-date" label="Día" />
+					<input class="{field} num w-20" placeholder="1h30" bind:value={quick.duration} aria-label={t('detail.quickLog.durationLabel')} data-testid="quick-log-duration" />
+					<DatePicker bind:value={quick.date} testId="quick-log-date" label={t('detail.quickLog.day')} />
 					<button
 						type="submit"
-						data-tip="Guarda un bloque con ese tiempo: hoy termina ahora; otro día empieza donde acaba lo ya imputado ese día (o a las 09:00)"
+						data-tip={t('detail.quickLog.addTip')}
 						class="nx-btn nx-btn-secondary"
 						disabled={quickRange === null}
-						data-testid="quick-log-add">Imputar</button
+						data-testid="quick-log-add">{t('detail.quickLog.add')}</button
 					>
 					{#if quickRange !== null}
 						<span class="num text-text-3" data-testid="quick-log-preview">{formatTime(quickRange.start)} – {formatTime(quickRange.end)}</span>
 					{/if}
 				</form>
 				<form class="flex flex-wrap items-center gap-2 text-xs text-text-3" onsubmit={addBlock}>
-					<span>Con horas exactas</span>
-					<DatePicker bind:value={newBlock.date} testId="entry-new-date" label="Día del bloque" />
-					<input class="{field} num w-16 text-center" inputmode="numeric" placeholder="9:00" bind:value={newBlock.start} onblur={() => (newBlock.start = normalizeClock(newBlock.start))} aria-label="Hora de inicio del bloque" data-testid="entry-new-start" />
+					<span>{t('detail.block.exactHours')}</span>
+					<DatePicker bind:value={newBlock.date} testId="entry-new-date" label={t('detail.block.day')} />
+					<input class="{field} num w-16 text-center" inputmode="numeric" placeholder="9:00" bind:value={newBlock.start} onblur={() => (newBlock.start = normalizeClock(newBlock.start))} aria-label={t('detail.block.startLabel')} data-testid="entry-new-start" />
 					<span>–</span>
-					<input class="{field} num w-16 text-center" inputmode="numeric" placeholder="10:30" bind:value={newBlock.end} onblur={() => (newBlock.end = normalizeClock(newBlock.end))} aria-label="Hora de fin del bloque" data-testid="entry-new-end" />
+					<input class="{field} num w-16 text-center" inputmode="numeric" placeholder="10:30" bind:value={newBlock.end} onblur={() => (newBlock.end = normalizeClock(newBlock.end))} aria-label={t('detail.block.endLabel')} data-testid="entry-new-end" />
 					<span class="num w-14 text-text-3" data-testid="entry-new-preview">{preview(newBlock.date, newBlock.start, newBlock.end)}</span>
-					<input placeholder="nota" class={field} bind:value={newBlock.note} aria-label="Nota del bloque" data-testid="entry-new-note" />
-					<button data-tip="Añadir este bloque al tiempo imputado de la tarea" type="submit" class="nx-btn nx-btn-secondary" data-testid="entry-new-add">Añadir</button>
+					<input placeholder={t('detail.block.notePlaceholder')} class={field} bind:value={newBlock.note} aria-label={t('detail.block.noteLabel')} data-testid="entry-new-note" />
+					<button data-tip={t('detail.block.addTip')} type="submit" class="nx-btn nx-btn-secondary" data-testid="entry-new-add">{t('detail.block.add')}</button>
 				</form>
 			{/if}
 
@@ -752,24 +751,24 @@
 						{#if editing?.id === entry.id.value}
 							<form class="flex flex-wrap items-center gap-2" onsubmit={saveEdit}>
 								<DatePicker bind:value={editing.date} testId="entry-date" />
-								<input class="{field} num w-16 text-center" inputmode="numeric" placeholder="9:00" bind:value={editing.start} onblur={() => editing && (editing.start = normalizeClock(editing.start))} aria-label="Hora de inicio" data-testid="entry-start" />
+								<input class="{field} num w-16 text-center" inputmode="numeric" placeholder="9:00" bind:value={editing.start} onblur={() => editing && (editing.start = normalizeClock(editing.start))} aria-label={t('detail.history.startLabel')} data-testid="entry-start" />
 								<span class="text-text-3">–</span>
-								<input class="{field} num w-16 text-center" inputmode="numeric" placeholder="10:30" bind:value={editing.end} onblur={() => editing && (editing.end = normalizeClock(editing.end))} aria-label="Hora de fin" data-testid="entry-end" />
+								<input class="{field} num w-16 text-center" inputmode="numeric" placeholder="10:30" bind:value={editing.end} onblur={() => editing && (editing.end = normalizeClock(editing.end))} aria-label={t('detail.history.endLabel')} data-testid="entry-end" />
 								<span class="num w-14 text-text-3" data-testid="entry-preview">{preview(editing.date, editing.start, editing.end)}</span>
-								<input placeholder="nota" class={field} bind:value={editing.note} aria-label="Nota" data-testid="entry-note" />
-								<button data-tip="Guardar el bloque corregido" type="submit" class="nx-btn nx-btn-secondary" data-testid="entry-save">Guardar</button>
-								<button data-tip="Descartar los cambios del bloque" type="button" class="nx-btn nx-btn-ghost" onclick={() => (editing = null)}>Cancelar</button>
+								<input placeholder={t('detail.block.notePlaceholder')} class={field} bind:value={editing.note} aria-label={t('detail.history.noteLabel')} data-testid="entry-note" />
+								<button data-tip={t('detail.history.saveTip')} type="submit" class="nx-btn nx-btn-secondary" data-testid="entry-save">{t('detail.history.save')}</button>
+								<button data-tip={t('detail.history.cancelTip')} type="button" class="nx-btn nx-btn-ghost" onclick={() => (editing = null)}>{t('common.cancel')}</button>
 							</form>
 						{:else}
 							<span class="num w-36 text-text-2" data-testid="entry-range"
-								>{dayLabel(entry.startedAt.epochMs)} {formatTime(entry.startedAt.epochMs)} – {entry.endedAt === null ? 'en marcha' : formatTime(entry.endedAt.epochMs)}</span
+								>{dayLabel(entry.startedAt.epochMs)} {formatTime(entry.startedAt.epochMs)} – {entry.endedAt === null ? t('detail.history.running') : formatTime(entry.endedAt.epochMs)}</span
 							>
-							<span class="rounded-sm border border-border px-1 text-[10.5px] text-text-3">{entry.source === 'timer' ? 'cronómetro' : 'manual'}</span>
+							<span class="rounded-sm border border-border px-1 text-[10.5px] text-text-3">{entry.source === 'timer' ? t('detail.history.sourceTimer') : t('detail.history.sourceManual')}</span>
 							<span class="min-w-0 flex-1 truncate text-text-3">{entry.note ?? ''}</span>
 							<span class="num w-16 text-right" data-testid="entry-duration">{entry.range === null ? '' : formatMinutes(entry.range.durationMs / 60_000)}</span>
 							{#if entry.endedAt !== null}
 								<button
-									data-tip="Corregir el día, las horas o la nota de este bloque"
+									data-tip={t('detail.history.editTip')}
 									type="button"
 									class="text-xs text-text-3 hover:text-text"
 									onclick={() =>
@@ -780,20 +779,20 @@
 											end: toClockInput(entry.endedAt!.epochMs),
 											note: entry.note ?? ''
 										})}
-									data-testid="entry-edit">Corregir</button
+									data-testid="entry-edit">{t('detail.history.edit')}</button
 								>
 								<button
-									data-tip="Borrar este bloque de tiempo (se puede deshacer)"
+									data-tip={t('detail.history.deleteTip')}
 									type="button"
 									class="text-xs text-text-3 hover:text-err"
-									onclick={() => act(() => deleteBlock(entry.id.value, { taskId: t.id.value, start: entry.startedAt.epochMs, end: entry.endedAt!.epochMs, note: entry.note }))}
-									data-testid="entry-delete">Borrar</button
+									onclick={() => act(() => deleteBlock(entry.id.value, { taskId: current.id.value, start: entry.startedAt.epochMs, end: entry.endedAt!.epochMs, note: entry.note }))}
+									data-testid="entry-delete">{t('detail.history.delete')}</button
 								>
 							{/if}
 						{/if}
 					</li>
 				{:else}
-					<li class="px-3 py-3 text-center text-xs text-text-3" data-testid="entries-empty">Sin tiempo imputado. Cronometra o usa +15m, +30m…</li>
+					<li class="px-3 py-3 text-center text-xs text-text-3" data-testid="entries-empty">{t('detail.history.empty')}</li>
 				{/each}
 			</ul>
 		</section>
@@ -804,16 +803,16 @@
 			class="sticky bottom-0 z-10 flex h-14 flex-none items-center gap-2.5 border-t border-border bg-surface {inDrawer ? '-mx-5 px-5' : '-mx-8 px-8'}"
 			data-testid="detail-actions"
 		>
-			<span class="text-xs text-text-3" data-testid="detail-edited">{age(t.updatedAt.epochMs, now) === 'ahora' ? 'Editada ahora mismo' : `Última edición hace ${age(t.updatedAt.epochMs, now)}`}</span>
+			<span class="text-xs text-text-3" data-testid="detail-edited">{age(current.updatedAt.epochMs, now) === 'ahora' ? t('detail.footer.editedNow') : t('detail.footer.editedAgo', { age: age(current.updatedAt.epochMs, now) })}</span>
 			<div class="flex-1"></div>
 			<button
-				data-tip={t.isCompleted ? 'Reabrir: la tarea vuelve a Pendientes (X)' : 'Marca la tarea como hecha: sale de Pendientes, queda tachada en el plan y se para su cronómetro. No cierra la issue en GitHub (X)'}
+				data-tip={current.isCompleted ? t('detail.footer.reopenTip') : t('detail.footer.completeTip')}
 				type="button"
-				class="inline-flex h-8 items-center gap-1.5 rounded-md px-3.5 text-[13px] font-semibold {t.isCompleted ? 'bg-err text-on-err hover:bg-err/90' : 'bg-ok text-on-ok hover:bg-ok/90'}"
-				onclick={() => toggleComplete(t)}
+				class="inline-flex h-8 items-center gap-1.5 rounded-md px-3.5 text-[13px] font-semibold {current.isCompleted ? 'bg-err text-on-err hover:bg-err/90' : 'bg-ok text-on-ok hover:bg-ok/90'}"
+				onclick={() => toggleComplete(current)}
 				data-testid="detail-complete"
-				data-completed={t.isCompleted}
-				>{#if t.isCompleted}<RotateCcw size={14} strokeWidth={2} aria-hidden="true" />Reabrir{:else}<Check size={14} strokeWidth={2.25} aria-hidden="true" />Completar{/if}</button
+				data-completed={current.isCompleted}
+				>{#if current.isCompleted}<RotateCcw size={14} strokeWidth={2} aria-hidden="true" />{t('detail.footer.reopen')}{:else}<Check size={14} strokeWidth={2.25} aria-hidden="true" />{t('detail.footer.complete')}{/if}</button
 			>
 		</div>
 	{/snippet}

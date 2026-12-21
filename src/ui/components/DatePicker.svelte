@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { CalendarDays, ChevronLeft, ChevronRight } from '@lucide/svelte';
 	import { shiftDate, toLocalDate } from '../format';
+	import { t } from '../i18n';
 
 	/**
 	 * Selector de día propio: ‹ y › cambian de día y el botón central abre un
@@ -10,8 +11,8 @@
 	let {
 		value = $bindable(),
 		testId,
-		label = 'Día',
-		placeholder = 'Sin fecha',
+		label = t('detail.datePicker.day'),
+		placeholder = t('detail.datePicker.noDate'),
 		clearable = false,
 		onpick = null
 	}: {
@@ -39,8 +40,8 @@
 
 	const shown = $derived.by(() => {
 		if (value === null) return placeholder;
-		if (value === today()) return 'Hoy';
-		if (value === shiftDate(today(), -1)) return 'Ayer';
+		if (value === today()) return t('detail.datePicker.today');
+		if (value === shiftDate(today(), -1)) return t('detail.datePicker.yesterday');
 		return civil(value).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', year: value.slice(0, 4) === today().slice(0, 4) ? undefined : 'numeric', timeZone: 'UTC' });
 	});
 
@@ -89,11 +90,11 @@
 <div class="relative inline-flex items-center" bind:this={root} data-testid={testId} data-value={value}>
 	<div class="inline-flex h-7 items-center rounded-md border border-border bg-surface text-[12.5px] text-text">
 		{#if value !== null}
-			<button data-tip="Día anterior" type="button" class="grid h-full w-6 place-items-center text-text-3 hover:text-text" onclick={() => value !== null && set(shiftDate(value, -1))} aria-label="Día anterior" data-testid="{testId}-prev"
+			<button data-tip={t('detail.datePicker.prevDay')} type="button" class="grid h-full w-6 place-items-center text-text-3 hover:text-text" onclick={() => value !== null && set(shiftDate(value, -1))} aria-label={t('detail.datePicker.prevDay')} data-testid="{testId}-prev"
 				><ChevronLeft size={14} aria-hidden="true" /></button
 			>
 		{/if}
-		<button data-tip="Elegir el día en un calendario"
+		<button data-tip={t('detail.datePicker.openTip')}
 			type="button"
 			class="inline-flex h-full min-w-24 items-center justify-center gap-1.5 px-1.5 hover:bg-hover"
 			onclick={toggle}
@@ -108,24 +109,24 @@
 			data-testid="{testId}-toggle"><CalendarDays size={13} class="text-text-3" aria-hidden="true" /><span class="num {value === null ? 'text-text-3' : ''}">{shown}</span></button
 		>
 		{#if value !== null}
-			<button data-tip="Día siguiente" type="button" class="grid h-full w-6 place-items-center text-text-3 hover:text-text" onclick={() => value !== null && set(shiftDate(value, 1))} aria-label="Día siguiente" data-testid="{testId}-next"
+			<button data-tip={t('detail.datePicker.nextDay')} type="button" class="grid h-full w-6 place-items-center text-text-3 hover:text-text" onclick={() => value !== null && set(shiftDate(value, 1))} aria-label={t('detail.datePicker.nextDay')} data-testid="{testId}-next"
 				><ChevronRight size={14} aria-hidden="true" /></button
 			>
 		{/if}
 	</div>
 	{#if open}
-		<div class="absolute top-8 left-0 z-30 w-[244px] rounded-lg border border-border bg-surface p-2 shadow-2" role="dialog" aria-label="Elegir día" data-testid="{testId}-calendar">
+		<div class="absolute top-8 left-0 z-30 w-[244px] rounded-lg border border-border bg-surface p-2 shadow-2" role="dialog" aria-label={t('detail.datePicker.calendarLabel')} data-testid="{testId}-calendar">
 			<div class="mb-1 flex items-center justify-between">
-				<button data-tip="Mes anterior" type="button" class="grid size-6 place-items-center rounded-md text-text-3 hover:bg-hover hover:text-text" onclick={() => shiftMonth(-1)} aria-label="Mes anterior" data-testid="{testId}-prev-month"
+				<button data-tip={t('detail.datePicker.prevMonth')} type="button" class="grid size-6 place-items-center rounded-md text-text-3 hover:bg-hover hover:text-text" onclick={() => shiftMonth(-1)} aria-label={t('detail.datePicker.prevMonth')} data-testid="{testId}-prev-month"
 					><ChevronLeft size={14} aria-hidden="true" /></button
 				>
 				<span class="text-[12.5px] font-medium first-letter:uppercase" data-testid="{testId}-month">{monthTitle}</span>
-				<button data-tip="Mes siguiente" type="button" class="grid size-6 place-items-center rounded-md text-text-3 hover:bg-hover hover:text-text" onclick={() => shiftMonth(1)} aria-label="Mes siguiente" data-testid="{testId}-next-month"
+				<button data-tip={t('detail.datePicker.nextMonth')} type="button" class="grid size-6 place-items-center rounded-md text-text-3 hover:bg-hover hover:text-text" onclick={() => shiftMonth(1)} aria-label={t('detail.datePicker.nextMonth')} data-testid="{testId}-next-month"
 					><ChevronRight size={14} aria-hidden="true" /></button
 				>
 			</div>
 			<div class="grid grid-cols-7 text-center text-[10.5px] text-text-3">
-				{#each ['L', 'M', 'X', 'J', 'V', 'S', 'D'] as d (d)}<span class="py-1">{d}</span>{/each}
+				{#each t('detail.datePicker.weekdays').split(',') as d (d)}<span class="py-1">{d}</span>{/each}
 			</div>
 			{#each weeks as week (week[0])}
 				<div class="grid grid-cols-7">
@@ -148,9 +149,9 @@
 			{/each}
 			<div class="mt-1 flex justify-end gap-1">
 				{#if clearable && value !== null}
-					<button data-tip="Quitar la fecha" type="button" class="rounded-md px-2 py-1 text-[11.5px] text-text-3 hover:bg-hover hover:text-text" onclick={() => pick(null)} data-testid="{testId}-clear">Quitar</button>
+					<button data-tip={t('detail.datePicker.clearTip')} type="button" class="rounded-md px-2 py-1 text-[11.5px] text-text-3 hover:bg-hover hover:text-text" onclick={() => pick(null)} data-testid="{testId}-clear">{t('detail.datePicker.clear')}</button>
 				{/if}
-				<button data-tip="Elegir hoy" type="button" class="rounded-md px-2 py-1 text-[11.5px] text-text-2 hover:bg-hover" onclick={() => pick(today())} data-testid="{testId}-today">Hoy</button>
+				<button data-tip={t('detail.datePicker.pickTodayTip')} type="button" class="rounded-md px-2 py-1 text-[11.5px] text-text-2 hover:bg-hover" onclick={() => pick(today())} data-testid="{testId}-today">{t('detail.datePicker.pickToday')}</button>
 			</div>
 		</div>
 	{/if}

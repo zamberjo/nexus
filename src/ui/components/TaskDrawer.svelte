@@ -8,6 +8,7 @@
 	import { closeTask, openTask, visibleTaskIds } from '../drawer';
 	import Kbd from './Kbd.svelte';
 	import TaskDetail from './TaskDetail.svelte';
+	import { t } from '../i18n';
 
 	// Detalle en un panel sobre la vista actual: la vista sigue visible y j/k pasa a la tarea vecina.
 	let { taskId }: { taskId: string } = $props();
@@ -53,31 +54,31 @@
 
 <aside
 	class="nx-drawer-in fixed top-11 right-0 bottom-0 z-40 flex w-[540px] max-w-[92vw] flex-col border-l border-border-strong bg-surface shadow-2"
-	aria-label="Detalle de la tarea"
+	aria-label={t('detail.drawer.label')}
 	data-testid="drawer"
 	data-task-id-open={taskId}
 >
 	<header class="flex h-11 flex-none items-center gap-1.5 border-b border-border pr-3 pl-4 text-xs text-text-3">
-		{#if position !== -1}<span class="num" data-testid="drawer-position">{position + 1} de {ids.length}</span>{/if}
-		<button type="button" class="nx-icon-btn nx-icon-btn-sm" aria-label="Tarea anterior (K)" data-tip="Tarea anterior de la lista (K)" disabled={position <= 0} onclick={() => step(-1)} data-testid="drawer-prev"
+		{#if position !== -1}<span class="num" data-testid="drawer-position">{t('detail.drawer.position', { position: position + 1, total: ids.length })}</span>{/if}
+		<button type="button" class="nx-icon-btn nx-icon-btn-sm" aria-label={t('detail.drawer.prevLabel')} data-tip={t('detail.drawer.prevTip')} disabled={position <= 0} onclick={() => step(-1)} data-testid="drawer-prev"
 			><ChevronUp size={15} strokeWidth={1.75} /></button
 		>
-		<button type="button" class="nx-icon-btn nx-icon-btn-sm" aria-label="Tarea siguiente (J)" data-tip="Tarea siguiente de la lista (J)" disabled={position === -1 || position >= ids.length - 1} onclick={() => step(1)} data-testid="drawer-next"
+		<button type="button" class="nx-icon-btn nx-icon-btn-sm" aria-label={t('detail.drawer.nextLabel')} data-tip={t('detail.drawer.nextTip')} disabled={position === -1 || position >= ids.length - 1} onclick={() => step(1)} data-testid="drawer-next"
 			><ChevronDown size={15} strokeWidth={1.75} /></button
 		>
 		<div class="flex-1"></div>
-		<button data-tip="Abrir el detalle a pantalla completa (F)" type="button" class="nx-icon-btn" aria-label="Pantalla completa (F)" onclick={() => goto(`/tasks/${taskId}`)} data-testid="drawer-expand"
+		<button data-tip={t('detail.drawer.expandTip')} type="button" class="nx-icon-btn" aria-label={t('detail.drawer.expandLabel')} onclick={() => goto(`/tasks/${taskId}`)} data-testid="drawer-expand"
 			><Maximize2 size={15} strokeWidth={1.75} /></button
 		>
-		<button data-tip="Cerrar el detalle (Esc)" type="button" class="nx-icon-btn" aria-label="Cerrar (Esc)" onclick={() => closeTask()} data-testid="drawer-close"><X size={15} strokeWidth={1.75} /></button>
+		<button data-tip={t('detail.drawer.closeTip')} type="button" class="nx-icon-btn" aria-label={t('detail.drawer.closeLabel')} onclick={() => closeTask()} data-testid="drawer-close"><X size={15} strokeWidth={1.75} /></button>
 	</header>
 	<div class="min-h-0 flex-1 overflow-y-auto px-5 pt-[18px]">
 		{#key taskId}<TaskDetail {taskId} layout="drawer" />{/key}
 	</div>
 	<footer class="flex h-8 flex-none items-center gap-x-4 border-t border-border bg-surface px-5 text-xs text-text-3">
-		<span class="inline-flex items-center gap-1.5"><Kbd keys={['J', 'K']} /> otra tarea</span>
-		<span class="inline-flex items-center gap-1.5"><Kbd keys={['F']} /> pantalla completa</span>
-		<span class="inline-flex items-center gap-1.5"><Kbd keys={['Esc']} /> cerrar</span>
-		<span class="inline-flex items-center gap-1.5"><Kbd keys={['Ctrl', 'Z']} /> deshacer</span>
+		<span class="inline-flex items-center gap-1.5"><Kbd keys={['J', 'K']} /> {t('detail.drawer.hintOther')}</span>
+		<span class="inline-flex items-center gap-1.5"><Kbd keys={['F']} /> {t('detail.drawer.hintFull')}</span>
+		<span class="inline-flex items-center gap-1.5"><Kbd keys={['Esc']} /> {t('detail.drawer.hintClose')}</span>
+		<span class="inline-flex items-center gap-1.5"><Kbd keys={['Ctrl', 'Z']} /> {t('detail.drawer.hintUndo')}</span>
 	</footer>
 </aside>

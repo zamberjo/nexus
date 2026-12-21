@@ -7,6 +7,7 @@
 	import { openOnGitHub } from '#ui/task-actions';
 	import { showToast } from '#ui/toasts.svelte';
 	import { errorMessage } from '#ui/error-message';
+	import { t } from '#ui/i18n';
 
 	// Detalle a pantalla completa: lo mismo que el drawer, con más espacio, y sus atajos.
 	const taskId = $derived(page.params.id ?? '');
@@ -36,11 +37,11 @@
 
 <main class="flex h-full flex-col">
 	<div class="flex h-11 flex-none items-center gap-2 border-b border-border px-5">
-		<button data-tip="Salir de la pantalla completa y volver a donde estabas (Esc)" type="button" class="nx-btn nx-btn-ghost" onclick={() => history.back()} data-testid="detail-back"
-			><ArrowLeft size={14} strokeWidth={1.75} aria-hidden="true" />Volver <Kbd keys={['Esc']} /></button
+		<button data-tip={t('detail.fullScreen.backTip')} type="button" class="nx-btn nx-btn-ghost" onclick={() => history.back()} data-testid="detail-back"
+			><ArrowLeft size={14} strokeWidth={1.75} aria-hidden="true" />{t('detail.fullScreen.back')} <Kbd keys={['Esc']} /></button
 		>
 		<div class="flex-1"></div>
-		<button data-tip="Volver al panel o a la pantalla de antes (F)" type="button" class="nx-icon-btn" aria-label="Volver al panel (F)" onclick={() => history.back()} data-testid="detail-collapse"
+		<button data-tip={t('detail.fullScreen.collapseTip')} type="button" class="nx-icon-btn" aria-label={t('detail.fullScreen.collapseLabel')} onclick={() => history.back()} data-testid="detail-collapse"
 			><Minimize2 size={15} strokeWidth={1.75} /></button
 		>
 	</div>

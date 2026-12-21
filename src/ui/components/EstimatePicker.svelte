@@ -2,6 +2,7 @@
 	import { Check } from '@lucide/svelte';
 	import { formatMinutes } from '../format';
 	import { preferences } from '../preferences.svelte';
+	import { t } from '../i18n';
 
 	/**
 	 * Estimación con un clic: píldoras con las estimaciones de Ajustes, horas y
@@ -83,16 +84,16 @@
 		onclick={toggle}
 		aria-haspopup="dialog"
 		aria-expanded={open}
-		aria-label="Estimación: {value === null ? 'sin estimar' : formatMinutes(value)}"
-		data-tip="Cambiar la estimación (e)"
+		aria-label={t('detail.estimatePicker.label', { value: value === null ? t('common.unestimated') : formatMinutes(value) })}
+		data-tip={t('detail.estimatePicker.tip')}
 		data-testid={testId}
-		data-minutes={value ?? ''}>{value === null ? 'sin estimar' : formatMinutes(value)}</button
+		data-minutes={value ?? ''}>{value === null ? t('common.unestimated') : formatMinutes(value)}</button
 	>
 	{#if open}
-		<div class="absolute top-7 right-0 z-30 w-[236px] rounded-lg border border-border bg-surface p-2.5 text-left shadow-2" role="dialog" aria-label="Elegir estimación" data-testid="{testId}-popover">
+		<div class="absolute top-7 right-0 z-30 w-[236px] rounded-lg border border-border bg-surface p-2.5 text-left shadow-2" role="dialog" aria-label={t('detail.estimatePicker.popoverLabel')} data-testid="{testId}-popover">
 			<div class="flex flex-wrap gap-1.5">
 				{#each preferences.value.estimatePresetsMinutes as preset (preset)}
-					<button data-tip="Estimar en {formatMinutes(preset)} (las píldoras se cambian en Ajustes)"
+					<button data-tip={t('detail.estimatePicker.presetTip', { duration: formatMinutes(preset) })}
 						type="button"
 						class="num inline-flex h-7 items-center gap-1 rounded-full border px-2.5 text-[12.5px] {preset === value
 							? 'border-accent bg-accent-bg text-accent'
@@ -112,13 +113,13 @@
 					if (custom !== null) pick(custom);
 				}}
 			>
-				<input class="num h-7 w-11 rounded-md border border-border bg-surface px-1.5 text-right text-text" inputmode="numeric" bind:value={hours} aria-label="Horas" data-testid="{testId}-hours" />
-				<span>h</span>
-				<input class="num h-7 w-11 rounded-md border border-border bg-surface px-1.5 text-right text-text" inputmode="numeric" bind:value={minutes} aria-label="Minutos" data-testid="{testId}-minutes" />
-				<span>m</span>
-				<button data-tip="Poner la estimación con las horas y los minutos escritos" type="submit" class="ml-auto nx-btn nx-btn-primary justify-center" disabled={custom === null} data-testid="{testId}-apply">Poner</button>
+				<input class="num h-7 w-11 rounded-md border border-border bg-surface px-1.5 text-right text-text" inputmode="numeric" bind:value={hours} aria-label={t('detail.estimatePicker.hours')} data-testid="{testId}-hours" />
+				<span>{t('detail.estimatePicker.hoursUnit')}</span>
+				<input class="num h-7 w-11 rounded-md border border-border bg-surface px-1.5 text-right text-text" inputmode="numeric" bind:value={minutes} aria-label={t('detail.estimatePicker.minutes')} data-testid="{testId}-minutes" />
+				<span>{t('detail.estimatePicker.minutesUnit')}</span>
+				<button data-tip={t('detail.estimatePicker.applyTip')} type="submit" class="ml-auto nx-btn nx-btn-primary justify-center" disabled={custom === null} data-testid="{testId}-apply">{t('detail.estimatePicker.apply')}</button>
 			</form>
-			<button data-tip="Dejar la tarea sin estimar: no cuenta en la capacidad del día" type="button" class="mt-2 w-full rounded-md px-2 py-1 text-left text-[12px] text-text-3 hover:bg-hover hover:text-text" onclick={() => pick(null)} data-testid="{testId}-clear">Sin estimar</button>
+			<button data-tip={t('detail.estimatePicker.clearTip')} type="button" class="mt-2 w-full rounded-md px-2 py-1 text-left text-[12px] text-text-3 hover:bg-hover hover:text-text" onclick={() => pick(null)} data-testid="{testId}-clear">{t('detail.estimatePicker.clear')}</button>
 		</div>
 	{/if}
 </div>
