@@ -5,9 +5,9 @@
 	import { showToast } from '../toasts.svelte';
 
 	/**
-	 * Markdown de GitHub (ya convertido a HTML por GitHub) saneado y con el
-	 * estilo de la app. Los enlaces se abren en el navegador del sistema; los
-	 * que no son de GitHub se copian (solo se abren enlaces de GitHub).
+	 * GitHub markdown (already rendered to HTML by GitHub), sanitized and styled
+	 * like the app. GitHub links open in the system browser; other links are
+	 * copied, since only GitHub links are opened.
 	 */
 	let { html, testId }: { html: string; testId: string } = $props();
 	let root = $state<HTMLElement | null>(null);

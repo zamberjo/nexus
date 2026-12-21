@@ -20,11 +20,11 @@
 	import { t } from '../i18n';
 
 	/**
-	 * Fila de una tarea (rediseño 1.1): ocho elementos siempre a la vista
-	 * (casilla, prioridad P0/P1, título, id, columna, PR, estimado, imputado y
-	 * cronómetro). La rejilla de arrastre y las acciones («Imputar tiempo»,
-	 * «Quitar del plan» o «+ día») ocupan un hueco fijo y solo se ven en hover,
-	 * con la fila seleccionada o con foco: así nada salta.
+	 * Task row (redesign 1.1): eight elements always visible (checkbox, P0/P1
+	 * priority, title, id, column, PR, estimate, logged time and timer). The
+	 * drag handle and the actions ("Log time", "Remove from plan" or "+ day")
+	 * sit in a fixed slot and only show on hover, with the row selected or
+	 * focused, so nothing shifts.
 	 */
 	let {
 		task,
@@ -46,39 +46,39 @@
 		onDropRow = null
 	}: {
 		task: Task;
-		/** Columnas de su Project; vacío si es local. */
+		/** Columns of its Project; empty if local. */
 		columns: readonly KanbanColumn[];
 		running: boolean;
 		selected?: boolean;
 		testId: string;
-		/** Minutos imputados ese día y en total; `null`: sin tiempo (Pendientes). */
+		/** Minutes logged that day and in total; `null`: no time (Pending). */
 		tracked?: { readonly day: number; readonly total: number } | null;
-		/** `pending`: fila de Pendientes (su acción es «+ día», no imputar). */
+		/** `pending`: a Pending row (its action is "+ day", not logging time). */
 		variant?: 'plan' | 'pending';
-		/** Compacta: una línea. Cómoda: dos, con repo, etiquetas, asignados, PR y checks. */
+		/** Compact: one line. Comfortable: two, with repo, labels, assignees, PR and checks. */
 		density?: Density;
-		/** Cómo se llama el día en el rótulo del tiempo («hoy» o «ese día»). */
+		/** How the day is named in the time label ("today" or "that day"). */
 		dayLabel?: string;
-		/** Nombre de la prioridad (el de GitHub si lo hay). */
+		/** Priority name (GitHub's if there is one). */
 		priorityName?: string | null;
 		onMove: (optionId: string) => void;
 		onEstimate: (raw: string) => void;
 		onLog: (minutes: number) => Promise<boolean>;
 		onToggleTimer: () => void;
-		/** Casilla de completar, antes del título. */
+		/** Completion checkbox, before the title. */
 		leading?: Snippet;
-		/** Acciones de la fila (quitar del plan, + día), en el hueco que aparece en hover. */
+		/** Row actions (remove from plan, + day), in the slot that appears on hover. */
 		trailing?: Snippet;
-		/** Arrastrar para reordenar: lo que hacer al soltar otra fila encima de esta. */
+		/** Drag to reorder: what to do when another row is dropped on this one. */
 		onDropRow?: ((draggedTaskId: string) => void) | null;
 	} = $props();
 
-	/** PR que da rama y checks: la primera activa, o la primera. */
+	/** PR that provides branch and checks: the first active one, or the first. */
 	const mainPr = $derived(task.linkedPullRequests.find((p) => p.isActive) ?? task.linkedPullRequests[0] ?? null);
 	const comfortable = $derived(density === 'comfortable');
 	const prioName = $derived(priorityName ?? PRIORITY_LABEL[task.priority.level] ?? task.priority.level);
 
-	/** Menú «Imputar tiempo»: +15 min, +30 min, +1 h u otra cantidad escrita (45, 1h30). */
+	/** "Log time" menu: +15 min, +30 min, +1 h or a typed amount (45, 1h30). */
 	let logMenu = $state(false);
 	let other = $state<string | null>(null);
 	let menu = $state<HTMLElement | null>(null);
@@ -120,7 +120,7 @@
 		if (logMenu && menu !== null && !menu.contains(event.target as Node) && !(event.target as HTMLElement).closest('[data-testid="task-log"]')) logMenu = false;
 	}
 
-	/** Lo que solo aparece en hover, con la fila seleccionada o con foco (ocupa su hueco siempre). */
+	/** What only shows on hover, with the row selected or focused (its slot is always reserved). */
 	const reveal = $derived(
 		logMenu || selected ? 'visible' : 'invisible group-hover:visible group-focus-within:visible'
 	);

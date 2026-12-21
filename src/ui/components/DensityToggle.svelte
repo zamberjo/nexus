@@ -3,8 +3,8 @@
 	import { densityOf, setDensity } from '../density.svelte';
 	import { t } from '../i18n';
 
-	/** Selector «Compacta / Cómoda» de una lista. */
-	let { view, hint = false }: { view: DensityView; /** Enseñar la pista «V D». */ hint?: boolean } = $props();
+	/** "Compact / Comfortable" toggle for one list. */
+	let { view, hint = false }: { view: DensityView; /** Show the "V D" hint. */ hint?: boolean } = $props();
 	const current = $derived(densityOf(view));
 	const OPTIONS: readonly { value: Density; label: string; tip: string; path: string }[] = [
 		{ value: 'compact', label: t('today.density.compact'), tip: t('today.density.compactTip'), path: 'M4 5h16M4 9.5h16M4 14h16M4 18.5h16' },

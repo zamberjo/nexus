@@ -5,7 +5,7 @@
 	import { idle } from '../idle-watch.svelte';
 	import { t } from '../i18n';
 
-	// Preferencias de uso en Ajustes: estimaciones de un clic y cronómetro.
+	// Usage preferences in Settings: one-click estimates and the timer.
 	let error = $state<string | null>(null);
 	let saved = $state(false);
 

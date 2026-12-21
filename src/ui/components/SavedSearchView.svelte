@@ -14,9 +14,9 @@
 	import Kbd from './Kbd.svelte';
 
 	/**
-	 * Una búsqueda guardada: su consulta de GitHub (se puede retocar y volver a
-	 * ejecutar o guardar como otra) y los resultados en lista densa. j/k para
-	 * moverse y o para abrir en GitHub.
+	 * A saved search: its GitHub query (can be tweaked and run again, or saved
+	 * as another) and the results in a dense list. j/k to move, o to open on
+	 * GitHub.
 	 */
 	let { search }: { search: SavedSearch } = $props();
 

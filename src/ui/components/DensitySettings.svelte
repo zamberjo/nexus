@@ -5,9 +5,10 @@
 	import { t } from '../i18n';
 
 	/**
-	 * Densidad de las listas en Ajustes: elegir una tarjeta la aplica a todas
-	 * (y olvida la de cada lista); «Recordar la densidad por vista» deja que Hoy,
-	 * la Bandeja y el Inbox guarden la suya desde su selector o con V D.
+	 * List density in Settings: picking a card applies it to every list (and
+	 * forgets per-list choices); "Remember density per view" lets Today, the
+	 * task inbox and the GitHub Inbox keep their own from their toggle or with
+	 * V D.
 	 */
 	const CARDS: readonly { value: Density; name: string; text: string; data: string; rows: number }[] = [
 		{ value: 'compact', name: t('settings.density.compact.name'), text: t('settings.density.compact.text'), data: t('settings.density.compact.data'), rows: 5 },

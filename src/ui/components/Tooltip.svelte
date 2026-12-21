@@ -1,9 +1,9 @@
 <script lang="ts">
 	/**
-	 * Tooltips de toda la app, con el aspecto del diseño (los nativos de
-	 * WebKitGTK no lo siguen y tardan en salir). Un elemento lo pide con
-	 * `data-tip`: todo botón y enlace lo lleva, explicando qué hace.
-	 * Sale al pasar el ratón y también al llegar con el teclado (Tab).
+	 * App-wide tooltips with the design's look (WebKitGTK's native ones don't
+	 * follow it and are slow to appear). An element asks for one with `data-
+	 * tip`: every button and link has one, explaining what it does. Shows on
+	 * mouse hover and also on keyboard focus (Tab).
 	 */
 	const DELAY_MS = 350;
 	const GAP = 6;
@@ -13,10 +13,9 @@
 	let target: Element | null = null;
 	let timer: ReturnType<typeof setTimeout> | null = null;
 	let bubble = $state<HTMLElement | null>(null);
-	/** ¿Lo último fue el teclado? Así el foco con Tab enseña el tooltip y el de un clic no. */
+	/** Was the last input the keyboard? So focusing with Tab shows the tooltip and a click does not. */
 	let keyboard = false;
 
-	/** Texto del tooltip de un elemento, o `null` si no tiene. */
 	function tipOf(el: Element): string | null {
 		const tip = el.getAttribute('data-tip');
 		return tip !== null && tip.trim() !== '' ? tip : null;
@@ -48,12 +47,12 @@
 		}, delay);
 	}
 
-	// Que no se salga por los lados de la ventana.
+	// Keep it inside the window horizontally.
 	$effect(() => {
 		if (bubble === null || text === null) return;
 		const r = bubble.getBoundingClientRect();
 		const overflowRight = r.right - (window.innerWidth - 8);
-		// Con margin-left: el centrado usa `translate` y no hay que pisarlo.
+		// Use margin-left: centring uses `translate` and must not be overridden.
 		if (overflowRight > 0) bubble.style.marginLeft = `${-overflowRight}px`;
 		else if (r.left < 8) bubble.style.marginLeft = `${8 - r.left}px`;
 	});

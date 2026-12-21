@@ -69,19 +69,18 @@
 	import { t } from '../i18n';
 
 	/**
-	 * Detalle de una tarea (rediseño 1.1). En el panel va en una columna con
-	 * orden fijo: cabecera, barra de acciones, propiedades en dos columnas, PRs,
-	 * descripción, tiempo y comentarios. A pantalla completa, en dos: título,
-	 * descripción y comentarios a la izquierda; acciones, propiedades, PRs y
-	 * tiempo en una columna de 320 px. «Completar» es el único primario y va
-	 * fijo abajo.
+	 * Task detail (redesign 1.1). In the drawer it is one column in a fixed
+	 * order: header, action bar, properties in two columns, PRs, description,
+	 * time and comments. Full screen it uses two: title, description and
+	 * comments on the left; actions, properties, PRs and time in a 320 px
+	 * column. "Complete" is the only primary button and is pinned to the bottom.
 	 */
 	let { taskId, layout = 'full' }: { taskId: string; layout?: 'drawer' | 'full' } = $props();
 	const inDrawer = $derived(layout === 'drawer');
 
-	/** «Imputar tiempo» está plegado: el histórico se ve siempre, los formularios al pedirlos (I). */
+	/** "Log time" is collapsed: the history always shows, the forms on request (I). */
 	let logOpen = $state(false);
-	/** En el panel, una descripción larga se recorta hasta «Mostrar todo». */
+	/** In the drawer, a long description is clipped until "Show all". */
 	let descriptionOpen = $state(false);
 	let descriptionBox = $state<HTMLElement | null>(null);
 	let descriptionTall = $state(false);
@@ -156,7 +155,7 @@
 		showToast(copied ? { kind: 'info', message: copiedMessage, action: null } : { kind: 'error', message: t('detail.copyFailed'), action: null });
 	}
 
-	/** Icono de un campo del Project según su nombre. */
+	/** Icon for a Project field, by its name. */
 	function fieldIcon(name: string) {
 		if (/sprint|iteraci/i.test(name)) return Repeat;
 		if (/spent|tiempo|time|horas/i.test(name)) return Timer;
@@ -167,9 +166,9 @@
 	let task = $state<Task | null>(null);
 	let time = $state<TaskTime | null>(null);
 	let columns = $state<readonly KanbanColumn[]>([]);
-	/** Opciones del campo de prioridad del Project de la tarea (P0, P1…); vacío si no tiene. */
+	/** Priority field options of the task's Project (P0, P1…); empty if it has none. */
 	let priorityOptions = $state<readonly PriorityOption[]>([]);
-	/** PRs recientes para vincular: `null` mientras la lista está cerrada. */
+	/** Recent PRs to link: `null` while the list is closed. */
 	let recentPrs = $state<{ state: 'loading' } | { state: 'error'; message: string } | { state: 'ready'; list: readonly RecentPullRequest[] } | null>(null);
 
 	async function toggleRecentPrs() {
@@ -195,11 +194,11 @@
 			return;
 		}
 		showToast({ kind: 'info', message: t('detail.prs.linked', { pr: label }), action: null });
-		// La PR llega a la tarea con la descarga.
+		// The PR reaches the task with the download.
 		void syncAllProjects();
 	}
 
-	/** Descripción y comentarios de la issue: se piden a GitHub al abrir la tarea. */
+	/** Issue description and comments: fetched from GitHub when the task opens. */
 	let conversation = $state<{ state: 'loading' } | { state: 'none' } | { state: 'error'; message: string } | { state: 'ready'; value: GitHubIssueConversation }>({
 		state: 'loading'
 	});
@@ -217,7 +216,7 @@
 				: { state: 'ready', value: result.value };
 	}
 
-	// Solo al cambiar de tarea (no en cada cambio de datos): es una petición a GitHub.
+	// Only when the task changes (not on every data change): it is a GitHub request.
 	$effect(() => {
 		void loadConversation(taskId);
 	});
@@ -225,10 +224,10 @@
 	let error = $state<string | null>(null);
 	let notFound = $state(false);
 	let now = $state(Date.now());
-	/** Bloque en edición, con los valores del formulario. */
+	/** Block being edited, with the form values. */
 	let editing = $state<{ id: string; date: string; start: string; end: string; note: string } | null>(null);
 	let newBlock = $state({ date: toLocalDate(Date.now()), start: '', end: '', note: '' });
-	/** «Imputar» rápido: día y duración (`45`, `1h30`); el bloque lo coloca `quickBlock`. */
+	/** Quick "Log": day and duration (`45`, `1h30`); `quickBlock` places the block. */
 	let quick = $state({ date: toLocalDate(Date.now()), duration: '' });
 	const QUICK_MINUTES = [15, 30, 60, 120];
 	const quickRange = $derived.by(() => {
@@ -288,18 +287,18 @@
 		return failure === null;
 	}
 
-	/** Pasa el día y las horas del formulario a epoch ms, o devuelve el error de validación. */
+	/** Turns the form day and times into epoch ms, or returns the validation error. */
 	function range(date: string, start: string, end: string): { start: number; end: number } | AppError {
 		return blockRange(date, start, end) ?? new ValidationError('timeEntry', t('detail.block.rangeInvalid'));
 	}
 
-	/** Duración que tendrá el bloque, mientras se escribe. */
+	/** Duration the block will have, shown while typing. */
 	function preview(date: string, start: string, end: string): string {
 		const r = blockRange(date, start, end);
 		return r === null || r.end <= r.start ? '' : formatMinutes((r.end - r.start) / 60_000);
 	}
 
-	/** Deja la hora escrita como `hh:mm` al salir del campo (`930` → `09:30`). */
+	/** Normalizes the typed time to `hh:mm` on blur (`930` → `09:30`). */
 	function normalizeClock(text: string): string {
 		const minutes = parseClock(text);
 		return minutes === null ? text : `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;

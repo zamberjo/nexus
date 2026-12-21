@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { t } from '../i18n';
 
-	// Qué items del Project se importan como tareas: "solo asignadas a mí" y columnas excluidas.
+	// Which Project items are imported as tasks: "only assigned to me" and excluded columns.
 	let {
 		columns,
 		onlyAssignedToMe = $bindable(),

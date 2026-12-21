@@ -10,7 +10,7 @@
 	import { dataVersion } from '../data-version.svelte';
 	import { t } from '../i18n';
 
-	// Cronómetro activo, siempre a la vista. Ctrl+. hace lo mismo que el botón.
+	// Running timer, always visible. Ctrl+. does the same as the button.
 	let now = $state(Date.now());
 	let error = $state<string | null>(null);
 
@@ -19,13 +19,13 @@
 		return () => clearInterval(tick);
 	});
 
-	// Al cambiar datos (p. ej. cronómetro arrancado desde una fila) se relee.
+	// Reload when data changes (e.g. a timer started from a row).
 	$effect(() => {
 		void dataVersion.value;
 		void refreshTimer();
 	});
 
-	// Se vuelve a calcular al navegar (abrir o cerrar el detalle de una tarea).
+	// Recomputed on navigation (opening or closing a task detail).
 	const focused = $derived((void page.url.href, focusedTaskId()));
 
 	async function act(action: () => Promise<AppError | null>) {

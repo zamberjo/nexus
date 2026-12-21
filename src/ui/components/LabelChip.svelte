@@ -1,8 +1,8 @@
 <script lang="ts">
 	import type { IssueLabel } from '#core/domain/task/issue-details';
 
-	// Label de GitHub: tinte suave de su color y texto en ese color mezclado con el del tema para que se lea.
-	let { label, dot = false }: { label: IssueLabel; /** Punto de color y nombre, sin píldora (Bandeja compacta). */ dot?: boolean } = $props();
+	// GitHub label: soft tint of its colour, text in that colour mixed with the theme's so it stays readable.
+	let { label, dot = false }: { label: IssueLabel; /** Colour dot and name, no pill (compact task inbox). */ dot?: boolean } = $props();
 </script>
 
 {#if dot}

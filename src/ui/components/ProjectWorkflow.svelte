@@ -6,8 +6,8 @@
 	import { t } from '../i18n';
 
 	/**
-	 * Flujo de trabajo de un Project en Ajustes: a qué columna pasa la tarea al
-	 * iniciar su cronómetro y al completarla, y cómo se sube su tiempo.
+	 * A Project's workflow in Settings: which column the task moves to when its
+	 * timer starts and when it is completed, and how its time is pushed.
 	 */
 	let { config, onSaved }: { config: GitHubProjectConfig; onSaved: () => Promise<void> } = $props();
 	let error = $state<string | null>(null);
@@ -17,9 +17,9 @@
 	const MIN_DELTA = [0, 5, 10, 15, 30];
 
 	/**
-	 * Lo elegido en pantalla. Cada cambio guarda todo esto, en orden: si se
-	 * cambian dos cosas seguidas, la segunda no parte de un `config` que aún
-	 * no se ha releído y no deshace la primera.
+	 * What is selected on screen. Every change saves all of it, in order: if two
+	 * things change in a row, the second does not start from a `config` that has
+	 * not been reloaded yet and so does not undo the first.
 	 */
 	const fromConfig = (c: GitHubProjectConfig) => ({
 		onStart: c.workflow.onStartTimerOptionId,
@@ -31,7 +31,7 @@
 	let queue: Promise<void> = Promise.resolve();
 	let pending = 0;
 
-	// Si el Project cambia por otro lado (p. ej. GitHub quita una columna) y no hay nada por guardar, se toma lo guardado.
+	// If the Project changes elsewhere (e.g. GitHub removes a column) and nothing is pending, take the saved values.
 	$effect(() => {
 		const latest = fromConfig(config);
 		if (pending === 0) untrack(() => (draft = latest));
@@ -58,7 +58,7 @@
 		});
 	}
 
-	/** Campos single-select del Project (para elegir el de prioridad); se piden a GitHub al abrir Ajustes. */
+	/** The Project's single-select fields (to pick the priority one); fetched from GitHub when Settings opens. */
 	let selectFields = $state<readonly { id: string; name: string }[] | null>(null);
 	$effect(() => {
 		const nodeId = config.project.nodeId;

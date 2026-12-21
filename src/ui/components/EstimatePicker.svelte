@@ -5,9 +5,9 @@
 	import { t } from '../i18n';
 
 	/**
-	 * Estimación con un clic: píldoras con las estimaciones de Ajustes, horas y
-	 * minutos a mano para lo demás, y «Sin estimar». Sustituye al campo de
-	 * minutos, que obligaba a hacer la cuenta (6h = 360).
+	 * One-click estimate: pills with the estimates from Settings, hours and
+	 * minutes by hand for anything else, and "Not estimated". Replaces the
+	 * minutes field, which made you do the maths (6h = 360).
 	 */
 	let {
 		value,
@@ -16,12 +16,12 @@
 		emphasis = false,
 		onpick
 	}: {
-		/** Minutos; `null` = sin estimar. */
+		/** Minutes; `null` = not estimated. */
 		value: number | null;
 		testId: string;
-		/** Para las filas: botón pequeño alineado a la derecha. */
+		/** For rows: small right-aligned button. */
 		compact?: boolean;
-		/** Densidad cómoda: la cifra en grande (14/600) y «sin estimar» en aviso. */
+		/** Comfortable density: the figure large (14/600) and "not estimated" as a warning. */
 		emphasis?: boolean;
 		onpick: (minutes: number | null) => void;
 	} = $props();
@@ -44,7 +44,7 @@
 		if (open) {
 			hours = value === null ? '' : String(Math.floor(value / 60));
 			minutes = value === null ? '' : String(value % 60);
-			// El foco va a la píldora elegida (o a la primera) para seguir con el teclado.
+			// Focus the chosen pill (or the first) so the keyboard can carry on.
 			queueMicrotask(() => root?.querySelector<HTMLElement>('[data-selected="true"], [data-preset]')?.focus());
 		}
 	}

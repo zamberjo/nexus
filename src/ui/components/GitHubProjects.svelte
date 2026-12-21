@@ -15,7 +15,7 @@
 	import { syncAllProjects, withSyncLock } from '../sync-status.svelte';
 	import { t } from '../i18n';
 
-	// Projects que Nexus sigue y formulario para añadir otro con su mapeo de Custom Fields.
+	// Projects Nexus follows, and the form to add another with its Custom Fields mapping.
 	let configured = $state<readonly GitHubProjectConfig[] | null>(null);
 	let available = $state<GitHubProjectListing | null>(null);
 	let selected = $state('');
@@ -27,15 +27,15 @@
 	let timeFieldUnit = $state<TimeFieldUnit>('hours');
 	let onlyAssignedToMe = $state(true);
 	let excludedColumnOptionIds = $state<string[]>([]);
-	/** Project cuyo filtro se está editando, con los valores en edición. */
+	/** Project whose filter is being edited, with the values being edited. */
 	let editing = $state<{ configId: string; onlyAssignedToMe: boolean; excludedColumnOptionIds: string[] } | null>(null);
 
-	/** Resultado de la última sincronización de cada Project en esta sesión. */
+	/** Result of the last sync of each Project in this session. */
 	let syncResults = $state<Record<string, string>>({});
 
 	const DONE_LIKE = /^(done|closed|cancel+ed|hecho|terminad[ao]|cerrad[ao]|cancelad[ao])$/i;
 
-	/** Opciones del campo Status elegido; por defecto se excluyen las que parecen "terminado". */
+	/** Options of the chosen Status field; the ones that look "done" are excluded by default. */
 	const statusOptions = $derived(view?.fields.singleSelectFields.find((f) => f.id === statusFieldId)?.options ?? []);
 
 	function resetFilter() {
@@ -49,7 +49,7 @@
 		error = errorMessage(e);
 	};
 
-	/** Ejecuta `action` con la app ya creada, marcando ocupado y limpiando el error anterior. */
+	/** Runs `action` with the app already created, setting busy and clearing the previous error. */
 	async function withApp(action: (app: Nexus) => Promise<void>) {
 		busy = true;
 		error = null;
@@ -59,7 +59,7 @@
 		busy = false;
 	}
 
-	/** Relee los Projects y avisa al resto de la app (barra lateral, Hoy, Kanban). */
+	/** Reloads the Projects and notifies the rest of the app (sidebar, Today, Kanban). */
 	async function refreshConfigured(app: Nexus) {
 		(await app.github.projects.configured.execute()).match({ ok: (list) => (configured = list), err: fail });
 		notifyDataChanged();
@@ -70,7 +70,7 @@
 			(await app.github.projects.configured.execute()).match({ ok: (list) => (configured = list), err: fail });
 		});
 
-	// Si la lista falla, el formulario se abre igual: la URL sigue funcionando.
+	// If listing fails the form opens anyway: entering the URL still works.
 	const startAdding = () =>
 		withApp(async (app) => {
 			const listing = await app.github.projects.available.execute();
@@ -103,7 +103,7 @@
 		error = null;
 	}
 
-	/** Carga los campos del Project elegido con el mapeo propuesto como valor inicial. */
+	/** Loads the chosen Project's fields, with the proposed mapping as initial value. */
 	async function loadFields(app: Nexus) {
 		view = null;
 		if (selected === '') return;
@@ -149,12 +149,12 @@
 		withApp(async (app) => {
 			if (editing === null) return;
 			const { configId, ...filter } = editing;
-			// Sin intercalarse con una sincronización en marcha, que trabaja con el filtro viejo.
+			// Not interleaved with a running sync, which works with the old filter.
 			const changed = await withSyncLock(() => app.github.projects.changeImportFilter.execute(configId, filter));
 			if (changed.isErr()) return fail(changed.error);
 			editing = null;
 			await refreshConfigured(app);
-			// Las que ahora pasan el filtro y no estaban llegan con la descarga.
+			// Items that now pass the filter and were missing arrive with the download.
 			void syncAllProjects();
 		});
 

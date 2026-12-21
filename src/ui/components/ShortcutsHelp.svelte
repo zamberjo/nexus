@@ -7,9 +7,9 @@
 	import { t } from '../i18n';
 
 	/**
-	 * Ayuda de atajos de teclado: se abre con `?` y se cierra con Esc, `?` o
-	 * fuera del panel. Enseña los globales y los de la pantalla en la que
-	 * estás; los demás, al pedirlos.
+	 * Keyboard shortcut help: opens with `?` and closes with Esc, `?` or a click
+	 * outside the panel. Shows the global shortcuts and those of the current
+	 * screen; the rest on request.
 	 */
 	let { open = $bindable() }: { open: boolean } = $props();
 	let panel = $state<HTMLElement | null>(null);

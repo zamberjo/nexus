@@ -1,5 +1,5 @@
 <script lang="ts">
-	// Tecla o combinación (Ctrl K), con el estilo de tecla del diseño.
+	// Key or key combination (Ctrl K), styled as a key per the design.
 	let { keys }: { keys: readonly string[] } = $props();
 </script>
 

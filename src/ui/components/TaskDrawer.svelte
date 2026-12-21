@@ -10,7 +10,7 @@
 	import TaskDetail from './TaskDetail.svelte';
 	import { t } from '../i18n';
 
-	// Detalle en un panel sobre la vista actual: la vista sigue visible y j/k pasa a la tarea vecina.
+	// Detail in a drawer over the current view: the view stays visible and j/k moves to the neighbouring task.
 	let { taskId }: { taskId: string } = $props();
 
 	let ids = $state<string[]>([]);

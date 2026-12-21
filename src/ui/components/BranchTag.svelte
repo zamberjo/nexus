@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { GitBranch } from '@lucide/svelte';
 
-	// Rama de la PR, en monoespaciada y atenuada.
 	let { branch }: { branch: string } = $props();
 </script>
 

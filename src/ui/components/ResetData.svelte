@@ -5,9 +5,9 @@
 	import { t } from '../i18n';
 
 	/**
-	 * Borrar todo lo guardado en este equipo. Pide escribir BORRAR para que no
-	 * se haga por un clic sin querer; al acabar recarga la app, que arranca
-	 * como recién instalada.
+	 * Wipe everything stored on this machine. Asks you to type BORRAR so a stray
+	 * click cannot do it; when done it reloads the app, which starts as freshly
+	 * installed.
 	 */
 	const WORD = t('settings.reset.word');
 	let open = $state(false);
@@ -29,7 +29,7 @@
 		try {
 			localStorage.clear();
 		} catch {
-			// Sin localStorage no hay nada que borrar.
+			// Without localStorage there is nothing to clear.
 		}
 		location.replace('/');
 	}

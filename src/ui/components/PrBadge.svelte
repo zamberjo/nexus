@@ -5,15 +5,15 @@
 	import { openOnGitHub } from '../task-actions';
 	import { t } from '../i18n';
 
-	// PR vinculada: icono y número con el tinte de su estado; el estado en texto para lectores de pantalla.
-	let { pr, taskId, testId = 'task-pr', showState = false }: { pr: LinkedPullRequest; taskId: string; testId?: string; /** El estado en texto visible (densidad cómoda). */ showState?: boolean } = $props();
+	// Linked PR: icon and number tinted by its state; the state as text for screen readers.
+	let { pr, taskId, testId = 'task-pr', showState = false }: { pr: LinkedPullRequest; taskId: string; testId?: string; /** State as visible text (comfortable density). */ showState?: boolean } = $props();
 	const stateText = $derived(PR_STATE_LABEL[pr.state].charAt(0).toUpperCase() + PR_STATE_LABEL[pr.state].slice(1));
 	const Icon = $derived(
 		pr.state === 'merged' ? GitMerge : pr.state === 'closed' ? GitPullRequestClosed : pr.state === 'draft' ? GitPullRequestDraft : GitPullRequest
 	);
 </script>
 
-<!-- Un enlace no saldría de la webview: la PR se abre en el navegador del sistema. -->
+<!-- A link would not leave the webview: the PR opens in the system browser. -->
 <button
 	type="button"
 	onclick={(e) => {

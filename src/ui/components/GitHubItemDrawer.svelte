@@ -14,10 +14,10 @@
 	import Kbd from './Kbd.svelte';
 
 	/**
-	 * Detalle de un elemento del Inbox en un panel a la derecha, sin tapar la
-	 * lista: por qué lo ves, las acciones, la conversación (se pide a GitHub al
-	 * abrirlo) y una caja para comentar. Si no se puede publicar, el texto se
-	 * queda como borrador para reintentarlo.
+	 * Detail of an Inbox item in a drawer on the right, without covering the
+	 * list: why you see it, the actions, the conversation (fetched from GitHub
+	 * on open) and a comment box. If posting fails, the text stays as a draft to
+	 * retry.
 	 */
 	let {
 		entry,
@@ -39,9 +39,9 @@
 		entry: InboxEntry;
 		position: number;
 		total: number;
-		/** Tarea de Nexus de esa issue; sin ella no se puede planificar ni cronometrar. */
+		/** Nexus task for that issue; without it the item cannot be planned or timed. */
 		taskId: string | null;
-		/** Issues que cierra la PR, con su tarea de Nexus si la hay. */
+		/** Issues the PR closes, with their Nexus task if any. */
 		linked?: readonly { key: string; title: string; url: string; taskId: string | null }[];
 		onopenlinked?: (linked: { key: string; title: string; url: string; taskId: string | null }) => void;
 		now: number;
@@ -58,7 +58,7 @@
 	const item = $derived(entry.item);
 	let conversation = $state<GitHubIssueConversation | 'loading' | 'none'>('loading');
 	let loadError = $state<string | null>(null);
-	/** Borrador de cada elemento: cambiar de elemento no pierde lo escrito. */
+	/** Draft per item: switching items keeps what was typed. */
 	const drafts = new Map<string, string>();
 	let draft = $state('');
 	let sending = $state(false);

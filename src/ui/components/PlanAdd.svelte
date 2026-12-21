@@ -9,16 +9,16 @@
 	import { t } from '../i18n';
 
 	/**
-	 * «Añadir al plan…» de Hoy: mientras se escribe busca entre las tareas
-	 * abiertas (`#773`, `acme/api#773` o palabras del título). Enter planifica
-	 * la que encaja o, si no hay ninguna, crea una tarea local y la planifica.
+	 * Today's "Add to plan…": while typing it searches open tasks (`#773`,
+	 * `acme/api#773` or title words). Enter plans the match or, if there is
+	 * none, creates a local task and plans it.
 	 */
 	let {
 		date,
 		plannedIds,
 		onError
 	}: {
-		/** Día del plan; `null` es hoy. */
+		/** Plan day; `null` is today. */
 		date: string | null;
 		plannedIds: ReadonlySet<string>;
 		onError: (error: AppError | string | null) => void;
@@ -26,7 +26,7 @@
 
 	let text = $state('');
 	let found = $state<readonly Task[]>([]);
-	/** Selección movida con ↑/↓; `null` mientras se use la que propone `planAddChoice`. */
+	/** Selection moved with ↑/↓; `null` while the one proposed by `planAddChoice` applies. */
 	let moved = $state<number | null>(null);
 	let searchSeq = 0;
 
@@ -85,7 +85,7 @@
 		}
 	}
 
-	/** Espera a que la búsqueda de lo escrito haya contestado antes de elegir con Enter. */
+	/** Waits for the search of the typed text to answer before choosing with Enter. */
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
 		if (text.trim() === '') return;

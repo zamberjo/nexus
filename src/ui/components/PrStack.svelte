@@ -4,11 +4,11 @@
 	import PrBadge from './PrBadge.svelte';
 
 	/**
-	 * PRs de una tarea en un hueco de ancho fijo: la principal (la activa, o la
-	 * primera) y «+N» con las demás en el tooltip. Con muchas PRs, la fila no
-	 * empuja fuera la estimación.
+	 * A task's PRs in a fixed-width slot: the main one (the active one, or the
+	 * first) and "+N" with the rest in the tooltip. With many PRs, the row does
+	 * not push the estimate out.
 	 */
-	let { prs, taskId, testId = 'task-pr', width = 84 }: { prs: readonly LinkedPullRequest[]; taskId: string; testId?: string; /** Ancho del hueco en px. */ width?: number } = $props();
+	let { prs, taskId, testId = 'task-pr', width = 84 }: { prs: readonly LinkedPullRequest[]; taskId: string; testId?: string; /** Slot width in px. */ width?: number } = $props();
 
 	const main = $derived(prs.find((p) => p.isActive) ?? prs[0] ?? null);
 	const rest = $derived(prs.filter((p) => p !== main));

@@ -4,9 +4,9 @@
 	import { t } from '../i18n';
 
 	/**
-	 * Selector de día propio: ‹ y › cambian de día y el botón central abre un
-	 * calendario del mes. El `<input type="date">` de WebKitGTK apenas se deja
-	 * editar, por eso no se usa.
+	 * Custom day picker: ‹ and › change the day and the middle button opens a
+	 * month calendar. WebKitGTK barely lets you edit `<input type="date">`, so
+	 * it is not used.
 	 */
 	let {
 		value = $bindable(),
@@ -16,19 +16,19 @@
 		clearable = false,
 		onpick = null
 	}: {
-		/** `YYYY-MM-DD` en la hora local; `null` solo si `clearable`. */
+		/** `YYYY-MM-DD` in local time; `null` only if `clearable`. */
 		value: string | null;
 		testId: string;
 		label?: string;
 		placeholder?: string;
-		/** Ofrece «Quitar» para dejar el día vacío. */
+		/** Offers "Clear" to leave the day empty. */
 		clearable?: boolean;
-		/** Se llama con cada cambio (‹ ›, calendario o «Quitar»). */
+		/** Called on every change (‹ ›, calendar or "Clear"). */
 		onpick?: ((value: string | null) => void) | null;
 	} = $props();
 
 	let open = $state(false);
-	/** Primer día del mes que enseña el calendario. */
+	/** First day of the month the calendar shows. */
 	let month = $state('');
 	let root = $state<HTMLElement | null>(null);
 
@@ -47,7 +47,7 @@
 
 	const monthTitle = $derived(month === '' ? '' : civil(month).toLocaleDateString('es-ES', { month: 'long', year: 'numeric', timeZone: 'UTC' }));
 
-	/** Semanas del mes (lunes primero), con los días de los meses vecinos para completar. */
+	/** Weeks of the month (Monday first), padded with days from the adjacent months. */
 	const weeks = $derived.by(() => {
 		if (month === '') return [];
 		const first = civil(month);

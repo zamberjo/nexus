@@ -13,8 +13,8 @@
 	import { t } from '../i18n';
 
 	/**
-	 * Al volver tras un rato sin actividad: ¿qué hacías? Seguir con lo que
-	 * estaba en marcha, un descanso (no cuenta) o imputarlo a una tarea.
+	 * On return after an idle stretch: what were you doing? Keep going with what
+	 * was running, a break (not counted) or log it to a task.
 	 */
 	let query = $state('');
 	let tasks = $state<readonly Task[]>([]);
@@ -24,7 +24,7 @@
 	const period = $derived(idle.pending);
 	let panel = $state<HTMLElement | null>(null);
 
-	// El foco va al aviso: Esc («seguía con lo mismo») tiene que llegarle.
+	// Focus the prompt so Esc ("I was still on it") reaches it.
 	$effect(() => {
 		if (period === null) return;
 		const restoreFocus = rememberFocus(() => panel);
@@ -33,7 +33,7 @@
 	});
 	const minutes = $derived(period === null ? 0 : Math.round((period.toEpochMs - period.fromEpochMs) / 60_000));
 
-	// Tareas para imputar: las del plan de hoy, o las que encuentra la búsqueda.
+	// Tasks to log time to: today's plan, or the search results.
 	$effect(() => {
 		if (period === null) return;
 		const text = query.trim();

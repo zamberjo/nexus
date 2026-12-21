@@ -8,8 +8,8 @@
 	import { t } from '../i18n';
 
 	/**
-	 * Ajustes del Inbox de GitHub: qué repos sigues y cuánto ruido quieres de
-	 * cada uno, y las búsquedas guardadas (un filtro de GitHub con nombre).
+	 * GitHub Inbox settings: which repos you follow and how much noise you want
+	 * from each, plus saved searches (a named GitHub filter).
 	 */
 	const LEVELS: readonly { value: FollowLevel; label: string; tip: string }[] = [
 		{ value: 'silent', label: t('settings.inbox.levels.silent.label'), tip: t('settings.inbox.levels.silent.tip') },
@@ -24,7 +24,7 @@
 	let searches = $state<readonly SavedSearch[]>([]);
 	let newRepo = $state('');
 	let error = $state<string | null>(null);
-	/** Formulario de búsqueda: `id` null es una nueva. */
+	/** Search form: `id` null means a new search. */
 	let form = $state<{ id: string | null; name: string; query: string }>({ id: null, name: '', query: '' });
 	let check = $state<{ state: 'idle' } | { state: 'checking' } | { state: 'ok'; total: number } | { state: 'error'; message: string }>({ state: 'idle' });
 	let checkTimer: ReturnType<typeof setTimeout> | null = null;
@@ -59,7 +59,7 @@
 		if (await follow(newRepo, 'prs')) newRepo = '';
 	}
 
-	/** Valida la consulta contra GitHub mientras se escribe (con una pausa de medio segundo). */
+	/** Validates the query against GitHub while typing (after a half-second pause). */
 	function scheduleCheck() {
 		if (checkTimer !== null) clearTimeout(checkTimer);
 		const query = form.query.trim();

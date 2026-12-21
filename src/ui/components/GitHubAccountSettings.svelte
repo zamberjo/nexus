@@ -1,5 +1,5 @@
 <script lang="ts">
-	// Conexión con GitHub: el token va al llavero del sistema, nunca a SQLite.
+	// GitHub connection: the token goes to the system keyring, never to SQLite.
 	import { onMount } from 'svelte';
 	import type { AppError } from '#core/shared/errors';
 	import type { GitHubConnection } from '#core/application/github/github-connection';

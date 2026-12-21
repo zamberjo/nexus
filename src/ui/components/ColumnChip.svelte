@@ -3,7 +3,7 @@
 	import { columnTone } from '../tones';
 	import { t } from '../i18n';
 
-	// Columna de la tarea: chip con punto de color. Con columnas y `onMove`, el texto del chip es un selector.
+	// Task column as a chip with a colour dot. Given `columns` and `onMove`, the chip text is a select.
 	let {
 		current,
 		columns = [],
@@ -12,7 +12,7 @@
 	const editable = $derived(onMove !== null && columns.length > 0);
 </script>
 
-<!-- Chip teñido del color de la columna (12 %), texto neutro y sin borde (rediseño 1.1). -->
+<!-- Chip tinted with the column colour (12 %), neutral text, no border (redesign 1.1). -->
 <span
 	class="inline-flex h-5 max-w-[150px] flex-none items-center gap-[5px] rounded-sm pl-[7px] text-[11.5px] leading-none font-medium whitespace-nowrap text-text {editable
 		? 'pr-0.5 hover:brightness-95 dark:hover:brightness-125'

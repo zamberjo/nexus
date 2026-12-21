@@ -26,11 +26,11 @@
 	import { PRIORITY_LABEL } from '../inbox-query';
 	import { t } from '../i18n';
 
-	// Ctrl+K: buscar tareas (#42, repo:, status:, is:open), actuar sobre ellas sin ratón y navegar.
+	// Ctrl+K: search tasks (#42, repo:, status:, is:open), act on them without the mouse, and navigate.
 	let { open = $bindable(), onHelp = null }: { open: boolean; onHelp?: (() => void) | null } = $props();
 
 	type ItemKind = 'task' | 'action' | 'command' | 'option';
-	/** Pestañas de la paleta (Tab las recorre): todo, tareas, acciones o pantallas. */
+	/** Palette tabs (Tab cycles through them): all, tasks, actions or screens. */
 	type Tab = 'all' | 'tasks' | 'actions' | 'nav';
 	const TABS: readonly { id: Tab; label: string }[] = [
 		{ id: 'all', label: t('shell.palette.tabs.all') },
@@ -41,17 +41,17 @@
 	interface Item {
 		readonly id: string;
 		readonly kind: ItemKind;
-		/** Comando que lleva a una pantalla («Ir a»). */
+		/** Command that goes to a screen ("Go to"). */
 		readonly nav?: boolean;
 		readonly label: string;
 		readonly hint: string;
 		readonly task: Task | null;
 		readonly checked?: boolean;
 		readonly tone?: string;
-		/** `'keep-open'`: la acción abre un submenú y la paleta sigue abierta. */
+		/** `'keep-open'`: the action opens a submenu and the palette stays open. */
 		readonly run: () => Promise<AppError | null | 'keep-open'>;
 	}
-	/** Submenú abierto sobre una tarea (mover, asignar, estimar). */
+	/** Submenu open on a task (move, assign, estimate). */
 	type Mode = { kind: 'root' } | { kind: 'move' | 'assign' | 'estimate'; task: Task };
 
 	let mode = $state<Mode>({ kind: 'root' });
@@ -124,7 +124,7 @@
 		return list.filter((c) => c.id === 'create' || needle === '' || c.label.toLowerCase().includes(needle));
 	});
 
-	/** Acciones sobre la primera tarea encontrada (la que el diseño llama «Acciones sobre …»). */
+	/** Actions on the first task found (what the design calls "Actions on …"). */
 	const actions = $derived.by((): Item[] => {
 		const task = tasks[0];
 		if (task === undefined || query.trim() === '') return [];
@@ -140,7 +140,6 @@
 		return list;
 	});
 
-	/** Opciones del submenú abierto. */
 	const options = $derived.by((): Item[] => {
 		if (mode.kind === 'root') return [];
 		const task = mode.task;
@@ -175,7 +174,7 @@
 					run: () => assignTask(task.id.value, current.includes(login) ? current.filter((l) => l !== login) : [...current, login])
 				}));
 		}
-		// Lo escrito: minutos (`90`) u horas (`1h30`, `1,5h`).
+		// Typed amount: minutes (`90`) or hours (`1h30`, `1,5h`).
 		const typed = parseDuration(query);
 		const presets: [string, number | null][] = [...preferences.value.estimatePresetsMinutes.map((m): [string, number] => [formatMinutes(m), m]), [t('shell.palette.estimateNone'), null]];
 		const list: Item[] = presets.map(([label, minutes]) => ({
@@ -203,7 +202,7 @@
 			run: done(() => openTask(task.id.value))
 		}))
 	);
-	/** Cuántos hay de cada pestaña, para enseñarlo en ella. */
+	/** Item count per tab, shown on the tab. */
 	const tabCounts = $derived<Record<Tab, number>>({
 		all: taskItems.length + actions.length + commands.length,
 		tasks: taskItems.length,
@@ -221,7 +220,7 @@
 						? commands.filter((c) => c.nav)
 						: [...taskItems, ...actions, ...commands]
 	);
-	/** Tarea que se previsualiza a la derecha: la del elemento elegido. */
+	/** Task previewed on the right: the one behind the selected item. */
 	const preview = $derived(mode.kind === 'root' ? (items[selected]?.task ?? null) : null);
 	const plainQuery = $derived(/^[^:#]+$/.test(query.trim()) ? query.trim() : '');
 	const noResults = $derived(mode.kind === 'root' && !searching && query.trim() !== '' && tasks.length === 0 && tab !== 'nav');
@@ -248,7 +247,7 @@
 		};
 	}
 
-	// Búsqueda de tareas a cada tecla (solo en el modo principal).
+	// Search tasks on every keystroke (root mode only).
 	$effect(() => {
 		const raw = query.trim();
 		if (mode.kind !== 'root') return;

@@ -2,7 +2,7 @@
 	import { CircleCheck, CircleDot, CircleX } from '@lucide/svelte';
 	import type { PullRequestChecks } from '#core/domain/task/linked-pull-request';
 
-	// Checks/CI de la PR: icono del estado global y cuántos han pasado.
+	// PR checks/CI: icon for the overall state and how many passed.
 	let { checks, showCount = true }: { checks: PullRequestChecks; showCount?: boolean } = $props();
 	const LABEL = { success: 'checks en verde', failure: 'checks fallidos', pending: 'checks en curso' } as const;
 	const TONE = { success: 'var(--nx-ok)', failure: 'var(--nx-err)', pending: 'var(--nx-warn)' } as const;
