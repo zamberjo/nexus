@@ -1,0 +1,53 @@
+/**
+ * Shape of a message catalog: nested sections whose leaves are either a
+ * string, with `{name}` placeholders, or a function for messages that need
+ * logic (plurals, optional parts).
+ */
+export type Message = string | ((...args: never[]) => string);
+export interface Catalog {
+	readonly [key: string]: Message | Catalog;
+}
+
+type Join<A extends string, B extends string> = `${A}.${B}`;
+
+/** Every dotted path to a leaf: `'kanban.empty.title'`. */
+export type MessageKey<C> = {
+	[K in keyof C & string]: C[K] extends Message ? K : Join<K, MessageKey<C[K]>>;
+}[keyof C & string];
+
+/** The leaf at a dotted path. */
+export type MessageAt<C, K extends string> = K extends `${infer Head}.${infer Rest}`
+	? Head extends keyof C
+		? MessageAt<C[Head], Rest>
+		: never
+	: K extends keyof C
+		? C[K]
+		: never;
+
+/** Names of the `{placeholders}` in a string message. */
+export type Placeholders<S extends string> = S extends `${string}{${infer Name}}${infer Rest}` ? Name | Placeholders<Rest> : never;
+
+/** Arguments `t` takes for a message: nothing, a values object, or the function's own arguments. */
+export type MessageArgs<M> = M extends (...args: infer A) => string
+	? A
+	: M extends string
+		? [Placeholders<M>] extends [never]
+			? []
+			: [values: Record<Placeholders<M>, string | number>]
+		: never;
+
+export function lookup(catalog: Catalog, key: string): Message {
+	let node: Message | Catalog = catalog;
+	for (const part of key.split('.')) {
+		if (typeof node !== 'object' || !(part in node)) throw new Error(`missing message ${key}`);
+		node = node[part]!;
+	}
+	if (typeof node === 'object') throw new Error(`${key} is a section, not a message`);
+	return node;
+}
+
+export function format(message: Message, args: readonly unknown[]): string {
+	if (typeof message === 'function') return (message as (...a: unknown[]) => string)(...args);
+	const values = (args[0] ?? {}) as Record<string, string | number>;
+	return message.replace(/\{(\w+)\}/g, (whole, name: string) => (name in values ? String(values[name]) : whole));
+}
