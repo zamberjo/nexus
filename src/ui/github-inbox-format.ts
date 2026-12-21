@@ -1,11 +1,12 @@
 import type { InboxGroup, InboxItem, InboxReason } from '#core/application/github-inbox/inbox-items';
+import { t } from './i18n';
 
 /** Textos y tono de cada grupo del Inbox, en su orden (1–4). */
 export const GROUP_INFO: Readonly<Record<InboxGroup, { title: string; chip: string; nav: string; subtitle: string; number: number }>> = {
-	asks: { title: 'Me piden algo', chip: 'Me piden algo', nav: 'Me piden algo', subtitle: 'Respóndelo hoy', number: 1 },
-	my_prs: { title: 'Mis PRs que necesitan acción', chip: 'Mis PRs', nav: 'Mis PRs', subtitle: 'Desbloquéalas para avanzar', number: 2 },
-	waiting: { title: 'Borradores y esperando review', chip: 'Esperando', nav: 'Esperando review', subtitle: 'Cuánto llevan esperando', number: 3 },
-	following: { title: 'Seguimiento', chip: 'Seguimiento', nav: 'Seguimiento', subtitle: 'Hilos y repos que sigues', number: 4 }
+	asks: { title: t('githubInbox.groups.asks.title'), chip: t('githubInbox.groups.asks.chip'), nav: t('githubInbox.groups.asks.nav'), subtitle: t('githubInbox.groups.asks.subtitle'), number: 1 },
+	my_prs: { title: t('githubInbox.groups.myPrs.title'), chip: t('githubInbox.groups.myPrs.chip'), nav: t('githubInbox.groups.myPrs.nav'), subtitle: t('githubInbox.groups.myPrs.subtitle'), number: 2 },
+	waiting: { title: t('githubInbox.groups.waiting.title'), chip: t('githubInbox.groups.waiting.chip'), nav: t('githubInbox.groups.waiting.nav'), subtitle: t('githubInbox.groups.waiting.subtitle'), number: 3 },
+	following: { title: t('githubInbox.groups.following.title'), chip: t('githubInbox.groups.following.chip'), nav: t('githubInbox.groups.following.nav'), subtitle: t('githubInbox.groups.following.subtitle'), number: 4 }
 };
 
 export type ReasonTone = 'accent' | 'err' | 'warn' | 'ok' | 'neutral';
@@ -22,75 +23,75 @@ export function reasonChip(item: InboxItem, nowEpochMs: number): { text: string;
 	const r: InboxReason = item.reason;
 	switch (r.kind) {
 		case 'review_requested':
-			return { text: r.team === null ? 'Review pedida a ti' : `Review pedida a @${r.team}`, tone: 'accent' };
+			return { text: r.team === null ? t('githubInbox.reasons.reviewRequestedYou') : t('githubInbox.reasons.reviewRequestedTeam', { team: r.team }), tone: 'accent' };
 		case 'mentioned':
-			return { text: item.kind === 'issue' ? 'Te mencionó en una issue' : 'Te mencionó en una PR', tone: 'accent' };
+			return { text: item.kind === 'issue' ? t('githubInbox.reasons.mentionedIssue') : t('githubInbox.reasons.mentionedPr'), tone: 'accent' };
 		case 'assigned':
-			return { text: 'Te asignó la issue', tone: 'accent' };
+			return { text: t('githubInbox.reasons.assigned'), tone: 'accent' };
 		case 'changes_requested':
-			return { text: 'Cambios pedidos', tone: 'err' };
+			return { text: t('githubInbox.reasons.changesRequested'), tone: 'err' };
 		case 'checks_failed':
-			return { text: r.check === null ? 'Checks en rojo' : `Checks en rojo: ${r.check}`, tone: 'err' };
+			return { text: r.check === null ? t('githubInbox.reasons.checksFailed') : t('githubInbox.reasons.checksFailedNamed', { check: r.check }), tone: 'err' };
 		case 'conflict':
-			return { text: `Conflicto de merge con ${r.base}`, tone: 'err' };
+			return { text: t('githubInbox.reasons.conflict', { base: r.base }), tone: 'err' };
 		case 'approved':
-			return { text: 'Aprobada · lista para mergear', tone: 'ok' };
+			return { text: t('githubInbox.reasons.approved'), tone: 'ok' };
 		case 'unanswered':
-			return { text: r.count === 1 ? '1 comentario sin responder' : `${r.count} comentarios sin responder`, tone: 'warn' };
+			return { text: t('githubInbox.reasons.unanswered', r.count), tone: 'warn' };
 		case 'draft':
-			return { text: 'Borrador', tone: 'neutral' };
+			return { text: t('githubInbox.reasons.draft'), tone: 'neutral' };
 		case 'waiting_review': {
 			const days = waitingDays(r.sinceEpochMs, nowEpochMs);
-			return { text: days === 0 ? 'Esperando review · hoy' : `Esperando review · ${days} d`, tone: days >= 5 ? 'err' : days >= 3 ? 'warn' : 'neutral' };
+			return { text: days === 0 ? t('githubInbox.reasons.waitingReviewToday') : t('githubInbox.reasons.waitingReviewDays', { days }), tone: days >= 5 ? 'err' : days >= 3 ? 'warn' : 'neutral' };
 		}
 		case 'thread':
-			return { text: 'Hilo que sigues · novedades', tone: 'neutral' };
+			return { text: t('githubInbox.reasons.thread'), tone: 'neutral' };
 		case 'repo_release':
-			return { text: 'Repo seguido · releases', tone: 'neutral' };
+			return { text: t('githubInbox.reasons.repoRelease'), tone: 'neutral' };
 		case 'repo_pr_opened':
-			return { text: 'Repo seguido · PR nueva', tone: 'neutral' };
+			return { text: t('githubInbox.reasons.repoPrOpened'), tone: 'neutral' };
 		case 'repo_pr_merged':
-			return { text: 'Repo seguido · fusionada', tone: 'neutral' };
+			return { text: t('githubInbox.reasons.repoPrMerged'), tone: 'neutral' };
 		case 'repo_issue_opened':
-			return { text: 'Repo seguido · issue nueva', tone: 'neutral' };
+			return { text: t('githubInbox.reasons.repoIssueOpened'), tone: 'neutral' };
 		case 'search':
-			return { text: item.kind === 'issue' ? 'Issue' : 'PR', tone: 'neutral' };
+			return { text: item.kind === 'issue' ? t('githubInbox.kinds.issue') : t('githubInbox.kinds.pullRequest'), tone: 'neutral' };
 	}
 }
 
 /** Frase de «Por qué lo ves» del detalle. */
 export function whyText(item: InboxItem): string {
-	const who = item.actor === null ? 'Alguien' : `@${item.actor}`;
+	const who = item.actor === null ? t('githubInbox.why.someone') : `@${item.actor}`;
 	switch (item.reason.kind) {
 		case 'review_requested':
-			return item.reason.team === null ? `${who} te pidió revisar esta PR` : `${who} pidió review a @${item.reason.team}, uno de tus equipos`;
+			return item.reason.team === null ? t('githubInbox.why.reviewRequested', { who }) : t('githubInbox.why.reviewRequestedTeam', { who, team: item.reason.team });
 		case 'mentioned':
-			return `${who} te mencionó`;
+			return t('githubInbox.why.mentioned', { who });
 		case 'assigned':
-			return `${who} te asignó esta issue`;
+			return t('githubInbox.why.assigned', { who });
 		case 'changes_requested':
-			return `${who} pidió cambios en tu PR`;
+			return t('githubInbox.why.changesRequested', { who });
 		case 'checks_failed':
-			return 'Los checks de tu PR están en rojo';
+			return t('githubInbox.why.checksFailed');
 		case 'conflict':
-			return `Tu PR tiene conflictos con ${item.reason.base}`;
+			return t('githubInbox.why.conflict', { base: item.reason.base });
 		case 'approved':
-			return 'Tu PR está aprobada y lista para mergear';
+			return t('githubInbox.why.approved');
 		case 'unanswered':
-			return 'Tienes comentarios de review sin responder';
+			return t('githubInbox.why.unanswered');
 		case 'draft':
-			return 'Es un borrador tuyo';
+			return t('githubInbox.why.draft');
 		case 'waiting_review':
-			return 'Tu PR espera review';
+			return t('githubInbox.why.waitingReview');
 		case 'thread':
-			return 'Sigues este hilo y tiene novedades';
+			return t('githubInbox.why.thread');
 		case 'repo_release':
 		case 'repo_pr_opened':
 		case 'repo_pr_merged':
 		case 'repo_issue_opened':
-			return `Sigues ${item.repository}`;
+			return t('githubInbox.why.followedRepo', { repo: item.repository });
 		case 'search':
-			return 'Sale en la búsqueda guardada';
+			return t('githubInbox.why.search');
 	}
 }
 
@@ -115,11 +116,11 @@ export function snoozeOptions(now: Date): readonly SnoozeOption[] {
 		return d.getTime();
 	};
 	const options: SnoozeOption[] = [];
-	if (now.getHours() < 17) options.push({ label: 'Esta tarde · 17:00', at: at(0, 17) });
-	options.push({ label: 'Mañana · 09:00', at: at(1, 9) });
+	if (now.getHours() < 17) options.push({ label: t('githubInbox.snooze.thisAfternoon'), at: at(0, 17) });
+	options.push({ label: t('githubInbox.snooze.tomorrow'), at: at(1, 9) });
 	const toMonday = ((8 - now.getDay()) % 7) || 7;
-	options.push({ label: 'La semana que viene · lun 09:00', at: at(toMonday, 9) });
-	options.push({ label: 'Elegir fecha y hora…', at: null });
+	options.push({ label: t('githubInbox.snooze.nextWeek'), at: at(toMonday, 9) });
+	options.push({ label: t('githubInbox.snooze.pick'), at: null });
 	return options;
 }
 
@@ -134,7 +135,7 @@ export function returnsAt(untilEpochMs: number, now: Date): string {
 	const clock = `${String(until.getHours()).padStart(2, '0')}:${String(until.getMinutes()).padStart(2, '0')}`;
 	const startOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 	const days = Math.round((startOf(until) - startOf(now)) / 86_400_000);
-	if (days === 0) return `hoy a las ${clock}`;
-	if (days === 1) return `mañana a las ${clock}`;
-	return `${until.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' })} a las ${clock}`;
+	if (days === 0) return t('githubInbox.returnsAt.today', { time: clock });
+	if (days === 1) return t('githubInbox.returnsAt.tomorrow', { time: clock });
+	return t('githubInbox.returnsAt.other', { date: until.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }), time: clock });
 }

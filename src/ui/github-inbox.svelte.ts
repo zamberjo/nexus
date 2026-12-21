@@ -3,6 +3,7 @@ import type { AppError } from '#core/shared/errors';
 import { nexus } from './nexus';
 import { errorMessage } from './error-message';
 import { showToast, showUndo } from './toasts.svelte';
+import { t } from './i18n';
 
 /** Cada cuánto se refresca el Inbox mientras la app está abierta, y cuánto se espera para reintentar sin red. */
 export const INBOX_REFRESH_MS = 5 * 60_000;
@@ -67,9 +68,9 @@ export function refreshGitHubInbox(): Promise<void> {
 }
 
 const ACTION_TEXT: Record<'done' | 'mute' | 'snooze', (n: number) => string> = {
-	done: (n) => (n === 1 ? 'Hecho' : `${n} hechos`),
-	mute: (n) => (n === 1 ? 'Hilo silenciado' : `${n} hilos silenciados`),
-	snooze: (n) => (n === 1 ? 'Pospuesto' : `${n} pospuestos`)
+	done: (n) => t('githubInbox.toasts.done', n),
+	mute: (n) => t('githubInbox.toasts.mute', n),
+	snooze: (n) => t('githubInbox.toasts.snooze', n)
 };
 
 /**
@@ -89,7 +90,7 @@ export async function triage(keys: readonly string[], action: TriageAction): Pro
 	}
 	if (action.kind === 'done' || action.kind === 'mute' || action.kind === 'snooze') {
 		const queued = result.value.some((r) => r.queued);
-		const message = `${ACTION_TEXT[action.kind](keys.length)}${queued ? ' · en cola, se enviará a GitHub al reconectar' : ''}`;
+		const message = `${ACTION_TEXT[action.kind](keys.length)}${queued ? t('githubInbox.toasts.queuedSuffix') : ''}`;
 		showUndo(message, async () => {
 			const back = await nexus();
 			if (back.isErr()) return;

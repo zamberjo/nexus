@@ -52,6 +52,7 @@
 	import GitHubItemDrawer from '#ui/components/GitHubItemDrawer.svelte';
 	import SavedSearchView from '#ui/components/SavedSearchView.svelte';
 	import type { SavedSearch } from '#core/application/ports/github-inbox';
+	import { t } from '#ui/i18n';
 
 	/**
 	 * Inbox de GitHub: lo que te piden, tus PRs que necesitan algo, lo que
@@ -229,7 +230,7 @@
 		const [y, m, d] = customDay.split('-').map(Number);
 		const at = new Date(y!, m! - 1, d!, Math.floor(minutes / 60), minutes % 60).getTime();
 		if (at <= Date.now()) {
-			showToast({ kind: 'error', message: 'Elige una fecha y hora en el futuro', action: null });
+			showToast({ kind: 'error', message: t('githubInbox.toasts.pickFuture'), action: null });
 			return;
 		}
 		void snooze(at);
@@ -237,7 +238,7 @@
 
 	async function unsnooze(entry: InboxEntry) {
 		await triage([entry.item.key], { kind: 'unsnooze' });
-		showToast({ kind: 'info', message: `«${entry.item.title}» vuelve al Inbox`, action: null });
+		showToast({ kind: 'info', message: t('githubInbox.toasts.backInInbox', { title: entry.item.title }), action: null });
 	}
 
 	async function openOnGitHub(item: InboxItem) {
@@ -250,17 +251,17 @@
 	async function planToday(item: InboxItem) {
 		const task = taskOf(item);
 		if (task === null) {
-			showToast({ kind: 'info', message: 'Solo se puede planificar lo que ya es una tarea de Nexus: importa su Project en Ajustes', action: null });
+			showToast({ kind: 'info', message: t('githubInbox.toasts.planOnlyTasks'), action: null });
 			return;
 		}
 		const failure = await planForDay([task.id.value], null);
-		showToast(failure === null ? { kind: 'info', message: `«${task.title.value}» en el plan de hoy`, action: null } : { kind: 'error', message: errorMessage(failure), action: null });
+		showToast(failure === null ? { kind: 'info', message: t('githubInbox.toasts.planned', { title: task.title.value }), action: null } : { kind: 'error', message: errorMessage(failure), action: null });
 	}
 
 	async function startTimer(item: InboxItem) {
 		const task = taskOf(item);
 		if (task === null) {
-			showToast({ kind: 'info', message: 'Solo se puede cronometrar lo que ya es una tarea de Nexus', action: null });
+			showToast({ kind: 'info', message: t('githubInbox.toasts.timerOnlyTasks'), action: null });
 			return;
 		}
 		const failure = await toggleTaskTimer(task.id.value);
@@ -375,17 +376,17 @@
 		return item.pullRequest?.review === 'pending' ? PR_STATE_TONE.in_review : PR_STATE_TONE.open;
 	}
 	const REVIEW = {
-		pending: { label: 'Review pendiente', icon: Eye, cls: 'text-text-3' },
-		changes_requested: { label: 'Cambios pedidos', icon: CircleX, cls: 'text-err' },
-		conflict: { label: 'Conflicto', icon: TriangleAlert, cls: 'text-err' },
-		approved: { label: 'Aprobada', icon: CircleCheck, cls: 'text-ok' }
+		pending: { label: t('githubInbox.page.review.pending'), icon: Eye, cls: 'text-text-3' },
+		changes_requested: { label: t('githubInbox.page.review.changesRequested'), icon: CircleX, cls: 'text-err' },
+		conflict: { label: t('githubInbox.page.review.conflict'), icon: TriangleAlert, cls: 'text-err' },
+		approved: { label: t('githubInbox.page.review.approved'), icon: CircleCheck, cls: 'text-ok' }
 	} as const;
 
 	const grouped = $derived(INBOX_GROUPS.map((g) => ({ group: g, entries: entries.filter((e) => e.item.group === g) })).filter((g) => groupFilter === null || g.group === groupFilter));
 	const subtitle = $derived(
 		inbox === null
 			? ''
-			: `${inbox.view.entries.length} elementos · ${inbox.view.unread} sin leer · ${inbox.view.urgent} ${inbox.view.urgent === 1 ? 'urgente' : 'urgentes'}`
+			: t('githubInbox.page.subtitle', inbox.view.entries.length, inbox.view.unread, inbox.view.urgent)
 	);
 	const chip = (active: boolean) =>
 		`inline-flex h-[26px] items-center gap-1.5 rounded-md border px-2.5 text-[12.5px] ${active ? 'border-accent/40 bg-accent-bg font-medium text-accent' : 'border-border-strong bg-surface text-text-2 hover:text-text'}`;
@@ -399,13 +400,13 @@
 
 {#snippet actions(entry: InboxEntry, full: boolean)}
 	<span class="flex flex-none items-center gap-0.5" data-testid="gh-row-actions">
-		<button type="button" class={iconButton} aria-label="Abrir en GitHub (o)" data-tip="Abrir en GitHub (o)" onclick={() => openOnGitHub(entry.item)} data-testid="gh-open"><ArrowUpRight size={15} strokeWidth={1.75} /></button>
-		<button type="button" class={iconButton} aria-label="Marcar como hecho (e)" data-tip="Marcar como hecho (e)" onclick={() => remove([entry.item.key], 'done')} data-testid="gh-done"><Check size={15} strokeWidth={1.75} /></button>
-		<button type="button" class={iconButton} aria-label="Posponer (s)" data-tip="Posponer (s)" onclick={() => (snoozeFor = [entry.item.key])} data-testid="gh-snooze"><Clock size={15} strokeWidth={1.75} /></button>
-		<button type="button" class={iconButton} aria-label="Silenciar hilo (m)" data-tip="Silenciar hilo (m)" onclick={() => remove([entry.item.key], 'mute')} data-testid="gh-mute"><BellOff size={15} strokeWidth={1.75} /></button>
+		<button type="button" class={iconButton} aria-label={t('githubInbox.actions.open')} data-tip={t('githubInbox.actions.open')} onclick={() => openOnGitHub(entry.item)} data-testid="gh-open"><ArrowUpRight size={15} strokeWidth={1.75} /></button>
+		<button type="button" class={iconButton} aria-label={t('githubInbox.actions.done')} data-tip={t('githubInbox.actions.done')} onclick={() => remove([entry.item.key], 'done')} data-testid="gh-done"><Check size={15} strokeWidth={1.75} /></button>
+		<button type="button" class={iconButton} aria-label={t('githubInbox.actions.snooze')} data-tip={t('githubInbox.actions.snooze')} onclick={() => (snoozeFor = [entry.item.key])} data-testid="gh-snooze"><Clock size={15} strokeWidth={1.75} /></button>
+		<button type="button" class={iconButton} aria-label={t('githubInbox.actions.mute')} data-tip={t('githubInbox.actions.mute')} onclick={() => remove([entry.item.key], 'mute')} data-testid="gh-mute"><BellOff size={15} strokeWidth={1.75} /></button>
 		{#if full}
-			<button type="button" class={iconButton} aria-label="Planificar hoy (p)" data-tip="Planificar hoy (p)" onclick={() => planToday(entry.item)} data-testid="gh-plan"><Sun size={15} strokeWidth={1.75} /></button>
-			<button type="button" class={iconButton} aria-label="Cronometrar (Ctrl ↵)" data-tip="Cronometrar (Ctrl ↵)" onclick={() => startTimer(entry.item)} data-testid="gh-timer"><Play size={15} strokeWidth={1.75} /></button>
+			<button type="button" class={iconButton} aria-label={t('githubInbox.actions.plan')} data-tip={t('githubInbox.actions.plan')} onclick={() => planToday(entry.item)} data-testid="gh-plan"><Sun size={15} strokeWidth={1.75} /></button>
+			<button type="button" class={iconButton} aria-label={t('githubInbox.actions.timer')} data-tip={t('githubInbox.actions.timer')} onclick={() => startTimer(entry.item)} data-testid="gh-timer"><Play size={15} strokeWidth={1.75} /></button>
 		{/if}
 	</span>
 {/snippet}
@@ -415,7 +416,7 @@
 		<button
 			type="button"
 			class="num inline-flex h-[18px] flex-none items-center gap-1 rounded-sm border border-border px-1.5 text-[11px] text-text-2 hover:border-border-strong hover:text-text"
-			data-tip="Cierra {linked.key} · {linked.title}. {linked.taskId === null ? 'Abrirla en GitHub' : 'Abrir su tarea en Nexus'}"
+			data-tip={t('githubInbox.page.linkedTip', { key: linked.key, title: linked.title, action: linked.taskId === null ? t('githubInbox.page.linkedOpenOnGitHub') : t('githubInbox.page.linkedOpenTask') })}
 			onclick={() => openLinked(linked)}
 			data-testid="gh-linked"
 			data-key={linked.key}>→ {linked.key}</button
@@ -426,7 +427,7 @@
 {#snippet prState(item: InboxItem)}
 	{#if item.pullRequest?.checks}
 		{@const c = item.pullRequest.checks}
-		<span class="num inline-flex items-center gap-1 text-[11px] {c.state === 'success' ? 'text-ok' : c.state === 'failure' ? 'text-err' : 'text-warn'}" data-tip="{c.passed}/{c.total} checks" data-testid="gh-checks"
+		<span class="num inline-flex items-center gap-1 text-[11px] {c.state === 'success' ? 'text-ok' : c.state === 'failure' ? 'text-err' : 'text-warn'}" data-tip={t('githubInbox.page.checks', { passed: c.passed, total: c.total })} data-testid="gh-checks"
 			>{#if c.state === 'success'}<CircleCheck size={14} strokeWidth={1.75} aria-hidden="true" />{:else if c.state === 'failure'}<CircleX size={14} strokeWidth={1.75} aria-hidden="true" />{:else}<Circle size={14} strokeWidth={1.75} aria-hidden="true" />{/if}{c.passed}/{c.total}</span
 		>
 	{/if}
@@ -467,12 +468,12 @@
 				<div class="flex min-w-0 items-center gap-2 whitespace-nowrap">
 					<span class="num flex-none text-[11px] text-text-3">{refOf(item)}</span>
 					<span class="inline-flex h-[18px] min-w-0 items-center truncate rounded-sm px-1.5 text-[11px] font-medium {TONE_CLASS[reason.tone]}" data-testid="gh-reason">{reason.text}</span>
-					{#if entry.queued}<span class="inline-flex flex-none text-info" data-tip="En cola · se enviará al reconectar" data-testid="gh-queued"><RefreshCw size={12} strokeWidth={1.75} /></span>{/if}
+					{#if entry.queued}<span class="inline-flex flex-none text-info" data-tip={t('githubInbox.page.queued')} data-testid="gh-queued"><RefreshCw size={12} strokeWidth={1.75} /></span>{/if}
 				</div>
 			</div>
 			{#if item.pullRequest?.checks}
 				{@const c = item.pullRequest.checks}
-				<span class="flex-none {c.state === 'success' ? 'text-ok' : c.state === 'failure' ? 'text-err' : 'text-warn'}" data-tip="{c.passed}/{c.total} checks" data-testid="gh-checks"
+				<span class="flex-none {c.state === 'success' ? 'text-ok' : c.state === 'failure' ? 'text-err' : 'text-warn'}" data-tip={t('githubInbox.page.checks', { passed: c.passed, total: c.total })} data-testid="gh-checks"
 					>{#if c.state === 'success'}<CircleCheck size={14} strokeWidth={1.75} />{:else if c.state === 'failure'}<CircleX size={14} strokeWidth={1.75} />{:else}<Circle size={14} strokeWidth={1.75} />{/if}</span
 				>
 			{/if}
@@ -504,10 +505,10 @@
 					<span class="num flex-none text-[11.5px] text-text-3">{item.kind === 'release' ? refOf(item) : `${item.repository}#${item.number}`}</span>
 				</div>
 				<div class="flex min-w-0 items-center gap-2.5 whitespace-nowrap">
-					<span class="font-mono text-[10.5px] font-medium text-text-3">{item.kind === 'pull_request' ? 'PR' : item.kind === 'issue' ? 'Issue' : 'Release'}</span>
+					<span class="font-mono text-[10.5px] font-medium text-text-3">{item.kind === 'pull_request' ? t('githubInbox.kinds.pullRequest') : item.kind === 'issue' ? t('githubInbox.kinds.issue') : t('githubInbox.kinds.release')}</span>
 					<span class="inline-flex h-[18px] items-center rounded-sm px-1.5 text-[11px] font-medium {TONE_CLASS[reason.tone]}" data-testid="gh-reason">{reason.text}</span>
 					{@render linkedChip(item)}
-					{#if entry.queued}<span class="inline-flex h-[18px] items-center gap-1 rounded-sm bg-info-bg px-1.5 text-[11px] text-info" data-testid="gh-queued"><RefreshCw size={12} strokeWidth={1.75} aria-hidden="true" />En cola · se enviará al reconectar</span>{/if}
+					{#if entry.queued}<span class="inline-flex h-[18px] items-center gap-1 rounded-sm bg-info-bg px-1.5 text-[11px] text-info" data-testid="gh-queued"><RefreshCw size={12} strokeWidth={1.75} aria-hidden="true" />{t('githubInbox.page.queued')}</span>{/if}
 					<span class="text-[11.5px] text-text-3">{item.actor === null ? '' : `@${item.actor} · `}{age(item.atEpochMs, now)}</span>
 					{@render prState(item)}
 				</div>
@@ -523,49 +524,49 @@
 	{#if savedSearch !== null}
 		{#key savedSearch.id}<SavedSearchView search={savedSearch} />{/key}
 	{:else if savedSearches !== null}
-		<p class="m-8 text-[13px] text-text-2" data-testid="gh-search-missing">Esa búsqueda guardada ya no existe.</p>
+		<p class="m-8 text-[13px] text-text-2" data-testid="gh-search-missing">{t('githubInbox.page.searchMissing')}</p>
 	{/if}
 {:else}
 <main class="relative flex h-full flex-col">
 	<header class="flex-none border-b border-border">
 		<div class="flex items-start gap-3 px-5 pt-4 pb-2.5">
 			<div class="flex min-w-0 flex-1 flex-col gap-0.5">
-				<h1 class="flex items-center gap-2 text-xl font-semibold tracking-[-0.015em]"><Bell size={19} strokeWidth={1.75} aria-hidden="true" />Inbox de GitHub</h1>
+				<h1 class="flex items-center gap-2 text-xl font-semibold tracking-[-0.015em]"><Bell size={19} strokeWidth={1.75} aria-hidden="true" />{t('githubInbox.page.title')}</h1>
 				<p class="text-xs text-text-3" data-testid="gh-subtitle">
 					{#if inbox !== null && inbox.view.entries.length === 0 && inbox.fetchedAtEpochMs !== null}
-						Última comprobación a las {formatTime(inbox.fetchedAtEpochMs)}{inbox.view.snoozed.count > 0 ? ` · ${inbox.view.snoozed.count} pospuestos` : ''}
+						{t('githubInbox.page.lastCheck', { time: formatTime(inbox.fetchedAtEpochMs) })}{inbox.view.snoozed.count > 0 ? t('githubInbox.page.snoozedSuffix', { count: inbox.view.snoozed.count }) : ''}
 					{:else}{subtitle}{/if}
 				</p>
 			</div>
 			<a
 				href="/settings/inbox"
 				class={narrow ? 'nx-icon-btn border border-border-strong' : 'nx-btn nx-btn-secondary'}
-				aria-label="Configurar qué seguir"
-				data-tip="Configurar qué seguir: los repos, cuánto ruido quieres y los avisos"
-				data-testid="gh-configure"><SlidersHorizontal size={14} strokeWidth={1.75} aria-hidden="true" />{#if !narrow}Configurar qué seguir{/if}</a
+				aria-label={t('githubInbox.page.configure')}
+				data-tip={t('githubInbox.page.configureTip')}
+				data-testid="gh-configure"><SlidersHorizontal size={14} strokeWidth={1.75} aria-hidden="true" />{#if !narrow}{t('githubInbox.page.configure')}{/if}</a
 			>
 			<button
 				type="button"
 				class={narrow ? 'nx-icon-btn border border-border-strong' : 'nx-btn nx-btn-secondary'}
-				aria-label="Marcar todo como hecho"
-				data-tip="Marcar como hecho todo lo que se ve (Shift E marca el grupo del seleccionado)"
+				aria-label={t('githubInbox.page.doneAll')}
+				data-tip={t('githubInbox.page.doneAllTip')}
 				disabled={entries.length === 0}
 				onclick={() => remove(entries.map((e) => e.item.key), 'done')}
-				data-testid="gh-done-all"><Check size={14} strokeWidth={1.75} aria-hidden="true" />{#if !narrow}Marcar todo como hecho <Kbd keys={['Shift', 'E']} />{/if}</button
+				data-testid="gh-done-all"><Check size={14} strokeWidth={1.75} aria-hidden="true" />{#if !narrow}{t('githubInbox.page.doneAll')} <Kbd keys={['Shift', 'E']} />{/if}</button
 			>
 		</div>
 		<div class="flex flex-wrap items-center gap-2 px-5 pb-3">
-			<div class="inline-flex gap-0.5 rounded-lg border border-border bg-bg p-0.5" role="radiogroup" aria-label="Vista">
-				<button type="button" role="radio" aria-checked={view === 'grouped'} class={segment(view === 'grouped')} data-tip="Agrupada por motivo (V G)" onclick={() => navigate({ view: 'grouped' })} data-testid="gh-view-grouped"
-					><List size={13} strokeWidth={1.75} aria-hidden="true" />Agrupada <span class="font-mono text-[10px] text-text-3">V G</span></button
+			<div class="inline-flex gap-0.5 rounded-lg border border-border bg-bg p-0.5" role="radiogroup" aria-label={t('githubInbox.page.view')}>
+				<button type="button" role="radio" aria-checked={view === 'grouped'} class={segment(view === 'grouped')} data-tip={t('githubInbox.page.groupedTip')} onclick={() => navigate({ view: 'grouped' })} data-testid="gh-view-grouped"
+					><List size={13} strokeWidth={1.75} aria-hidden="true" />{t('githubInbox.page.grouped')} <span class="font-mono text-[10px] text-text-3">V G</span></button
 				>
-				<button type="button" role="radio" aria-checked={view === 'list'} class={segment(view === 'list')} data-tip="Lista densa, una línea por elemento (V L)" onclick={() => navigate({ view: 'list' })} data-testid="gh-view-list"
-					><AlignJustify size={13} strokeWidth={1.75} aria-hidden="true" />Lista <span class="font-mono text-[10px] text-text-3">V L</span></button
+				<button type="button" role="radio" aria-checked={view === 'list'} class={segment(view === 'list')} data-tip={t('githubInbox.page.listTip')} onclick={() => navigate({ view: 'list' })} data-testid="gh-view-list"
+					><AlignJustify size={13} strokeWidth={1.75} aria-hidden="true" />{t('githubInbox.page.list')} <span class="font-mono text-[10px] text-text-3">V L</span></button
 				>
 			</div>
 			<span class="h-[18px] w-px bg-border"></span>
-			<button type="button" class={chip(groupFilter === null)} data-tip="Ver todos los grupos" onclick={() => navigate({ group: null })} data-testid="gh-filter-all"
-				>Todo <span class="num text-[11px] opacity-85">{inbox?.view.entries.length ?? 0}</span></button
+			<button type="button" class={chip(groupFilter === null)} data-tip={t('githubInbox.page.allTip')} onclick={() => navigate({ group: null })} data-testid="gh-filter-all"
+				>{t('githubInbox.page.all')} <span class="num text-[11px] opacity-85">{inbox?.view.entries.length ?? 0}</span></button
 			>
 			{#each INBOX_GROUPS as group (group)}
 				{@const GIcon = GROUP_ICON[group]}
@@ -573,7 +574,7 @@
 					type="button"
 					class="{chip(groupFilter === group)} {narrow ? 'px-2' : ''}"
 					aria-label={GROUP_INFO[group].title}
-					data-tip="Ver solo «{GROUP_INFO[group].title}» ({GROUP_INFO[group].number})"
+					data-tip={t('githubInbox.page.groupTip', { group: GROUP_INFO[group].title, number: GROUP_INFO[group].number })}
 					onclick={() => navigate({ group: groupFilter === group ? null : group })}
 					data-testid="gh-filter"
 					data-group={group}
@@ -585,31 +586,31 @@
 				<button
 					type="button"
 					class="{narrow ? `${chip(repoFilter !== null)} px-[7px]` : chip(repoFilter !== null)}"
-					aria-label="Filtrar por repositorio"
+					aria-label={t('githubInbox.page.repoFilter')}
 					aria-expanded={repoMenu}
-					data-tip={repoFilter === null ? 'Filtrar por repositorio' : `Solo ${repoFilter}: elegir otro o quitar el filtro`}
+					data-tip={repoFilter === null ? t('githubInbox.page.repoFilter') : t('githubInbox.page.repoFilterActiveTip', { repo: repoFilter })}
 					onclick={() => (repoMenu = !repoMenu)}
-					data-testid="gh-repo"><FolderGit2 size={13} strokeWidth={1.75} aria-hidden="true" />{#if !narrow}Repo: {repoFilter ?? 'todos'}{/if}</button
+					data-testid="gh-repo"><FolderGit2 size={13} strokeWidth={1.75} aria-hidden="true" />{#if !narrow}{t('githubInbox.page.repoLabel', { repo: repoFilter ?? t('githubInbox.page.repoAll') })}{/if}</button
 				>
 				{#if repoMenu}
 					<div class="fixed inset-0 z-40" role="presentation" onclick={() => (repoMenu = false)}></div>
-					<div class="absolute top-8 right-0 z-50 w-[260px] rounded-lg border border-border-strong bg-elevated p-1 text-[12.5px] shadow-1" role="menu" aria-label="Repositorios" data-testid="gh-repo-menu">
-						<button type="button" role="menuitem" class="flex h-7 w-full items-center gap-2 rounded-[5px] px-2 text-left hover:bg-active {repoFilter === null ? 'font-medium' : ''}" data-tip="Ver todos los repositorios" onclick={() => ((repoMenu = false), navigate({ repo: null }))} data-testid="gh-repo-option" data-repo=""
-							><span class="flex-1">Todos</span><span class="num text-text-3">{inbox?.view.entries.length ?? 0}</span></button
+					<div class="absolute top-8 right-0 z-50 w-[260px] rounded-lg border border-border-strong bg-elevated p-1 text-[12.5px] shadow-1" role="menu" aria-label={t('githubInbox.page.repos')} data-testid="gh-repo-menu">
+						<button type="button" role="menuitem" class="flex h-7 w-full items-center gap-2 rounded-[5px] px-2 text-left hover:bg-active {repoFilter === null ? 'font-medium' : ''}" data-tip={t('githubInbox.page.allReposTip')} onclick={() => ((repoMenu = false), navigate({ repo: null }))} data-testid="gh-repo-option" data-repo=""
+							><span class="flex-1">{t('githubInbox.page.allRepos')}</span><span class="num text-text-3">{inbox?.view.entries.length ?? 0}</span></button
 						>
 						{#each repos as [repo, count] (repo)}
-							<button type="button" role="menuitem" class="flex h-7 w-full items-center gap-2 rounded-[5px] px-2 text-left hover:bg-active {repoFilter === repo ? 'font-medium' : ''}" data-tip="Ver solo {repo}" onclick={() => ((repoMenu = false), navigate({ repo }))} data-testid="gh-repo-option" data-repo={repo}
+							<button type="button" role="menuitem" class="flex h-7 w-full items-center gap-2 rounded-[5px] px-2 text-left hover:bg-active {repoFilter === repo ? 'font-medium' : ''}" data-tip={t('githubInbox.page.onlyRepoTip', { repo })} onclick={() => ((repoMenu = false), navigate({ repo }))} data-testid="gh-repo-option" data-repo={repo}
 								><span class="num min-w-0 flex-1 truncate">{repo}</span><span class="num text-text-3">{count}</span></button
 							>
 						{/each}
 					</div>
 				{/if}
 			</div>
-			<button type="button" class="{chip(unreadOnly)} {narrow ? 'px-[7px]' : ''}" aria-label="Solo sin leer" data-tip="Ver solo lo que no has leído" onclick={() => navigate({ unread: !unreadOnly })} data-testid="gh-unread-only"
-				><Eye size={13} strokeWidth={1.75} aria-hidden="true" />{#if !narrow}Solo sin leer{/if}</button
+			<button type="button" class="{chip(unreadOnly)} {narrow ? 'px-[7px]' : ''}" aria-label={t('githubInbox.page.unreadOnly')} data-tip={t('githubInbox.page.unreadOnlyTip')} onclick={() => navigate({ unread: !unreadOnly })} data-testid="gh-unread-only"
+				><Eye size={13} strokeWidth={1.75} aria-hidden="true" />{#if !narrow}{t('githubInbox.page.unreadOnly')}{/if}</button
 			>
 			{#if narrow && !searchOpen && text === ''}
-				<button type="button" class="{chip(false)} px-[7px]" aria-label="Buscar en el Inbox (/)" data-tip="Buscar en el Inbox (/)" onclick={() => ((searchOpen = true), void tick().then(() => searchInput?.focus()))} data-testid="gh-search-open"
+				<button type="button" class="{chip(false)} px-[7px]" aria-label={t('githubInbox.page.searchOpen')} data-tip={t('githubInbox.page.searchOpen')} onclick={() => ((searchOpen = true), void tick().then(() => searchInput?.focus()))} data-testid="gh-search-open"
 					><Search size={13} strokeWidth={1.75} /></button
 				>
 			{:else}
@@ -619,8 +620,8 @@
 						bind:this={searchInput}
 						bind:value={text}
 						onblur={() => (searchOpen = false)}
-						placeholder="Buscar en el inbox…"
-						aria-label="Buscar en el inbox"
+						placeholder={t('githubInbox.page.searchPlaceholder')}
+						aria-label={t('githubInbox.page.searchLabel')}
 						class="min-w-0 flex-1 bg-transparent text-[12.5px] text-text outline-none placeholder:text-text-3"
 						data-testid="gh-search"
 					/>
@@ -634,20 +635,20 @@
 		<div class="mx-5 mt-2.5 flex items-center gap-3 rounded-lg bg-err-bg px-3.5 py-2.5 text-[12.5px]" role="alert" data-testid="gh-error">
 			<WifiOff size={18} strokeWidth={1.75} class="flex-none text-err" aria-hidden="true" />
 			<div class="flex min-w-0 flex-1 flex-col">
-				<span class="font-semibold text-err">{offline ? 'Sin conexión con GitHub' : 'No se pudo actualizar el Inbox'}</span>
+				<span class="font-semibold text-err">{offline ? t('githubInbox.page.offlineTitle') : t('githubInbox.page.failedTitle')}</span>
 				<span class="text-text-2"
 					>{offline
-						? `Muestro la copia de las ${formatTime(inbox.fetchedAtEpochMs)}. Hecho, posponer y silenciar se enviarán al reconectar; abrir en GitHub y comentar necesitan red.`
-						: `${errorMessage(githubInbox.error)}. Muestro la copia de las ${formatTime(inbox.fetchedAtEpochMs)}.`}</span
+						? t('githubInbox.page.offlineBody', { time: formatTime(inbox.fetchedAtEpochMs) })
+						: t('githubInbox.page.failedBody', { error: errorMessage(githubInbox.error), time: formatTime(inbox.fetchedAtEpochMs) })}</span
 				>
 			</div>
-			{#if githubInbox.retryAt !== null}<span class="text-xs text-text-2">reintento en {Math.max(0, Math.round((githubInbox.retryAt - now) / 1000))} s</span>{/if}
-			<button type="button" class={smallButton} data-tip="Volver a pedir el Inbox a GitHub ahora (r)" onclick={() => refreshGitHubInbox()} data-testid="gh-retry"><RefreshCw size={13} strokeWidth={1.75} aria-hidden="true" />Reintentar <Kbd keys={['r']} /></button>
+			{#if githubInbox.retryAt !== null}<span class="text-xs text-text-2">{t('githubInbox.page.retryIn', { seconds: Math.max(0, Math.round((githubInbox.retryAt - now) / 1000)) })}</span>{/if}
+			<button type="button" class={smallButton} data-tip={t('githubInbox.page.retryTip')} onclick={() => refreshGitHubInbox()} data-testid="gh-retry"><RefreshCw size={13} strokeWidth={1.75} aria-hidden="true" />{t('common.retry')} <Kbd keys={['r']} /></button>
 		</div>
 	{/if}
 	{#if inbox !== null && !inbox.notificationsAvailable}
 		<p class="mx-5 mt-2.5 rounded-lg bg-hover px-3.5 py-2 text-xs text-text-2" data-testid="gh-no-notifications">
-			Tu token no puede leer las notificaciones de GitHub, así que no salen los hilos que sigues ni se marcan como hechos allí. Con un token clásico con el permiso <span class="font-mono">notifications</span> aparecerían.
+			{t('githubInbox.page.noNotifications')} <span class="font-mono">{t('githubInbox.page.notificationsScope')}</span> {t('githubInbox.page.noNotificationsEnd')}
 		</p>
 	{/if}
 
@@ -655,8 +656,8 @@
 		{#if !githubInbox.connected && (inbox === null || inbox.fetchedAtEpochMs === null) && !githubInbox.refreshing}
 			<div class="mx-auto mt-16 flex max-w-[420px] flex-col items-center gap-2.5 text-center" data-testid="gh-not-connected">
 				<Bell size={28} strokeWidth={1.5} class="text-text-3" aria-hidden="true" />
-				<p class="text-[13px] text-text-2">Conecta tu cuenta de GitHub en Ajustes para ver lo que te piden.</p>
-				<a href="/settings/cuenta" class="{smallButton} h-7 px-2.5 text-[13px]" data-tip="Ir a Ajustes › Cuenta de GitHub">Ir a Ajustes</a>
+				<p class="text-[13px] text-text-2">{t('githubInbox.page.notConnected')}</p>
+				<a href="/settings/cuenta" class="{smallButton} h-7 px-2.5 text-[13px]" data-tip={t('githubInbox.page.goToSettingsTip')}>{t('githubInbox.page.goToSettings')}</a>
 			</div>
 		{:else if inbox === null || (inbox.fetchedAtEpochMs === null && githubInbox.error === null)}
 			<div data-testid="gh-loading">
@@ -682,11 +683,11 @@
 			<section data-testid="gh-snoozed">
 				<div class="flex h-10 items-center gap-2.5 border-y border-border bg-bg px-3.5">
 					<span class="inline-flex size-[22px] items-center justify-center rounded-[5px] bg-hover"><Clock size={14} strokeWidth={1.75} class="text-text-2" aria-hidden="true" /></span>
-					<h2 class="text-[13px] font-semibold">Pospuestos</h2>
+					<h2 class="text-[13px] font-semibold">{t('githubInbox.page.snoozedTitle')}</h2>
 					<span class="num inline-flex h-[18px] min-w-5 items-center justify-center rounded-full bg-hover px-1.5 text-[11px] font-semibold text-text-2">{inbox.view.snoozed.entries.length}</span>
-					<span class="text-xs text-text-3">Vuelven solos a su hora</span>
+					<span class="text-xs text-text-3">{t('githubInbox.page.snoozedSubtitle')}</span>
 					<span class="flex-1"></span>
-					<button type="button" class="nx-btn nx-btn-ghost nx-btn-sm" data-tip="Volver al Inbox" onclick={() => navigate({ snoozed: false })} data-testid="gh-snoozed-back"><X size={13} strokeWidth={1.75} aria-hidden="true" />Cerrar</button>
+					<button type="button" class="nx-btn nx-btn-ghost nx-btn-sm" data-tip={t('githubInbox.page.backToInboxTip')} onclick={() => navigate({ snoozed: false })} data-testid="gh-snoozed-back"><X size={13} strokeWidth={1.75} aria-hidden="true" />{t('common.close')}</button>
 				</div>
 				<ul>
 					{#each inbox.view.snoozed.entries as { entry, untilEpochMs } (entry.item.key)}
@@ -699,40 +700,40 @@
 								<span class="truncate text-[13px] text-text-2">{entry.item.title}</span>
 								<span class="num text-[11px] text-text-3">{refOf(entry.item)}</span>
 							</div>
-							<span class="flex-none text-xs text-text-3" data-testid="gh-snoozed-until">Vuelve {returnsAt(untilEpochMs, new Date(now))}</span>
-							<button type="button" class="nx-btn nx-btn-secondary nx-btn-sm" data-tip="Devolverlo al Inbox ahora, sin esperar a su hora" onclick={() => unsnooze(entry)} data-testid="gh-unsnooze"
-								><Undo2 size={13} strokeWidth={1.75} aria-hidden="true" />Devolver ahora</button
+							<span class="flex-none text-xs text-text-3" data-testid="gh-snoozed-until">{t('githubInbox.snooze.returns', { when: returnsAt(untilEpochMs, new Date(now)) })}</span>
+							<button type="button" class="nx-btn nx-btn-secondary nx-btn-sm" data-tip={t('githubInbox.page.unsnoozeTip')} onclick={() => unsnooze(entry)} data-testid="gh-unsnooze"
+								><Undo2 size={13} strokeWidth={1.75} aria-hidden="true" />{t('githubInbox.page.unsnooze')}</button
 							>
 						</li>
 					{:else}
-						<li class="mt-12 text-center text-[13px] text-text-2" data-testid="gh-snoozed-empty">No tienes nada pospuesto.</li>
+						<li class="mt-12 text-center text-[13px] text-text-2" data-testid="gh-snoozed-empty">{t('githubInbox.page.snoozedEmpty')}</li>
 					{/each}
 				</ul>
 			</section>
 		{:else if caughtUp && (view === 'grouped' || inbox.view.entries.length === 0)}
 			<div class="mx-auto mt-16 flex max-w-[420px] flex-col items-center gap-2.5 text-center" data-testid="gh-empty">
 				<span class="inline-flex size-14 items-center justify-center rounded-full bg-ok-bg"><Check size={28} strokeWidth={1.75} class="text-ok" aria-hidden="true" /></span>
-				<p class="text-lg font-semibold">Estás al día</p>
-				<p class="text-[13px] text-text-2">No tienes menciones, reviews ni PRs que pidan tu atención.{inbox.view.doneToday > 0 ? ` Hoy has dejado ${inbox.view.doneToday} ${inbox.view.doneToday === 1 ? 'elemento hecho' : 'elementos hechos'}.` : ''}</p>
+				<p class="text-lg font-semibold">{t('githubInbox.page.caughtUp')}</p>
+				<p class="text-[13px] text-text-2">{t('githubInbox.page.caughtUpBody')}{inbox.view.doneToday > 0 ? t('githubInbox.page.doneToday', inbox.view.doneToday) : ''}</p>
 				<div class="mt-1 flex gap-2">
 					{#if inbox.view.counts.following > 0}
-						<button type="button" class="nx-btn nx-btn-secondary" data-tip="Ver los hilos y repos que sigues (4)" onclick={() => navigate({ group: 'following' })} data-testid="gh-see-following"
-							><Eye size={14} strokeWidth={1.75} aria-hidden="true" />Ver seguimiento <span class="num text-text-3">{inbox.view.counts.following}</span></button
+						<button type="button" class="nx-btn nx-btn-secondary" data-tip={t('githubInbox.page.seeFollowingTip')} onclick={() => navigate({ group: 'following' })} data-testid="gh-see-following"
+							><Eye size={14} strokeWidth={1.75} aria-hidden="true" />{t('githubInbox.page.seeFollowing')} <span class="num text-text-3">{inbox.view.counts.following}</span></button
 						>
 					{/if}
-					<a href="/settings/inbox" class="nx-btn nx-btn-secondary" data-tip="Elegir qué repos sigues y cuánto ruido quieres"><SlidersHorizontal size={14} strokeWidth={1.75} aria-hidden="true" />Configurar qué seguir</a>
+					<a href="/settings/inbox" class="nx-btn nx-btn-secondary" data-tip={t('githubInbox.page.configureFollowTip')}><SlidersHorizontal size={14} strokeWidth={1.75} aria-hidden="true" />{t('githubInbox.page.configure')}</a>
 				</div>
 				{#if inbox.view.snoozed.count > 0 && inbox.view.snoozed.nextEpochMs !== null}
 					<div class="mt-2 flex items-center gap-2.5 rounded-lg border border-border bg-elevated px-3.5 py-2.5 text-[12.5px] text-text-2" data-testid="gh-snoozed-note">
 						<Clock size={16} strokeWidth={1.75} aria-hidden="true" /><span
-							><strong class="font-semibold text-text">{inbox.view.snoozed.count}</strong> {inbox.view.snoozed.count === 1 ? 'pospuesto vuelve' : 'pospuestos vuelven'} {returnsAt(inbox.view.snoozed.nextEpochMs, new Date(now))}</span
+							><strong class="font-semibold text-text">{inbox.view.snoozed.count}</strong> {t('githubInbox.page.snoozedReturn', inbox.view.snoozed.count)} {returnsAt(inbox.view.snoozed.nextEpochMs, new Date(now))}</span
 						>
-						<button type="button" class="nx-btn nx-btn-ghost nx-btn-sm" data-tip="Ver lo que has pospuesto y cuándo vuelve" onclick={() => navigate({ snoozed: true })} data-testid="gh-see-snoozed">Ver pospuestos</button>
+						<button type="button" class="nx-btn nx-btn-ghost nx-btn-sm" data-tip={t('githubInbox.page.seeSnoozedTip')} onclick={() => navigate({ snoozed: true })} data-testid="gh-see-snoozed">{t('githubInbox.page.seeSnoozed')}</button>
 					</div>
 				{/if}
 			</div>
 		{:else if entries.length === 0}
-			<p class="mt-16 text-center text-[13px] text-text-2" data-testid="gh-filtered-empty">Nada con estos filtros.</p>
+			<p class="mt-16 text-center text-[13px] text-text-2" data-testid="gh-filtered-empty">{t('githubInbox.page.filteredEmpty')}</p>
 		{:else if view === 'list'}
 			<ul data-testid="gh-dense">
 				{#each entries as entry (entry.item.key)}{@render row(entry, true, true)}{/each}
@@ -747,9 +748,9 @@
 							<button
 								type="button"
 								class="inline-flex size-5 items-center justify-center rounded-sm text-text-3 hover:bg-hover"
-								aria-label="{folded ? 'Desplegar' : 'Plegar'} {GROUP_INFO[group].title}"
+								aria-label={folded ? t('githubInbox.page.expandGroup', { group: GROUP_INFO[group].title }) : t('githubInbox.page.collapseGroup', { group: GROUP_INFO[group].title })}
 								aria-expanded={!folded}
-								data-tip="{folded ? 'Desplegar' : 'Plegar'} el grupo"
+								data-tip={folded ? t('githubInbox.page.expandGroupTip') : t('githubInbox.page.collapseGroupTip')}
 								onclick={() => {
 									const next = new Set(collapsedGroups);
 									if (folded) next.delete(group);
@@ -763,8 +764,8 @@
 							<span class="num inline-flex h-[18px] min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold {group === 'asks' && list.some((e) => e.urgent) ? 'bg-accent-solid text-on-accent' : 'bg-hover text-text-2'}" data-testid="gh-group-count">{list.length}</span>
 							<span class="text-xs text-text-3">{GROUP_INFO[group].subtitle}</span>
 							<span class="flex-1"></span>
-							<button type="button" class="inline-flex h-6 items-center gap-1.5 rounded-md px-2 text-xs text-text-2 hover:bg-hover hover:text-text" data-tip="Marcar como hecho todo el grupo (Shift E)" onclick={() => remove(list.map((e) => e.item.key), 'done')} data-testid="gh-group-done"
-								><Check size={13} strokeWidth={1.75} aria-hidden="true" />Todo hecho <Kbd keys={['Shift', 'E']} /></button
+							<button type="button" class="inline-flex h-6 items-center gap-1.5 rounded-md px-2 text-xs text-text-2 hover:bg-hover hover:text-text" data-tip={t('githubInbox.page.groupDoneTip')} onclick={() => remove(list.map((e) => e.item.key), 'done')} data-testid="gh-group-done"
+								><Check size={13} strokeWidth={1.75} aria-hidden="true" />{t('githubInbox.page.groupDone')} <Kbd keys={['Shift', 'E']} /></button
 							>
 						</div>
 						{#if !folded}<ul>{#each list as entry (entry.item.key)}{@render row(entry, false, false)}{/each}</ul>{/if}
@@ -775,25 +776,25 @@
 	</div>
 
 	<footer class="absolute inset-x-0 bottom-0 flex h-[34px] items-center gap-4 border-t border-border bg-surface px-5 text-xs text-text-3">
-		<span class="inline-flex items-center gap-1.5"><Kbd keys={['j', 'k']} /> mover</span>
-		<span class="inline-flex items-center gap-1.5"><Kbd keys={['↵']} /> detalle</span>
-		<span class="inline-flex items-center gap-1.5"><Kbd keys={['o']} /> abrir en GitHub</span>
-		<span class="inline-flex items-center gap-1.5"><Kbd keys={['e']} /> hecho</span>
-		<span class="inline-flex items-center gap-1.5"><Kbd keys={['s']} /> posponer</span>
-		<span class="inline-flex items-center gap-1.5"><Kbd keys={['m']} /> silenciar</span>
-		<span class="inline-flex items-center gap-1.5"><Kbd keys={['p']} /> planificar hoy</span>
+		<span class="inline-flex items-center gap-1.5"><Kbd keys={['j', 'k']} /> {t('githubInbox.hints.move')}</span>
+		<span class="inline-flex items-center gap-1.5"><Kbd keys={['↵']} /> {t('githubInbox.hints.detail')}</span>
+		<span class="inline-flex items-center gap-1.5"><Kbd keys={['o']} /> {t('githubInbox.hints.openOnGitHub')}</span>
+		<span class="inline-flex items-center gap-1.5"><Kbd keys={['e']} /> {t('githubInbox.hints.done')}</span>
+		<span class="inline-flex items-center gap-1.5"><Kbd keys={['s']} /> {t('githubInbox.hints.snooze')}</span>
+		<span class="inline-flex items-center gap-1.5"><Kbd keys={['m']} /> {t('githubInbox.hints.mute')}</span>
+		<span class="inline-flex items-center gap-1.5"><Kbd keys={['p']} /> {t('githubInbox.hints.planToday')}</span>
 	</footer>
 
 	{#if snoozeFor !== null}
 		<div class="fixed inset-0 z-50" role="presentation" onclick={() => ((snoozeFor = null), (customDay = null))}></div>
-		<div class="nx-palette-in fixed top-1/3 left-1/2 z-50 w-[260px] -translate-x-1/2 rounded-lg border border-border-strong bg-elevated p-1 text-[12.5px] shadow-1" role="menu" aria-label="Posponer" data-testid="gh-snooze-menu">
+		<div class="nx-palette-in fixed top-1/3 left-1/2 z-50 w-[260px] -translate-x-1/2 rounded-lg border border-border-strong bg-elevated p-1 text-[12.5px] shadow-1" role="menu" aria-label={t('githubInbox.snooze.menu')} data-testid="gh-snooze-menu">
 			{#if customDay === null}
 				{#each snoozeOptions(new Date(now)) as option, i (option.label)}
 					<button
 						type="button"
 						role="menuitem"
 						class="flex h-7 w-full items-center rounded-[5px] px-2 text-left hover:bg-active"
-						data-tip={option.at === null ? 'Elegir el día y la hora en que vuelve' : `Vuelve ${option.label.toLowerCase()}`}
+						data-tip={option.at === null ? t('githubInbox.snooze.pickTip') : t('githubInbox.snooze.returns', { when: option.label.toLowerCase() })}
 						onclick={() => (option.at === null ? (customDay = new Date().toISOString().slice(0, 10)) : snooze(option.at))}
 						data-testid="gh-snooze-option"
 						><span class="flex-1">{option.label}</span><Kbd keys={[String(i + 1)]} /></button
@@ -808,8 +809,8 @@
 					}}
 				>
 					<DatePicker value={customDay} testId="gh-snooze-day" onpick={(d) => (customDay = d)} />
-					<input bind:value={customTime} aria-label="Hora" placeholder="09:00" class="num h-7 rounded-md border border-border-strong bg-surface px-2 text-text" data-testid="gh-snooze-time" />
-					<button type="submit" class="nx-btn nx-btn-primary justify-center" data-tip="Posponer hasta ese día y hora" data-testid="gh-snooze-apply">Posponer</button>
+					<input bind:value={customTime} aria-label={t('githubInbox.snooze.time')} placeholder="09:00" class="num h-7 rounded-md border border-border-strong bg-surface px-2 text-text" data-testid="gh-snooze-time" />
+					<button type="submit" class="nx-btn nx-btn-primary justify-center" data-tip={t('githubInbox.snooze.applyTip')} data-testid="gh-snooze-apply">{t('githubInbox.snooze.apply')}</button>
 				</form>
 			{/if}
 		</div>

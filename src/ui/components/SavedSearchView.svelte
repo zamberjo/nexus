@@ -10,6 +10,7 @@
 	import { showToast } from '../toasts.svelte';
 	import { refOf } from '../github-inbox-format';
 	import { age } from '../format';
+	import { t } from '../i18n';
 	import Kbd from './Kbd.svelte';
 
 	/**
@@ -58,7 +59,7 @@
 		if (app.isErr()) return;
 		const removed = await app.value.inbox.searches.remove.execute(search.id);
 		if (removed.isErr()) return;
-		showToast({ kind: 'info', message: `Búsqueda «${search.name}» quitada`, action: null });
+		showToast({ kind: 'info', message: t('githubInbox.savedSearch.removed', { name: search.name }), action: null });
 		notifyDataChanged();
 		void goto('/github');
 	}
@@ -101,12 +102,12 @@
 			<Bookmark size={20} strokeWidth={1.75} class="flex-none text-text-2" aria-hidden="true" />
 			<div class="flex min-w-0 flex-1 flex-col gap-0.5">
 				<h1 class="truncate text-xl font-semibold tracking-[-0.015em]" data-testid="gh-search-title">{search.name}</h1>
-				<p class="text-xs text-text-3">Búsqueda guardada{result.state === 'ready' ? ' · actualizada ahora' : ''}</p>
+				<p class="text-xs text-text-3">{t('githubInbox.savedSearch.subtitle')}{result.state === 'ready' ? t('githubInbox.savedSearch.updatedNow') : ''}</p>
 			</div>
 			{#if result.state === 'ready'}<span class="num rounded-full bg-accent-bg px-2 py-0.5 text-xs font-semibold text-accent" data-testid="gh-search-count">{result.total}</span>{/if}
-			<a href="/settings/inbox" class={button} data-tip="Cambiar el nombre o la consulta en Ajustes" data-testid="gh-search-edit"><Pencil size={14} strokeWidth={1.75} aria-hidden="true" />Editar</a>
-			<button type="button" class="inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-[13px] text-text-2 hover:bg-hover hover:text-err" data-tip="Quitar esta búsqueda guardada (en GitHub no cambia nada)" onclick={remove} data-testid="gh-search-remove"
-				><Trash2 size={14} strokeWidth={1.75} aria-hidden="true" />Quitar</button
+			<a href="/settings/inbox" class={button} data-tip={t('githubInbox.savedSearch.editTip')} data-testid="gh-search-edit"><Pencil size={14} strokeWidth={1.75} aria-hidden="true" />{t('githubInbox.savedSearch.edit')}</a>
+			<button type="button" class="inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-[13px] text-text-2 hover:bg-hover hover:text-err" data-tip={t('githubInbox.savedSearch.removeTip')} onclick={remove} data-testid="gh-search-remove"
+				><Trash2 size={14} strokeWidth={1.75} aria-hidden="true" />{t('githubInbox.savedSearch.remove')}</button
 			>
 		</div>
 		<form
@@ -118,21 +119,21 @@
 		>
 			<label class="flex h-8 min-w-[420px] flex-1 items-center gap-2 rounded-md border border-border-strong bg-surface px-2.5 focus-within:border-accent">
 				<Search size={14} strokeWidth={1.75} class="text-text-3" aria-hidden="true" />
-				<input bind:value={query} aria-label="Consulta de GitHub" class="num min-w-0 flex-1 bg-transparent text-[12.5px] outline-none" data-testid="gh-search-query" />
+				<input bind:value={query} aria-label={t('githubInbox.savedSearch.query')} class="num min-w-0 flex-1 bg-transparent text-[12.5px] outline-none" data-testid="gh-search-query" />
 			</label>
-			<button type="submit" class="nx-btn nx-btn-primary h-8" data-tip="Ejecutar la consulta en GitHub (↵)" data-testid="gh-search-run"
-				><Play size={14} strokeWidth={1.75} aria-hidden="true" />Ejecutar</button
+			<button type="submit" class="nx-btn nx-btn-primary h-8" data-tip={t('githubInbox.savedSearch.runTip')} data-testid="gh-search-run"
+				><Play size={14} strokeWidth={1.75} aria-hidden="true" />{t('githubInbox.savedSearch.run')}</button
 			>
-			<button type="button" class="{button} h-8" data-tip="Guardar la consulta escrita como otra búsqueda con nombre" onclick={() => (saveName = '')} data-testid="gh-search-save-new"
-				><Bookmark size={14} strokeWidth={1.75} aria-hidden="true" />Guardar como vista nueva</button
+			<button type="button" class="{button} h-8" data-tip={t('githubInbox.savedSearch.saveNewTip')} onclick={() => (saveName = '')} data-testid="gh-search-save-new"
+				><Bookmark size={14} strokeWidth={1.75} aria-hidden="true" />{t('githubInbox.savedSearch.saveNew')}</button
 			>
-			<span class="w-full text-[11.5px] text-text-3">Sintaxis de búsqueda de GitHub · pega el filtro y pulsa Enter</span>
+			<span class="w-full text-[11.5px] text-text-3">{t('githubInbox.savedSearch.syntaxHint')}</span>
 		</form>
 		{#if saveName !== null}
 			<form class="flex items-center gap-2 px-5 pb-3" onsubmit={saveAsNew}>
-				<input bind:value={saveName} placeholder="Nombre de la búsqueda" aria-label="Nombre de la búsqueda nueva" class="h-7 w-[260px] rounded-md border border-border-strong bg-surface px-2 text-[12.5px]" data-testid="gh-search-new-name" />
-				<button type="submit" class="nx-btn nx-btn-primary" data-tip="Guardar la búsqueda" data-testid="gh-search-new-save">Guardar</button>
-				<button type="button" class="text-xs text-text-3 hover:text-text" data-tip="No guardar" onclick={() => (saveName = null)}>Cancelar</button>
+				<input bind:value={saveName} placeholder={t('githubInbox.savedSearch.namePlaceholder')} aria-label={t('githubInbox.savedSearch.nameLabel')} class="h-7 w-[260px] rounded-md border border-border-strong bg-surface px-2 text-[12.5px]" data-testid="gh-search-new-name" />
+				<button type="submit" class="nx-btn nx-btn-primary" data-tip={t('githubInbox.savedSearch.saveTip')} data-testid="gh-search-new-save">{t('githubInbox.savedSearch.save')}</button>
+				<button type="button" class="text-xs text-text-3 hover:text-text" data-tip={t('githubInbox.savedSearch.cancelTip')} onclick={() => (saveName = null)}>{t('common.cancel')}</button>
 			</form>
 		{/if}
 	</header>
@@ -143,7 +144,7 @@
 				{#each [0, 1, 2, 3] as i (i)}<div class="flex h-[34px] items-center gap-3 border-b border-border px-5"><div class="nx-skeleton h-3 w-28"></div><div class="nx-skeleton h-3" style="width: {[52, 64, 44, 58][i]}%"></div></div>{/each}
 			</div>
 		{:else if result.state === 'error'}
-			<p class="m-5 rounded-lg bg-err-bg px-3.5 py-2.5 text-[12.5px] text-err" role="alert" data-testid="gh-search-error">No se pudo ejecutar la búsqueda: {result.message}</p>
+			<p class="m-5 rounded-lg bg-err-bg px-3.5 py-2.5 text-[12.5px] text-err" role="alert" data-testid="gh-search-error">{t('githubInbox.savedSearch.failed', { message: result.message })}</p>
 		{:else}
 			<ul>
 				{#each result.items as item, i (item.key)}
@@ -155,20 +156,20 @@
 					>
 						<span class="num w-32 flex-none truncate text-[11.5px] text-text-3">{refOf(item)}</span>
 						<span class="min-w-0 flex-1 truncate text-[13px]" data-testid="gh-search-row-title">{item.title}</span>
-						<span class="inline-flex h-[18px] flex-none items-center rounded-sm bg-hover px-1.5 font-mono text-[10.5px] text-text-2">{item.kind === 'issue' ? 'Issue' : 'PR'}</span>
+						<span class="inline-flex h-[18px] flex-none items-center rounded-sm bg-hover px-1.5 font-mono text-[10.5px] text-text-2">{item.kind === 'issue' ? t('githubInbox.kinds.issue') : t('githubInbox.kinds.pullRequest')}</span>
 						<span class="w-36 flex-none truncate text-right text-[11.5px] text-text-3">{item.actor === null ? '' : `@${item.actor} · `}{age(item.atEpochMs, Date.now())}</span>
-						<button type="button" class="inline-flex size-[26px] flex-none items-center justify-center rounded-md text-text-2 hover:bg-hover hover:text-text" aria-label="Abrir en GitHub (o)" data-tip="Abrir en GitHub (o)" onclick={() => open(item)} data-testid="gh-search-open"
+						<button type="button" class="inline-flex size-[26px] flex-none items-center justify-center rounded-md text-text-2 hover:bg-hover hover:text-text" aria-label={t('githubInbox.actions.open')} data-tip={t('githubInbox.actions.open')} onclick={() => open(item)} data-testid="gh-search-open"
 							><ArrowUpRight size={15} strokeWidth={1.75} /></button
 						>
 					</li>
 				{/each}
 			</ul>
-			<p class="p-5 text-center text-xs text-text-3" data-testid="gh-search-end">Fin de los resultados · {result.items.length} de {result.total}</p>
+			<p class="p-5 text-center text-xs text-text-3" data-testid="gh-search-end">{t('githubInbox.savedSearch.end', { shown: result.items.length, total: result.total })}</p>
 		{/if}
 	</div>
 
 	<footer class="flex h-[34px] flex-none items-center gap-4 border-t border-border bg-surface px-5 text-xs text-text-3">
-		<span class="inline-flex items-center gap-1.5"><Kbd keys={['j', 'k']} /> mover</span>
-		<span class="inline-flex items-center gap-1.5"><Kbd keys={['o']} /> abrir en GitHub</span>
+		<span class="inline-flex items-center gap-1.5"><Kbd keys={['j', 'k']} /> {t('githubInbox.hints.move')}</span>
+		<span class="inline-flex items-center gap-1.5"><Kbd keys={['o']} /> {t('githubInbox.hints.openOnGitHub')}</span>
 	</footer>
 </div>
