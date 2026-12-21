@@ -96,4 +96,10 @@ describe('Repositorio de Projects configurados', () => {
 		unwrap(await app.projectConfigs.create(aConfig('cfg-1', 'PVT_1', 7)));
 		expect(unwrapErr(await app.projectConfigs.create(aConfig('cfg-2', 'PVT_1', 7))).kind).toBe('StorageError');
 	});
+
+	it('priority options with the wrong shape are a StorageError, not a project without priorities', async () => {
+		unwrap(await app.projectConfigs.create(aConfig('cfg-1', 'PVT_1', 7)));
+		app.db.raw.prepare(`UPDATE github_project_configs SET priority_options = ? WHERE id = 'cfg-1'`).run('[{"optionId": 1}]');
+		expect(unwrapErr(await app.projectConfigs.findById(unwrap(ProjectConfigId.of('cfg-1')))).kind).toBe('StorageError');
+	});
 });

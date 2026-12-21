@@ -25,7 +25,8 @@ export async function trayAvailable(): Promise<boolean> {
 }
 
 export async function updateTray(state: TrayState): Promise<void> {
-	await invoke('tray_update', { state }).catch(() => undefined);
+	// The tray only mirrors the window: if Rust cannot repaint it, the app keeps working.
+	await invoke('tray_update', { state }).catch((error: unknown) => console.warn('tray_update failed', error));
 }
 
 export async function onTrayAction(handler: (action: TrayAction) => void): Promise<() => void> {

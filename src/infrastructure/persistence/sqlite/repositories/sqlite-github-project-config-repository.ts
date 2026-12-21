@@ -1,5 +1,5 @@
 import { combine, combineAll, err, ok, type AsyncResult, type Result } from '#core/shared/result';
-import { NotFoundError, StorageError, type ValidationError } from '#core/shared/errors';
+import { NotFoundError, StorageError, ValidationError } from '#core/shared/errors';
 import { Instant } from '#core/shared/time';
 import { KanbanColumn } from '#core/domain/task/kanban-column';
 import type { RoundingMode, TimeFieldUnit } from '#core/domain/timetracking/time-sync-policy';
@@ -176,9 +176,10 @@ function toConfig(row: SqlRow, options: readonly SqlRow[]): Result<GitHubProject
 			combineAll(rawColumns.map((c) => KanbanColumn.of(c.optionId, c.name))),
 			raw.lastPulledAt === null ? ok<null, ValidationError>(null) : Instant.fromEpochMs(raw.lastPulledAt),
 			Instant.fromEpochMs(raw.createdAt),
-			Instant.fromEpochMs(raw.updatedAt)
+			Instant.fromEpochMs(raw.updatedAt),
+			parsePriorityOptions(raw.priorityOptions)
 		])
-			.andThen(([id, columns, lastPulledAt, createdAt, updatedAt]) =>
+			.andThen(([id, columns, lastPulledAt, createdAt, updatedAt, priorityOptions]) =>
 				GitHubProjectConfig.reconstitute({
 					id,
 					project: {
@@ -207,7 +208,7 @@ function toConfig(row: SqlRow, options: readonly SqlRow[]): Result<GitHubProject
 						pushWhileRunning: raw.pushWhileRunning === 1
 					},
 					workflow: { onStartTimerOptionId: raw.onStart, onCompleteOptionId: raw.onComplete },
-					priority: { fieldId: raw.priorityFieldId, options: priorityOptionsInOrder(parsePriorityOptions(raw.priorityOptions)) },
+					priority: { fieldId: raw.priorityFieldId, options: priorityOptionsInOrder(priorityOptions) },
 					postSummaryComment: raw.postSummaryComment === 1,
 					lastPulledAt,
 					createdAt,
@@ -238,15 +239,20 @@ function priorityOptionsJson(config: GitHubProjectConfig): string {
 	return JSON.stringify(config.priority.options.map((o) => ({ optionId: o.optionId, name: o.name })));
 }
 
-function parsePriorityOptions(json: string): { id: string; name: string }[] {
+function parsePriorityOptions(json: string): Result<{ id: string; name: string }[], ValidationError> {
+	const invalid = err(new ValidationError('priority_options', 'is not a JSON list of {optionId, name}'));
+	let parsed: unknown;
 	try {
-		const parsed: unknown = JSON.parse(json);
-		if (!Array.isArray(parsed)) return [];
-		return parsed.flatMap((o: unknown) => {
-			const { optionId, name } = (o ?? {}) as Record<string, unknown>;
-			return typeof optionId === 'string' && typeof name === 'string' ? [{ id: optionId, name }] : [];
-		});
+		parsed = JSON.parse(json);
 	} catch {
-		return [];
+		return invalid;
 	}
+	if (!Array.isArray(parsed)) return invalid;
+	const options: { id: string; name: string }[] = [];
+	for (const o of parsed as unknown[]) {
+		const { optionId, name } = (o ?? {}) as Record<string, unknown>;
+		if (typeof optionId !== 'string' || typeof name !== 'string') return invalid;
+		options.push({ id: optionId, name });
+	}
+	return ok(options);
 }

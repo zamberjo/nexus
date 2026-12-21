@@ -13,8 +13,9 @@ export async function onWindowClose(handler: () => Promise<'close' | 'keep'>): P
 	return getCurrentWindow().onCloseRequested(async (event) => {
 		try {
 			if ((await handler()) === 'keep') event.preventDefault();
-		} catch {
-			// Cerrar tiene prioridad sobre lo que no se haya podido hacer antes.
+		} catch (error) {
+			// Closing wins over whatever could not be done first, but it should not go unnoticed.
+			console.error('close handler failed', error);
 		}
 	});
 }
