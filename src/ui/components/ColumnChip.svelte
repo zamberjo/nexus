@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { KanbanColumn } from '#core/domain/task/kanban-column';
 	import { columnTone } from '../tones';
+	import { t } from '../i18n';
 
 	// Columna de la tarea: chip con punto de color. Con columnas y `onMove`, el texto del chip es un selector.
 	let {
@@ -22,18 +23,18 @@
 	{#if editable}
 		<select
 			class="h-full max-w-[130px] cursor-pointer appearance-none truncate bg-transparent pr-1 outline-none"
-			aria-label="Mover a columna"
+			aria-label={t('kanban.chips.moveToColumn')}
 			value={current?.optionId ?? ''}
 			onchange={(e) => onMove?.(e.currentTarget.value)}
 			data-testid="task-column-select"
 		>
-			{#if current === null}<option value="" disabled>sin columna</option>{/if}
+			{#if current === null}<option value="" disabled>{t('kanban.chips.noColumn')}</option>{/if}
 			{#each columns as column (column.optionId)}
 				<option value={column.optionId}>{column.name}</option>
 			{/each}
 		</select>
 		<span class="hidden" data-testid="task-column">{current?.name ?? ''}</span>
 	{:else}
-		<span class="truncate" data-testid="task-column">{current?.name ?? 'tarea local'}</span>
+		<span class="truncate" data-testid="task-column">{current?.name ?? t('common.localTask')}</span>
 	{/if}
 </span>

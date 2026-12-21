@@ -1,4 +1,5 @@
 import type { Task } from '#core/domain/task/task';
+import { t } from './i18n';
 
 /**
  * Campos del Project que la tarjeta del Kanban enseña en chips (rediseño
@@ -17,7 +18,7 @@ const DOMAIN = /^(domain|dominio|área|area|component|componente|team|equipo)/i;
 /** «Sprint 24» → «S24»; sin número, el valor tal cual. */
 export function shortSprint(value: string): string {
 	const numbers = value.match(/\d+/g);
-	return numbers === null ? value : `S${numbers[numbers.length - 1]}`;
+	return numbers === null ? value : t('kanban.chips.sprintShort', { number: numbers[numbers.length - 1]! });
 }
 
 export function fieldChips(task: Task): FieldChips {

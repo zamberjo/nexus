@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Flag } from '@lucide/svelte';
 	import type { PriorityLevel } from '#core/domain/task/task-priority';
+	import { t } from '../i18n';
 
 	/**
 	 * Prioridad como chip con bandera (rediseño 1.1): P0 (urgente) en rojo, P1
@@ -20,7 +21,7 @@
 {#if visible}
 	<span
 		class="num inline-flex h-5 flex-none cursor-help items-center gap-1 rounded-sm px-1.5 text-[11px] leading-none font-semibold {tone}"
-		data-tip="Prioridad {name}"
+		data-tip={t('kanban.chips.priorityTip', { name })}
 		data-testid="priority-glyph"
 		data-level={level}><Flag size={11} strokeWidth={2} aria-hidden="true" />{label}</span
 	>

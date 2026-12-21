@@ -16,6 +16,7 @@
 	import Kbd from '#ui/components/Kbd.svelte';
 	import SyncErrorBanner from '#ui/components/SyncErrorBanner.svelte';
 	import ColumnChip from '#ui/components/ColumnChip.svelte';
+	import { t } from '#ui/i18n';
 
 	/**
 	 * Estimar de un tirón lo que te toca y no tiene estimación (rediseño 1.1):
@@ -138,16 +139,16 @@
 		<div class="mx-auto flex w-full max-w-[1000px] flex-col gap-4">
 			<div class="flex flex-wrap items-end gap-3">
 				<div class="flex flex-col gap-0.5">
-					<h1 class="text-xl font-semibold tracking-[-0.015em]">Sin estimar</h1>
+					<h1 class="text-xl font-semibold tracking-[-0.015em]">{t('estimate.title')}</h1>
 					<p class="text-[12.5px] text-text-2">
-						Sin estimación no cuentan en la capacidad del día. Elige con un clic o con las teclas <Kbd keys={['J']} /> <Kbd keys={['K']} /> y <Kbd keys={['1', String(Math.min(9, presets.length))]} />.
+						{t('estimate.intro')} <Kbd keys={['J']} /> <Kbd keys={['K']} /> {t('estimate.introAnd')} <Kbd keys={['1', String(Math.min(9, presets.length))]} />.
 					</p>
 				</div>
 				<div class="flex-1"></div>
 				{#if rows !== null && rows.length > 0}
 					<div class="flex w-[200px] flex-col gap-1" data-testid="unestimated-progress">
 						<div class="flex text-[11.5px] text-text-3">
-							<span class="flex-1" data-testid="unestimated-progress-text">{estimated.length} de {rows.length} estimadas</span>
+							<span class="flex-1" data-testid="unestimated-progress-text">{t('estimate.progress', { done: estimated.length, total: rows.length })}</span>
 							<span class="num" data-testid="unestimated-progress-sum">{formatMinutes(estimatedMinutes)}</span>
 						</div>
 						<div class="relative h-1.5 rounded-[3px] bg-hover">
@@ -159,8 +160,8 @@
 
 			<SyncErrorBanner
 				testId="unestimated-sync-error"
-				savedCopy={(time) => `Última sincronización a las ${time}`}
-				onReconnect="Las estimaciones quedan guardadas aquí y se envían al campo del Project al reconectar."
+				savedCopy={(time) => t('estimate.sync.savedCopy', { time })}
+				onReconnect={t('estimate.sync.onReconnect')}
 			/>
 			{#if error !== null}<p class="text-[12px] text-err" role="alert" data-testid="unestimated-error">{error}</p>{/if}
 
@@ -177,9 +178,9 @@
 			{:else if rows.length === 0}
 				<div class="mx-auto mt-12 flex max-w-[380px] flex-col items-center gap-2.5 text-center" data-testid="unestimated-empty">
 					<span class="inline-flex size-14 items-center justify-center rounded-full bg-ok-bg text-ok"><CheckCheck size={26} strokeWidth={1.75} aria-hidden="true" /></span>
-					<p class="text-lg font-semibold">Todo está estimado</p>
-					<p class="text-[13px] text-text-2">Tus tareas abiertas ya cuentan en la capacidad del día. Las nuevas aparecerán aquí.</p>
-					<button type="button" class="nx-btn nx-btn-secondary mt-1" data-tip="Ir a la vista Hoy (Alt 1)" onclick={() => goto('/')} data-testid="unestimated-go-today">Ir a Hoy <Kbd keys={['Alt', '1']} /></button>
+					<p class="text-lg font-semibold">{t('estimate.empty.title')}</p>
+					<p class="text-[13px] text-text-2">{t('estimate.empty.body')}</p>
+					<button type="button" class="nx-btn nx-btn-secondary mt-1" data-tip={t('estimate.empty.goTodayTip')} onclick={() => goto('/')} data-testid="unestimated-go-today">{t('estimate.empty.goToday')} <Kbd keys={['Alt', '1']} /></button>
 				</div>
 			{:else}
 				<span class="hidden" data-testid="unestimated-count">{rows.length - estimated.length}</span>
@@ -199,14 +200,14 @@
 							role="presentation"
 						>
 							{#if done}
-								<span class="inline-flex size-[18px] flex-none items-center justify-center rounded-full bg-ok text-on-ok" data-tip="Estimada" data-testid="unestimated-check"><Check size={12} strokeWidth={3} /></span>
+								<span class="inline-flex size-[18px] flex-none items-center justify-center rounded-full bg-ok text-on-ok" data-tip={t('estimate.row.estimated')} data-testid="unestimated-check"><Check size={12} strokeWidth={3} /></span>
 							{:else}
 								<span class="size-[18px] flex-none rounded-full border-[1.5px] border-dashed border-border-strong" aria-hidden="true"></span>
 							{/if}
 							<div class="flex min-w-[180px] flex-1 flex-col gap-1">
-								<a href={taskHref(task.id.value)} class="truncate text-sm font-medium hover:underline {isSkipped ? 'text-text-3' : ''}" data-tip="{task.title.value} · abrir el detalle" data-testid="unestimated-title">{task.title.value}</a>
+								<a href={taskHref(task.id.value)} class="truncate text-sm font-medium hover:underline {isSkipped ? 'text-text-3' : ''}" data-tip={t('estimate.row.openTip', { title: task.title.value })} data-testid="unestimated-title">{task.title.value}</a>
 								<div class="flex items-center gap-2">
-									<span class="num text-[11.5px] text-text-3">{task.github?.issue.toString() ?? 'local'}</span>
+									<span class="num text-[11.5px] text-text-3">{task.github?.issue.toString() ?? t('estimate.row.local')}</span>
 									<ColumnChip current={task.kanbanColumn} />
 								</div>
 							</div>
@@ -218,7 +219,7 @@
 										class="num inline-flex h-[26px] items-center gap-[5px] rounded-full border px-2.5 text-xs font-medium {chosen
 											? 'border-accent-solid bg-accent-solid font-semibold text-on-accent'
 											: 'border-border-strong bg-surface text-text-2 hover:bg-hover hover:text-text'}"
-										data-tip="Estimar en {formatMinutes(minutes)}{p < 9 ? ` (${p + 1})` : ''}"
+										data-tip={p < 9 ? t('estimate.row.presetTipWithKey', { duration: formatMinutes(minutes), key: p + 1 }) : t('estimate.row.presetTip', { duration: formatMinutes(minutes) })}
 										aria-pressed={chosen}
 										onclick={() => estimate(i, minutes)}
 										data-testid="unestimated-preset"
@@ -229,8 +230,8 @@
 								<form class="flex" onsubmit={(e) => submitCustom(e, i, task)}>
 									<input
 										class="num h-[26px] w-16 rounded-md border border-control bg-surface px-2 text-xs text-text outline-none placeholder:text-text-3 focus:border-accent-solid aria-invalid:border-err"
-										placeholder="otra…"
-										aria-label="Otra estimación (1h30, 45m)"
+										placeholder={t('estimate.row.customPlaceholder')}
+										aria-label={t('estimate.row.customLabel')}
 										aria-invalid={(custom[task.id.value] ?? '').trim() !== '' && parseDuration(custom[task.id.value] ?? '') === null}
 										value={custom[task.id.value] ?? (done && !presets.includes(task.estimate!.minutes) ? formatMinutes(task.estimate!.minutes) : '')}
 										oninput={(e) => (custom = { ...custom, [task.id.value]: e.currentTarget.value })}
@@ -248,9 +249,9 @@
 										type="button"
 										class="nx-btn nx-btn-ghost nx-btn-sm"
 										aria-pressed={isSkipped}
-										data-tip={isSkipped ? 'Volver a proponerla (S)' : 'Dejarla para luego y pasar a la siguiente (S)'}
+										data-tip={isSkipped ? t('estimate.row.unskipTip') : t('estimate.row.skipTip')}
 										onclick={() => skip(i)}
-										data-testid="unestimated-skip">{isSkipped ? 'Omitida' : 'Omitir'}{#if isSelected}<Kbd keys={['S']} />{/if}</button
+										data-testid="unestimated-skip">{isSkipped ? t('estimate.row.skipped') : t('estimate.row.skip')}{#if isSelected}<Kbd keys={['S']} />{/if}</button
 									>
 								{/if}
 							</div>
@@ -258,16 +259,16 @@
 					{/each}
 				</ul>
 				{#if estimated.length === rows.length}
-					<p class="flex items-center gap-2 text-[12.5px] text-ok" data-testid="unestimated-done"><CheckCheck size={16} strokeWidth={1.75} aria-hidden="true" />Todo estimado: ya cuentan en la capacidad del día.</p>
+					<p class="flex items-center gap-2 text-[12.5px] text-ok" data-testid="unestimated-done"><CheckCheck size={16} strokeWidth={1.75} aria-hidden="true" />{t('estimate.done')}</p>
 				{/if}
 			{/if}
 		</div>
 	</div>
 	<footer class="flex h-8 flex-none items-center gap-4 border-t border-border bg-surface px-5 text-xs text-text-3" data-testid="unestimated-shortcuts">
-		<span class="inline-flex items-center gap-1.5"><Kbd keys={['J', 'K']} /> moverse</span>
-		<span class="inline-flex items-center gap-1.5"><Kbd keys={['1', String(Math.min(9, presets.length))]} /> estimar</span>
-		<span class="inline-flex items-center gap-1.5"><Kbd keys={['E']} /> otra cantidad</span>
-		<span class="inline-flex items-center gap-1.5"><Kbd keys={['S']} /> omitir</span>
-		<span class="inline-flex items-center gap-1.5"><Kbd keys={['Alt', '1']} /> ir a Hoy</span>
+		<span class="inline-flex items-center gap-1.5"><Kbd keys={['J', 'K']} /> {t('estimate.footer.move')}</span>
+		<span class="inline-flex items-center gap-1.5"><Kbd keys={['1', String(Math.min(9, presets.length))]} /> {t('estimate.footer.estimate')}</span>
+		<span class="inline-flex items-center gap-1.5"><Kbd keys={['E']} /> {t('estimate.footer.custom')}</span>
+		<span class="inline-flex items-center gap-1.5"><Kbd keys={['S']} /> {t('estimate.footer.skip')}</span>
+		<span class="inline-flex items-center gap-1.5"><Kbd keys={['Alt', '1']} /> {t('estimate.footer.goToday')}</span>
 	</footer>
 </main>

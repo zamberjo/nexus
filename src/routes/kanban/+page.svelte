@@ -30,6 +30,7 @@
 	import PriorityGlyph from '#ui/components/PriorityGlyph.svelte';
 	import Kbd from '#ui/components/Kbd.svelte';
 	import SyncErrorBanner from '#ui/components/SyncErrorBanner.svelte';
+	import { t } from '#ui/i18n';
 
 	/**
 	 * Tablero de un Project (rediseño 1.1): columnas de 232 px con su suma de
@@ -102,7 +103,7 @@
 
 	async function plan(task: Task) {
 		const failure = await planForDay([task.id.value], null);
-		showToast(failure === null ? { kind: 'info', message: `«${task.title.value}» en el plan de hoy`, action: null } : { kind: 'error', message: errorMessage(failure), action: null });
+		showToast(failure === null ? { kind: 'info', message: t('kanban.toast.planned', { title: task.title.value }), action: null } : { kind: 'error', message: errorMessage(failure), action: null });
 	}
 
 	function onCardKeydown(event: KeyboardEvent, task: Task) {
@@ -149,8 +150,8 @@
 			await load(configId);
 			showToast({
 				kind: 'error',
-				message: `No se pudo mover «${task.title.value}» a ${target.name}: ${errorMessage(failure)}`,
-				action: { label: 'Reintentar', run: () => dropOn(taskId, target) }
+				message: t('kanban.toast.moveFailed', { title: task.title.value, column: target.name, error: errorMessage(failure) }),
+				action: { label: t('common.retry'), run: () => dropOn(taskId, target) }
 			});
 		}
 	}
@@ -241,46 +242,46 @@
 		data-task-id={task.id.value}
 	>
 		<div class="flex min-h-5 items-center gap-1.5">
-			<span class="num min-w-0 flex-1 truncate text-[11.5px] text-text-3">{task.github?.issue.toString() ?? 'local'}</span>
+			<span class="num min-w-0 flex-1 truncate text-[11.5px] text-text-3">{task.github?.issue.toString() ?? t('kanban.card.local')}</span>
 			<PriorityGlyph level={task.priority.level} name={priorityName(task, board?.projects ?? [])} />
-			{#if timer.running?.taskId === task.id.value}<span class="size-[7px] flex-none rounded-full bg-ok" data-tip="Cronometrando" data-testid="kanban-card-running"></span>{/if}
+			{#if timer.running?.taskId === task.id.value}<span class="size-[7px] flex-none rounded-full bg-ok" data-tip={t('kanban.card.running')} data-testid="kanban-card-running"></span>{/if}
 			{#if task.details.assignees.length > 0}
 				<span class="flex flex-none items-center">{#each task.details.assignees.slice(0, 2) as login, i (login)}<span class={i > 0 ? '-ml-1.5' : ''}><Avatar {login} /></span>{/each}</span>
 			{/if}
 		</div>
-		<a href={taskHref(task.id.value)} class="line-clamp-2 text-[13.5px] leading-[19px] font-medium hover:underline" data-tip="{task.title.value} · abrir el detalle" data-testid="kanban-card-title">{task.title.value}</a>
+		<a href={taskHref(task.id.value)} class="line-clamp-2 text-[13.5px] leading-[19px] font-medium hover:underline" data-tip={t('kanban.card.openTip', { title: task.title.value })} data-testid="kanban-card-title">{task.title.value}</a>
 		{#if task.details.labels.length > 0}
 			<div class="flex flex-wrap gap-[5px]">{#each task.details.labels as label (label.name)}<LabelChip {label} />{/each}</div>
 		{/if}
 		{#if fields.sprint !== null || fields.domain !== null}
 			<div class="flex flex-wrap gap-[5px]" data-testid="kanban-card-fields">
-				{#if fields.sprint !== null}<span class="inline-flex h-[18px] items-center gap-1 rounded-sm bg-hover px-1.5 text-[11px] font-medium text-text-2" data-tip="Sprint" data-testid="kanban-card-sprint"><RefreshCw size={11} strokeWidth={1.75} aria-hidden="true" />{fields.sprint}</span>{/if}
-				{#if fields.domain !== null}<span class="inline-flex h-[18px] items-center gap-1 rounded-sm bg-hover px-1.5 text-[11px] font-medium text-text-2" data-tip="Domain" data-testid="kanban-card-domain"><Layers size={11} strokeWidth={1.75} aria-hidden="true" />{fields.domain}</span>{/if}
+				{#if fields.sprint !== null}<span class="inline-flex h-[18px] items-center gap-1 rounded-sm bg-hover px-1.5 text-[11px] font-medium text-text-2" data-tip={t('kanban.card.sprint')} data-testid="kanban-card-sprint"><RefreshCw size={11} strokeWidth={1.75} aria-hidden="true" />{fields.sprint}</span>{/if}
+				{#if fields.domain !== null}<span class="inline-flex h-[18px] items-center gap-1 rounded-sm bg-hover px-1.5 text-[11px] font-medium text-text-2" data-tip={t('kanban.card.domain')} data-testid="kanban-card-domain"><Layers size={11} strokeWidth={1.75} aria-hidden="true" />{fields.domain}</span>{/if}
 			</div>
 		{/if}
 		<div class="mt-px flex min-h-5 items-center gap-2">
 			{#if mainPr !== null}<PrBadge pr={mainPr} taskId={task.id.value} testId="card-pr" />{/if}
 			{#if mainPr?.checks}<ChecksBadge checks={mainPr.checks} />{/if}
 			{#if task.details.commentCount > 0}
-				<span class="inline-flex items-center gap-[3px] text-[11px] text-text-3" data-tip="{task.details.commentCount} comentarios" data-testid="comments"
+				<span class="inline-flex items-center gap-[3px] text-[11px] text-text-3" data-tip={t('kanban.card.comments', { count: task.details.commentCount })} data-testid="comments"
 					><MessageSquare size={13} strokeWidth={1.75} aria-hidden="true" /><span class="num">{task.details.commentCount}</span></span
 				>
 			{/if}
 			<div class="flex-1"></div>
 			{#if task.estimate === null}
-				<span class="inline-flex h-5 items-center rounded-sm border border-dashed border-warn px-[7px] text-[11px] font-medium text-warn">sin estimar</span>
+				<span class="inline-flex h-5 items-center rounded-sm border border-dashed border-warn px-[7px] text-[11px] font-medium text-warn">{t('common.unestimated')}</span>
 			{:else}
 				<span class="num text-[12.5px] font-medium">{formatMinutes(task.estimate.minutes)}</span>
 			{/if}
 		</div>
 		<div class="invisible absolute top-[30px] right-1.5 flex gap-0.5 rounded-md border border-border-strong bg-elevated p-0.5 shadow-1 group-focus-within:visible group-hover:visible" data-testid="kanban-card-actions">
-			<button data-tip="Mover a la columna anterior; GitHub se actualiza al sincronizar (Alt ←)" type="button" class="nx-icon-btn nx-icon-btn-sm" aria-label="Mover a la columna anterior" disabled={first} onclick={() => shift(task, -1)} data-testid="card-left"
+			<button data-tip={t('kanban.card.moveLeftTip')} type="button" class="nx-icon-btn nx-icon-btn-sm" aria-label={t('kanban.card.moveLeft')} disabled={first} onclick={() => shift(task, -1)} data-testid="card-left"
 				><ChevronLeft size={14} strokeWidth={2} /></button
 			>
-			<button data-tip="Mover a la columna siguiente; GitHub se actualiza al sincronizar (Alt →)" type="button" class="nx-icon-btn nx-icon-btn-sm" aria-label="Mover a la columna siguiente" disabled={last} onclick={() => shift(task, 1)} data-testid="card-right"
+			<button data-tip={t('kanban.card.moveRightTip')} type="button" class="nx-icon-btn nx-icon-btn-sm" aria-label={t('kanban.card.moveRight')} disabled={last} onclick={() => shift(task, 1)} data-testid="card-right"
 				><ChevronRight size={14} strokeWidth={2} /></button
 			>
-			<button data-tip="Cronometrar esta tarea (Ctrl ↵)" type="button" class="nx-icon-btn nx-icon-btn-sm" aria-label="Cronometrar" onclick={() => act(() => toggleTaskTimer(task.id.value))} data-testid="card-timer"
+			<button data-tip={t('kanban.card.timerTip')} type="button" class="nx-icon-btn nx-icon-btn-sm" aria-label={t('kanban.card.timer')} onclick={() => act(() => toggleTaskTimer(task.id.value))} data-testid="card-timer"
 				><Play size={13} strokeWidth={2} /></button
 			>
 		</div>
@@ -289,16 +290,16 @@
 
 <main class="flex h-full flex-col">
 	<div class="flex flex-none flex-wrap items-center gap-3 px-5 pt-3.5 pb-2.5">
-		<h1 class="text-lg font-semibold tracking-[-0.015em]">Kanban</h1>
-		<div class="inline-flex gap-0.5 rounded-lg border border-border bg-bg p-0.5" role="group" aria-label="Vista">
-			<span class={segment(true)}><KanbanSquare size={14} strokeWidth={1.75} aria-hidden="true" />Kanban <span class="num ml-px text-[10px] text-text-3">V K</span></span>
-			<a href="/inbox?view=list" class={segment(false)} data-tip="Bandeja en lista (V L)" data-testid="layout-list"><List size={14} strokeWidth={1.75} aria-hidden="true" />Lista <span class="num ml-px text-[10px] text-text-3">V L</span></a>
-			<a href="/inbox?view=table" class={segment(false)} data-tip="Bandeja en tabla (V T)" data-testid="layout-table"><Table2 size={14} strokeWidth={1.75} aria-hidden="true" />Tabla <span class="num ml-px text-[10px] text-text-3">V T</span></a>
+		<h1 class="text-lg font-semibold tracking-[-0.015em]">{t('kanban.title')}</h1>
+		<div class="inline-flex gap-0.5 rounded-lg border border-border bg-bg p-0.5" role="group" aria-label={t('kanban.views.label')}>
+			<span class={segment(true)}><KanbanSquare size={14} strokeWidth={1.75} aria-hidden="true" />{t('kanban.views.kanban')} <span class="num ml-px text-[10px] text-text-3">V K</span></span>
+			<a href="/inbox?view=list" class={segment(false)} data-tip={t('kanban.views.listTip')} data-testid="layout-list"><List size={14} strokeWidth={1.75} aria-hidden="true" />{t('kanban.views.list')} <span class="num ml-px text-[10px] text-text-3">V L</span></a>
+			<a href="/inbox?view=table" class={segment(false)} data-tip={t('kanban.views.tableTip')} data-testid="layout-table"><Table2 size={14} strokeWidth={1.75} aria-hidden="true" />{t('kanban.views.table')} <span class="num ml-px text-[10px] text-text-3">V T</span></a>
 		</div>
 		{#if board !== null && board.projects.length > 1}
 			<select
 				class="h-7 rounded-md border border-border-strong bg-surface px-2 text-[12.5px] text-text-2"
-				aria-label="Project"
+				aria-label={t('kanban.projectLabel')}
 				value={board.project.id.value}
 				onchange={(e) => goto(`/kanban?project=${e.currentTarget.value}`)}
 				data-testid="kanban-project"
@@ -312,15 +313,15 @@
 		{/if}
 		<div class="flex-1"></div>
 		{#if board !== null}
-			<div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Columnas" data-testid="kanban-legend">
-				<span class="text-xs text-text-3">Columnas</span>
+			<div class="flex flex-wrap items-center gap-1.5" role="group" aria-label={t('kanban.legend.label')} data-testid="kanban-legend">
+				<span class="text-xs text-text-3">{t('kanban.legend.title')}</span>
 				{#each visibleColumns as { column } (column.optionId)}
 					{@const folded = isFolded(column)}
 					<button
 						type="button"
 						class="inline-flex h-6 items-center gap-[5px] rounded-md px-2 text-[11.5px] hover:bg-hover {folded ? 'text-text-3' : 'font-medium text-text'}"
 						aria-pressed={!folded}
-						data-tip={folded ? `Desplegar la columna ${column.name}` : `Plegar la columna ${column.name} en una pestaña`}
+						data-tip={folded ? t('kanban.legend.expandTip', { name: column.name }) : t('kanban.legend.foldTip', { name: column.name })}
 						onclick={() => setFolded(column, !folded)}
 						data-testid="kanban-legend-column"
 						data-option-id={column.optionId}><span class="size-1.5 rounded-full" style="background: {columnTone(column.name)}" aria-hidden="true"></span>{column.name}</button
@@ -332,12 +333,10 @@
 			<button
 				type="button"
 				class="nx-btn nx-btn-ghost nx-btn-sm"
-				data-tip={hiddenCount > 0
-					? 'Enseñar las columnas que el filtro de importación excluye: sus tareas no se sincronizan'
-					: 'Ocultar las columnas que no se sincronizan (se cambian en Ajustes, en el filtro del Project)'}
+				data-tip={hiddenCount > 0 ? t('kanban.excluded.showTip') : t('kanban.excluded.hideTip')}
 				onclick={() => updatePreferences({ showExcludedColumns: hiddenCount > 0 })}
 				data-testid="kanban-toggle-excluded"
-				>{hiddenCount > 0 ? `Mostrar ${hiddenCount} ${hiddenCount === 1 ? 'columna' : 'columnas'} sin sincronizar` : 'Ocultar las columnas sin sincronizar'}</button
+				>{hiddenCount > 0 ? t('kanban.excluded.show', hiddenCount) : t('kanban.excluded.hide')}</button
 			>
 		{/if}
 	</div>
@@ -346,8 +345,8 @@
 		<SyncErrorBanner
 			testId="kanban-sync-error"
 			class="mx-5 mb-2 flex-none"
-			savedCopy={(time) => `Muestro el tablero de las ${time}`}
-			onReconnect="Lo que muevas se guarda y se sube al reconectar."
+			savedCopy={(time) => t('kanban.sync.savedCopy', { time })}
+			onReconnect={t('kanban.sync.onReconnect')}
 		/>
 	{/if}
 
@@ -369,9 +368,9 @@
 	{:else if board === null && error === null}
 		<div class="m-auto flex max-w-[360px] flex-col items-center gap-2.5 px-6 py-8 text-center" data-testid="kanban-empty">
 			<span class="inline-flex size-11 items-center justify-center rounded-[10px] bg-hover text-text-2"><KanbanSquare size={22} strokeWidth={1.75} aria-hidden="true" /></span>
-			<p class="text-sm font-semibold">Todavía no sigues ningún Project de GitHub</p>
-			<p class="text-[12.5px] leading-normal text-text-2">Añade uno en Ajustes y sus columnas aparecerán aquí.</p>
-			<a href="/settings/projects" class="nx-btn nx-btn-primary mt-1" data-tip="Ir a Ajustes › Projects">Añadir Project en Ajustes</a>
+			<p class="text-sm font-semibold">{t('kanban.empty.title')}</p>
+			<p class="text-[12.5px] leading-normal text-text-2">{t('kanban.empty.body')}</p>
+			<a href="/settings/projects" class="nx-btn nx-btn-primary mt-1" data-tip={t('kanban.empty.actionTip')}>{t('kanban.empty.action')}</a>
 		</div>
 	{/if}
 
@@ -382,8 +381,8 @@
 					<button
 						type="button"
 						class="flex h-[210px] w-10 flex-none flex-col items-center gap-2.5 rounded-lg border border-border-strong bg-bg py-2.5 hover:bg-hover"
-						aria-label="Mostrar la columna {column.name} ({tasks.length})"
-						data-tip="Mostrar la columna {column.name} ({tasks.length}) (Shift →)"
+						aria-label={t('kanban.column.showLabel', { name: column.name, count: tasks.length })}
+						data-tip={t('kanban.column.showTip', { name: column.name, count: tasks.length })}
 						onclick={() => setFolded(column, false)}
 						data-testid="kanban-column-tab"
 						data-option-id={column.optionId}
@@ -398,7 +397,7 @@
 					<section
 						class="flex w-[232px] flex-none flex-col gap-2 rounded-lg data-[drop-over=true]:bg-accent-bg data-[drop-over=true]:outline data-[drop-over=true]:outline-1 data-[drop-over=true]:outline-accent/40"
 						role="group"
-						aria-label="Columna {column.name}"
+						aria-label={t('kanban.column.label', { name: column.name })}
 						use:dropZone={{ onDrop: (taskId) => void dropOn(taskId, column) }}
 						data-testid="kanban-column"
 						data-option-id={column.optionId}
@@ -408,18 +407,18 @@
 							<span data-testid="kanban-column-name">{column.name}</span>
 							<span class="num text-[11.5px] font-normal text-text-3" data-testid="kanban-column-count">{tasks.length}</span>
 							<span class="flex-1"></span>
-							<span class="num text-[11px] font-normal text-text-3" data-tip="Suma de lo estimado en la columna" data-testid="kanban-column-estimate">{sumOf(tasks)}</span>
+							<span class="num text-[11px] font-normal text-text-3" data-tip={t('kanban.column.estimateTip')} data-testid="kanban-column-estimate">{sumOf(tasks)}</span>
 						</h2>
 						{#if isExcluded(column)}
 							<p class="flex gap-1.5 rounded-md bg-info-bg px-2 py-1.5 text-[11.5px] text-info" data-testid="kanban-excluded">
-								<Info size={13} strokeWidth={2} class="mt-px flex-none" aria-hidden="true" />Columna excluida del filtro: la tarea saldrá de Nexus en la próxima sincronización.
+								<Info size={13} strokeWidth={2} class="mt-px flex-none" aria-hidden="true" />{t('kanban.excluded.notice')}
 							</p>
 						{/if}
-						<ul class="flex flex-col gap-2" role="listbox" aria-label="tareas de {column.name}">
+						<ul class="flex flex-col gap-2" role="listbox" aria-label={t('kanban.column.tasksLabel', { name: column.name })}>
 							{#each tasks as task (task.id.value)}
 								{@render card(task, index === 0, index === openColumns.length - 1)}
 							{:else}
-								<li class="rounded-lg border border-dashed border-border-strong px-3 py-[18px] text-center text-xs text-text-3" data-testid="kanban-column-empty">Sin tareas</li>
+								<li class="rounded-lg border border-dashed border-border-strong px-3 py-[18px] text-center text-xs text-text-3" data-testid="kanban-column-empty">{t('kanban.column.empty')}</li>
 							{/each}
 						</ul>
 					</section>
@@ -427,8 +426,8 @@
 			{/each}
 			{#if board.withoutColumn.length > 0}
 				<section class="flex w-[232px] flex-none flex-col gap-2" data-testid="kanban-without-column">
-					<h2 class="flex h-6 items-center gap-2 px-1 text-[12.5px] font-semibold text-text-3">Sin columna <span class="num font-normal">{board.withoutColumn.length}</span></h2>
-					<ul class="flex flex-col gap-2" role="listbox" aria-label="tareas sin columna">
+					<h2 class="flex h-6 items-center gap-2 px-1 text-[12.5px] font-semibold text-text-3">{t('kanban.column.without')} <span class="num font-normal">{board.withoutColumn.length}</span></h2>
+					<ul class="flex flex-col gap-2" role="listbox" aria-label={t('kanban.column.withoutTasksLabel')}>
 						{#each board.withoutColumn as task (task.id.value)}
 							{@render card(task, false, false)}
 						{/each}
@@ -439,18 +438,18 @@
 		{#if columnCount > fitting && fitting > 0}
 			<div class="flex h-[22px] flex-none items-center gap-2.5 px-5" data-testid="kanban-scroll">
 				<span class="relative h-1.5 flex-1 rounded-[3px] bg-hover"><span class="absolute inset-y-0 left-0 rounded-[3px] bg-border-strong" style="width: {(fitting / columnCount) * 100}%"></span></span>
-				<span class="num text-[11.5px] text-text-3">{fitting} de {columnCount} columnas</span>
-				<button type="button" class="nx-icon-btn size-5" aria-label="Columnas anteriores (Shift ←)" data-tip="Columnas anteriores (Shift ←)" onclick={() => stepColumns(-1)}><ChevronLeft size={14} strokeWidth={1.75} /></button>
-				<button type="button" class="nx-icon-btn size-5" aria-label="Columnas siguientes (Shift →)" data-tip="Columnas siguientes (Shift →)" onclick={() => stepColumns(1)}><ChevronRight size={14} strokeWidth={1.75} /></button>
+				<span class="num text-[11.5px] text-text-3">{t('kanban.scroll.position', { shown: fitting, total: columnCount })}</span>
+				<button type="button" class="nx-icon-btn size-5" aria-label={t('kanban.scroll.previous')} data-tip={t('kanban.scroll.previous')} onclick={() => stepColumns(-1)}><ChevronLeft size={14} strokeWidth={1.75} /></button>
+				<button type="button" class="nx-icon-btn size-5" aria-label={t('kanban.scroll.next')} data-tip={t('kanban.scroll.next')} onclick={() => stepColumns(1)}><ChevronRight size={14} strokeWidth={1.75} /></button>
 			</div>
 		{/if}
 		<footer class="flex h-8 flex-none items-center gap-4 border-t border-border bg-surface px-5 text-xs text-text-3" data-testid="kanban-shortcuts">
-			<span class="inline-flex items-center gap-1.5"><Kbd keys={['Tab']} /> elegir tarjeta</span>
-			<span class="inline-flex items-center gap-1.5"><Kbd keys={['Alt', '←/→']} /> mover de columna</span>
-			<span class="inline-flex items-center gap-1.5"><Kbd keys={['↵']} /> detalle</span>
-			<span class="inline-flex items-center gap-1.5"><Kbd keys={['P']} /> planificar hoy</span>
-			<span class="inline-flex items-center gap-1.5"><Kbd keys={['Ctrl', '↵']} /> cronómetro</span>
-			<span class="inline-flex items-center gap-1.5"><Kbd keys={['Shift', '←/→']} /> columnas</span>
+			<span class="inline-flex items-center gap-1.5"><Kbd keys={['Tab']} /> {t('kanban.footer.pick')}</span>
+			<span class="inline-flex items-center gap-1.5"><Kbd keys={['Alt', '←/→']} /> {t('kanban.footer.move')}</span>
+			<span class="inline-flex items-center gap-1.5"><Kbd keys={['↵']} /> {t('kanban.footer.detail')}</span>
+			<span class="inline-flex items-center gap-1.5"><Kbd keys={['P']} /> {t('kanban.footer.plan')}</span>
+			<span class="inline-flex items-center gap-1.5"><Kbd keys={['Ctrl', '↵']} /> {t('kanban.footer.timer')}</span>
+			<span class="inline-flex items-center gap-1.5"><Kbd keys={['Shift', '←/→']} /> {t('kanban.footer.columns')}</span>
 		</footer>
 	{/if}
 
