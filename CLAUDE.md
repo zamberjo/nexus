@@ -16,14 +16,14 @@ Status: the MVP is complete (domain core and SQLite schema, persistence and use 
 
 ## Environment
 
-The system dependencies (WebKitGTK/GTK, `webkit2gtk-driver`, Xvfb, Rust, `tauri-driver`, commitizen, Claude Code and CodeGraph) live in the devcontainer in `.devcontainer/`. The maintainer does not want them on their machine: never ask them to `apt install`. If a new dependency is needed, add it to the `Dockerfile` (with a `# renovate:` comment if it has a version), rebuild and verify inside. Commands that need those dependencies (`cargo`, `pnpm tauri`, the e2e suite) run in the container:
+The system dependencies (WebKitGTK/GTK, `webkit2gtk-driver`, Xvfb, Rust, `tauri-driver`, commitizen, the GitHub CLI, Claude Code and CodeGraph) live in the devcontainer in `.devcontainer/`. The maintainer does not want them on their machine: never ask them to `apt install`. If a new dependency is needed, add it to the `Dockerfile` (with a `# renovate:` comment if it has a version), rebuild and verify inside. Commands that need those dependencies (`cargo`, `pnpm tauri`, the e2e suite) run in the container:
 
 ```bash
 npx -y @devcontainers/cli@0.91.0 up --workspace-folder .                     # create/start (add --remove-existing-container after touching the Dockerfile)
 npx -y @devcontainers/cli@0.91.0 exec --workspace-folder . bash -lc '<cmd>'  # run inside
 ```
 
-`node_modules`, `src-tauri/target` and the cargo and pnpm caches are Docker volumes, separate from the host's. The `node` user may only run `/usr/local/bin/own-volumes` with `sudo` (it chowns those volumes); don't widen that permission. Claude Code can run inside the container (`claude`); its configuration, login and sessions live in the `nexus-claude-config` volume (`CLAUDE_CONFIG_DIR=/home/node/.claude`), so they survive image rebuilds. There the project is at `/workspaces/nexus`, so its sessions differ from the host's. Showing windows on the host desktop needs `xhost +SI:localuser:$USER` on the host; everything else (tests, e2e, checking the app starts) uses `xvfb-run -a`.
+`node_modules`, `src-tauri/target` and the cargo and pnpm caches are Docker volumes, separate from the host's. The `node` user may only run `/usr/local/bin/own-volumes` with `sudo` (it chowns those volumes); don't widen that permission. Claude Code can run inside the container (`claude`); its configuration, login and sessions live in the `nexus-claude-config` volume (`CLAUDE_CONFIG_DIR=/home/node/.claude`), so they survive image rebuilds. `gh` keeps its login there too (`GH_CONFIG_DIR=/home/node/.claude/gh`): log in once with `gh auth login` and use it to open pull requests and read CI logs. There the project is at `/workspaces/nexus`, so its sessions differ from the host's. Showing windows on the host desktop needs `xhost +SI:localuser:$USER` on the host; everything else (tests, e2e, checking the app starts) uses `xvfb-run -a`.
 
 Agent skills are a local install (`.agents/skills`, linked from `.claude/skills`) and are ignored by git.
 

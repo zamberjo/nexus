@@ -13,6 +13,8 @@ ARG CODEGRAPH_VERSION=1.6.4
 ARG TAURI_DRIVER_VERSION=2.2.0
 # renovate: datasource=pypi depName=commitizen
 ARG COMMITIZEN_VERSION=4.20.1
+# renovate: datasource=github-releases depName=cli/cli
+ARG GH_VERSION=v2.108.0
 
 # WebKitGTK/GTK headers to build the Tauri shell, WebKitWebDriver for the e2e
 # tests (tauri-driver), Xvfb to run them without a display, and gnome-keyring +
@@ -27,6 +29,18 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/* \
     && npm install -g pnpm@${PNPM_VERSION} @colbymchenry/codegraph@${CODEGRAPH_VERSION}
 
+# GitHub CLI, to open pull requests and read CI logs from inside the container.
+# The release tarball is checked against GitHub's published checksums.
+RUN version=${GH_VERSION#v} \
+    && archive=gh_${version}_linux_$(dpkg --print-architecture).tar.gz \
+    && cd /tmp \
+    && curl -fsSLO https://github.com/cli/cli/releases/download/${GH_VERSION}/${archive} \
+    && curl -fsSL https://github.com/cli/cli/releases/download/${GH_VERSION}/gh_${version}_checksums.txt \
+        | grep " ${archive}$" | sha256sum -c - \
+    && tar xzf ${archive} \
+    && install -m 755 ${archive%.tar.gz}/bin/gh /usr/local/bin/gh \
+    && rm -rf /tmp/gh_*
+
 # The cache volumes are created as root. The `node` user may only run this
 # script as root, and all it does is change their owner.
 COPY own-volumes.sh /usr/local/bin/own-volumes
@@ -38,6 +52,8 @@ USER node
 ENV CARGO_HOME=/home/node/.cargo \
     RUSTUP_HOME=/home/node/.rustup \
     CLAUDE_CONFIG_DIR=/home/node/.claude \
+    # gh keeps its login next to Claude Code's, in the volume that survives rebuilds.
+    GH_CONFIG_DIR=/home/node/.claude/gh \
     PATH=/home/node/.cargo/bin:/home/node/.local/bin:$PATH
 
 RUN curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable \
