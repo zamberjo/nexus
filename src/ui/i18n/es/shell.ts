@@ -227,7 +227,9 @@ export const shell = {
 		detail: {
 			title: 'Detalle de una tarea',
 			next: 'Tarea siguiente (K, anterior)',
-			timer: 'Cronometrar o pausar',
+			scroll: 'Bajar por el detalle (↑, subir; Av Pág y Re Pág, una pantalla; Inicio y Fin)',
+			timer: 'Cronometrar o pausar (también Ctrl+↵)',
+			copy: 'Copiar la descripción en markdown',
 			plan: 'Añadir al plan de hoy',
 			log: 'Imputar tiempo a mano',
 			complete: 'Completar o reabrir',

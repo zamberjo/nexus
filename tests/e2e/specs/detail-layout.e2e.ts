@@ -142,6 +142,35 @@ describe('Task detail: header, order and actions', () => {
 		await browser.waitUntil(async () => (await readClipboard()) === '¿Lo hacemos _hoy_?', { timeoutMsg: 'the comment markdown was not copied' });
 	});
 
+	it('arrows, page keys and Home and End scroll the panel; C copies the description and T starts and stops the timer', async () => {
+		const scrollTop = () => browser.execute(() => document.querySelector('[data-testid="detail-body"]')!.parentElement!.scrollTop);
+		await blur();
+		await browser.keys(KEY.end);
+		await browser.waitUntil(async () => (await scrollTop()) > 200, { timeoutMsg: 'End did not scroll the panel' });
+		const bottom = await scrollTop();
+		await browser.keys(KEY.arrowUp);
+		await browser.waitUntil(async () => (await scrollTop()) === bottom - 64, { timeoutMsg: 'the up arrow did not scroll the panel' });
+		await browser.keys(KEY.home);
+		await browser.waitUntil(async () => (await scrollTop()) === 0, { timeoutMsg: 'Home did not go back to the top' });
+		await browser.keys(KEY.pageDown);
+		await browser.waitUntil(async () => (await scrollTop()) > 64, { timeoutMsg: 'Page Down did not scroll the panel' });
+		await browser.keys(KEY.home);
+		// The list under the panel keeps its place: the keys belong to the detail.
+		await expect(byTestId('detail-title')).toHaveText('Migrar usuarios');
+
+		await blur();
+		await browser.keys('c');
+		await browser.waitUntil(async () => (await readClipboard()) === 'Hay que **migrar** la tabla.', { timeoutMsg: 'C did not copy the description' });
+
+		await blur();
+		await browser.keys('t');
+		await expect(byTestId('detail-timer')).toHaveAttribute('data-running', 'true');
+		await browser.keys('t');
+		await expect(byTestId('detail-timer')).toHaveAttribute('data-running', 'false');
+		await (await allByTestId('time-entry'))[0]!.$('[data-testid="entry-delete"]').click();
+		await expect(allByTestId('time-entry')).toBeElementsArrayOfSize(0);
+	});
+
 	it('a long description is clipped in the panel until «Mostrar todo»', async () => {
 		const height = async () => (await byTestId('detail-description').getSize()).height;
 		await expect(byTestId('detail-description-more')).toHaveText('Mostrar todo');

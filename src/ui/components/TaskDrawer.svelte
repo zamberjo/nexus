@@ -75,10 +75,12 @@
 	<div class="min-h-0 flex-1 overflow-y-auto px-5 pt-[18px]">
 		{#key taskId}<TaskDetail {taskId} layout="drawer" />{/key}
 	</div>
-	<footer class="flex h-8 flex-none items-center gap-x-4 border-t border-border bg-surface px-5 text-xs text-text-3">
+	<footer class="flex h-8 flex-none items-center gap-x-3 whitespace-nowrap border-t border-border bg-surface px-5 text-xs text-text-3">
 		<span class="inline-flex items-center gap-1.5"><Kbd keys={['J', 'K']} /> {t('detail.drawer.hintOther')}</span>
+		<span class="inline-flex items-center gap-1.5"><Kbd keys={['↑', '↓']} /> {t('detail.drawer.hintScroll')}</span>
+		<span class="inline-flex items-center gap-1.5"><Kbd keys={['T']} /> {t('detail.drawer.hintTimer')}</span>
+		<span class="inline-flex items-center gap-1.5"><Kbd keys={['X']} /> {t('detail.drawer.hintComplete')}</span>
 		<span class="inline-flex items-center gap-1.5"><Kbd keys={['F']} /> {t('detail.drawer.hintFull')}</span>
 		<span class="inline-flex items-center gap-1.5"><Kbd keys={['Esc']} /> {t('detail.drawer.hintClose')}</span>
-		<span class="inline-flex items-center gap-1.5"><Kbd keys={['Ctrl', 'Z']} /> {t('detail.drawer.hintUndo')}</span>
 	</footer>
 </aside>

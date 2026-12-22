@@ -25,6 +25,7 @@
 		Users
 	} from '@lucide/svelte';
 	import { copyText } from '../clipboard';
+	import { scrollParent, scrollTarget, type ScrollStep } from '../scroll';
 	import Kbd from './Kbd.svelte';
 	import SyncErrorBanner from './SyncErrorBanner.svelte';
 	import { ValidationError, type AppError } from '#core/shared/errors';
@@ -134,9 +135,18 @@
 		if (current === null || event.defaultPrevented) return;
 		if (document.querySelector('[data-testid="palette"]') !== null) return;
 		if (event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable="true"]') !== null) return;
+		const toggleTimer = () => void act(() => toggleTaskTimer(current.id.value));
 		const action = actionFor<() => void>(
 			{
-				'ctrl+enter': () => void act(() => toggleTaskTimer(current.id.value)),
+				'ctrl+enter': toggleTimer,
+				t: toggleTimer,
+				c: () => void copyDescription(),
+				arrowup: () => scroll('line-up'),
+				arrowdown: () => scroll('line-down'),
+				pageup: () => scroll('page-up'),
+				pagedown: () => scroll('page-down'),
+				home: () => scroll('start'),
+				end: () => scroll('end'),
 				p: () => void planToday(current),
 				i: () => (logOpen = !logOpen),
 				x: () => void toggleComplete(current),
@@ -154,6 +164,27 @@
 	async function copyMarkdown(markdown: string, copiedMessage: string) {
 		const copied = await copyText(markdown);
 		showToast(copied ? { kind: 'info', message: copiedMessage, action: null } : { kind: 'error', message: t('detail.copyFailed'), action: null });
+	}
+
+	async function copyDescription() {
+		if (conversation.state === 'loading') return;
+		if (conversation.state === 'error') {
+			showToast({ kind: 'error', message: conversation.message, action: null });
+			return;
+		}
+		const markdown = conversation.state === 'ready' ? conversation.value.description.markdown : '';
+		if (markdown.trim() === '') {
+			showToast({ kind: 'info', message: t('detail.description.nothingToCopy'), action: null });
+			return;
+		}
+		await copyMarkdown(markdown, t('detail.description.copied'));
+	}
+
+	let root = $state<HTMLElement | null>(null);
+
+	function scroll(step: ScrollStep) {
+		const box = scrollParent(root);
+		if (box !== null) box.scrollTop = scrollTarget(box, step);
 	}
 
 	/** Icon for a Project field, by its name. */
@@ -827,7 +858,7 @@
 	{/snippet}
 
 	{#if inDrawer}
-		<div class="flex flex-col gap-4 pb-5" data-testid="detail-body" data-layout="drawer">
+		<div bind:this={root} class="flex flex-col gap-4 pb-5" data-testid="detail-body" data-layout="drawer">
 			{@render header()}
 			{@render syncBanner()}
 			{@render actionBar()}
@@ -838,7 +869,7 @@
 			{@render comments()}
 		</div>
 	{:else}
-		<div class="flex items-start gap-6 pb-6" data-testid="detail-body" data-layout="full">
+		<div bind:this={root} class="flex items-start gap-6 pb-6" data-testid="detail-body" data-layout="full">
 			<div class="flex min-w-0 flex-1 flex-col gap-5">
 				{@render header()}
 				{@render syncBanner()}

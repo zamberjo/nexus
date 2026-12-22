@@ -100,6 +100,9 @@ export const KEY = {
 	arrowUp: '',
 	arrowRight: '',
 	arrowDown: '',
+	home: '\uE011',
+	end: '\uE010',
+	pageDown: '\uE00F',
 	backspace: ''
 } as const;
 
