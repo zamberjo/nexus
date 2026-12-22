@@ -22,6 +22,9 @@ import { StartTimer } from '#core/application/timetracking/start-timer';
 import { StopTimer } from '#core/application/timetracking/stop-timer';
 import { LogManualTime } from '#core/application/timetracking/log-manual-time';
 import { ChangeDailyCapacity, ReorderPlannedTask, ScheduleTasks, UnscheduleTask } from '#core/application/planning/plan-day';
+import { GetPlanRange, MovePlannedTask } from '#core/application/planning/plan-range';
+import { ListSprints } from '#core/application/planning/sprints';
+import { SqliteProjectIterations } from '../settings/sqlite-project-iterations';
 import { GetDayView, ProposeAutoSchedule } from '#core/application/planning/day-view';
 import { ConnectGitHub, DisconnectGitHub, GetGitHubConnection } from '#core/application/github/github-connection';
 import { PullGitHubProject } from '#core/application/github/pull-github-project';
@@ -124,6 +127,7 @@ function wire({ db, clock, ids, credentials, graphql, browser, idle, updates }: 
 	const github = new GraphQLGitHubAdapter(graphql);
 	const githubAccount = new SqliteGitHubConnectionStore(db, clock);
 	const itemOrder = new SqliteProjectItemOrder(db);
+	const iterations = new SqliteProjectIterations(db, clock);
 	const githubInbox = new GraphQLGitHubInbox(graphql);
 	const inboxSnapshots = new SqliteInboxSnapshotStore(db);
 	const inboxTriage = new SqliteInboxTriageRepository(db);
@@ -138,9 +142,11 @@ function wire({ db, clock, ids, credentials, graphql, browser, idle, updates }: 
 	const startTimer = new StartTimer(tasks, timeEntries, ids, clock, projectConfigs);
 	const stopTimer = new StopTimer(timeEntries, clock);
 	const logManual = new LogManualTime(tasks, timeEntries, ids, clock);
+	const scheduleTasks = new ScheduleTasks(tasks, plans, settings, clock);
+	const unscheduleTask = new UnscheduleTask(plans, settings, clock);
 	const remoteFields = new SqliteRemoteFields(db);
 	const syncProject = new SyncGitHubProject(
-		new PullGitHubProject(github, projectConfigs, tasks, timeEntries, factory, timeSync, remoteFields, githubAccount, clock, itemOrder),
+		new PullGitHubProject(github, projectConfigs, tasks, timeEntries, factory, timeSync, remoteFields, githubAccount, clock, itemOrder, iterations),
 		new PushTaskFields(github, projectConfigs, tasks, remoteFields, clock),
 		new PushTimeSpent(github, projectConfigs, tasks, timeEntries, timeSync, clock)
 	);
@@ -181,8 +187,11 @@ function wire({ db, clock, ids, credentials, graphql, browser, idle, updates }: 
 		planning: {
 			dayView: new GetDayView(tasks, plans, timeEntries, settings, clock),
 			proposeAutoSchedule: new ProposeAutoSchedule(tasks, plans, settings, clock),
-			schedule: new ScheduleTasks(tasks, plans, settings, clock),
-			unschedule: new UnscheduleTask(plans, settings, clock),
+			range: new GetPlanRange(tasks, plans, settings, clock),
+			sprints: new ListSprints(projectConfigs, iterations),
+			schedule: scheduleTasks,
+			unschedule: unscheduleTask,
+			move: new MovePlannedTask(plans, scheduleTasks, unscheduleTask),
 			reorder: new ReorderPlannedTask(plans, settings, clock),
 			changeCapacity: new ChangeDailyCapacity(plans, settings, clock)
 		},

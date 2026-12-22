@@ -82,7 +82,7 @@ describe('Shortcut help for each screen', () => {
 	it('on Today it highlights the global ones and those of Today; the rest is set apart', () => {
 		const help = helpFor('/', false);
 		expect(titles(help.active)).toEqual(['En cualquier pantalla', 'Hoy']);
-		expect(titles(help.others)).toEqual(['Bandeja', 'Inbox de GitHub', 'Sin estimar', 'Kanban', 'Detalle de una tarea', 'Ajustes', 'Command Palette']);
+		expect(titles(help.others)).toEqual(['Semana', 'Bandeja', 'Inbox de GitHub', 'Sin estimar', 'Kanban', 'Detalle de una tarea', 'Ajustes', 'Command Palette']);
 	});
 
 	it('with the detail open over the Inbox, those of the detail and those of the Inbox', () => {

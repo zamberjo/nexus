@@ -77,6 +77,7 @@
 	const commands = $derived.by((): Item[] => {
 		const list: Item[] = [
 			{ id: 'go-today', kind: 'command', nav: true, label: t('shell.palette.commands.goToday'), hint: 'Alt+1', task: null, run: nav('/') },
+			{ id: 'go-week', kind: 'command', nav: true, label: t('shell.palette.commands.goWeek'), hint: 'Alt+6', task: null, run: nav('/week') },
 			{ id: 'go-inbox', kind: 'command', nav: true, label: t('shell.palette.commands.goInbox'), hint: 'Alt+2', task: null, run: nav('/inbox') },
 			{ id: 'go-kanban', kind: 'command', nav: true, label: t('shell.palette.commands.goKanban'), hint: 'Alt+3', task: null, run: nav('/kanban') },
 			{ id: 'go-github', kind: 'command', nav: true, label: t('shell.palette.commands.goGitHub'), hint: 'Alt+4', task: null, run: nav('/github') },

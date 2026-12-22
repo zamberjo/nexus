@@ -1,7 +1,7 @@
 import { t } from './i18n';
 
 /** Keyboard shortcuts for the `?` help, per screen. Keys are those of `Kbd`. */
-export type HelpScreen = 'global' | 'today' | 'inbox' | 'github' | 'estimate' | 'kanban' | 'detail' | 'settings' | 'palette';
+export type HelpScreen = 'global' | 'today' | 'week' | 'inbox' | 'github' | 'estimate' | 'kanban' | 'detail' | 'settings' | 'palette';
 export interface ShortcutGroup {
 	readonly title: string;
 	/** Screen it belongs to: the help highlights the active screen's. `global`: always shown. */
@@ -20,6 +20,7 @@ export const SHORTCUT_HELP: readonly ShortcutGroup[] = [
 			{ keys: ['Alt', '3'], label: t('shell.shortcuts.global.kanban') },
 			{ keys: ['Alt', '4'], label: t('shell.shortcuts.global.github') },
 			{ keys: ['Alt', '5'], label: t('shell.shortcuts.global.estimate') },
+			{ keys: ['Alt', '6'], label: t('shell.shortcuts.global.week') },
 			{ keys: ['Ctrl', ','], label: t('shell.shortcuts.global.settings') },
 			{ keys: ['Ctrl', '.'], label: t('shell.shortcuts.global.timer') },
 			{ keys: ['Ctrl', 'B'], label: t('shell.shortcuts.global.sidebar') },
@@ -45,6 +46,23 @@ export const SHORTCUT_HELP: readonly ShortcutGroup[] = [
 			{ keys: ['C'], label: t('shell.shortcuts.today.capacity') },
 			{ keys: ['Alt', '↑'], label: t('shell.shortcuts.today.reorder') },
 			{ keys: ['V', 'D'], label: t('shell.shortcuts.today.density') }
+		]
+	},
+	{
+		title: t('shell.shortcuts.week.title'),
+		screen: 'week',
+		items: [
+			{ keys: ['J'], label: t('shell.shortcuts.week.next') },
+			{ keys: ['Alt', '→'], label: t('shell.shortcuts.week.move') },
+			{ keys: ['1'], label: t('shell.shortcuts.week.weekday') },
+			{ keys: ['P'], label: t('shell.shortcuts.week.remove') },
+			{ keys: ['↵'], label: t('shell.shortcuts.week.open') },
+			{ keys: ['Ctrl', '↵'], label: t('shell.shortcuts.week.timer') },
+			{ keys: ['X'], label: t('shell.shortcuts.week.complete') },
+			{ keys: ['→'], label: t('shell.shortcuts.week.period') },
+			{ keys: ['W'], label: t('shell.shortcuts.week.kinds') },
+			{ keys: ['H'], label: t('shell.shortcuts.week.today') },
+			{ keys: ['/'], label: t('shell.shortcuts.week.search') }
 		]
 	},
 	{
@@ -146,6 +164,7 @@ export const SHORTCUT_HELP: readonly ShortcutGroup[] = [
 export function activeScreen(path: string, drawerOpen: boolean): HelpScreen | null {
 	if (drawerOpen || path.startsWith('/tasks/')) return 'detail';
 	if (path === '/' || path === '') return 'today';
+	if (path.startsWith('/week')) return 'week';
 	if (path.startsWith('/inbox')) return 'inbox';
 	if (path.startsWith('/github')) return 'github';
 	if (path.startsWith('/estimate')) return 'estimate';

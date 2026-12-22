@@ -36,7 +36,7 @@ describe('Keyboard shortcuts help', () => {
 		expect(await groupTitles(true)).toEqual(['En cualquier pantalla', 'Hoy']);
 		expect(await groupTitles(false)).toEqual([]);
 		await byTestId('shortcuts-show-all').click();
-		expect(await groupTitles(false)).toEqual(['Bandeja', 'Inbox de GitHub', 'Sin estimar', 'Kanban', 'Detalle de una tarea', 'Ajustes', 'Command Palette']);
+		expect(await groupTitles(false)).toEqual(['Semana', 'Bandeja', 'Inbox de GitHub', 'Sin estimar', 'Kanban', 'Detalle de una tarea', 'Ajustes', 'Command Palette']);
 		await closeHelp();
 	});
 

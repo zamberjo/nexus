@@ -16,6 +16,7 @@ import type { TimeEntryRepository } from '../../domain/timetracking/time-entry-r
 import { TaskTitle } from '../../domain/task/task-title';
 import { TaskPriority } from '../../domain/task/task-priority';
 import { DurationMinutes } from '../../domain/timetracking/duration-minutes';
+import type { ProjectIterationsStore } from '../ports/project-iterations';
 import type { ProjectItemOrderStore } from '../ports/project-item-order';
 import type { GitHubConnectionStore } from '../ports/github-connection-store';
 import type { TimeSyncStateStore } from '../ports/time-sync-state';
@@ -66,7 +67,8 @@ export class PullGitHubProject {
 		private readonly remoteFields: RemoteFieldsStore,
 		private readonly account: GitHubConnectionStore,
 		private readonly clock: ClockPort,
-		private readonly itemOrder: ProjectItemOrderStore
+		private readonly itemOrder: ProjectItemOrderStore,
+		private readonly iterations: ProjectIterationsStore
 	) {}
 
 	async execute(configId: string): AsyncResult<PullSummary, PullError> {
@@ -76,7 +78,7 @@ export class PullGitHubProject {
 		if (account.isErr()) return err(account.error);
 		if (account.value === null) return err(new GitHubNotConnectedError());
 
-		const refreshed = await this.refreshColumns(config.value);
+		const refreshed = await this.refreshFields(config.value);
 		if (refreshed.isErr()) return err(refreshed.error);
 
 		const running = await this.timeEntries.findRunning();
@@ -153,11 +155,14 @@ export class PullGitHubProject {
 	/**
 	 * Columns were stored when the Project was configured. If someone later adds,
 	 * renames or removes Status options, the current ones replace them; otherwise
-	 * an issue moved to a new option would not change column here.
+	 * an issue moved to a new option would not change column here. The sprints
+	 * (iterations) are stored too, for the week screen.
 	 */
-	private async refreshColumns(config: GitHubProjectConfig): AsyncResult<GitHubProjectConfig, PullError> {
+	private async refreshFields(config: GitHubProjectConfig): AsyncResult<GitHubProjectConfig, PullError> {
 		const fields = await this.github.projectFields(config.project.nodeId);
 		if (fields.isErr()) return err(fields.error);
+		const stored = await this.iterations.replace(config.id.value, fields.value?.iterations ?? []);
+		if (stored.isErr()) return err(stored.error);
 		const status = fields.value?.singleSelectFields.find((f) => f.id === config.fieldMapping.statusFieldId);
 		if (status === undefined || status.options.length === 0) return ok(config);
 		const columns = combineAll(status.options.map((o) => KanbanColumn.of(o.id, o.name)));

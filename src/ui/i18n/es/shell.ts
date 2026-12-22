@@ -16,6 +16,8 @@ export const shell = {
 	nav: {
 		today: 'Hoy',
 		todayTip: 'Hoy (Alt 1)',
+		week: 'Semana',
+		weekTip: 'Planificar la semana o el sprint (Alt 6)',
 		inbox: 'Bandeja',
 		inboxTip: 'Bandeja (Alt 2)',
 		github: 'Inbox',
@@ -62,6 +64,7 @@ export const shell = {
 	},
 	crumb: {
 		today: 'Hoy',
+		week: 'Semana',
 		inbox: 'Bandeja',
 		projects: 'Projects',
 		kanban: 'Kanban',
@@ -86,6 +89,7 @@ export const shell = {
 		allResults: 'todos los resultados',
 		commands: {
 			goToday: 'Ir a Hoy',
+			goWeek: 'Ir a Semana',
 			goInbox: 'Ir a Bandeja',
 			goKanban: 'Ir a Kanban',
 			goGitHub: 'Ir a Inbox de GitHub',
@@ -173,6 +177,7 @@ export const shell = {
 			kanban: 'Ir al Kanban',
 			github: 'Ir al Inbox de GitHub',
 			estimate: 'Ir a «Sin estimar»',
+			week: 'Ir a la semana',
 			settings: 'Ajustes',
 			timer: 'Pausar o reanudar el cronómetro',
 			sidebar: 'Ocultar o mostrar la barra lateral',
@@ -195,6 +200,20 @@ export const shell = {
 			capacity: 'Editar la capacidad del día',
 			reorder: 'Subir en el plan (Alt+↓ baja)',
 			density: 'Alternar densidad compacta / cómoda'
+		},
+		week: {
+			title: 'Semana',
+			next: 'Tarjeta siguiente (K, anterior)',
+			move: 'Pasar la tarjeta al día siguiente (←, al anterior)',
+			weekday: 'Planificarla el lunes (2 martes… 7 domingo)',
+			remove: 'Quitarla de su día',
+			open: 'Abrir el detalle',
+			timer: 'Cronometrar o pausar',
+			complete: 'Completar o reabrir',
+			period: 'Periodo siguiente (←, anterior)',
+			kinds: 'Ver la semana (S, el sprint)',
+			today: 'Volver a hoy',
+			search: 'Buscar entre las tareas sin planificar'
 		},
 		inbox: {
 			title: 'Bandeja',
