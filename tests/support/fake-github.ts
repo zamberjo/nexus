@@ -519,7 +519,8 @@ export class FakeGitHub {
 								isDraft: pr.isDraft ?? false,
 								reviewDecision: pr.reviewDecision ?? null,
 								updatedAt: pr.updatedAt,
-								repository: { nameWithOwner: pr.repository }
+								repository: { nameWithOwner: pr.repository },
+								closingIssuesReferences: { totalCount: [...pr.body.matchAll(/\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+[\w.-]+\/[\w.-]+#\d+/gi)].length }
 							}))
 						}
 					}

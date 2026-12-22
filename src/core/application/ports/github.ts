@@ -141,6 +141,8 @@ export interface RecentPullRequest {
 	readonly url: string;
 	readonly state: PullRequestState;
 	readonly updatedAtEpochMs: number;
+	/** Whether it already closes some issue (GitHub's «Development»). */
+	readonly closesAnIssue: boolean;
 }
 
 /** Port to GitHub. */
