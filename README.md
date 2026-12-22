@@ -30,7 +30,6 @@ A **local-first**, keyboard-first daily planner and time tracker that works dire
 <b>Windows</b><br />
 <sub>10 and 11 · x64</sub><br /><br />
 <a href="https://github.com/zamberjo/nexus/releases/latest/download/Nexus_windows_x64-setup.exe"><img src="https://img.shields.io/badge/Installer-.exe-0078D4?style=for-the-badge" alt="Download the .exe installer for Windows" /></a><br />
-<sub><a href="https://github.com/zamberjo/nexus/releases/latest/download/Nexus_windows_x64.msi">or the .msi package</a></sub>
 </td>
 <td align="center" width="33%">
 <h3>🍎</h3>
@@ -163,7 +162,7 @@ Workflows live in `.github/workflows/`. Every action is pinned by commit SHA wit
 - **Release** (`release.yml`), started by hand from the Actions tab with the increment (alpha, beta, rc, patch, minor or major): runs CI, bumps the version with `scripts/release-bump.sh` (commitizen: `bump` commit, `vX.Y.Z` tag and CHANGELOG), creates the release with its notes, builds the Linux, Windows and macOS installers, attaches them and publishes it as the latest.
 - **Renovate** (`renovate.yml`) on weekdays through a GitHub App: pull requests for npm, Cargo, the actions, the devcontainer image (by digest) and the versions marked with `# renovate:` in the Dockerfile and the workflows. The configuration is in `renovate.json`.
 
-The repository needs the `RENOVATE_APP_CLIENT_ID` variable and the `RENOVATE_APP_PRIVATE_KEY` secret of the Renovate app, and the Release workflow must be allowed to push the version commit to `main`.
+The repository needs two GitHub Apps. Renovate's: the `RENOVATE_APP_CLIENT_ID` variable and the `RENOVATE_APP_PRIVATE_KEY` secret. The release app, which is the only one allowed to push the version commit to the protected `main` (it is on the ruleset's bypass list): `RELEASE_APP_CLIENT_ID` and `RELEASE_APP_PRIVATE_KEY`, stored in a `release` environment that only deploys from `main`.
 
 ## 🤖 How it is built
 
