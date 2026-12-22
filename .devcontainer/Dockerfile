@@ -8,7 +8,7 @@ ARG PNPM_VERSION=11.5.1
 # renovate: datasource=npm depName=@anthropic-ai/claude-code
 ARG CLAUDE_CODE_VERSION=2.1.332
 # renovate: datasource=npm depName=@colbymchenry/codegraph
-ARG CODEGRAPH_VERSION=1.6.4
+ARG CODEGRAPH_VERSION=1.6.7
 # renovate: datasource=crate depName=tauri-driver
 ARG TAURI_DRIVER_VERSION=2.2.0
 # renovate: datasource=pypi depName=commitizen
