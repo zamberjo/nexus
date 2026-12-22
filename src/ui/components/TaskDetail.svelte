@@ -117,6 +117,7 @@
 	}
 
 	async function planToday(current: Task) {
+		if (plannedToday) return;
 		const failure = await planForDay([current.id.value], null);
 		error = failure === null ? null : errorMessage(failure);
 		if (failure === null) showToast({ kind: 'info', message: t('detail.actions.plannedToday', { title: current.title.value }), action: null });
@@ -165,6 +166,8 @@
 
 	let task = $state<Task | null>(null);
 	let time = $state<TaskTime | null>(null);
+	/** Already in today's plan: "Para hoy" has nothing to do, so it is hidden and P does nothing. */
+	let plannedToday = $state(false);
 	let columns = $state<readonly KanbanColumn[]>([]);
 	/** Priority field options of the task's Project (P0, P1…); empty if it has none. */
 	let priorityOptions = $state<readonly PriorityOption[]>([]);
@@ -252,7 +255,7 @@
 	async function load(id: string) {
 		const app = await nexus();
 		if (app.isErr()) return;
-		const found = await app.value.tasks.get.execute(id);
+		const [found, day] = await Promise.all([app.value.tasks.get.execute(id), app.value.planning.dayView.execute(null)]);
 		loading = false;
 		if (found.isErr()) {
 			notFound = found.error.kind === 'NotFoundError';
@@ -261,6 +264,7 @@
 			return;
 		}
 		notFound = false;
+		plannedToday = day.isOk() && day.value.plan.taskIds.some((planned) => planned.equals(found.value.id));
 		task = found.value;
 		const entries = await app.value.timer.entries.execute(id);
 		if (entries.isOk()) time = entries.value;
@@ -276,8 +280,12 @@
 		}
 	}
 
+	/** Changes at midnight, when "today's plan" becomes another one. */
+	const today = $derived(toLocalDate(now));
+
 	$effect(() => {
 		void dataVersion.value;
+		void today;
 		void load(taskId);
 	});
 
@@ -401,9 +409,11 @@
 				data-running={running}
 				>{#if running}<Pause size={14} strokeWidth={2} aria-hidden="true" />{t('detail.actions.pause')}{:else}<Play size={14} strokeWidth={2} aria-hidden="true" />{t('detail.actions.track')}{/if} <Kbd keys={['Ctrl', '↵']} /></button
 			>
-			<button data-tip={t('detail.actions.planTodayTip')} type="button" class="nx-btn nx-btn-secondary" onclick={() => planToday(current)} data-testid="detail-plan"
-				><CalendarPlus size={14} strokeWidth={1.75} aria-hidden="true" />{t('detail.actions.planToday')} <Kbd keys={['P']} /></button
-			>
+			{#if !plannedToday}
+				<button data-tip={t('detail.actions.planTodayTip')} type="button" class="nx-btn nx-btn-secondary" onclick={() => planToday(current)} data-testid="detail-plan"
+					><CalendarPlus size={14} strokeWidth={1.75} aria-hidden="true" />{t('detail.actions.planToday')} <Kbd keys={['P']} /></button
+				>
+			{/if}
 		</div>
 	{/snippet}
 
