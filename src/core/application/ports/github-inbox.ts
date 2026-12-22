@@ -26,6 +26,8 @@ export interface GitHubSearchItem {
 	readonly pullRequest: {
 		readonly isDraft: boolean;
 		readonly reviewDecision: 'review_required' | 'changes_requested' | 'approved' | null;
+		/** Each reviewer's current verdict, in GitHub's order (plain comments don't count as one). */
+		readonly verdicts: readonly { readonly reviewer: string; readonly state: 'changes_requested' | 'approved' }[];
 		readonly mergeable: 'mergeable' | 'conflicting' | 'unknown';
 		readonly baseRef: string;
 		/** Checks of the last commit; `null` if it has none. `failing`: name of the first failing check. */

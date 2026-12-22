@@ -24,6 +24,7 @@ const SEARCH_QUERY = `query InboxSearch($query: String!, $first: Int!) {
       ... on PullRequest {
         ${COMMON}
         isDraft reviewDecision mergeable baseRefName
+        latestOpinionatedReviews(last: 20) { nodes { state author { login } } }
         reviewRequests(first: 10) { nodes { requestedReviewer { __typename ... on User { login } ... on Team { combinedSlug } } } }
         reviewThreads(first: 50) { nodes { isResolved comments(last: 1) { nodes { author { login } } } } }
         closingIssuesReferences(first: 5) { nodes { number title url repository { nameWithOwner } } }
@@ -175,6 +176,12 @@ function toPullRequestState(node: unknown): GitHubSearchItem['pullRequest'] {
 	return {
 		isDraft: field(node, 'isDraft') === true,
 		reviewDecision: decision === 'CHANGES_REQUESTED' ? 'changes_requested' : decision === 'APPROVED' ? 'approved' : decision === 'REVIEW_REQUIRED' ? 'review_required' : null,
+		verdicts: nodes(field(node, 'latestOpinionatedReviews')).flatMap((r): { reviewer: string; state: 'changes_requested' | 'approved' }[] => {
+			const reviewer = str(field(field(r, 'author'), 'login'));
+			const state = field(r, 'state');
+			if (reviewer === null || (state !== 'CHANGES_REQUESTED' && state !== 'APPROVED')) return [];
+			return [{ reviewer, state: state === 'APPROVED' ? 'approved' : 'changes_requested' }];
+		}),
 		mergeable: mergeable === 'MERGEABLE' ? 'mergeable' : mergeable === 'CONFLICTING' ? 'conflicting' : 'unknown',
 		baseRef: str(field(node, 'baseRefName')) ?? 'main',
 		checks:

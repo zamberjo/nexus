@@ -27,7 +27,8 @@ const changes: FakeSearchItem = {
 	repository: 'acme/api',
 	updatedAt: ago(60),
 	reviewDecision: 'CHANGES_REQUESTED',
-	lastComment: { author: 'jlopez', createdAt: ago(60) },
+	// You answered last: the reviewer is still who asked for changes.
+	lastComment: { author: 'octo-nexus', createdAt: ago(60) },
 	// Closes the assigned issue, which is a task of the Project.
 	linkedIssues: [{ repository: 'acme/api', number: 1236, title: 'Error 500 al exportar en Safari' }],
 	bodyHtml: '<p>Añade reintentos.</p>',
@@ -173,6 +174,7 @@ describe('GitHub Inbox', () => {
 		await expect(browser.$('[data-testid="gh-row"][data-key="acme/api#427"] [data-testid="gh-linked"]')).toHaveText('→ acme/api#1236');
 		await browser.$('[data-testid="gh-row"][data-key="acme/api#427"] [data-testid="gh-title"]').click();
 		await expect(byTestId('gh-drawer')).toHaveAttribute('data-key', 'acme/api#427');
+		await expect(byTestId('gh-drawer-why')).toHaveText(expect.stringContaining('@jlopez pidió cambios en tu PR'));
 		await expect(byTestId('gh-drawer-linked-issue')).toHaveAttribute('data-key', 'acme/api#1236');
 		await expect(byTestId('gh-drawer-linked-open')).toHaveText('Abrir tarea');
 		await browser.waitUntil(async () => (await textsOf('gh-review-state')).includes('Pidió cambios'), { timeoutMsg: 'the review never showed' });

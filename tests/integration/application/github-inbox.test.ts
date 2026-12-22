@@ -97,6 +97,34 @@ describe('GitHub Inbox: what needs your attention', () => {
 		expect(inbox.view.counts).toEqual({ asks: 4, my_prs: 5, waiting: 2, following: 0 });
 	});
 
+	it('who asked for it is the reviewer, never you, even if the last comment is yours', async () => {
+		const mine = { lastComment: { author: 'Octo-Nexus', createdAt: '2026-12-10T11:30:00Z' } };
+		const review = (author: string, state: 'APPROVED' | 'CHANGES_REQUESTED' | 'COMMENTED') => ({ author, state, createdAt: '2026-12-10T10:00:00Z', bodyHtml: '' });
+		github.searches.splice(
+			0,
+			github.searches.length,
+			{ match: 'mentions:@me', items: [issue(398, 'Migrar cola', { ...mine, author: 'octo-nexus' })] },
+			{ match: 'assignee:@me', items: [issue(1236, 'Error 500', { assignedBy: 'octo-nexus' })] },
+			{
+				match: 'author:@me',
+				items: [
+					pr(427, 'Cola', { ...mine, reviewDecision: 'CHANGES_REQUESTED', reviews: [review('jlopez', 'CHANGES_REQUESTED'), review('cperez', 'APPROVED'), review('jlopez', 'COMMENTED')] }),
+					pr(1222, 'Contraste', { ...mine, reviewDecision: 'APPROVED', reviews: [review('cperez', 'APPROVED')] }),
+					pr(433, 'Cachear', { ...mine, unresolvedThreadsLastBy: ['cperez'] })
+				]
+			}
+		);
+		const inbox = unwrap(await nexus.inbox.refresh.execute());
+		expect(Object.fromEntries(inbox.view.entries.map((e) => [e.item.key, e.item.actor]))).toEqual({
+			'acme/api#398': null,
+			'acme/api#1236': null,
+			'acme/api#427': 'jlopez',
+			'acme/api#1222': 'cperez',
+			'acme/api#433': null
+		});
+		expect(inbox.view.entries.find((e) => e.item.key === 'acme/api#1236')!.item.reason).toEqual({ kind: 'assigned', bySelf: true });
+	});
+
 	it('an unread mention or review request is urgent; an assignment is not', async () => {
 		const inbox = unwrap(await nexus.inbox.refresh.execute());
 		expect([inbox.view.urgent, inbox.view.unread]).toEqual([3, 11]);

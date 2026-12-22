@@ -11,7 +11,8 @@ export const INBOX_GROUPS: readonly InboxGroup[] = ['asks', 'my_prs', 'waiting',
 export type InboxReason =
 	| { readonly kind: 'review_requested'; readonly team: string | null }
 	| { readonly kind: 'mentioned' }
-	| { readonly kind: 'assigned' }
+	/** `bySelf`: you assigned it to yourself. */
+	| { readonly kind: 'assigned'; readonly bySelf: boolean }
 	| { readonly kind: 'changes_requested' }
 	| { readonly kind: 'checks_failed'; readonly check: string | null }
 	| { readonly kind: 'conflict'; readonly base: string }
@@ -40,7 +41,7 @@ export interface InboxItem {
 	readonly url: string;
 	readonly group: InboxGroup;
 	readonly reason: InboxReason;
-	/** Who triggered it ("@asantos"); `null` if unknown. */
+	/** Who triggered it ("@asantos"); `null` if unknown. In what others ask of you, never yourself. */
 	readonly actor: string | null;
 	/** When the event that brought it here happened. */
 	readonly atEpochMs: number;
@@ -133,6 +134,14 @@ function base(item: GitHubSearchItem, group: InboxGroup, reason: InboxReason, ac
 	};
 }
 
+/** `login`, unless it is the viewer: "@you asked you for changes" makes no sense. */
+const someoneElse = (login: string | null, viewer: string) => (sameLogin(login, viewer) ? null : login);
+
+/** Who gave that verdict last on the PR. */
+function lastReviewer(item: GitHubSearchItem, verdict: 'changes_requested' | 'approved'): string | null {
+	return item.pullRequest?.verdicts.findLast((v) => v.state === verdict)?.reviewer ?? null;
+}
+
 /** Latest action by someone else on the item: the last comment if it isn't yours, otherwise its author. */
 function lastActor(item: GitHubSearchItem, viewer: string): { actor: string | null; at: number } {
 	const comment = item.lastComment;
@@ -141,16 +150,16 @@ function lastActor(item: GitHubSearchItem, viewer: string): { actor: string | nu
 }
 
 /** Your open PR: what you have to do, or whom it is waiting on. */
-function classifyMine(item: GitHubSearchItem): InboxItem {
+function classifyMine(item: GitHubSearchItem, viewer: string): InboxItem {
 	const pr = item.pullRequest!;
 	const at = item.updatedAtEpochMs;
 	if (pr.isDraft) return base(item, 'waiting', { kind: 'draft' }, item.author, at);
-	if (pr.reviewDecision === 'changes_requested') return base(item, 'my_prs', { kind: 'changes_requested' }, item.lastComment?.author ?? null, at);
+	if (pr.reviewDecision === 'changes_requested') return base(item, 'my_prs', { kind: 'changes_requested' }, lastReviewer(item, 'changes_requested'), at);
 	if (pr.checks?.state === 'failure') return base(item, 'my_prs', { kind: 'checks_failed', check: pr.checks.failing }, null, at);
 	if (pr.mergeable === 'conflicting') return base(item, 'my_prs', { kind: 'conflict', base: pr.baseRef }, null, at);
-	if (pr.unansweredThreads > 0) return base(item, 'my_prs', { kind: 'unanswered', count: pr.unansweredThreads }, item.lastComment?.author ?? null, at);
+	if (pr.unansweredThreads > 0) return base(item, 'my_prs', { kind: 'unanswered', count: pr.unansweredThreads }, someoneElse(item.lastComment?.author ?? null, viewer), at);
 	if (pr.reviewDecision === 'approved' && pr.checks?.state !== 'pending' && pr.mergeable === 'mergeable') {
-		return base(item, 'my_prs', { kind: 'approved' }, item.lastComment?.author ?? null, at);
+		return base(item, 'my_prs', { kind: 'approved' }, lastReviewer(item, 'approved'), at);
 	}
 	return base(item, 'waiting', { kind: 'waiting_review', sinceEpochMs: item.createdAtEpochMs }, item.author, item.createdAtEpochMs);
 }
@@ -180,13 +189,13 @@ export function classifyInbox(sources: InboxSources): readonly InboxItem[] {
 	}
 	for (const item of sources.mentions) {
 		const { actor, at } = lastActor(item, viewer);
-		add(base(item, 'asks', { kind: 'mentioned' }, actor, at));
+		add(base(item, 'asks', { kind: 'mentioned' }, someoneElse(actor, viewer), at));
 	}
 	for (const item of sources.assigned) {
-		add(base(item, 'asks', { kind: 'assigned' }, item.assignedBy, item.updatedAtEpochMs));
+		add(base(item, 'asks', { kind: 'assigned', bySelf: sameLogin(item.assignedBy, viewer) }, someoneElse(item.assignedBy, viewer), item.updatedAtEpochMs));
 	}
 	for (const item of sources.mine) {
-		if (item.pullRequest !== null) add(classifyMine(item));
+		if (item.pullRequest !== null) add(classifyMine(item, viewer));
 	}
 
 	const threads = new Map<string, GitHubNotificationThread>();

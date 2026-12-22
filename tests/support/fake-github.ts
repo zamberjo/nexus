@@ -715,6 +715,10 @@ function searchNode(i: FakeSearchItem): unknown {
 		reviewDecision: i.reviewDecision ?? null,
 		mergeable: i.mergeable ?? 'MERGEABLE',
 		baseRefName: i.baseRefName ?? 'main',
+		// Like GitHub: each reviewer's last review that approves, asks for changes or was dismissed.
+		latestOpinionatedReviews: {
+			nodes: [...new Map((i.reviews ?? []).filter((r) => r.state !== 'COMMENTED').map((r) => [r.author, r])).values()].map((r) => ({ state: r.state, author: { login: r.author } }))
+		},
 		reviewRequests: {
 			nodes: (i.reviewRequests ?? []).map((r) => ({ requestedReviewer: 'login' in r ? { __typename: 'User', login: r.login } : { __typename: 'Team', combinedSlug: r.team } }))
 		},
