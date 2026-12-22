@@ -4,6 +4,7 @@ import type { ClockPort } from '../../shared/clock';
 import type { IdGeneratorPort } from '../../shared/id-generator';
 import type { GitHubError, GitHubIssueConversation, GitHubPort } from '../ports/github';
 import type { GitHubConnectionStore } from '../ports/github-connection-store';
+import type { UserPreferencesPort } from '../ports/user-preferences';
 import {
 	FOLLOW_LEVELS,
 	type FollowLevel,
@@ -19,7 +20,7 @@ import {
 	type SavedSearchesRepository
 } from '../ports/github-inbox';
 import { classifyInbox, searchResultItems, type FollowedActivity, type InboxItem } from './inbox-items';
-import { buildInboxView, NEVER_READ, type InboxView } from './inbox-view';
+import { buildInboxView, NEVER_READ, withoutOthersDrafts, type InboxView } from './inbox-view';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Mentions from the last two weeks; assignments and watched-repo activity from the last one. */
@@ -37,25 +38,26 @@ export interface GitHubInbox {
 
 const isoDay = (epochMs: number) => new Date(epochMs).toISOString().slice(0, 10);
 
-async function present(snapshots: InboxSnapshotStore, triage: InboxTriageRepository, clock: ClockPort): AsyncResult<GitHubInbox, StorageError> {
-	const [snapshot, states] = await Promise.all([snapshots.load(), triage.all()]);
-	if (snapshot.isErr()) return err(snapshot.error);
-	if (states.isErr()) return err(states.error);
-	const now = clock.now().epochMs;
-	const view = buildInboxView(snapshot.value?.items ?? [], states.value, now, clock.dayBounds(clock.today()).start.epochMs);
-	return ok({ view, fetchedAtEpochMs: snapshot.value?.fetchedAtEpochMs ?? null, notificationsAvailable: snapshot.value?.notificationsAvailable ?? true });
-}
-
 /** The Inbox from the last download, without calling GitHub: used offline and when the screen opens. */
 export class GetGitHubInbox {
 	constructor(
 		private readonly snapshots: InboxSnapshotStore,
 		private readonly triage: InboxTriageRepository,
+		private readonly connection: GitHubConnectionStore,
+		private readonly preferences: UserPreferencesPort,
 		private readonly clock: ClockPort
 	) {}
 
-	execute(): AsyncResult<GitHubInbox, StorageError> {
-		return present(this.snapshots, this.triage, this.clock);
+	async execute(): AsyncResult<GitHubInbox, StorageError> {
+		const [snapshot, states, account, preferences] = await Promise.all([this.snapshots.load(), this.triage.all(), this.connection.load(), this.preferences.load()]);
+		if (snapshot.isErr()) return err(snapshot.error);
+		if (states.isErr()) return err(states.error);
+		if (account.isErr()) return err(account.error);
+		if (preferences.isErr()) return err(preferences.error);
+		const downloaded = snapshot.value?.items ?? [];
+		const items = preferences.value.hideOthersDrafts && account.value !== null ? withoutOthersDrafts(downloaded, account.value.login) : downloaded;
+		const view = buildInboxView(items, states.value, this.clock.now().epochMs, this.clock.dayBounds(this.clock.today()).start.epochMs);
+		return ok({ view, fetchedAtEpochMs: snapshot.value?.fetchedAtEpochMs ?? null, notificationsAvailable: snapshot.value?.notificationsAvailable ?? true });
 	}
 }
 
@@ -72,6 +74,7 @@ export class RefreshGitHubInbox {
 		private readonly follows: FollowedRepositoriesRepository,
 		private readonly snapshots: InboxSnapshotStore,
 		private readonly triage: InboxTriageRepository,
+		private readonly inbox: GetGitHubInbox,
 		private readonly clock: ClockPort
 	) {}
 
@@ -116,7 +119,7 @@ export class RefreshGitHubInbox {
 		if (saved.isErr()) return err(saved.error);
 		const pushed = await this.pushPending(items);
 		if (pushed.isErr()) return err(pushed.error);
-		return present(this.snapshots, this.triage, this.clock);
+		return this.inbox.execute();
 	}
 
 	private async activityOf(follow: FollowedRepository, sinceEpochMs: number, sinceDay: string): AsyncResult<FollowedActivity, GitHubError> {

@@ -131,6 +131,7 @@ function wire({ db, clock, ids, credentials, graphql, browser, idle }: NexusDeps
 	const appearance = new SqliteAppearanceSettings(db, clock);
 	const savedViews = new SqliteSavedViews(db, clock);
 	const preferences = new SqliteUserPreferences(db, clock);
+	const getInbox = new GetGitHubInbox(inboxSnapshots, inboxTriage, githubAccount, preferences, clock);
 	const startTimer = new StartTimer(tasks, timeEntries, ids, clock, projectConfigs);
 	const stopTimer = new StopTimer(timeEntries, clock);
 	const logManual = new LogManualTime(tasks, timeEntries, ids, clock);
@@ -197,8 +198,8 @@ function wire({ db, clock, ids, credentials, graphql, browser, idle }: NexusDeps
 		links: { open: new OpenLink(browser) },
 		resetAllData: new ResetAllData(new SqliteLocalData(db), credentials),
 		inbox: {
-			get: new GetGitHubInbox(inboxSnapshots, inboxTriage, clock),
-			refresh: new RefreshGitHubInbox(githubInbox, githubAccount, followedRepos, inboxSnapshots, inboxTriage, clock),
+			get: getInbox,
+			refresh: new RefreshGitHubInbox(githubInbox, githubAccount, followedRepos, inboxSnapshots, inboxTriage, getInbox, clock),
 			triage: new TriageInboxItems(githubInbox, inboxSnapshots, inboxTriage, clock),
 			conversation: new GetGitHubConversation(github),
 			comment: new CommentOnGitHub(githubInbox),

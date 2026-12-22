@@ -128,4 +128,32 @@ describe('GitHub Inbox: open panel, repos, all caught up and snoozed', () => {
 		await expect(row).toHaveAttribute('data-unread', 'true');
 		await expect(row.$('[data-testid="gh-reason"]')).toHaveText('Comentario nuevo');
 	});
+
+	it("«Ocultar los borradores de otras personas» takes them out of the Inbox and turning it off brings them back", async () => {
+		const draft: FakeSearchItem = { ...review, id: 'PR_1300', number: 1300, title: 'Borrador de otra persona', isDraft: true };
+		const own: FakeSearchItem = { type: 'PullRequest', id: 'PR_1301', number: 1301, title: 'Mi borrador', repository: 'acme/web', updatedAt: ago(1), isDraft: true };
+		fakeGitHub().searches[0]!.items.push(draft);
+		fakeGitHub().searches.push({ match: 'author:@me', items: [own] });
+		await reloadApp();
+		await browser.waitUntil(async () => (await rowKeys()).includes('acme/web#1300'), { timeout: 15_000, timeoutMsg: 'the draft never arrived' });
+
+		const toggleDrafts = async () => {
+			await byTestId('gh-configure').click();
+			await byTestId('pref-hide-others-drafts').click();
+		};
+		const openInbox = async () => {
+			await blur();
+			await browser.keys([KEY.alt, '4']);
+			await browser.waitUntil(async () => (await rowKeys()).length > 0, { timeoutMsg: 'the Inbox never showed' });
+		};
+		await toggleDrafts();
+		await expect(byTestId('pref-hide-others-drafts')).toBeSelected();
+		await openInbox();
+		await browser.waitUntil(async () => !(await rowKeys()).includes('acme/web#1300'), { timeoutMsg: 'the draft was not hidden' });
+		expect(await rowKeys()).toContain('acme/web#1301');
+
+		await toggleDrafts();
+		await openInbox();
+		await browser.waitUntil(async () => (await rowKeys()).includes('acme/web#1300'), { timeoutMsg: 'the draft did not come back' });
+	});
 });
