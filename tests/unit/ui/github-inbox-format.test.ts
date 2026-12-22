@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { InboxItem } from '#core/application/github-inbox/inbox-items';
-import { badge, reasonChip, refOf, returnsAt, snoozeOptions, whyText } from '../../../src/ui/github-inbox-format';
+import { badge, byRepository, reasonChip, refOf, returnsAt, snoozeOptions, whyText } from '../../../src/ui/github-inbox-format';
 
 const NOW = Date.parse('2026-12-10T12:00:00Z');
 const DAY = 24 * 60 * 60 * 1000;
@@ -63,6 +63,18 @@ describe('GitHub Inbox texts', () => {
 		const evening = snoozeOptions(new Date(2026, 11, 14, 18, 0));
 		expect(evening.map((o) => o.label)).toEqual(['Mañana · 09:00', 'La semana que viene · lun 09:00', 'Elegir fecha y hora…']);
 		expect(evening[1]!.at).toBe(new Date(2026, 11, 21, 9, 0).getTime());
+	});
+});
+
+describe('A group split by repository', () => {
+	it('sorts repositories by name, keeps the order inside and counts unread', () => {
+		const entry = (key: string, unread: boolean) => ({ item: item({ kind: 'mentioned' }, { key, repository: key.split('#')[0]! }), unread, urgent: false, queued: false });
+		const split = byRepository([entry('acme/web#3', true), entry('acme/api#2', false), entry('acme/web#1', true)]);
+		expect(split.map((r) => [r.repository, r.entries.map((e) => e.item.key), r.unread])).toEqual([
+			['acme/api', ['acme/api#2'], 0],
+			['acme/web', ['acme/web#3', 'acme/web#1'], 2]
+		]);
+		expect(byRepository([])).toEqual([]);
 	});
 });
 

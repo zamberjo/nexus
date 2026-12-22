@@ -85,8 +85,8 @@ describe('GitHub Inbox', () => {
 	it('Alt+4 opens it grouped by what is asked of you, your PRs and what is waiting, with the reason for each', async () => {
 		await openInbox();
 		expect(await textsOf('gh-group-title')).toEqual(['Me piden algo', 'Mis PRs que necesitan acción', 'Borradores y esperando review']);
-		expect(await rowKeys()).toEqual(['acme/api#398', 'acme/web#1230', 'acme/api#1236', 'acme/api#427', 'acme/web#1241']);
-		expect(await textsOf('gh-reason')).toEqual(['Te mencionó en una issue', 'Review pedida a ti', 'Te asignó la issue', 'Cambios pedidos', 'Borrador']);
+		expect(await rowKeys()).toEqual(['acme/api#398', 'acme/api#1236', 'acme/web#1230', 'acme/api#427', 'acme/web#1241']);
+		expect(await textsOf('gh-reason')).toEqual(['Te mencionó en una issue', 'Te asignó la issue', 'Review pedida a ti', 'Cambios pedidos', 'Borrador']);
 	});
 
 	it('the sidebar highlights what is urgent: the mention and the requested review', async () => {
@@ -117,14 +117,16 @@ describe('GitHub Inbox', () => {
 		await browser.keys('e');
 		await browser.waitUntil(async () => !(await rowKeys()).includes('acme/api#398'), { timeoutMsg: 'the item did not leave the inbox' });
 		await browser.waitUntil(async () => fakeGitHub().threadActions.some((a) => a.action === 'done' && a.threadId === '9001'), { timeoutMsg: 'GitHub did not get the thread as done' });
-		expect(await selectedKey()).toBe('acme/web#1230');
+		expect(await selectedKey()).toBe('acme/api#1236');
 		await browser.keys([KEY.ctrl, 'z']);
 		await browser.waitUntil(async () => (await rowKeys()).includes('acme/api#398'), { timeoutMsg: 'undo did not bring it back' });
 	});
 
 	it('after undoing, the next one stays selected; s snoozes it with the menu (2 = tomorrow)', async () => {
-		await browser.waitUntil(async () => (await selectedKey()) === 'acme/web#1230');
+		await browser.waitUntil(async () => (await selectedKey()) === 'acme/api#1236');
 		await blur();
+		await browser.keys('j');
+		await browser.waitUntil(async () => (await selectedKey()) === 'acme/web#1230', { timeoutMsg: 'j did not follow the order on screen' });
 		await browser.keys('s');
 		await expect(byTestId('gh-snooze-menu')).toBeDisplayed();
 		await browser.keys('2');
@@ -132,8 +134,9 @@ describe('GitHub Inbox', () => {
 	});
 
 	it('p plans for today what is already a task, and m mutes the thread', async () => {
-		await browser.waitUntil(async () => (await selectedKey()) === 'acme/api#1236');
 		await blur();
+		await browser.keys('k');
+		await browser.waitUntil(async () => (await selectedKey()) === 'acme/api#1236');
 		await browser.keys('p');
 		await browser.waitUntil(async () => (await textsOf('toast')).some((t) => t.includes('en el plan de hoy')), { timeoutMsg: 'it was not planned' });
 		await browser.keys('m');

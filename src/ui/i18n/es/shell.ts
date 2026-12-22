@@ -215,7 +215,7 @@ export const shell = {
 			done: 'Marcar como hecho (Shift+E, todo el grupo)',
 			snooze: 'Posponer (1 tarde · 2 mañana · 3 semana · 4 elegir)',
 			mute: 'Silenciar el hilo',
-			read: 'Marcar como leído o no leído',
+			read: 'Marcar como leído o no leído (Shift+U, todo lo de su repositorio en el grupo)',
 			plan: 'Planificar hoy (en una PR, la issue que cierra)',
 			issue: 'Abrir la issue que cierra la PR',
 			timer: 'Cronometrar (si ya es tarea)',

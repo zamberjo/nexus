@@ -92,6 +92,7 @@ export async function reloadApp(): Promise<void> {
 /** WebDriver special keys for `browser.keys` (modifiers are released at the end of the call). */
 export const KEY = {
 	ctrl: '',
+	shift: '\uE008',
 	alt: '',
 	tab: '',
 	enter: '',
