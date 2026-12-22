@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/assets/nexus-logo.svg" width="96" alt="Nexus logo" />
+<img src="src/lib/assets/nexus-logo.svg" width="96" alt="Nexus logo" />
 
 # Nexus
 
