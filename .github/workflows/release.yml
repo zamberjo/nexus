@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       increment:
-        description: Qué versión sacar
+        description: Which version to release
         type: choice
         default: alpha
         options: [alpha, beta, rc, patch, minor, major]
@@ -26,17 +26,26 @@ jobs:
     uses: ./.github/workflows/ci.yml
 
   bump:
-    name: Versión, tag y release en borrador
+    name: Version, tag and draft release
     needs: ci
     runs-on: ubuntu-24.04
+    # The ruleset on main only lets the release app push. Its key lives in this
+    # environment, which only runs from main.
+    environment: release
     permissions:
       contents: write
     outputs:
       version: ${{ steps.bump.outputs.version }}
     steps:
+      - id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          token: ${{ steps.app.outputs.token }}
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.13'
@@ -44,13 +53,19 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
+      - name: Commit as the release app
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          APP_SLUG: ${{ steps.app.outputs.app-slug }}
+        run: |
+          user_id=$(gh api "/users/${APP_SLUG}%5Bbot%5D" --jq .id)
+          git config user.name "${APP_SLUG}[bot]"
+          git config user.email "${user_id}+${APP_SLUG}[bot]@users.noreply.github.com"
       - name: cz bump
         id: bump
         env:
           INCREMENT: ${{ inputs.increment }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           case "$INCREMENT" in
             alpha|beta|rc) args="--prerelease $INCREMENT" ;;
             patch) args="--increment PATCH" ;;
@@ -61,7 +76,7 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           git push origin "HEAD:${GITHUB_REF_NAME}"
           git push origin "v$version"
-      - name: Release en borrador
+      - name: Draft release
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.bump.outputs.version }}
@@ -70,7 +85,7 @@ jobs:
           gh release create "v$VERSION" --draft --verify-tag --title "Nexus $VERSION" --notes-file notes.md
 
   build:
-    name: Instaladores (${{ matrix.platform }})
+    name: Installers (${{ matrix.platform }})
     needs: bump
     permissions:
       contents: write
@@ -79,13 +94,15 @@ jobs:
       matrix:
         include:
           - platform: linux
-            # 22.04: el glibc más antiguo con WebKitGTK 4.1, para que el .deb y el AppImage valgan en más distros.
+            # 22.04: the oldest glibc with WebKitGTK 4.1, so the .deb and the AppImage run on more distros.
             os: ubuntu-22.04
             bundles: deb,rpm,appimage
             target: ''
           - platform: windows
             os: windows-2025
-            bundles: nsis,msi
+            # No .msi: WiX only takes numeric versions and rejects 0.2.0-alpha.N.
+            # Mapping it to a number would break MSI upgrades between alpha, beta and rc.
+            bundles: nsis
             target: ''
           - platform: macos
             os: macos-15
@@ -118,9 +135,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - shell: bash
         run: pnpm tauri build --bundles "${{ matrix.bundles }}" ${{ matrix.target != '' && format('--target {0}', matrix.target) || '' }}
-      # Cada instalador va también con un nombre fijo: los enlaces del README
-      # apuntan a releases/latest/download/<nombre fijo>.
-      - name: Adjuntar los instaladores
+      # Each installer is also uploaded under a fixed name: the README links
+      # point at releases/latest/download/<fixed name>.
+      - name: Attach the installers
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -137,8 +154,7 @@ jobs:
               copy "$(ls $out/rpm/*.rpm)" Nexus_linux_x86_64.rpm
               copy "$(ls $out/appimage/*.AppImage)" Nexus_linux_x86_64.AppImage ;;
             windows)
-              copy "$(ls $out/nsis/*-setup.exe)" Nexus_windows_x64-setup.exe
-              copy "$(ls $out/msi/*.msi)" Nexus_windows_x64.msi ;;
+              copy "$(ls $out/nsis/*-setup.exe)" Nexus_windows_x64-setup.exe ;;
             macos)
               copy "$(ls $out/dmg/*.dmg)" Nexus_macos_universal.dmg ;;
           esac
@@ -146,7 +162,7 @@ jobs:
           gh release upload "v$VERSION" dist/* --clobber
 
   publish:
-    name: Publicar la release
+    name: Publish the release
     needs: [bump, build]
     runs-on: ubuntu-24.04
     permissions:
@@ -155,6 +171,6 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.bump.outputs.version }}
-        # Las alfas van como «latest» y no como prerelease: releases/latest
-        # ignora las prereleases y los enlaces del README fallarían.
-        run: gh release edit "v$VERSION" --repo "$GITHUB_REPOSITORY" --draft=false --latest
+        # Alphas are published as latest, never as prereleases: releases/latest
+        # skips prereleases and the README download links would 404.
+        run: gh release edit "v$VERSION" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease=false --latest
