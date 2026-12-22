@@ -62,9 +62,10 @@ describe('Issue workflow', () => {
 		await expect(byTestId('project-sync-result')).toHaveText(expect.stringContaining('1 nuevas'));
 	});
 
-	it('by default, starting moves to In Progress and completing does not move', async () => {
+	it('by default, starting and reopening move to In Progress and completing does not move', async () => {
 		await expect(byTestId('wf-on-start')).toHaveValue('opt_doing');
 		await expect(byTestId('wf-on-complete')).toHaveValue('');
+		await expect(byTestId('wf-on-reopen')).toHaveValue('opt_doing');
 	});
 
 	it('Tech validation on complete and the time rounding are chosen and remembered', async () => {
@@ -109,6 +110,27 @@ describe('Issue workflow', () => {
 		await syncFromPalette();
 		await browser.pause(3_000);
 		await expect(byTestId('detail-complete')).toHaveText('Reabrir');
+	});
+
+	it('«Deshacer» after completing puts it back where it was, and reopening moves it to the chosen column', async () => {
+		// Moved ahead first, so that undoing and reopening lead to different columns.
+		await byTestId('detail-complete').click();
+		await expect(byTestId('detail-complete')).toHaveText('Completar');
+		await browser.waitUntil(async () => status() === 'opt_doing', { timeout: 15_000, timeoutMsg: 'reopening never moved the issue to In Progress' });
+		fakeGitHub().updateItem('PVTI_7', (i) => ({ ...i, values: { ...i.values, PVTSSF_status: 'opt_todo' } }));
+		await syncFromPalette();
+		await expectTextContent('detail-column', 'Todo');
+
+		await byTestId('detail-complete').click();
+		await browser.waitUntil(async () => status() === 'opt_techval', { timeout: 15_000, timeoutMsg: 'GitHub never moved the issue to Tech validation' });
+		await blur();
+		await browser.keys([KEY.ctrl, 'z']);
+		await expect(byTestId('detail-complete')).toHaveText('Completar');
+		await expectTextContent('detail-column', 'Todo');
+		await browser.waitUntil(async () => status() === 'opt_todo', { timeout: 15_000, timeoutMsg: 'undo never put the issue back in Todo' });
+
+		await byTestId('detail-complete').click();
+		await browser.waitUntil(async () => status() === 'opt_techval', { timeout: 15_000, timeoutMsg: 'GitHub never moved the issue to Tech validation again' });
 	});
 
 	it('if it is moved back to In Progress on GitHub, syncing reopens it', async () => {

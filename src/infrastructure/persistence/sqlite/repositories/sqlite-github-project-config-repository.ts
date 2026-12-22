@@ -13,7 +13,7 @@ import type { SqlDatabase, SqlRow, SqlValue } from '../sql-database';
 const CONFIG_COLUMNS = `id, owner_login, owner_type, project_number, project_node_id, title,
 	status_field_id, estimate_field_id, time_spent_field_id, time_field_unit,
 	rounding_increment_min, rounding_mode, minimum_delta_min, push_while_running, post_summary_comment,
-	only_assigned_to_me, last_pulled_at, created_at, updated_at, on_start_option_id, on_complete_option_id,
+	only_assigned_to_me, last_pulled_at, created_at, updated_at, on_start_option_id, on_complete_option_id, on_reopen_option_id,
 	priority_field_id, priority_options`;
 
 /**
@@ -33,7 +33,7 @@ export class SqliteGitHubProjectConfigRepository implements GitHubProjectConfigR
 		const result = await this.db.transaction([
 			{
 				sql: `INSERT INTO github_project_configs (${CONFIG_COLUMNS})
-				      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+				      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 				params: [
 					config.id.value,
 					p.ownerLogin,
@@ -56,6 +56,7 @@ export class SqliteGitHubProjectConfigRepository implements GitHubProjectConfigR
 					config.updatedAt.epochMs,
 					config.workflow.onStartTimerOptionId,
 					config.workflow.onCompleteOptionId,
+					config.workflow.onReopenOptionId,
 					config.priority.fieldId,
 					priorityOptionsJson(config)
 				]
@@ -70,7 +71,7 @@ export class SqliteGitHubProjectConfigRepository implements GitHubProjectConfigR
 		const result = await this.db.transaction([
 			{
 				sql: `UPDATE github_project_configs SET only_assigned_to_me = ?, last_pulled_at = ?, updated_at = ?,
-				        rounding_increment_min = ?, minimum_delta_min = ?, on_start_option_id = ?, on_complete_option_id = ?,
+				        rounding_increment_min = ?, minimum_delta_min = ?, on_start_option_id = ?, on_complete_option_id = ?, on_reopen_option_id = ?,
 				        priority_field_id = ?, priority_options = ?
 				      WHERE id = ?`,
 				params: [
@@ -81,6 +82,7 @@ export class SqliteGitHubProjectConfigRepository implements GitHubProjectConfigR
 					config.timeSync.minimumDeltaMinutes,
 					config.workflow.onStartTimerOptionId,
 					config.workflow.onCompleteOptionId,
+					config.workflow.onReopenOptionId,
 					config.priority.fieldId,
 					priorityOptionsJson(config),
 					config.id.value
@@ -160,6 +162,7 @@ function toConfig(row: SqlRow, options: readonly SqlRow[]): Result<GitHubProject
 			updatedAt: r.int('updated_at'),
 			onStart: r.textOrNull('on_start_option_id'),
 			onComplete: r.textOrNull('on_complete_option_id'),
+			onReopen: r.textOrNull('on_reopen_option_id'),
 			priorityFieldId: r.textOrNull('priority_field_id'),
 			priorityOptions: r.text('priority_options')
 		})),
@@ -207,7 +210,7 @@ function toConfig(row: SqlRow, options: readonly SqlRow[]): Result<GitHubProject
 						minimumDeltaMinutes: raw.minimumDelta,
 						pushWhileRunning: raw.pushWhileRunning === 1
 					},
-					workflow: { onStartTimerOptionId: raw.onStart, onCompleteOptionId: raw.onComplete },
+					workflow: { onStartTimerOptionId: raw.onStart, onCompleteOptionId: raw.onComplete, onReopenOptionId: raw.onReopen },
 					priority: { fieldId: raw.priorityFieldId, options: priorityOptionsInOrder(priorityOptions) },
 					postSummaryComment: raw.postSummaryComment === 1,
 					lastPulledAt,

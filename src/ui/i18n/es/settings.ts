@@ -160,6 +160,7 @@ export const settings = {
 		title: 'Flujo de trabajo',
 		onStart: 'Al iniciar el cronómetro, pasar a',
 		onComplete: 'Al completar, pasar a',
+		onReopen: 'Al reabrir, volver a',
 		doNotMove: 'No mover',
 		priorityFrom: 'Prioridad de las issues desde',
 		noPriorityField: 'No usar (prioridad solo en Nexus)',

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -156,5 +156,24 @@ describe('Schema: Project priority (0007)', () => {
 		config('[{"optionId":"p0","name":"P0"}]');
 		db.exec(`INSERT INTO github_project_configs (id, owner_login, owner_type, project_number, project_node_id, title, status_field_id, created_at, updated_at) VALUES ('d', 'acme', 'organization', 2, 'PVT_2', 'P', 'F', 1, 1)`);
 		expect(db.prepare(`SELECT priority_options FROM github_project_configs WHERE id = 'd'`).get()).toEqual({ priority_options: '[]' });
+	});
+});
+
+describe('Schema: reopen column (0011)', () => {
+	it('Projects that already existed reopen into the column they use when the timer starts', () => {
+		const dir = join(import.meta.dirname, '../../../src/infrastructure/persistence/sqlite/migrations');
+		const migrations = readdirSync(dir).filter((f) => f > '0002' && f.endsWith('.sql')).sort();
+		for (const file of migrations.filter((f) => f < '0011')) db.exec(readFileSync(join(dir, file), 'utf8'));
+		const insert = db.prepare(
+			`INSERT INTO github_project_configs (id, owner_login, owner_type, project_number, project_node_id, title, status_field_id, created_at, updated_at, on_start_option_id)
+			 VALUES (?, 'acme', 'organization', ?, ?, 'P', 'F', 1, 1, ?)`
+		);
+		insert.run('with-rule', 1, 'PVT_1', 'opt_doing');
+		insert.run('without', 2, 'PVT_2', null);
+		db.exec(readFileSync(join(dir, migrations.find((f) => f.startsWith('0011'))!), 'utf8'));
+		expect(db.prepare('SELECT id, on_reopen_option_id AS reopen FROM github_project_configs ORDER BY id DESC').all()).toEqual([
+			{ id: 'without', reopen: null },
+			{ id: 'with-rule', reopen: 'opt_doing' }
+		]);
 	});
 });

@@ -2,6 +2,7 @@ import { err, ok, type AsyncResult } from '../../shared/result';
 import type { NotFoundError, StorageError, ValidationError } from '../../shared/errors';
 import type { ClockPort } from '../../shared/clock';
 import type { TaskAlreadyCompletedError, TaskNotCompletedError } from '../../domain/task/errors';
+import type { KanbanColumn } from '../../domain/task/kanban-column';
 import type { Task } from '../../domain/task/task';
 import type { TaskRepository } from '../../domain/task/task-repository';
 import type { TimeEntryRepository } from '../../domain/timetracking/time-entry-repository';
@@ -49,18 +50,51 @@ export class CompleteTask {
 	}
 }
 
+type ReopenError = ValidationError | StorageError | NotFoundError | TaskNotCompletedError;
+
+/**
+ * Reopens a completed task. If its project's workflow says so, the task moves
+ * to that column (e.g. In Progress); the next sync uploads it.
+ */
 export class ReopenTask {
+	constructor(
+		private readonly tasks: TaskRepository,
+		private readonly clock: ClockPort,
+		private readonly configs: GitHubProjectConfigRepository
+	) {}
+
+	async execute(taskId: string): AsyncResult<Task, ReopenError> {
+		const loaded = await loadTask(this.tasks, taskId);
+		if (loaded.isErr()) return err(loaded.error);
+		const now = this.clock.now();
+		const reopened = loaded.value.reopen(now);
+		if (reopened.isErr()) return err(reopened.error);
+		const moved = await moveByWorkflow(reopened.value, 'reopen', this.configs, now);
+		if (moved.isErr()) return err(moved.error);
+		const saved = await this.tasks.update(moved.value);
+		return saved.isErr() ? err(saved.error) : ok(moved.value.clearEvents());
+	}
+}
+
+/**
+ * Undoes completing a task: reopens it in the column it was in before
+ * (`null` if it had none), whatever the project's workflow says.
+ */
+export class UndoTaskCompletion {
 	constructor(
 		private readonly tasks: TaskRepository,
 		private readonly clock: ClockPort
 	) {}
 
-	async execute(taskId: string): AsyncResult<Task, ValidationError | StorageError | NotFoundError | TaskNotCompletedError> {
+	async execute(taskId: string, previousColumn: KanbanColumn | null): AsyncResult<Task, ReopenError> {
 		const loaded = await loadTask(this.tasks, taskId);
 		if (loaded.isErr()) return err(loaded.error);
-		const reopened = loaded.value.reopen(this.clock.now());
+		const now = this.clock.now();
+		const reopened = loaded.value.reopen(now);
 		if (reopened.isErr()) return err(reopened.error);
-		const saved = await this.tasks.update(reopened.value);
-		return saved.isErr() ? err(saved.error) : ok(reopened.value.clearEvents());
+		// Without a project there is no column to go back to: the task stays as it is.
+		const restored = previousColumn === null ? reopened.value : reopened.value.moveToColumn(previousColumn, now).unwrapOr(reopened.value);
+		const saved = await this.tasks.update(restored);
+		return saved.isErr() ? err(saved.error) : ok(restored.clearEvents());
 	}
 }
