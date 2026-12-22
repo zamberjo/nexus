@@ -18,6 +18,16 @@ describe('App start-up', () => {
 		await expect($('[data-testid="day-title"]')).toBeDisplayed();
 	});
 
+	it('the sidebar and the window icon show the Nexus logo', async () => {
+		await expect($('[data-testid="sidebar-logo"]')).toBeDisplayed();
+		const logo = await browser.execute(() => {
+			const img = document.querySelector<HTMLImageElement>('[data-testid="sidebar-logo"]')!;
+			return { loaded: img.complete && img.naturalWidth > 0, src: img.src, icon: document.querySelector<HTMLLinkElement>('link[rel="icon"]')?.href };
+		});
+		expect(logo.loaded).toBe(true);
+		expect(logo.icon).toBe(logo.src);
+	});
+
 	it('the database lives in this spec\'s isolated directory', () => {
 		const dataDir = process.env['NEXUS_DATA_DIR'];
 		expect(dataDir).toBeDefined();

@@ -2,12 +2,12 @@
 	import { settingsSection } from '#ui/settings-sections';
 	import { shortcutsHelp } from '#ui/shortcuts-help.svelte';
 	import './layout.css';
-	import favicon from '#lib/assets/favicon.svg';
+	import logo from '#lib/assets/nexus-logo.svg';
 	import type { LayoutProps } from './$types';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { WifiOff, Bell, Plus, Gauge, Bookmark, Inbox as InboxIcon, X, CalendarDays, KanbanSquare, PanelLeftClose, PanelLeftOpen, Search, Settings, Hexagon, CircleCheck, RefreshCw, TriangleAlert } from '@lucide/svelte';
+	import { WifiOff, Bell, Plus, Gauge, Bookmark, Inbox as InboxIcon, X, CalendarDays, KanbanSquare, PanelLeftClose, PanelLeftOpen, Search, Settings, CircleCheck, RefreshCw, TriangleAlert } from '@lucide/svelte';
 	import type { GitHubProjectConfig } from '#core/domain/project/github-project-config';
 	import type { GitHubConnection } from '#core/application/github/github-connection';
 	import { startAutoSync } from '#ui/auto-sync';
@@ -191,7 +191,7 @@
 </script>
 
 <svelte:head>
-	<link rel="icon" href={favicon} />
+	<link rel="icon" href={logo} />
 	<title>{t('shell.appName')}</title>
 </svelte:head>
 
@@ -204,7 +204,7 @@
 		data-collapsed={collapsed}
 	>
 		<div class="flex h-11 items-center gap-2 px-1">
-			<Hexagon size={16} strokeWidth={1.75} class="flex-none text-accent" aria-hidden="true" />
+			<img src={logo} alt="" class="size-5 flex-none" data-testid="sidebar-logo" />
 			{#if !collapsed}<span class="flex-1 text-sm font-semibold tracking-tight">{t('shell.appName')}</span>{/if}
 			<button
 				type="button"
