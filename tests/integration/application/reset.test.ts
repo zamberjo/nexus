@@ -1,4 +1,5 @@
 import { FixedIdle } from '../../support/fixed-idle';
+import { FixedUpdates } from '../../support/fixed-updates';
 import { describe, expect, it } from 'vitest';
 import { createNexus } from '#infrastructure/di/container';
 import { WIPED_TABLES } from '#infrastructure/settings/sqlite-local-data';
@@ -28,7 +29,8 @@ async function nexusWithData() {
 			credentials,
 			graphql: new FetchGraphQLTransport('http://127.0.0.1:9/graphql', credentials),
 			browser: new RecordingBrowser(),
-			idle: new FixedIdle()
+			idle: new FixedIdle(),
+			updates: new FixedUpdates()
 		})
 	);
 	const task = unwrap(await nexus.tasks.create.execute({ title: 'Demo', priority: 'high', estimateMinutes: 60, dueDate: null }));

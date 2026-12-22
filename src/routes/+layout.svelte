@@ -7,7 +7,7 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { WifiOff, Bell, Plus, Gauge, Bookmark, Inbox as InboxIcon, X, CalendarDays, KanbanSquare, PanelLeftClose, PanelLeftOpen, Search, Settings, Hexagon, CircleCheck, RefreshCw, TriangleAlert } from '@lucide/svelte';
+	import { WifiOff, Bell, Plus, Gauge, Bookmark, Inbox as InboxIcon, X, CalendarDays, KanbanSquare, PanelLeftClose, PanelLeftOpen, Search, Settings, Hexagon, CircleCheck, Download, RefreshCw, TriangleAlert } from '@lucide/svelte';
 	import type { GitHubProjectConfig } from '#core/domain/project/github-project-config';
 	import type { GitHubConnection } from '#core/application/github/github-connection';
 	import { startAutoSync } from '#ui/auto-sync';
@@ -30,6 +30,9 @@
 	import { unestimatedTasks } from '#ui/unestimated';
 	import Kbd from '#ui/components/Kbd.svelte';
 	import TaskDrawer from '#ui/components/TaskDrawer.svelte';
+	import UpdateDialog from '#ui/components/UpdateDialog.svelte';
+	import { checkForUpdate, updates, UPDATE_CHECK_MS } from '#ui/updates.svelte';
+	import { quitApp } from '#infrastructure/desktop/tray';
 	import Toaster from '#ui/components/Toaster.svelte';
 	import { showToast, undoLast } from '#ui/toasts.svelte';
 	import { notifyDataChanged } from '#ui/data-version.svelte';
@@ -75,16 +78,22 @@
 		inbox === null ? 0 : unestimatedTasks(inbox.tasks, connection?.status === 'connected' ? connection.account.login : null).length
 	);
 
+	/** Quitting the app: stop the timer if the preference says so and push what is left (4 s at most). */
+	async function leaveApp() {
+		const app = await nexus();
+		if (app.isOk()) await app.value.timer.onAppClose.execute();
+		await Promise.race([syncAllProjects(), new Promise((resolve) => setTimeout(resolve, CLOSE_SYNC_TIMEOUT_MS))]);
+	}
+
+	async function quit() {
+		await leaveApp();
+		await quitApp();
+	}
+
 	// The root is not unmounted on navigation: one scheduler for the whole app.
 	onMount(() => {
 		void initTheme();
 		void loadPreferences();
-		// Quitting the app: stop the timer if the preference says so and push what is left (4 s at most).
-		const leaveApp = async () => {
-			const app = await nexus();
-			if (app.isOk()) await app.value.timer.onAppClose.execute();
-			await Promise.race([syncAllProjects(), new Promise((resolve) => setTimeout(resolve, CLOSE_SYNC_TIMEOUT_MS))]);
-		};
 		// With a tray icon, closing the window only hides it (Rust does that) and the app quits from «Salir».
 		const tray = startTray(leaveApp);
 		const unlisten = onWindowClose(async () => {
@@ -95,11 +104,13 @@
 		const stopSync = startAutoSync(syncAllProjects);
 		void loadGitHubInbox();
 		const stopInbox = startAutoSync(refreshGitHubInbox, INBOX_REFRESH_MS);
+		const stopUpdates = startAutoSync(checkForUpdate, UPDATE_CHECK_MS);
 		const stopIdle = startIdleWatch();
 		return () => {
 			stopSync();
 			stopInbox();
 			stopIdle();
+			stopUpdates();
 			void unlisten.then((f) => f());
 			void tray.then((t) => t.stop());
 		};
@@ -345,6 +356,19 @@
 
 		<div class="flex-1"></div>
 
+		{#if updates.available !== null}
+			<button
+				type="button"
+				class="mb-1 flex h-8 flex-none items-center gap-2 rounded-md bg-accent-bg px-2 text-accent hover:bg-accent-bg/70"
+				aria-label={t('shell.update.noticeTip', { version: updates.available.version })}
+				data-tip={t('shell.update.noticeTip', { version: updates.available.version })}
+				onclick={() => (updates.open = true)}
+				data-testid="update-notice"
+			>
+				<Download size={15} strokeWidth={1.75} class="flex-none" aria-hidden="true" />
+				{#if !collapsed}<span class="flex-1 text-left text-[12.5px] font-medium">{t('shell.update.notice')}</span><span class="num truncate text-[11px]" data-testid="update-notice-version">{updates.available.version}</span>{/if}
+			</button>
+		{/if}
 		<a href="/settings" class={navItem(path.startsWith('/settings'))} data-testid="nav-settings" data-tip={t('shell.nav.settingsTip')}>
 			<Settings size={15} strokeWidth={1.75} class="flex-none" aria-hidden="true" />
 			{#if !collapsed}<span class="flex-1 truncate">{t('shell.nav.settings')}</span><Kbd keys={['Ctrl', ',']} />{/if}
@@ -402,6 +426,7 @@
 <CommandPalette bind:open={paletteOpen} onHelp={() => (shortcutsHelp.open = true)} />
 <ShortcutsHelp bind:open={shortcutsHelp.open} />
 <IdlePrompt />
+<UpdateDialog onquit={quit} />
 <Tooltip />
 {#if drawerTaskId !== null && !path.startsWith('/tasks')}<TaskDrawer taskId={drawerTaskId} />{/if}
 <Toaster />

@@ -77,6 +77,8 @@ import { SqlitePlanningSettings } from '../settings/sqlite-planning-settings';
 import { SqliteAppearanceSettings } from '../settings/sqlite-appearance-settings';
 import { GetThemePreference, SetThemePreference } from '#core/application/settings/appearance';
 import { GetPreferences, UpdatePreferences } from '#core/application/settings/preferences';
+import type { AppUpdatesPort } from '#core/application/ports/app-updates';
+import { CheckForUpdate, InstallUpdate } from '#core/application/updates/check-for-update';
 import { SqliteUserPreferences } from '../settings/sqlite-user-preferences';
 import { SqliteTimeSyncState } from '../persistence/sqlite/sqlite-time-sync-state';
 import { SqliteRemoteFields } from '../persistence/sqlite/sqlite-remote-fields';
@@ -94,6 +96,8 @@ export interface NexusDeps {
 	readonly browser: ExternalBrowserPort;
 	/** Desktop idle time (to ask what to do with an idle period). */
 	readonly idle: SystemIdlePort;
+	/** New versions of the app: which one is running, the latest release and its installer. */
+	readonly updates: AppUpdatesPort;
 }
 
 /** All the UI and routes get: use cases, never repositories or SQL. */
@@ -111,7 +115,7 @@ export async function createNexus(deps: NexusDeps): AsyncResult<Nexus, StorageEr
 	return deviceId.map((id) => wire(deps, id));
 }
 
-function wire({ db, clock, ids, credentials, graphql, browser, idle }: NexusDeps, deviceId: string) {
+function wire({ db, clock, ids, credentials, graphql, browser, idle, updates }: NexusDeps, deviceId: string) {
 	const events = new DomainEventLog(ids, deviceId);
 	const factory = new TaskFactory(ids, clock);
 	const tasks = new SqliteTaskRepository(db, factory, events);
@@ -143,6 +147,7 @@ function wire({ db, clock, ids, credentials, graphql, browser, idle }: NexusDeps
 
 	return {
 		deviceId,
+		updates: { check: new CheckForUpdate(updates), install: new InstallUpdate(updates) },
 		tasks: {
 			create: new CreateTask(factory, tasks),
 			edit: new EditTask(tasks, clock),

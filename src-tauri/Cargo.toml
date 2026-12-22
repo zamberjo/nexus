@@ -26,6 +26,8 @@ tauri-plugin-log = "2.10.2"
 rusqlite = { version = "0.43.0", features = ["bundled"] }
 keyring = { version = "3.6.3", features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust"] }
 ureq = { version = "3.5.2", features = ["json"] }
+# Checks downloaded installers. Already in the tree through the keyring.
+sha2 = "0.10.9"
 
 # Desktop idle time over D-Bus (GNOME and freedesktop). Already in the tree through the keyring.
 [target.'cfg(target_os = "linux")'.dependencies]

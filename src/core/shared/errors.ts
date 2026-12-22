@@ -90,3 +90,15 @@ export class GitHubApiError extends AppError {
 export class BrowserOpenError extends AppError {
 	readonly kind = 'BrowserOpenError' as const;
 }
+
+/** The installer of a new version could not be verified or opened. */
+export class UpdateInstallError extends AppError {
+	readonly kind = 'UpdateInstallError' as const;
+	constructor(
+		message: string,
+		/** `rejected`: the file isn't the one GitHub published. */
+		readonly reason: 'rejected' | 'failed'
+	) {
+		super(message);
+	}
+}

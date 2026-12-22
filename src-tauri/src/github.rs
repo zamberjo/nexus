@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 use crate::secrets;
 
 const DEFAULT_ENDPOINT: &str = "https://api.github.com/graphql";
-const USER_AGENT: &str = "nexus-desktop";
+pub const USER_AGENT: &str = "nexus-desktop";
 
 /// Error serialized to TypeScript, which maps it to the core's typed errors.
 #[derive(Debug, Serialize, PartialEq)]
@@ -88,6 +88,31 @@ fn rest_base(graphql_endpoint: &str) -> String {
         .strip_suffix("/graphql")
         .unwrap_or(graphql_endpoint)
         .to_owned()
+}
+
+/// Base URL of the REST API in use.
+pub fn api_base() -> String {
+    rest_base(&endpoint())
+}
+
+/// The latest published release of a public repository, with its notes in
+/// HTML; `null` if it has none. Sent without the user's token.
+pub fn latest_release(base: &str, repository: &str) -> Result<Value, GitHubError> {
+    let response = ureq::get(format!("{base}/repos/{repository}/releases/latest"))
+        .header("Accept", "application/vnd.github.html+json")
+        .header("User-Agent", USER_AGENT)
+        .config()
+        .http_status_as_error(false)
+        .timeout_global(Some(Duration::from_secs(30)))
+        .build()
+        .call()
+        .map_err(|e| GitHubError::Network {
+            message: e.to_string(),
+        })?;
+    match interpret(response) {
+        Err(GitHubError::Http { status: 404, .. }) => Ok(Value::Null),
+        result => result,
+    }
 }
 
 /// Call to the GitHub REST API (only `rest_call_allowed`) with the keychain
@@ -341,6 +366,26 @@ mod tests {
         assert!(request.contains("authorization: bearer ghp_secret"));
         assert!(request.contains("user-agent: nexus-desktop"));
         assert!(request.contains("query viewer"));
+    }
+
+    #[test]
+    fn the_latest_release_is_asked_for_without_a_token_and_a_404_means_there_is_none() {
+        let (url, request) = serve_once(
+            "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 21\r\n\r\n{\"tag_name\":\"v0.3.0\"}",
+        );
+        let release = latest_release(&rest_base(&url), "acme/app").unwrap();
+        assert_eq!(release, json!({ "tag_name": "v0.3.0" }));
+        let request = request.recv().unwrap().to_ascii_lowercase();
+        assert!(request.starts_with("get /repos/acme/app/releases/latest "));
+        assert!(!request.contains("authorization"));
+
+        let (url, _) = serve_once(
+            "HTTP/1.1 404 Not Found\r\nContent-Type: application/json\r\nContent-Length: 23\r\n\r\n{\"message\":\"Not Found\"}",
+        );
+        assert_eq!(
+            latest_release(&rest_base(&url), "acme/app").unwrap(),
+            Value::Null
+        );
     }
 
     #[test]
