@@ -1,5 +1,5 @@
 import { browser, expect } from '@wdio/globals';
-import { KEY, allByTestId, byTestId, expectTextContent, fillInput, textsOf, appReady, openTimeLog } from '../support';
+import { KEY, allByTestId, byTestId, expectTextContent, fillInput, textsOf, appReady, blur, openTimeLog } from '../support';
 
 /** Adds a block from the detail form. */
 async function addBlock(from: string, to: string, note = ''): Promise<void> {
@@ -69,6 +69,38 @@ describe('Task detail and time blocks', () => {
 		expect((await textsOf('entry-range')).filter((r) => r.includes('en marcha'))).toHaveLength(1);
 		await byTestId('detail-timer').click();
 		await expect(byTestId('timer-resume')).toBeDisplayed();
+	});
+
+	it('«Para hoy» only shows while the task is not in today\'s plan', async () => {
+		await expect(byTestId('detail-plan')).toBeDisplayed();
+		await byTestId('detail-plan').click();
+		await expect(byTestId('detail-plan')).not.toBeExisting();
+		await expect(byTestId('detail-timer')).toBeDisplayed();
+
+		// P has nothing left to do: no duplicate and no error.
+		await blur();
+		await browser.keys('p');
+		await browser.pause(300);
+		await expect(byTestId('detail-error')).not.toBeExisting();
+		await expect(allByTestId('plan-row')).toBeElementsArrayOfSize(1);
+
+		// Reopening the task keeps the button hidden.
+		await browser.keys(KEY.escape);
+		await expect(byTestId('drawer')).not.toBeExisting();
+		await byTestId('task-title').click();
+		await expect(byTestId('detail-timer')).toBeDisplayed();
+		await expect(byTestId('detail-plan')).not.toBeExisting();
+
+		// Out of the plan, it is offered again.
+		await browser.keys(KEY.escape);
+		await expect(byTestId('drawer')).not.toBeExisting();
+		await blur();
+		await browser.keys('j');
+		await expect(byTestId('plan-row')).toHaveAttribute('data-selected', 'true');
+		await browser.keys('p');
+		await expect(allByTestId('plan-row')).toBeElementsArrayOfSize(0);
+		await byTestId('task-title').click();
+		await expect(byTestId('detail-plan')).toBeDisplayed();
 	});
 
 	it('completing the task removes it from Pendientes', async () => {
