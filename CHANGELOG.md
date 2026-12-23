@@ -1,3 +1,19 @@
+## v0.2.0-alpha.15 (2026-12-23)
+
+### Feat
+
+- **updates**: tell when there is a new version and install it (#17)
+- **github-inbox**: let other people's drafts be hidden (#16)
+- **tasks**: offer first the PRs that close no issue yet (#14)
+- **ui**: add keyboard shortcuts to the task detail (#13)
+- **github**: move a reopened task to a configurable column (#11)
+- **ui**: use the Nexus logo everywhere (#12)
+- **ui**: hide «Para hoy» when the task is already planned (#9)
+
+### Fix
+
+- **github-inbox**: name the reviewer and leave out your own activity (#10)
+
 ## v0.2.0-alpha.14 (2026-12-21)
 
 ### Feat
