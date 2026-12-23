@@ -7,7 +7,8 @@ export function shortcutOf(event: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaK
 	// Cmd on macOS acts as Ctrl.
 	if (event.ctrlKey || event.metaKey) parts.push('ctrl');
 	if (event.altKey) parts.push('alt');
-	if (event.shiftKey && event.key.length > 1) parts.push('shift');
+	// With symbols Shift is already in the key (`?`); with letters and named keys it is a different shortcut.
+	if (event.shiftKey && (event.key.length > 1 || /^[a-z]$/i.test(event.key))) parts.push('shift');
 	parts.push(event.key.toLowerCase());
 	return parts.join('+');
 }

@@ -60,6 +60,13 @@ describe('Time formatting', () => {
 });
 
 describe('Keyboard shortcuts', () => {
+	it('Shift with a letter or a named key is another shortcut; with a symbol it is part of the key', () => {
+		expect(shortcutOf(key('E', { shiftKey: true }))).toBe('shift+e');
+		expect(shortcutOf(key('E'))).toBe('e');
+		expect(shortcutOf(key('ArrowRight', { shiftKey: true }))).toBe('shift+arrowright');
+		expect(shortcutOf(key('?', { shiftKey: true }))).toBe('?');
+	});
+
 	const bindings = { 'ctrl+k': 'palette', j: 'down', 'alt+arrowup': 'up' };
 
 	it('normalises modifiers; Cmd counts as Ctrl', () => {

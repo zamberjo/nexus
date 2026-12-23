@@ -67,15 +67,16 @@ export function refreshGitHubInbox(): Promise<void> {
 	return running;
 }
 
-const ACTION_TEXT: Record<'done' | 'mute' | 'snooze', (n: number) => string> = {
+const ACTION_TEXT: Record<'done' | 'mute' | 'snooze' | 'read', (n: number) => string> = {
 	done: (n) => t('githubInbox.toasts.done', n),
 	mute: (n) => t('githubInbox.toasts.mute', n),
-	snooze: (n) => t('githubInbox.toasts.snooze', n)
+	snooze: (n) => t('githubInbox.toasts.snooze', n),
+	read: (n) => t('githubInbox.toasts.read', n)
 };
 
 /**
- * Triage from the UI: applies it, rereads the Inbox and, for done, mute and
- * snooze, shows «Deshacer» (also Ctrl+Z). Says so if it could not be
+ * Triage from the UI: applies it, rereads the Inbox and, for done, mute,
+ * snooze and several marked read at once, shows «Deshacer» (also Ctrl+Z). Says so if it could not be
  * mirrored on GitHub for lack of network.
  */
 export async function triage(keys: readonly string[], action: TriageAction): Promise<AppError | null> {
@@ -88,7 +89,8 @@ export async function triage(keys: readonly string[], action: TriageAction): Pro
 		showToast({ kind: 'error', message: errorMessage(result.error), action: null });
 		return result.error;
 	}
-	if (action.kind === 'done' || action.kind === 'mute' || action.kind === 'snooze') {
+	// Reading one is what opening it does: only a bulk one is worth undoing.
+	if (action.kind === 'done' || action.kind === 'mute' || action.kind === 'snooze' || (action.kind === 'read' && keys.length > 1)) {
 		const queued = result.value.some((r) => r.queued);
 		const message = `${ACTION_TEXT[action.kind](keys.length)}${queued ? t('githubInbox.toasts.queuedSuffix') : ''}`;
 		showUndo(message, async () => {

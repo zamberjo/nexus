@@ -1,4 +1,5 @@
 import type { InboxGroup, InboxItem, InboxReason } from '#core/application/github-inbox/inbox-items';
+import type { InboxEntry } from '#core/application/github-inbox/inbox-view';
 import { t } from './i18n';
 
 /** Label and tone of each Inbox group, in order (1–4). */
@@ -97,6 +98,25 @@ export function whyText(item: InboxItem): string {
 		case 'search':
 			return t('githubInbox.why.search');
 	}
+}
+
+export interface RepositoryEntries {
+	readonly repository: string;
+	readonly entries: readonly InboxEntry[];
+	readonly unread: number;
+}
+
+/** Sorted by name, not by newest item: triaging one must not move the other repositories around. */
+export function byRepository(entries: readonly InboxEntry[]): readonly RepositoryEntries[] {
+	const repositories = new Map<string, InboxEntry[]>();
+	for (const entry of entries) {
+		const list = repositories.get(entry.item.repository);
+		if (list === undefined) repositories.set(entry.item.repository, [entry]);
+		else list.push(entry);
+	}
+	return [...repositories]
+		.sort(([a], [b]) => a.localeCompare(b))
+		.map(([repository, list]) => ({ repository, entries: list, unread: list.filter((e) => e.unread).length }));
 }
 
 /** Reference shown on the row: `owner/repo#n`, or `owner/repo · tag` for a release. */

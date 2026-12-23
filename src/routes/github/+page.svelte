@@ -18,6 +18,7 @@
 		GitPullRequest,
 		GitPullRequestDraft,
 		List,
+		MailOpen,
 		MessageSquare,
 		Play,
 		RefreshCw,
@@ -45,7 +46,7 @@
 	import { planForDay, toggleTaskTimer } from '#ui/task-actions';
 	import { openTask } from '#ui/drawer';
 	import { githubInbox, loadGitHubInbox, refreshGitHubInbox, triage } from '#ui/github-inbox.svelte';
-	import { GROUP_INFO, reasonChip, refOf, returnsAt, snoozeOptions, type ReasonTone } from '#ui/github-inbox-format';
+	import { GROUP_INFO, byRepository, reasonChip, refOf, returnsAt, snoozeOptions, type ReasonTone } from '#ui/github-inbox-format';
 	import { PR_STATE_TONE } from '#ui/tones';
 	import Kbd from '#ui/components/Kbd.svelte';
 	import DatePicker from '#ui/components/DatePicker.svelte';
@@ -73,6 +74,8 @@
 	let selectedKey = $state<string | null>(null);
 	let openKey = $state<string | null>(null);
 	let collapsedGroups = $state<ReadonlySet<InboxGroup>>(new Set());
+	let collapsedRepos = $state<ReadonlySet<string>>(new Set());
+	const repoKey = (group: InboxGroup, repository: string) => `${group}/${repository}`;
 	let snoozeFor = $state<readonly string[] | null>(null);
 	let customDay = $state<string | null>(null);
 	let customTime = $state('09:00');
@@ -124,8 +127,20 @@
 				(q === '' || e.item.title.toLowerCase().includes(q) || refOf(e.item).toLowerCase().includes(q) || (e.item.actor ?? '').toLowerCase().includes(q))
 		);
 	});
-	/** In screen order: items in collapsed groups are skipped by j/k. */
-	const navigable = $derived(view === 'grouped' ? entries.filter((e) => !collapsedGroups.has(e.item.group)) : entries);
+	const grouped = $derived(
+		INBOX_GROUPS.map((group) => {
+			const list = entries.filter((e) => e.item.group === group);
+			return { group, entries: list, unread: list.filter((e) => e.unread).length, repositories: byRepository(list) };
+		}).filter((g) => g.entries.length > 0)
+	);
+	/** In screen order: items in collapsed groups and repositories are skipped by j/k. */
+	const navigable = $derived(
+		view === 'grouped'
+			? grouped
+					.filter((g) => !collapsedGroups.has(g.group))
+					.flatMap((g) => g.repositories.filter((r) => !collapsedRepos.has(repoKey(g.group, r.repository))).flatMap((r) => r.entries))
+			: entries
+	);
 	const selected = $derived(navigable.find((e) => e.item.key === selectedKey) ?? navigable[0] ?? null);
 	const opened = $derived(openKey === null ? null : (entries.find((e) => e.item.key === openKey) ?? null));
 	/** With the panel open the list narrows: icon filters with counters and two-line rows. */
@@ -214,6 +229,29 @@
 		if (openKey !== null && keys.includes(openKey)) openKey = next;
 	}
 
+	type Scope = 'repository' | 'group';
+	const keysOf = (list: readonly InboxEntry[]) => list.map((e) => e.item.key);
+	const inScope = ({ group, repository }: InboxItem, scope: Scope) => entries.filter((e) => e.item.group === group && (scope === 'group' || e.item.repository === repository));
+
+	function readScope(item: InboxItem, scope: Scope) {
+		const list = inScope(item, scope);
+		if (list.some((e) => e.unread)) {
+			void markRead(list);
+			return;
+		}
+		const group = GROUP_INFO[item.group].title;
+		const message = scope === 'group' ? t('githubInbox.toasts.groupNothingUnread', { group }) : t('githubInbox.toasts.nothingUnread', { repo: item.repository, group });
+		showToast({ kind: 'info', message, action: null });
+	}
+
+	const markRead = (list: readonly InboxEntry[]) => triage(list.filter((e) => e.unread).map((e) => e.item.key), { kind: 'read' });
+
+	function toggled<T>(set: ReadonlySet<T>, key: T): ReadonlySet<T> {
+		const next = new Set(set);
+		if (!next.delete(key)) next.add(key);
+		return next;
+	}
+
 	async function snooze(at: number) {
 		const keys = snoozeFor ?? [];
 		snoozeFor = null;
@@ -280,10 +318,12 @@
 		enter: withSelected((e) => void openDetail(e)),
 		o: withSelected((e) => void openOnGitHub(e.item)),
 		e: withSelected((e) => void remove([e.item.key], 'done')),
-		'shift+e': withSelected((e) => void remove(entries.filter((x) => x.item.group === e.item.group).map((x) => x.item.key), 'done')),
-		E: withSelected((e) => void remove(entries.filter((x) => x.item.group === e.item.group).map((x) => x.item.key), 'done')),
+		'shift+e': withSelected((e) => void remove(keysOf(inScope(e.item, 'repository')), 'done')),
+		'alt+e': withSelected((e) => void remove(keysOf(inScope(e.item, 'group')), 'done')),
 		s: withSelected((e) => (snoozeFor = [e.item.key])),
 		m: withSelected((e) => void remove([e.item.key], 'mute')),
+		'shift+u': withSelected((e) => readScope(e.item, 'repository')),
+		'alt+u': withSelected((e) => readScope(e.item, 'group')),
 		u: withSelected((e) => void triage([e.item.key], { kind: e.unread ? 'read' : 'unread' })),
 		p: withSelected((e) => void planToday(e.item)),
 		i: withSelected((e) => {
@@ -382,7 +422,6 @@
 		approved: { label: t('githubInbox.page.review.approved'), icon: CircleCheck, cls: 'text-ok' }
 	} as const;
 
-	const grouped = $derived(INBOX_GROUPS.map((g) => ({ group: g, entries: entries.filter((e) => e.item.group === g) })).filter((g) => groupFilter === null || g.group === groupFilter));
 	const subtitle = $derived(
 		inbox === null
 			? ''
@@ -394,6 +433,7 @@
 		`inline-flex h-[22px] items-center gap-1.5 rounded-md border px-2 text-[12.5px] ${active ? 'border-border-strong bg-elevated font-medium text-text' : 'border-transparent text-text-2 hover:text-text'}`;
 	const smallButton = 'nx-btn nx-btn-secondary nx-btn-sm';
 	const iconButton = 'nx-icon-btn nx-icon-btn-sm';
+	const headerButton = 'inline-flex h-6 flex-none items-center gap-1.5 rounded-md px-2 text-xs text-text-2 hover:bg-hover hover:text-text';
 </script>
 
 <svelte:window onkeydown={onKeydown} />
@@ -552,7 +592,7 @@
 				data-tip={t('githubInbox.page.doneAllTip')}
 				disabled={entries.length === 0}
 				onclick={() => remove(entries.map((e) => e.item.key), 'done')}
-				data-testid="gh-done-all"><Check size={14} strokeWidth={1.75} aria-hidden="true" />{#if !narrow}{t('githubInbox.page.doneAll')} <Kbd keys={['Shift', 'E']} />{/if}</button
+				data-testid="gh-done-all"><Check size={14} strokeWidth={1.75} aria-hidden="true" />{#if !narrow}{t('githubInbox.page.doneAll')}{/if}</button
 			>
 		</div>
 		<div class="flex flex-wrap items-center gap-2 px-5 pb-3">
@@ -739,38 +779,80 @@
 				{#each entries as entry (entry.item.key)}{@render row(entry, true, true)}{/each}
 			</ul>
 		{:else}
-			{#each grouped as { group, entries: list } (group)}
-				{#if list.length > 0}
-					{@const GIcon = GROUP_ICON[group]}
-					{@const folded = collapsedGroups.has(group)}
-					<section data-testid="gh-group" data-group={group}>
-						<div class="flex h-10 items-center gap-2.5 border-y border-border bg-bg px-3.5">
-							<button
-								type="button"
-								class="inline-flex size-5 items-center justify-center rounded-sm text-text-3 hover:bg-hover"
-								aria-label={folded ? t('githubInbox.page.expandGroup', { group: GROUP_INFO[group].title }) : t('githubInbox.page.collapseGroup', { group: GROUP_INFO[group].title })}
-								aria-expanded={!folded}
-								data-tip={folded ? t('githubInbox.page.expandGroupTip') : t('githubInbox.page.collapseGroupTip')}
-								onclick={() => {
-									const next = new Set(collapsedGroups);
-									if (folded) next.delete(group);
-									else next.add(group);
-									collapsedGroups = next;
-								}}
-								data-testid="gh-group-toggle"><ChevronDown size={14} strokeWidth={1.75} class={folded ? '-rotate-90' : ''} /></button
+			{#each grouped as { group, entries: list, unread, repositories } (group)}
+				{@const GIcon = GROUP_ICON[group]}
+				{@const folded = collapsedGroups.has(group)}
+				{@const groupSelected = selected?.item.group === group}
+				<section data-testid="gh-group" data-group={group}>
+					<div class="flex h-10 items-center gap-2.5 border-y border-border bg-bg px-3.5">
+						<button
+							type="button"
+							class="inline-flex size-5 items-center justify-center rounded-sm text-text-3 hover:bg-hover"
+							aria-label={folded ? t('githubInbox.page.expandGroup', { group: GROUP_INFO[group].title }) : t('githubInbox.page.collapseGroup', { group: GROUP_INFO[group].title })}
+							aria-expanded={!folded}
+							data-tip={folded ? t('githubInbox.page.expandGroupTip') : t('githubInbox.page.collapseGroupTip')}
+							onclick={() => (collapsedGroups = toggled(collapsedGroups, group))}
+							data-testid="gh-group-toggle"><ChevronDown size={14} strokeWidth={1.75} class={folded ? '-rotate-90' : ''} /></button
+						>
+						<span class="inline-flex size-[22px] items-center justify-center rounded-[5px]" style="background: color-mix(in srgb, {GROUP_TONE[group]} 14%, transparent)"><GIcon size={14} strokeWidth={1.75} style="color: {GROUP_TONE[group]}" aria-hidden="true" /></span>
+						<h2 class="text-[13px] font-semibold" data-testid="gh-group-title">{GROUP_INFO[group].title}</h2>
+						<span class="num inline-flex h-[18px] min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold {group === 'asks' && list.some((e) => e.urgent) ? 'bg-accent-solid text-on-accent' : 'bg-hover text-text-2'}" data-testid="gh-group-count">{list.length}</span>
+						<span class="text-xs text-text-3">{GROUP_INFO[group].subtitle}</span>
+						<span class="flex-1"></span>
+						{#if unread > 0}
+							<button type="button" class={headerButton} data-tip={t('githubInbox.page.groupReadTip')} aria-label={t('githubInbox.page.groupReadTip')} onclick={() => markRead(list)} data-testid="gh-group-read"
+								><MailOpen size={13} strokeWidth={1.75} aria-hidden="true" />{#if !narrow}{t('githubInbox.page.groupRead')}{#if groupSelected}<Kbd keys={['Alt', 'U']} />{/if}{/if}</button
 							>
-							<span class="inline-flex size-[22px] items-center justify-center rounded-[5px]" style="background: color-mix(in srgb, {GROUP_TONE[group]} 14%, transparent)"><GIcon size={14} strokeWidth={1.75} style="color: {GROUP_TONE[group]}" aria-hidden="true" /></span>
-							<h2 class="text-[13px] font-semibold" data-testid="gh-group-title">{GROUP_INFO[group].title}</h2>
-							<span class="num inline-flex h-[18px] min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold {group === 'asks' && list.some((e) => e.urgent) ? 'bg-accent-solid text-on-accent' : 'bg-hover text-text-2'}" data-testid="gh-group-count">{list.length}</span>
-							<span class="text-xs text-text-3">{GROUP_INFO[group].subtitle}</span>
-							<span class="flex-1"></span>
-							<button type="button" class="inline-flex h-6 items-center gap-1.5 rounded-md px-2 text-xs text-text-2 hover:bg-hover hover:text-text" data-tip={t('githubInbox.page.groupDoneTip')} onclick={() => remove(list.map((e) => e.item.key), 'done')} data-testid="gh-group-done"
-								><Check size={13} strokeWidth={1.75} aria-hidden="true" />{t('githubInbox.page.groupDone')} <Kbd keys={['Shift', 'E']} /></button
-							>
-						</div>
-						{#if !folded}<ul>{#each list as entry (entry.item.key)}{@render row(entry, false, false)}{/each}</ul>{/if}
-					</section>
-				{/if}
+						{/if}
+						<button type="button" class={headerButton} data-tip={t('githubInbox.page.groupDoneTip')} aria-label={t('githubInbox.page.groupDoneTip')} onclick={() => remove(list.map((e) => e.item.key), 'done')} data-testid="gh-group-done"
+							><Check size={13} strokeWidth={1.75} aria-hidden="true" />{#if !narrow}{t('githubInbox.page.groupDone')}{#if groupSelected}<Kbd keys={['Alt', 'E']} />{/if}{/if}</button
+						>
+					</div>
+					{#if !folded}
+						{#each repositories as repo (repo.repository)}
+							{@const key = repoKey(group, repo.repository)}
+							{@const repoFolded = collapsedRepos.has(key)}
+							{@const repoSelected = selected?.item.group === group && selected.item.repository === repo.repository}
+							<section data-testid="gh-repo-group" data-repo={repo.repository}>
+								<div class="flex h-8 items-center gap-2 border-b border-border bg-bg/60 pr-3.5 pl-[42px]">
+									<button
+										type="button"
+										class="inline-flex size-5 flex-none items-center justify-center rounded-sm text-text-3 hover:bg-hover"
+										aria-label={repoFolded ? t('githubInbox.page.expandGroup', { group: repo.repository }) : t('githubInbox.page.collapseGroup', { group: repo.repository })}
+										aria-expanded={!repoFolded}
+										data-tip={repoFolded ? t('githubInbox.page.expandRepoTip') : t('githubInbox.page.collapseRepoTip')}
+										onclick={() => (collapsedRepos = toggled(collapsedRepos, key))}
+										data-testid="gh-repo-group-toggle"><ChevronDown size={13} strokeWidth={1.75} class={repoFolded ? '-rotate-90' : ''} /></button
+									>
+									<h3 class="num min-w-0 truncate text-[12px] font-medium text-text-2" data-testid="gh-repo-group-title">{repo.repository}</h3>
+									<span class="num flex-none text-[11px] text-text-3" data-testid="gh-repo-group-count">{repo.entries.length}</span>
+									{#if repo.unread > 0}<span class="num flex-none text-[11px] text-accent" data-testid="gh-repo-group-unread">{t('githubInbox.page.repoUnread', { count: repo.unread })}</span>{/if}
+									<span class="flex-1"></span>
+									{#if repo.unread > 0}
+										<button
+											type="button"
+											class={headerButton}
+											aria-label={t('githubInbox.page.repoReadTip', { repo: repo.repository })}
+											data-tip={t('githubInbox.page.repoReadTip', { repo: repo.repository })}
+											onclick={() => markRead(repo.entries)}
+											data-testid="gh-repo-group-read"
+											><MailOpen size={13} strokeWidth={1.75} aria-hidden="true" />{#if !narrow}{t('githubInbox.page.groupRead')}{#if repoSelected}<Kbd keys={['Shift', 'U']} />{/if}{/if}</button
+										>
+									{/if}
+									<button
+										type="button"
+										class={headerButton}
+										aria-label={t('githubInbox.page.repoDoneTip', { repo: repo.repository })}
+										data-tip={t('githubInbox.page.repoDoneTip', { repo: repo.repository })}
+										onclick={() => remove(repo.entries.map((e) => e.item.key), 'done')}
+										data-testid="gh-repo-group-done"><Check size={13} strokeWidth={1.75} aria-hidden="true" />{#if !narrow}{t('githubInbox.page.repoDone')}{#if repoSelected}<Kbd keys={['Shift', 'E']} />{/if}{/if}</button
+									>
+								</div>
+								{#if !repoFolded}<ul>{#each repo.entries as entry (entry.item.key)}{@render row(entry, false, false)}{/each}</ul>{/if}
+							</section>
+						{/each}
+					{/if}
+				</section>
 			{/each}
 		{/if}
 	</div>
@@ -780,6 +862,9 @@
 		<span class="inline-flex items-center gap-1.5"><Kbd keys={['↵']} /> {t('githubInbox.hints.detail')}</span>
 		<span class="inline-flex items-center gap-1.5"><Kbd keys={['o']} /> {t('githubInbox.hints.openOnGitHub')}</span>
 		<span class="inline-flex items-center gap-1.5"><Kbd keys={['e']} /> {t('githubInbox.hints.done')}</span>
+		<span class="inline-flex items-center gap-1.5"><Kbd keys={['u']} /> {t('githubInbox.hints.read')}</span>
+		<span class="inline-flex items-center gap-1.5"><Kbd keys={['Shift', 'e', 'u']} /> {t('githubInbox.hints.repository')}</span>
+		<span class="inline-flex items-center gap-1.5"><Kbd keys={['Alt', 'e', 'u']} /> {t('githubInbox.hints.group')}</span>
 		<span class="inline-flex items-center gap-1.5"><Kbd keys={['s']} /> {t('githubInbox.hints.snooze')}</span>
 		<span class="inline-flex items-center gap-1.5"><Kbd keys={['m']} /> {t('githubInbox.hints.mute')}</span>
 		<span class="inline-flex items-center gap-1.5"><Kbd keys={['p']} /> {t('githubInbox.hints.planToday')}</span>
