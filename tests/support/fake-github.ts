@@ -87,6 +87,7 @@ export interface FakeSearchItem {
 	readonly assignees?: readonly string[];
 	readonly lastComment?: { readonly author: string; readonly createdAt: string };
 	readonly assignedBy?: string;
+	readonly assignedAt?: string;
 	readonly isDraft?: boolean;
 	readonly reviewDecision?: 'REVIEW_REQUIRED' | 'CHANGES_REQUESTED' | 'APPROVED' | null;
 	readonly mergeable?: 'MERGEABLE' | 'CONFLICTING' | 'UNKNOWN';
@@ -708,13 +709,16 @@ function searchNode(i: FakeSearchItem): unknown {
 		assignees: { nodes: (i.assignees ?? []).map((login) => ({ login })) },
 		comments: { nodes: i.lastComment === undefined ? [] : [{ createdAt: i.lastComment.createdAt, author: { login: i.lastComment.author } }] }
 	};
-	if (i.type === 'Issue') return { ...common, timelineItems: { nodes: i.assignedBy === undefined ? [] : [{ actor: { login: i.assignedBy } }] } };
+	if (i.type === 'Issue') return { ...common, timelineItems: { nodes: i.assignedBy === undefined ? [] : [{ createdAt: i.assignedAt ?? i.createdAt ?? i.updatedAt, actor: { login: i.assignedBy } }] } };
 	return {
 		...common,
 		isDraft: i.isDraft ?? false,
 		reviewDecision: i.reviewDecision ?? null,
 		mergeable: i.mergeable ?? 'MERGEABLE',
 		baseRefName: i.baseRefName ?? 'main',
+		latestOpinionatedReviews: {
+			nodes: [...new Map((i.reviews ?? []).filter((r) => r.state !== 'COMMENTED').map((r) => [r.author, r])).values()].map((r) => ({ state: r.state, author: { login: r.author } }))
+		},
 		reviewRequests: {
 			nodes: (i.reviewRequests ?? []).map((r) => ({ requestedReviewer: 'login' in r ? { __typename: 'User', login: r.login } : { __typename: 'Team', combinedSlug: r.team } }))
 		},

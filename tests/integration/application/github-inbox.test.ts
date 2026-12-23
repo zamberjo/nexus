@@ -97,6 +97,31 @@ describe('GitHub Inbox: what needs your attention', () => {
 		expect(inbox.view.counts).toEqual({ asks: 4, my_prs: 5, waiting: 2, following: 0 });
 	});
 
+	it('who asked for it is the reviewer, never you, even if the last comment is yours', async () => {
+		const mine = { lastComment: { author: 'Octo-Nexus', createdAt: '2026-12-10T11:30:00Z' } };
+		const review = (author: string, state: 'APPROVED' | 'CHANGES_REQUESTED' | 'COMMENTED') => ({ author, state, createdAt: '2026-12-10T10:00:00Z', bodyHtml: '' });
+		github.searches.splice(
+			0,
+			github.searches.length,
+			{ match: 'mentions:@me', items: [issue(398, 'Migrar cola', { ...mine, author: 'octo-nexus' })] },
+			{
+				match: 'author:@me',
+				items: [
+					pr(427, 'Cola', { ...mine, reviewDecision: 'CHANGES_REQUESTED', reviews: [review('jlopez', 'CHANGES_REQUESTED'), review('cperez', 'APPROVED'), review('jlopez', 'COMMENTED')] }),
+					pr(1222, 'Contraste', { ...mine, reviewDecision: 'APPROVED', reviews: [review('cperez', 'APPROVED')] }),
+					pr(433, 'Cachear', { ...mine, unresolvedThreadsLastBy: ['cperez'] })
+				]
+			}
+		);
+		const inbox = unwrap(await nexus.inbox.refresh.execute());
+		expect(Object.fromEntries(inbox.view.entries.map((e) => [e.item.key, e.item.actor]))).toEqual({
+			'acme/api#398': null,
+			'acme/api#427': 'jlopez',
+			'acme/api#1222': 'cperez',
+			'acme/api#433': null
+		});
+	});
+
 	it('an unread mention or review request is urgent; an assignment is not', async () => {
 		const inbox = unwrap(await nexus.inbox.refresh.execute());
 		expect([inbox.view.urgent, inbox.view.unread]).toEqual([3, 11]);
@@ -113,6 +138,42 @@ describe('GitHub Inbox: what needs your attention', () => {
 		expect(offline.view.entries).toHaveLength(11);
 		expect(offline.fetchedAtEpochMs).toBe(at(NOW).epochMs);
 		github = await FakeGitHub.start();
+	});
+});
+
+describe('GitHub Inbox: what you did yourself', () => {
+	const ASSIGNED = '2026-12-10T09:00:00Z';
+	const comment = (author: string, createdAt: string) => ({ lastComment: { author, createdAt }, updatedAt: createdAt });
+
+	it('an issue you assigned to yourself only shows once someone else comments on it afterwards', async () => {
+		const own = { assignedBy: 'Octo-Nexus', assignedAt: ASSIGNED };
+		github.searches.push({
+			match: 'assignee:@me',
+			items: [
+				issue(1, 'Sin novedades', own),
+				issue(2, 'Comentada antes de asignármela', { ...own, ...comment('jlopez', '2026-12-10T08:00:00Z') }),
+				issue(3, 'Comentada por mí', { ...own, ...comment('octo-nexus', '2026-12-10T10:00:00Z') }),
+				issue(4, 'Comentada por otra persona', { ...own, ...comment('jlopez', '2026-12-10T10:00:00Z') }),
+				issue(5, 'Asignada por otra persona', { assignedBy: 'asantos' })
+			]
+		});
+		const { view } = unwrap(await nexus.inbox.refresh.execute());
+		expect(view.entries.map((e) => [e.item.key, e.item.reason.kind, e.item.actor]).sort()).toEqual([
+			['acme/api#4', 'commented', 'jlopez'],
+			['acme/api#5', 'assigned', 'asantos']
+		]);
+	});
+
+	it('your comment leaves the item read, until someone else answers or you mark it unread', async () => {
+		const mention = (author: string, createdAt: string) => issue(398, 'Migrar cola', comment(author, createdAt));
+		github.searches.push({ match: 'mentions:@me', items: [mention('octo-nexus', '2026-12-10T10:00:00Z')] });
+		const unread = async () => unwrap(await nexus.inbox.refresh.execute()).view.entries.map((e) => e.unread);
+		expect(await unread()).toEqual([false]);
+		unwrap(await nexus.inbox.triage.execute(['acme/api#398'], { kind: 'unread' }));
+		expect(await unread()).toEqual([true]);
+		unwrap(await nexus.inbox.triage.execute(['acme/api#398'], { kind: 'read' }));
+		github.searches[0]!.items[0] = mention('jlopez', '2026-12-10T11:00:00Z');
+		expect(await unread()).toEqual([true]);
 	});
 });
 

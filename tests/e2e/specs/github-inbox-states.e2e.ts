@@ -1,6 +1,6 @@
 import { browser, expect } from '@wdio/globals';
 import type { FakeSearchItem } from '../../support/fake-github';
-import { KEY, allByTestId, appReady, blur, byTestId, connectGitHub, fakeGitHub } from '../support';
+import { KEY, allByTestId, appReady, blur, byTestId, connectGitHub, fakeGitHub, reloadApp } from '../support';
 
 const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
 
@@ -108,5 +108,24 @@ describe('GitHub Inbox: open panel, repos, all caught up and snoozed', () => {
 		await byTestId('gh-snoozed-back').click();
 		await browser.waitUntil(async () => (await rowKeys()).includes(snoozed), { timeoutMsg: 'the unsnoozed item did not come back' });
 		await expect(byTestId('gh-empty')).not.toExist();
+	});
+
+	it('what you did yourself is not news: a self-assigned issue stays out until someone comments, and your comment leaves the item read', async () => {
+		const own: FakeSearchItem = { type: 'Issue', id: 'I_50', number: 50, title: 'Me la asigno yo', repository: 'acme/api', updatedAt: ago(20), assignedBy: 'octo-nexus', assignedAt: ago(20) };
+		const answered: FakeSearchItem = { ...mention, id: 'I_51', number: 51, title: 'Ya he contestado', updatedAt: ago(3), lastComment: { author: 'octo-nexus', createdAt: ago(3) } };
+		const [, mentions, assignments] = fakeGitHub().searches;
+		mentions!.items.push(answered);
+		assignments!.items.push(own);
+		await reloadApp();
+		await browser.waitUntil(async () => (await rowKeys()).includes('acme/api#51'), { timeout: 15_000, timeoutMsg: 'the refresh never arrived' });
+		await expect(browser.$('[data-testid="gh-row"][data-key="acme/api#51"]')).toHaveAttribute('data-unread', 'false');
+		expect(await rowKeys()).not.toContain('acme/api#50');
+
+		assignments!.items.splice(assignments!.items.indexOf(own), 1, { ...own, updatedAt: ago(1), lastComment: { author: 'jlopez', createdAt: ago(1) } });
+		await reloadApp();
+		const row = browser.$('[data-testid="gh-row"][data-key="acme/api#50"]');
+		await expect(row).toBeDisplayed({ wait: 15_000 });
+		await expect(row).toHaveAttribute('data-unread', 'true');
+		await expect(row.$('[data-testid="gh-reason"]')).toHaveText('Comentario nuevo');
 	});
 });

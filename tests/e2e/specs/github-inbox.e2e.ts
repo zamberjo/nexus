@@ -27,7 +27,7 @@ const changes: FakeSearchItem = {
 	repository: 'acme/api',
 	updatedAt: ago(60),
 	reviewDecision: 'CHANGES_REQUESTED',
-	lastComment: { author: 'jlopez', createdAt: ago(60) },
+	lastComment: { author: 'octo-nexus', createdAt: ago(60) },
 	// Closes the assigned issue, which is a task of the Project.
 	linkedIssues: [{ repository: 'acme/api', number: 1236, title: 'Error 500 al exportar en Safari' }],
 	bodyHtml: '<p>Añade reintentos.</p>',
@@ -157,7 +157,7 @@ describe('GitHub Inbox', () => {
 		await browser.waitUntil(async () => (await allByTestId('gh-comment')).length === 2, { timeoutMsg: 'the conversation never loaded' });
 		// Opening the detail marks it as read: nothing is urgent any more and the counter turns grey with what is still unread.
 		await expect(byTestId('nav-github-count')).toHaveAttribute('data-urgent', 'false');
-		await expect(byTestId('nav-github-count')).toHaveText('2');
+		await expect(byTestId('nav-github-count')).toHaveText('1');
 		await byTestId('gh-comment-input').setValue('Lo miro ahora');
 		await browser.keys([KEY.ctrl, KEY.enter]);
 		await browser.waitUntil(async () => fakeGitHub().comments.some((c) => c.subjectId === 'I_398' && c.body === 'Lo miro ahora'), { timeoutMsg: 'the comment never reached GitHub' });
@@ -173,6 +173,7 @@ describe('GitHub Inbox', () => {
 		await expect(browser.$('[data-testid="gh-row"][data-key="acme/api#427"] [data-testid="gh-linked"]')).toHaveText('→ acme/api#1236');
 		await browser.$('[data-testid="gh-row"][data-key="acme/api#427"] [data-testid="gh-title"]').click();
 		await expect(byTestId('gh-drawer')).toHaveAttribute('data-key', 'acme/api#427');
+		await expect(byTestId('gh-drawer-why')).toHaveText(expect.stringContaining('@jlopez pidió cambios en tu PR'));
 		await expect(byTestId('gh-drawer-linked-issue')).toHaveAttribute('data-key', 'acme/api#1236');
 		await expect(byTestId('gh-drawer-linked-open')).toHaveText('Abrir tarea');
 		await browser.waitUntil(async () => (await textsOf('gh-review-state')).includes('Pidió cambios'), { timeoutMsg: 'the review never showed' });
