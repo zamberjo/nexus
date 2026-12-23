@@ -66,7 +66,6 @@ describe('Linking a recent PR', () => {
 
 	it('the one already linked is not offered again', async () => {
 		await byTestId('detail-link-pr').click();
-		// Reopening the list goes back to the unlinked ones.
 		await expect(allByTestId('recent-pr')).toBeElementsArrayOfSize(1);
 		expect(await textsOf('recent-pr-title')).toEqual(['Refactor viejo']);
 	});

@@ -174,7 +174,6 @@
 	/** Recent PRs to link: `null` while the list is closed. */
 	let recentPrs = $state<{ state: 'loading' } | { state: 'error'; message: string } | { state: 'ready'; list: readonly RecentPullRequest[] } | null>(null);
 
-	/** The list starts with the PRs that close no issue yet; "Mostrar todos" adds the rest. */
 	let allRecentPrs = $state(false);
 
 	async function toggleRecentPrs() {
