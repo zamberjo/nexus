@@ -15,7 +15,17 @@ export interface FakeViewer {
 
 export type FakeProjectField =
 	| { readonly id: string; readonly name: string; readonly dataType: 'SINGLE_SELECT'; readonly options: readonly { id: string; name: string }[] }
-	| { readonly id: string; readonly name: string; readonly dataType: 'NUMBER' | 'TEXT' | 'DATE' | 'ITERATION' };
+	| { readonly id: string; readonly name: string; readonly dataType: 'NUMBER' | 'TEXT' | 'DATE' }
+	| {
+			readonly id: string;
+			readonly name: string;
+			readonly dataType: 'ITERATION';
+			/** `startDate` as `YYYY-MM-DD` and `duration` in days. */
+			readonly configuration?: {
+				readonly iterations: readonly { readonly title: string; readonly startDate: string; readonly duration: number }[];
+				readonly completedIterations: readonly { readonly title: string; readonly startDate: string; readonly duration: number }[];
+			};
+	  };
 
 /** Project v2. Those owned by a `User` show up as the viewer's own; those owned by an `Organization`, under that organization. */
 export interface FakeProject {

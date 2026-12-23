@@ -1,3 +1,4 @@
+import type { ProjectIteration } from './project-iterations';
 import type { AsyncResult } from '../../shared/result';
 import type { PullRequestState } from '../../domain/task/linked-pull-request';
 import type {
@@ -49,11 +50,12 @@ export interface GitHubSelectOption {
 	readonly name: string;
 }
 
-/** Project custom fields Nexus can use. Other types (text, date, iteration) are left out. */
+/** Project custom fields Nexus can use. Other types (text, date) are left out. */
 export interface GitHubProjectFields {
 	readonly project: GitHubProjectSummary;
 	readonly singleSelectFields: readonly { readonly id: string; readonly name: string; readonly options: readonly GitHubSelectOption[] }[];
 	readonly numberFields: readonly { readonly id: string; readonly name: string }[];
+	readonly iterations: readonly ProjectIteration[];
 }
 
 /** PR that will close the issue on merge (`closedByPullRequestsReferences`). */

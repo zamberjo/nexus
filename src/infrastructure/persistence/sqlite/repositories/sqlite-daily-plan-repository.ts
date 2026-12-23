@@ -54,6 +54,15 @@ export class SqliteDailyPlanRepository implements DailyPlanRepository {
 		return this.findOne('plan_date = ?', [date.iso]);
 	}
 
+	async findBetween(from: LocalDate, to: LocalDate): AsyncResult<readonly DailyPlan[], StorageError> {
+		const range = [from.iso, to.iso];
+		const plans = await this.db.select('SELECT plan_date, capacity_minutes, created_at, updated_at FROM daily_plans WHERE plan_date BETWEEN ? AND ? ORDER BY plan_date', range);
+		if (plans.isErr()) return err(plans.error);
+		const items = await this.db.select('SELECT plan_date, task_id FROM daily_plan_items WHERE plan_date BETWEEN ? AND ? ORDER BY plan_date, position', range);
+		if (items.isErr()) return err(items.error);
+		return combineAll(plans.value.map((row) => toDailyPlan(row, items.value.filter((item) => item['plan_date'] === row['plan_date']))));
+	}
+
 	async findLatestBefore(date: LocalDate): AsyncResult<DailyPlan | null, StorageError> {
 		return this.findOne('plan_date < ? ORDER BY plan_date DESC LIMIT 1', [date.iso]);
 	}

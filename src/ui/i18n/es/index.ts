@@ -8,12 +8,14 @@ import { githubInbox } from './githubInbox';
 import { settings } from './settings';
 import { shell } from './shell';
 import { labels } from './labels';
+import { week } from './week';
 
 /** Spanish catalog, one section per screen or shared area. */
 export const es = {
 	common,
 	labels,
 	today,
+	week,
 	inbox,
 	kanban,
 	estimate,

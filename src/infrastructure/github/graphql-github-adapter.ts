@@ -1,3 +1,4 @@
+import type { ProjectIteration } from '#core/application/ports/project-iterations';
 import { combineAll, err, ok, type AsyncResult, type Result } from '#core/shared/result';
 import { GitHubApiError } from '#core/shared/errors';
 import type { GitHubComment, GitHubError, GitHubIssueConversation, GitHubPort, GitHubProjectFields, GitHubProjectItem, GitHubProjectListing, GitHubProjectSummary, GitHubPullRequest, GitHubSelectOption, GitHubViewer, RecentPullRequest } from '#core/application/ports/github';
@@ -212,6 +213,7 @@ const PROJECT_FIELDS_QUERY = `query ProjectFields($id: ID!) {
         nodes {
           ... on ProjectV2FieldCommon { id name dataType }
           ... on ProjectV2SingleSelectField { options { id name } }
+          ... on ProjectV2IterationField { configuration { iterations { title startDate duration } completedIterations { title startDate duration } } }
         }
       }
     }
@@ -469,22 +471,37 @@ export class GraphQLGitHubAdapter implements GitHubPort {
 			return toSummary(node).andThen((project) => {
 				const singleSelectFields: { id: string; name: string; options: GitHubSelectOption[] }[] = [];
 				const numberFields: { id: string; name: string }[] = [];
+				const iterations: ProjectIteration[] = [];
 				for (const f of nodes(field(node, 'fields'))) {
 					const id = field(f, 'id');
 					const name = field(f, 'name');
 					const dataType = field(f, 'dataType');
 					if (typeof id !== 'string' || typeof name !== 'string') continue;
 					if (dataType === 'NUMBER') numberFields.push({ id, name });
+					if (dataType === 'ITERATION') iterations.push(...toIterations(name, field(f, 'configuration')));
 					if (dataType === 'SINGLE_SELECT') {
 						const options = toOptions(field(f, 'options'));
 						if (options.isErr()) return err(options.error);
 						singleSelectFields.push({ id, name, options: options.value });
 					}
 				}
-				return ok({ project, singleSelectFields, numberFields });
+				return ok({ project, singleSelectFields, numberFields, iterations });
 			});
 		});
 	}
+}
+
+function toIterations(fieldName: string, configuration: unknown): ProjectIteration[] {
+	const lists = [field(configuration, 'completedIterations'), field(configuration, 'iterations')];
+	return lists
+		.flatMap((list): unknown[] => (Array.isArray(list) ? list : []))
+		.flatMap((i) => {
+			const title = field(i, 'title');
+			const startDate = field(i, 'startDate');
+			const days = field(i, 'duration');
+			return typeof title === 'string' && typeof startDate === 'string' && typeof days === 'number' && days > 0 ? [{ fieldName, title, startDate, days }] : [];
+		})
+		.sort((a, b) => a.startDate.localeCompare(b.startDate));
 }
 
 function toSummary(node: unknown): Result<GitHubProjectSummary, GitHubError> {

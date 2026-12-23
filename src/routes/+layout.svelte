@@ -7,7 +7,7 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { WifiOff, Bell, Plus, Gauge, Bookmark, Inbox as InboxIcon, X, CalendarDays, KanbanSquare, PanelLeftClose, PanelLeftOpen, Search, Settings, CircleCheck, Download, RefreshCw, TriangleAlert } from '@lucide/svelte';
+	import { WifiOff, Bell, Plus, Gauge, Bookmark, Inbox as InboxIcon, X, CalendarDays, KanbanSquare, PanelLeftClose, PanelLeftOpen, Search, Settings, CircleCheck, Download, RefreshCw, TriangleAlert, CalendarRange } from '@lucide/svelte';
 	import type { GitHubProjectConfig } from '#core/domain/project/github-project-config';
 	import type { GitHubConnection } from '#core/application/github/github-connection';
 	import { startAutoSync } from '#ui/auto-sync';
@@ -143,6 +143,7 @@
 		'alt+3': () => void goto('/kanban'),
 		'alt+4': () => void goto('/github'),
 		'alt+5': () => void goto('/estimate'),
+		'alt+6': () => void goto('/week'),
 		'ctrl+,': () => void goto('/settings'),
 		'ctrl+.': () => void toggleTimer(),
 		'ctrl+b': () => (collapsed = !collapsed),
@@ -184,6 +185,8 @@
 	const crumb = $derived(
 		path === '/' || path === ''
 			? [t('shell.crumb.today')]
+			: path.startsWith('/week')
+				? [t('shell.crumb.week')]
 			: path.startsWith('/inbox')
 				? [t('shell.crumb.inbox'), ...(currentSaved === null ? [] : [currentSaved.name])]
 				: path.startsWith('/kanban')
@@ -246,6 +249,10 @@
 		<a href="/" class={navItem(path === '/')} data-testid="nav-home" data-tip={t('shell.nav.todayTip')}>
 			<CalendarDays size={15} strokeWidth={1.75} class="flex-none" aria-hidden="true" />
 			{#if !collapsed}<span class="flex-1 truncate">{t('shell.nav.today')}</span><Kbd keys={['Alt', '1']} />{/if}
+		</a>
+		<a href="/week" class={navItem(path.startsWith('/week'))} data-testid="nav-week" data-tip={t('shell.nav.weekTip')}>
+			<CalendarRange size={15} strokeWidth={1.75} class="flex-none" aria-hidden="true" />
+			{#if !collapsed}<span class="flex-1 truncate">{t('shell.nav.week')}</span><Kbd keys={['Alt', '6']} />{/if}
 		</a>
 
 		<a href="/inbox" class={navItem(path.startsWith('/inbox') && currentSaved === null)} data-testid="nav-inbox" data-tip={t('shell.nav.inboxTip')}>
