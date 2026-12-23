@@ -1,4 +1,3 @@
-/** How far the detail scrolls with a key: a few lines, almost a screen (so a couple of lines stay as reference) or all the way. */
 export type ScrollStep = 'line-up' | 'line-down' | 'page-up' | 'page-down' | 'start' | 'end';
 
 const LINE_PX = 64;
@@ -11,7 +10,6 @@ export function scrollTarget(box: Pick<HTMLElement, 'scrollTop' | 'scrollHeight'
 	return Math.min(Math.max(target, 0), max);
 }
 
-/** The closest ancestor that scrolls vertically: the drawer or the full-screen page. */
 export function scrollParent(element: HTMLElement | null): HTMLElement | null {
 	for (let el = element?.parentElement ?? null; el !== null; el = el.parentElement) {
 		if (/auto|scroll/.test(getComputedStyle(el).overflowY)) return el;

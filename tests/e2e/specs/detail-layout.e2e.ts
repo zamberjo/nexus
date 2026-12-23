@@ -155,7 +155,6 @@ describe('Task detail: header, order and actions', () => {
 		await browser.keys(KEY.pageDown);
 		await browser.waitUntil(async () => (await scrollTop()) > 64, { timeoutMsg: 'Page Down did not scroll the panel' });
 		await browser.keys(KEY.home);
-		// The list under the panel keeps its place: the keys belong to the detail.
 		await expect(byTestId('detail-title')).toHaveText('Migrar usuarios');
 
 		await blur();
