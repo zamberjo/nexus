@@ -158,7 +158,6 @@ export class FakeGitHub {
 	/** Posted comments (`addComment`) and what was closed (`closeIssue`/`closePullRequest`). */
 	readonly comments: { subjectId: string; body: string }[] = [];
 	readonly closed: string[] = [];
-	/** Latest release of Nexus itself, with its only installer; `null`: none published. */
 	appRelease: { readonly tag: string; readonly notesHtml: string; readonly file: { readonly name: string; readonly content: string; readonly sha256: string } } | null = null;
 	/** Maximum items per page in `ProjectItems`, on top of the `first` the query asks for. */
 	itemsPageSize = 100;
@@ -369,7 +368,6 @@ export class FakeGitHub {
 		return new Promise((resolve) => this.server.close(() => resolve()));
 	}
 
-	/** `GET /repos/{owner}/{repo}/releases/latest` and the download of its file. Public: no token. */
 	private handleAppRelease(req: IncomingMessage, res: ServerResponse): void {
 		const release = this.appRelease;
 		if (release === null) return send(res, 404, { message: 'Not Found' });

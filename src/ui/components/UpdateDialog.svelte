@@ -6,9 +6,8 @@
 	import { t } from '../i18n';
 
 	/**
-	 * New version of the app: its notes and the button that downloads the
-	 * installer and opens it. The new version only runs after quitting, and with
-	 * a tray closing the window doesn't quit, so the last step offers to do it.
+	 * The new version only runs after quitting, and with a tray closing the
+	 * window doesn't quit, so the last step offers to do it.
 	 */
 	let { onquit }: { onquit: () => Promise<void> } = $props();
 	let panel = $state<HTMLElement | null>(null);

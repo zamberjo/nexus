@@ -3,10 +3,8 @@ import { nexus } from './nexus';
 import { errorMessage } from './error-message';
 import { showToast } from './toasts.svelte';
 
-/** How often the app looks for a new version while it is open. */
 export const UPDATE_CHECK_MS = 6 * 60 * 60_000;
 
-/** New version of the app: what is available, whether its dialog is open and how far the installation is. */
 export const updates = $state<{
 	available: AvailableUpdate | null;
 	open: boolean;
@@ -26,7 +24,6 @@ export async function checkForUpdate(): Promise<void> {
 	updates.available = found.value;
 }
 
-/** Downloads and opens the installer; where the app can't install, opens the release page. */
 export async function startUpdate(): Promise<void> {
 	const update = updates.available;
 	if (update === null || updates.install.state === 'downloading') return;

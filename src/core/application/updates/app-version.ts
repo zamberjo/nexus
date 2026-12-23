@@ -4,7 +4,6 @@ import { ValueObject } from '../../shared/value-object';
 
 const SEMVER = /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/;
 
-/** App version, ordered by the Semantic Versioning rules (`0.2.0-alpha.9` < `0.2.0-alpha.10` < `0.2.0`). */
 export class AppVersion extends ValueObject<{ readonly text: string }> {
 	private constructor(
 		text: string,
@@ -14,7 +13,6 @@ export class AppVersion extends ValueObject<{ readonly text: string }> {
 		super({ text });
 	}
 
-	/** Takes a version or its tag (`v0.2.0`). */
 	static parse(raw: string): Result<AppVersion, ValidationError> {
 		const match = SEMVER.exec(raw.trim());
 		if (match === null) return err(new ValidationError('version', `"${raw}" is not a semantic version`));
@@ -34,7 +32,6 @@ export class AppVersion extends ValueObject<{ readonly text: string }> {
 		for (const [i, n] of this.numbers.entries()) {
 			if (n !== other.numbers[i]) return n - other.numbers[i]!;
 		}
-		// A version without a prerelease comes after all of its prereleases.
 		if (this.prerelease.length === 0 || other.prerelease.length === 0) return other.prerelease.length - this.prerelease.length;
 		for (const [i, part] of this.prerelease.entries()) {
 			const theirs = other.prerelease[i];
@@ -45,7 +42,6 @@ export class AppVersion extends ValueObject<{ readonly text: string }> {
 	}
 }
 
-/** Numeric identifiers compare as numbers and come before the alphanumeric ones. */
 function comparePart(a: string, b: string): number {
 	const [x, y] = [a, b].map((part) => (/^\d+$/.test(part) ? Number(part) : null)) as [number | null, number | null];
 	if (x !== null && y !== null) return x - y;

@@ -6,7 +6,6 @@ import { AppVersion } from './app-version';
 
 export interface AvailableUpdate {
 	readonly version: string;
-	/** Release page on GitHub. */
 	readonly url: string;
 	readonly notesHtml: string;
 	/** `null` if this installation can't be updated from the app: the release page has the files. */
@@ -32,7 +31,6 @@ function installerFor(release: AppRelease, appPackage: AppPackage | null): Insta
 	return file === undefined || file.sha256 === null ? null : { url: file.url, sha256: file.sha256 };
 }
 
-/** Is there a release newer than the running version? `null` if not. */
 export class CheckForUpdate {
 	constructor(private readonly updates: AppUpdatesPort) {}
 
@@ -49,7 +47,6 @@ export class CheckForUpdate {
 	}
 }
 
-/** Downloads and opens the installer of an update; the system takes it from there. */
 export class InstallUpdate {
 	constructor(private readonly updates: AppUpdatesPort) {}
 

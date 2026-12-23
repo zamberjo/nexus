@@ -3,7 +3,6 @@ import { NetworkError, type StorageError, type UpdateInstallError } from '#core/
 import type { AppBuild, AppRelease, AppUpdatesPort, Installer } from '#core/application/ports/app-updates';
 import type { GitHubError } from '#core/application/ports/github';
 
-/** Installed version and latest release set by the test (the real ones are covered by Rust tests and the e2e suite). */
 export class FixedUpdates implements AppUpdatesPort {
 	readonly installed: Installer[] = [];
 	offline = false;

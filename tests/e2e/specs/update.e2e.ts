@@ -12,10 +12,6 @@ function publish(tag: string, sha256: string) {
 	fakeGitHub().appRelease = { tag, notesHtml: '<h3>Novedades</h3><ul><li>Vista de semana</li></ul>', file: { name: 'Nexus_linux_amd64.deb', content: INSTALLER, sha256 } };
 }
 
-/**
- * A newer release on GitHub shows a notice in the sidebar; its dialog shows
- * the notes, downloads the installer, checks it and opens it, and quits the app.
- */
 describe('New version of the app', () => {
 	before(async () => {
 		await appReady();

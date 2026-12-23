@@ -9,7 +9,6 @@ import type { Invoke } from '../persistence/sqlite/tauri-sql-database';
 
 const PACKAGES: readonly AppPackage[] = ['deb', 'rpm', 'appimage', 'nsis', 'dmg'];
 
-/** App updates through the commands in `src-tauri/src/updates.rs`. */
 export class TauriAppUpdates implements AppUpdatesPort {
 	constructor(private readonly invoke: Invoke = tauriInvoke) {}
 
@@ -42,7 +41,6 @@ export class TauriAppUpdates implements AppUpdatesPort {
 	}
 }
 
-/** GitHub's REST release (`GET /repos/{owner}/{repo}/releases/latest`). */
 export function toRelease(raw: unknown): Result<AppRelease | null, GitHubApiError> {
 	if (raw === null) return ok(null);
 	const tag = field(raw, 'tag_name');

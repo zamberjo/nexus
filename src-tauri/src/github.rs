@@ -90,13 +90,11 @@ fn rest_base(graphql_endpoint: &str) -> String {
         .to_owned()
 }
 
-/// Base URL of the REST API in use.
 pub fn api_base() -> String {
     rest_base(&endpoint())
 }
 
-/// The latest published release of a public repository, with its notes in
-/// HTML; `null` if it has none. Sent without the user's token.
+/// Sent without the user's token: the repository is public.
 pub fn latest_release(base: &str, repository: &str) -> Result<Value, GitHubError> {
     let response = ureq::get(format!("{base}/repos/{repository}/releases/latest"))
         .header("Accept", "application/vnd.github.html+json")

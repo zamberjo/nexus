@@ -22,7 +22,6 @@ const DOWNLOADS: &str = "https://github.com/zamberjo/nexus/releases/download/";
 /// Installers are around 10 MB (the AppImage, 80 MB): anything larger is not ours.
 const MAX_INSTALLER_BYTES: u64 = 300 * 1024 * 1024;
 
-/// Error serialized to TypeScript (`TauriAppUpdates`).
 #[derive(Debug, Serialize, PartialEq)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum InstallError {
@@ -37,7 +36,6 @@ fn failed(e: impl ToString) -> InstallError {
     }
 }
 
-/// Version running and how it was installed (`null` in a development build).
 #[derive(Debug, Serialize)]
 pub struct AppBuild {
     version: String,
@@ -69,8 +67,6 @@ pub fn app_build(app: tauri::AppHandle) -> AppBuild {
     }
 }
 
-/// The latest published release, as GitHub's REST API returns it, with its
-/// notes in HTML; `null` if there is none. The repository is public: no token.
 #[tauri::command]
 pub async fn latest_release() -> Result<Value, GitHubError> {
     tauri::async_runtime::spawn_blocking(|| github::latest_release(&github::api_base(), REPOSITORY))
@@ -80,8 +76,7 @@ pub async fn latest_release() -> Result<Value, GitHubError> {
         })?
 }
 
-/// File name of an installer URL, if the URL is one of this repository's
-/// release files. `test_base` also admits the fake GitHub of the e2e tests.
+/// `test_base` also admits the fake GitHub of the e2e tests.
 fn installer_name<'a>(url: &'a str, test_base: Option<&str>) -> Option<&'a str> {
     let test_prefix = test_base.map(|base| format!("{base}/releases/download/"));
     let path = url
@@ -97,7 +92,6 @@ fn installer_name<'a>(url: &'a str, test_base: Option<&str>) -> Option<&'a str> 
     (plain(tag) && plain(name)).then_some(name)
 }
 
-/// Downloads `url` into `dir` and checks its SHA-256. A file that doesn't match is deleted.
 fn download(url: &str, name: &str, sha256: &str, dir: &Path) -> Result<PathBuf, InstallError> {
     let network = |e: &dyn std::fmt::Display| InstallError::Network {
         message: e.to_string(),
@@ -142,7 +136,6 @@ fn download(url: &str, name: &str, sha256: &str, dir: &Path) -> Result<PathBuf, 
     Ok(path)
 }
 
-/// Opens the installer: the package manager on Linux and macOS, the installer itself on Windows.
 fn open_installer(path: &Path, log: Option<&Path>) -> Result<(), InstallError> {
     if let Some(log) = log {
         return std::fs::write(log, path.display().to_string()).map_err(failed);
@@ -164,8 +157,7 @@ fn open_installer(path: &Path, log: Option<&Path>) -> Result<(), InstallError> {
         .map_err(failed)
 }
 
-/// Downloads, checks and opens an installer. With `NEXUS_INSTALLER_LOG`, e2e
-/// tests get the path written to a file instead of opening it.
+/// With `NEXUS_INSTALLER_LOG`, e2e tests get the path written to a file instead of opening it.
 #[tauri::command]
 pub async fn install_update(
     app: tauri::AppHandle,
@@ -195,7 +187,6 @@ mod tests {
     use super::*;
     use std::net::TcpListener;
 
-    /// Serves `body` once and returns the base URL.
     fn serve(body: &'static str) -> String {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let base = format!("http://{}", listener.local_addr().unwrap());
@@ -245,7 +236,6 @@ mod tests {
     #[test]
     fn a_download_with_the_published_sha256_is_kept() {
         let dir = temp("ok");
-        // sha256("nexus")
         let sha = Sha256::digest(b"nexus")
             .iter()
             .map(|b| format!("{b:02x}"))

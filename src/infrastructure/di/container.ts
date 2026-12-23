@@ -96,7 +96,6 @@ export interface NexusDeps {
 	readonly browser: ExternalBrowserPort;
 	/** Desktop idle time (to ask what to do with an idle period). */
 	readonly idle: SystemIdlePort;
-	/** New versions of the app: which one is running, the latest release and its installer. */
 	readonly updates: AppUpdatesPort;
 }
 

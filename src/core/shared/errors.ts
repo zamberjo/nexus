@@ -91,7 +91,6 @@ export class BrowserOpenError extends AppError {
 	readonly kind = 'BrowserOpenError' as const;
 }
 
-/** The installer of a new version could not be verified or opened. */
 export class UpdateInstallError extends AppError {
 	readonly kind = 'UpdateInstallError' as const;
 	constructor(
