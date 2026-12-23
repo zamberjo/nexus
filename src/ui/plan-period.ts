@@ -1,7 +1,6 @@
 import type { ProjectIteration } from '#core/application/ports/project-iterations';
 import { shiftDate } from './format';
 
-/** What the week screen shows: a calendar week, or a sprint of the followed Projects. */
 export type PlanPeriod =
 	| { readonly kind: 'week'; readonly from: string; readonly to: string }
 	| { readonly kind: 'sprint'; readonly from: string; readonly to: string; readonly sprint: ProjectIteration };
@@ -30,7 +29,6 @@ export function sprintPeriodAt(sprints: readonly ProjectIteration[], day: string
 	return sprint === undefined ? null : sprintPeriod(sprint);
 }
 
-/** The period before (-1) or after (+1); `null` if there is no other sprint on that side. */
 export function stepPeriod(period: PlanPeriod, offset: -1 | 1, sprints: readonly ProjectIteration[]): PlanPeriod | null {
 	if (period.kind === 'week') return weekPeriod(shiftDate(period.from, offset * 7));
 	const index = sprints.findIndex((s) => s.startDate === period.sprint.startDate && s.title === period.sprint.title);
@@ -38,7 +36,6 @@ export function stepPeriod(period: PlanPeriod, offset: -1 | 1, sprints: readonly
 	return sprint === undefined ? null : sprintPeriod(sprint);
 }
 
-/** Splits days into Monday-to-Sunday rows; `null` fills the days outside the period. */
 export function weekRows<T extends { readonly date: { readonly iso: string } }>(days: readonly T[]): (T | null)[][] {
 	const rows: (T | null)[][] = [];
 	for (const day of days) {

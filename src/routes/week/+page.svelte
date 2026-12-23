@@ -20,11 +20,6 @@
 	import Kbd from '#ui/components/Kbd.svelte';
 	import { t } from '#ui/i18n';
 
-	/**
-	 * The daily plans of a week or a sprint side by side. Tasks are dragged
-	 * between days, or from the list of open tasks with no day in the period.
-	 * `?kind=sprint` and `?day=YYYY-MM-DD` pick the period.
-	 */
 	let range = $state<PlanRange | null>(null);
 	/** `null` until they are read: the sprint view can't be resolved before. */
 	let sprints = $state<readonly ProjectIteration[] | null>(null);
@@ -32,7 +27,6 @@
 	let query = $state('');
 	let onlySprint = $state(true);
 	let today = $state(toLocalDate(Date.now()));
-	/** Card to focus once it is drawn in its new day. */
 	let focusAfterMove: string | null = null;
 	let searchInput = $state<HTMLInputElement | null>(null);
 

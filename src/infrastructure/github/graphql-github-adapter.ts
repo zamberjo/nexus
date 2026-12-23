@@ -491,7 +491,6 @@ export class GraphQLGitHubAdapter implements GitHubPort {
 	}
 }
 
-/** Iterations of a field, completed ones included, oldest first. */
 function toIterations(fieldName: string, configuration: unknown): ProjectIteration[] {
 	const lists = [field(configuration, 'completedIterations'), field(configuration, 'iterations')];
 	return lists

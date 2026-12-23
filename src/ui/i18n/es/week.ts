@@ -1,4 +1,3 @@
-/** The week screen (`/week`): the daily plans of a week or a sprint side by side. */
 export const week = {
 	title: 'Semana',
 	range: '{from} – {to}',

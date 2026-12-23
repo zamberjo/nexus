@@ -8,10 +8,8 @@ const fromToday = (days: number) => {
 	const d = new Date();
 	return iso(new Date(d.getFullYear(), d.getMonth(), d.getDate() + days));
 };
-/** Monday is 0. */
 const weekday = (new Date().getDay() + 6) % 7;
 const MONDAY = fromToday(-weekday);
-/** A day of this week that is not today, and its number key. */
 const OTHER_KEY = weekday === 2 ? 4 : 3;
 const OTHER_DAY = fromToday(OTHER_KEY - 1 - weekday);
 
@@ -40,11 +38,6 @@ const focusCard = (title: string) =>
 	}, title);
 const focusedTitle = () => browser.execute(() => document.activeElement?.querySelector('[data-testid="week-card-title"]')?.textContent ?? null);
 
-/**
- * Week screen: the daily plans of a week or a sprint side by side. Tasks are
- * dragged from the list to a day, moved between days with the keyboard, and
- * the sprint comes from the Project's iteration field.
- */
 describe('Planning the week and the sprint', () => {
 	before(async () => {
 		const github = fakeGitHub();

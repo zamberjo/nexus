@@ -67,7 +67,6 @@ export async function unplan(taskId: string, date: string | null, position: numb
 	return failure;
 }
 
-/** Adds the task to a day's plan or moves it there from another day (`from`); undo puts it back. */
 export async function planOn(taskId: string, from: string | null, to: string, message: string): Promise<AppError | null> {
 	if (from === to) return null;
 	const failure = await run(async (app) => errorOf(from === null ? await app.planning.schedule.execute({ date: to, taskIds: [taskId] }) : await app.planning.move.execute({ taskId, from, to })), false);

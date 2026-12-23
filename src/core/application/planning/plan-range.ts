@@ -17,18 +17,15 @@ const MAX_DAYS = 56;
 
 export interface PlannedDay {
 	readonly date: LocalDate;
-	/** In plan order. */
 	readonly tasks: readonly Task[];
 	readonly usage: CapacityUsage;
 }
 
 export interface PlanRange {
 	readonly days: readonly PlannedDay[];
-	/** Open tasks in none of those days, in creation order. */
 	readonly unplanned: readonly Task[];
 }
 
-/** The daily plans from `from` to `to`, both included. A day without a plan shows empty with the default capacity. */
 export class GetPlanRange {
 	constructor(
 		private readonly tasks: TaskRepository,
@@ -66,9 +63,8 @@ export class GetPlanRange {
 }
 
 /**
- * Moves a task from one day's plan to the end of another's. It is added first
- * and removed afterwards: if the second step fails, the task is in both days
- * instead of in none.
+ * The task is added to the new day before leaving the old one: if the second
+ * step fails, it is in both days instead of in none.
  */
 export class MovePlannedTask {
 	constructor(

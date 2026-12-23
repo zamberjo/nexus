@@ -3,7 +3,6 @@ import type { StorageError } from '../../shared/errors';
 import type { GitHubProjectConfigRepository } from '../../domain/project/github-project-config-repository';
 import type { ProjectIteration, ProjectIterationsStore } from '../ports/project-iterations';
 
-/** The sprints of the Projects being followed, oldest first; the same one in two Projects counts once. */
 export class ListSprints {
 	constructor(
 		private readonly configs: GitHubProjectConfigRepository,

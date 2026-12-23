@@ -55,7 +55,6 @@ export interface GitHubProjectFields {
 	readonly project: GitHubProjectSummary;
 	readonly singleSelectFields: readonly { readonly id: string; readonly name: string; readonly options: readonly GitHubSelectOption[] }[];
 	readonly numberFields: readonly { readonly id: string; readonly name: string }[];
-	/** Iterations of every iteration field, past ones included. */
 	readonly iterations: readonly ProjectIteration[];
 }
 

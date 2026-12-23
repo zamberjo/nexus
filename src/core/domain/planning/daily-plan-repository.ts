@@ -7,7 +7,6 @@ export interface DailyPlanRepository {
 	create(plan: DailyPlan): AsyncResult<void, StorageError>;
 	update(plan: DailyPlan): AsyncResult<void, StorageError | NotFoundError>;
 	findByDate(date: LocalDate): AsyncResult<DailyPlan | null, StorageError>;
-	/** Plans from `from` to `to`, both included, by date. Days without a plan are not in the list. */
 	findBetween(from: LocalDate, to: LocalDate): AsyncResult<readonly DailyPlan[], StorageError>;
 	/** Latest plan before `date` (to work out carried-over tasks). */
 	findLatestBefore(date: LocalDate): AsyncResult<DailyPlan | null, StorageError>;
