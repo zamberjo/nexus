@@ -100,14 +100,13 @@ export function whyText(item: InboxItem): string {
 	}
 }
 
-/** What one repository has in a group, in the group's order. */
 export interface RepositoryEntries {
 	readonly repository: string;
 	readonly entries: readonly InboxEntry[];
 	readonly unread: number;
 }
 
-/** Splits a group by repository, by name: triaging an item must not move the other repositories around. */
+/** Sorted by name, not by newest item: triaging one must not move the other repositories around. */
 export function byRepository(entries: readonly InboxEntry[]): readonly RepositoryEntries[] {
 	const repositories = new Map<string, InboxEntry[]>();
 	for (const entry of entries) {

@@ -74,7 +74,6 @@
 	let selectedKey = $state<string | null>(null);
 	let openKey = $state<string | null>(null);
 	let collapsedGroups = $state<ReadonlySet<InboxGroup>>(new Set());
-	/** Folded repositories, as `group/owner/repo`. */
 	let collapsedRepos = $state<ReadonlySet<string>>(new Set());
 	const repoKey = (group: InboxGroup, repository: string) => `${group}/${repository}`;
 	let snoozeFor = $state<readonly string[] | null>(null);
@@ -128,7 +127,6 @@
 				(q === '' || e.item.title.toLowerCase().includes(q) || refOf(e.item).toLowerCase().includes(q) || (e.item.actor ?? '').toLowerCase().includes(q))
 		);
 	});
-	/** Groups with something in them, split by repository, as the grouped view shows them. */
 	const grouped = $derived(
 		INBOX_GROUPS.map((group) => {
 			const list = entries.filter((e) => e.item.group === group);
@@ -233,7 +231,6 @@
 
 	const markRead = (list: readonly InboxEntry[]) => triage(list.filter((e) => e.unread).map((e) => e.item.key), { kind: 'read' });
 
-	/** `set` with `key` added, or removed if it was there. */
 	function toggled<T>(set: ReadonlySet<T>, key: T): ReadonlySet<T> {
 		const next = new Set(set);
 		if (!next.delete(key)) next.add(key);

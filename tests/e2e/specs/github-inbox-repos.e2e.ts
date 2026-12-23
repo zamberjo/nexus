@@ -21,7 +21,6 @@ const unreadKeys = () => browser.execute(() => [...document.querySelectorAll('[d
 const selectedKey = () => browser.execute(() => document.querySelector('[data-testid="gh-row"][data-selected="true"]')?.getAttribute('data-key') ?? null);
 const inRepo = (group: string, repo: string, testId: string) => browser.$(`[data-testid="gh-group"][data-group="${group}"] [data-testid="gh-repo-group"][data-repo="${repo}"] [data-testid="${testId}"]`);
 
-/** Each Inbox group is split by repository, and a repository can be folded, marked read or marked done on its own. */
 describe('GitHub Inbox: each group split by repository', () => {
 	before(async () => {
 		const github = fakeGitHub();
@@ -56,7 +55,6 @@ describe('GitHub Inbox: each group split by repository', () => {
 	it('Shift+U reads the repository of the selected item, and the group button reads the rest', async () => {
 		await browser.$('[data-testid="gh-row"][data-key="acme/web#1"]').waitForExist();
 		await blur();
-		// Down to acme/web, the second repository.
 		await browser.keys('j');
 		await browser.keys('j');
 		await browser.waitUntil(async () => (await selectedKey()) === 'acme/web#1', { timeoutMsg: 'j did not follow the order on screen' });
