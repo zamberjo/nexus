@@ -73,6 +73,7 @@ export const githubInbox = {
 		mute: (n: number) => (n === 1 ? 'Hilo silenciado' : `${n} hilos silenciados`),
 		snooze: (n: number) => (n === 1 ? 'Pospuesto' : `${n} pospuestos`),
 		read: (n: number) => (n === 1 ? 'Leído' : `${n} marcados como leídos`),
+		nothingUnread: 'No queda nada sin leer de {repo} en «{group}»',
 		queuedSuffix: ' · en cola, se enviará a GitHub al reconectar',
 		pickFuture: 'Elige una fecha y hora en el futuro',
 		backInInbox: '«{title}» vuelve al Inbox',

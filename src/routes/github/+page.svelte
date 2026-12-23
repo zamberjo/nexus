@@ -229,6 +229,12 @@
 		if (openKey !== null && keys.includes(openKey)) openKey = next;
 	}
 
+	function markRepositoryRead({ group, repository }: InboxItem) {
+		const unread = entries.filter((e) => e.unread && e.item.group === group && e.item.repository === repository);
+		if (unread.length === 0) showToast({ kind: 'info', message: t('githubInbox.toasts.nothingUnread', { repo: repository, group: GROUP_INFO[group].title }), action: null });
+		else void markRead(unread);
+	}
+
 	const markRead = (list: readonly InboxEntry[]) => triage(list.filter((e) => e.unread).map((e) => e.item.key), { kind: 'read' });
 
 	function toggled<T>(set: ReadonlySet<T>, key: T): ReadonlySet<T> {
@@ -306,7 +312,7 @@
 		'shift+e': withSelected((e) => void remove(entries.filter((x) => x.item.group === e.item.group).map((x) => x.item.key), 'done')),
 		s: withSelected((e) => (snoozeFor = [e.item.key])),
 		m: withSelected((e) => void remove([e.item.key], 'mute')),
-		'shift+u': withSelected((e) => void markRead(entries.filter((x) => x.item.group === e.item.group && x.item.repository === e.item.repository))),
+		'shift+u': withSelected((e) => markRepositoryRead(e.item)),
 		u: withSelected((e) => void triage([e.item.key], { kind: e.unread ? 'read' : 'unread' })),
 		p: withSelected((e) => void planToday(e.item)),
 		i: withSelected((e) => {
@@ -816,7 +822,8 @@
 											aria-label={t('githubInbox.page.repoReadTip', { repo: repo.repository })}
 											data-tip={t('githubInbox.page.repoReadTip', { repo: repo.repository })}
 											onclick={() => markRead(repo.entries)}
-											data-testid="gh-repo-group-read"><MailOpen size={13} strokeWidth={1.75} aria-hidden="true" />{#if !narrow}{t('githubInbox.page.groupRead')}{/if}</button
+											data-testid="gh-repo-group-read"
+											><MailOpen size={13} strokeWidth={1.75} aria-hidden="true" />{#if !narrow}{t('githubInbox.page.groupRead')}{/if}{#if selected?.item.group === group && selected.item.repository === repo.repository}<Kbd keys={['Shift', 'U']} />{/if}</button
 										>
 									{/if}
 									<button

@@ -58,9 +58,13 @@ describe('GitHub Inbox: each group split by repository', () => {
 		await browser.keys('j');
 		await browser.keys('j');
 		await browser.waitUntil(async () => (await selectedKey()) === 'acme/web#1', { timeoutMsg: 'j did not follow the order on screen' });
+		await expect(inRepo('asks', 'acme/web', 'gh-repo-group-read')).toHaveText(expect.stringContaining('Shift'));
+		await expect(inRepo('asks', 'acme/api', 'gh-repo-group-read')).not.toHaveText(expect.stringContaining('Shift'));
 		await browser.keys([KEY.shift, 'U']);
 		await browser.waitUntil(async () => (await unreadKeys()).length === 3, { timeoutMsg: 'Shift+U did not mark the repository read' });
 		expect(await unreadKeys()).toEqual(['acme/api#2', 'acme/api#4', 'acme/web#9']);
+		await browser.keys([KEY.shift, 'U']);
+		await browser.waitUntil(async () => (await textsOf('toast')).some((t) => t.includes('No queda nada sin leer de acme/web')), { timeoutMsg: 'nothing said the repository was already read' });
 		await browser.$('[data-testid="gh-group"][data-group="asks"] [data-testid="gh-group-read"]').click();
 		await browser.waitUntil(async () => JSON.stringify(await unreadKeys()) === JSON.stringify(['acme/web#9']), { timeoutMsg: 'the group was not marked read' });
 	});
