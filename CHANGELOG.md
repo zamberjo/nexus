@@ -1,3 +1,10 @@
+## v0.2.0-alpha.16 (2026-12-23)
+
+### Feat
+
+- **planning**: add a week and sprint screen (#18)
+- **github-inbox**: split each group by repository (#15)
+
 ## v0.2.0-alpha.15 (2026-12-23)
 
 ### Feat
