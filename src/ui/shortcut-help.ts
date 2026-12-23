@@ -110,10 +110,12 @@ export const SHORTCUT_HELP: readonly ShortcutGroup[] = [
 		screen: 'detail',
 		items: [
 			{ keys: ['J'], label: t('shell.shortcuts.detail.next') },
-			{ keys: ['Ctrl', '↵'], label: t('shell.shortcuts.detail.timer') },
+			{ keys: ['↓'], label: t('shell.shortcuts.detail.scroll') },
+			{ keys: ['T'], label: t('shell.shortcuts.detail.timer') },
 			{ keys: ['P'], label: t('shell.shortcuts.detail.plan') },
 			{ keys: ['I'], label: t('shell.shortcuts.detail.log') },
 			{ keys: ['X'], label: t('shell.shortcuts.detail.complete') },
+			{ keys: ['C'], label: t('shell.shortcuts.detail.copy') },
 			{ keys: ['O'], label: t('shell.shortcuts.detail.github') },
 			{ keys: ['F'], label: t('shell.shortcuts.detail.fullScreen') },
 			{ keys: ['Esc'], label: t('shell.shortcuts.detail.close') }

@@ -41,8 +41,9 @@ export const detail = {
 	description: {
 		title: 'Descripción',
 		copy: 'Copiar markdown',
-		copyTip: 'Copiar la descripción en markdown, tal cual está escrita en GitHub',
+		copyTip: 'Copiar la descripción en markdown, tal cual está escrita en GitHub (C)',
 		copied: 'Markdown de la descripción copiado',
+		nothingToCopy: 'Esta tarea no tiene descripción que copiar',
 		loadFailed: 'No se ha podido cargar de GitHub: {reason}',
 		retryTip: 'Volver a pedir la descripción y los comentarios a GitHub',
 		empty: 'Sin descripción.',
@@ -140,9 +141,11 @@ export const detail = {
 		closeLabel: 'Cerrar (Esc)',
 		closeTip: 'Cerrar el detalle (Esc)',
 		hintOther: 'otra tarea',
+		hintScroll: 'desplazar',
+		hintTimer: 'cronómetro',
+		hintComplete: 'completar',
 		hintFull: 'pantalla completa',
-		hintClose: 'cerrar',
-		hintUndo: 'deshacer'
+		hintClose: 'cerrar'
 	},
 	fullScreen: {
 		back: 'Volver',
