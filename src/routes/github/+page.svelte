@@ -229,10 +229,19 @@
 		if (openKey !== null && keys.includes(openKey)) openKey = next;
 	}
 
-	function markRepositoryRead({ group, repository }: InboxItem) {
-		const unread = entries.filter((e) => e.unread && e.item.group === group && e.item.repository === repository);
-		if (unread.length === 0) showToast({ kind: 'info', message: t('githubInbox.toasts.nothingUnread', { repo: repository, group: GROUP_INFO[group].title }), action: null });
-		else void markRead(unread);
+	type Scope = 'repository' | 'group';
+	const keysOf = (list: readonly InboxEntry[]) => list.map((e) => e.item.key);
+	const inScope = ({ group, repository }: InboxItem, scope: Scope) => entries.filter((e) => e.item.group === group && (scope === 'group' || e.item.repository === repository));
+
+	function readScope(item: InboxItem, scope: Scope) {
+		const list = inScope(item, scope);
+		if (list.some((e) => e.unread)) {
+			void markRead(list);
+			return;
+		}
+		const group = GROUP_INFO[item.group].title;
+		const message = scope === 'group' ? t('githubInbox.toasts.groupNothingUnread', { group }) : t('githubInbox.toasts.nothingUnread', { repo: item.repository, group });
+		showToast({ kind: 'info', message, action: null });
 	}
 
 	const markRead = (list: readonly InboxEntry[]) => triage(list.filter((e) => e.unread).map((e) => e.item.key), { kind: 'read' });
@@ -309,10 +318,12 @@
 		enter: withSelected((e) => void openDetail(e)),
 		o: withSelected((e) => void openOnGitHub(e.item)),
 		e: withSelected((e) => void remove([e.item.key], 'done')),
-		'shift+e': withSelected((e) => void remove(entries.filter((x) => x.item.group === e.item.group).map((x) => x.item.key), 'done')),
+		'shift+e': withSelected((e) => void remove(keysOf(inScope(e.item, 'repository')), 'done')),
+		'alt+e': withSelected((e) => void remove(keysOf(inScope(e.item, 'group')), 'done')),
 		s: withSelected((e) => (snoozeFor = [e.item.key])),
 		m: withSelected((e) => void remove([e.item.key], 'mute')),
-		'shift+u': withSelected((e) => markRepositoryRead(e.item)),
+		'shift+u': withSelected((e) => readScope(e.item, 'repository')),
+		'alt+u': withSelected((e) => readScope(e.item, 'group')),
 		u: withSelected((e) => void triage([e.item.key], { kind: e.unread ? 'read' : 'unread' })),
 		p: withSelected((e) => void planToday(e.item)),
 		i: withSelected((e) => {
@@ -771,6 +782,7 @@
 			{#each grouped as { group, entries: list, unread, repositories } (group)}
 				{@const GIcon = GROUP_ICON[group]}
 				{@const folded = collapsedGroups.has(group)}
+				{@const groupSelected = selected?.item.group === group}
 				<section data-testid="gh-group" data-group={group}>
 					<div class="flex h-10 items-center gap-2.5 border-y border-border bg-bg px-3.5">
 						<button
@@ -789,17 +801,18 @@
 						<span class="flex-1"></span>
 						{#if unread > 0}
 							<button type="button" class={headerButton} data-tip={t('githubInbox.page.groupReadTip')} aria-label={t('githubInbox.page.groupReadTip')} onclick={() => markRead(list)} data-testid="gh-group-read"
-								><MailOpen size={13} strokeWidth={1.75} aria-hidden="true" />{#if !narrow}{t('githubInbox.page.groupRead')}{/if}</button
+								><MailOpen size={13} strokeWidth={1.75} aria-hidden="true" />{#if !narrow}{t('githubInbox.page.groupRead')}{#if groupSelected}<Kbd keys={['Alt', 'U']} />{/if}{/if}</button
 							>
 						{/if}
-						<button type="button" class={headerButton} data-tip={t('githubInbox.page.groupDoneTip')} onclick={() => remove(list.map((e) => e.item.key), 'done')} data-testid="gh-group-done"
-							><Check size={13} strokeWidth={1.75} aria-hidden="true" />{t('githubInbox.page.groupDone')} <Kbd keys={['Shift', 'E']} /></button
+						<button type="button" class={headerButton} data-tip={t('githubInbox.page.groupDoneTip')} aria-label={t('githubInbox.page.groupDoneTip')} onclick={() => remove(list.map((e) => e.item.key), 'done')} data-testid="gh-group-done"
+							><Check size={13} strokeWidth={1.75} aria-hidden="true" />{#if !narrow}{t('githubInbox.page.groupDone')}{#if groupSelected}<Kbd keys={['Alt', 'E']} />{/if}{/if}</button
 						>
 					</div>
 					{#if !folded}
 						{#each repositories as repo (repo.repository)}
 							{@const key = repoKey(group, repo.repository)}
 							{@const repoFolded = collapsedRepos.has(key)}
+							{@const repoSelected = selected?.item.group === group && selected.item.repository === repo.repository}
 							<section data-testid="gh-repo-group" data-repo={repo.repository}>
 								<div class="flex h-8 items-center gap-2 border-b border-border bg-bg/60 pr-3.5 pl-[42px]">
 									<button
@@ -823,7 +836,7 @@
 											data-tip={t('githubInbox.page.repoReadTip', { repo: repo.repository })}
 											onclick={() => markRead(repo.entries)}
 											data-testid="gh-repo-group-read"
-											><MailOpen size={13} strokeWidth={1.75} aria-hidden="true" />{#if !narrow}{t('githubInbox.page.groupRead')}{/if}{#if selected?.item.group === group && selected.item.repository === repo.repository}<Kbd keys={['Shift', 'U']} />{/if}</button
+											><MailOpen size={13} strokeWidth={1.75} aria-hidden="true" />{#if !narrow}{t('githubInbox.page.groupRead')}{#if repoSelected}<Kbd keys={['Shift', 'U']} />{/if}{/if}</button
 										>
 									{/if}
 									<button
@@ -832,7 +845,7 @@
 										aria-label={t('githubInbox.page.repoDoneTip', { repo: repo.repository })}
 										data-tip={t('githubInbox.page.repoDoneTip', { repo: repo.repository })}
 										onclick={() => remove(repo.entries.map((e) => e.item.key), 'done')}
-										data-testid="gh-repo-group-done"><Check size={13} strokeWidth={1.75} aria-hidden="true" />{#if !narrow}{t('githubInbox.page.repoDone')}{/if}</button
+										data-testid="gh-repo-group-done"><Check size={13} strokeWidth={1.75} aria-hidden="true" />{#if !narrow}{t('githubInbox.page.repoDone')}{#if repoSelected}<Kbd keys={['Shift', 'E']} />{/if}{/if}</button
 									>
 								</div>
 								{#if !repoFolded}<ul>{#each repo.entries as entry (entry.item.key)}{@render row(entry, false, false)}{/each}</ul>{/if}
@@ -849,6 +862,9 @@
 		<span class="inline-flex items-center gap-1.5"><Kbd keys={['↵']} /> {t('githubInbox.hints.detail')}</span>
 		<span class="inline-flex items-center gap-1.5"><Kbd keys={['o']} /> {t('githubInbox.hints.openOnGitHub')}</span>
 		<span class="inline-flex items-center gap-1.5"><Kbd keys={['e']} /> {t('githubInbox.hints.done')}</span>
+		<span class="inline-flex items-center gap-1.5"><Kbd keys={['u']} /> {t('githubInbox.hints.read')}</span>
+		<span class="inline-flex items-center gap-1.5"><Kbd keys={['Shift', 'e', 'u']} /> {t('githubInbox.hints.repository')}</span>
+		<span class="inline-flex items-center gap-1.5"><Kbd keys={['Alt', 'e', 'u']} /> {t('githubInbox.hints.group')}</span>
 		<span class="inline-flex items-center gap-1.5"><Kbd keys={['s']} /> {t('githubInbox.hints.snooze')}</span>
 		<span class="inline-flex items-center gap-1.5"><Kbd keys={['m']} /> {t('githubInbox.hints.mute')}</span>
 		<span class="inline-flex items-center gap-1.5"><Kbd keys={['p']} /> {t('githubInbox.hints.planToday')}</span>

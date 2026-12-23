@@ -19,6 +19,20 @@ const own: FakeSearchItem = { type: 'PullRequest', id: 'PR_9', number: 9, title:
 const rowKeys = () => browser.execute(() => [...document.querySelectorAll('[data-testid="gh-row"]')].map((r) => r.getAttribute('data-key') ?? ''));
 const unreadKeys = () => browser.execute(() => [...document.querySelectorAll('[data-testid="gh-row"][data-unread="true"]')].map((r) => r.getAttribute('data-key') ?? ''));
 const selectedKey = () => browser.execute(() => document.querySelector('[data-testid="gh-row"][data-selected="true"]')?.getAttribute('data-key') ?? null);
+/** Selects a row from the keyboard: clicking it would open its detail and mark it read. */
+async function focusRow(key: string) {
+	await blur();
+	await browser.waitUntil(
+		async () => {
+			const keys = await rowKeys();
+			const offset = keys.indexOf(key) - keys.indexOf((await selectedKey()) ?? '');
+			if (offset === 0) return true;
+			await browser.keys(offset > 0 ? 'j' : 'k');
+			return false;
+		},
+		{ interval: 100, timeoutMsg: `${key} was never selected` }
+	);
+}
 const inRepo = (group: string, repo: string, testId: string) => browser.$(`[data-testid="gh-group"][data-group="${group}"] [data-testid="gh-repo-group"][data-repo="${repo}"] [data-testid="${testId}"]`);
 
 describe('GitHub Inbox: each group split by repository', () => {
@@ -76,15 +90,37 @@ describe('GitHub Inbox: each group split by repository', () => {
 		expect(await rowKeys()).toHaveLength(5);
 	});
 
-	it('«Hecho» clears one repository, and Shift+E the whole group of the selected item', async () => {
-		await inRepo('asks', 'acme/api', 'gh-repo-group-done').click();
-		await browser.waitUntil(async () => JSON.stringify(await rowKeys()) === JSON.stringify(['acme/web#1', 'acme/web#3', 'acme/web#9']), { timeoutMsg: 'the repository was not cleared' });
-		await browser.$('[data-testid="gh-row"][data-key="acme/web#1"] [data-testid="gh-title"]').click();
-		await expect(byTestId('gh-drawer')).toBeDisplayed();
-		await browser.keys(KEY.escape);
-		await expect(byTestId('gh-drawer')).not.toBeExisting();
-		await blur();
+	it('U toggles the selected item, and Alt+U reads its whole group', async () => {
+		await focusRow('acme/api#2');
+		await browser.keys('u');
+		await browser.waitUntil(async () => (await unreadKeys()).includes('acme/api#2'), { timeoutMsg: 'U did not mark the item unread' });
+		await browser.keys('j');
+		await browser.waitUntil(async () => (await selectedKey()) === 'acme/api#4');
+		await browser.keys('u');
+		await browser.waitUntil(async () => (await unreadKeys()).length === 3, { timeoutMsg: 'U did not mark the second item unread' });
+		await browser.keys([KEY.alt, 'u']);
+		await browser.waitUntil(async () => JSON.stringify(await unreadKeys()) === JSON.stringify(['acme/web#9']), { timeoutMsg: 'Alt+U did not read the group' });
+	});
+
+	it('E clears the item, Shift+E its repository and Alt+E its whole group', async () => {
+		const waitRows = (keys: string[], timeoutMsg: string) => browser.waitUntil(async () => JSON.stringify(await rowKeys()) === JSON.stringify(keys), { timeoutMsg });
+		await focusRow('acme/api#2');
+		await browser.keys('e');
+		await waitRows(['acme/api#4', 'acme/web#1', 'acme/web#3', 'acme/web#9'], 'E did not clear only the item');
+		await browser.keys([KEY.ctrl, 'z']);
+		await waitRows(['acme/api#2', 'acme/api#4', 'acme/web#1', 'acme/web#3', 'acme/web#9'], 'undo did not bring the item back');
+		await focusRow('acme/api#2');
 		await browser.keys([KEY.shift, 'E']);
-		await browser.waitUntil(async () => JSON.stringify(await rowKeys()) === JSON.stringify(['acme/web#9']), { timeoutMsg: 'Shift+E did not clear the group' });
+		await waitRows(['acme/web#1', 'acme/web#3', 'acme/web#9'], 'Shift+E did not clear only the repository');
+		await browser.keys([KEY.ctrl, 'z']);
+		await waitRows(['acme/api#2', 'acme/api#4', 'acme/web#1', 'acme/web#3', 'acme/web#9'], 'undo did not bring the repository back');
+		await focusRow('acme/api#2');
+		await browser.keys([KEY.alt, 'e']);
+		await waitRows(['acme/web#9'], 'Alt+E did not clear only the group');
+	});
+
+	it('«Hecho» does the same as Shift+E with the mouse', async () => {
+		await inRepo('waiting', 'acme/web', 'gh-repo-group-done').click();
+		await browser.waitUntil(async () => (await rowKeys()).length === 0, { timeoutMsg: 'the repository was not cleared' });
 	});
 });
