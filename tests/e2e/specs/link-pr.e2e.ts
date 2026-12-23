@@ -21,7 +21,8 @@ describe('Linking a recent PR', () => {
 		github.addItem('PVT_sprint', issue);
 		github.myPullRequests.push(
 			{ id: 'PR_9', number: 9, title: 'Exporta a CSV', repository: 'acme/web', state: 'OPEN', updatedAt: '2026-12-09T10:00:00Z', body: 'Primer paso.' },
-			{ id: 'PR_3', number: 3, title: 'Refactor viejo', repository: 'acme/api', state: 'MERGED', updatedAt: '2026-11-01T10:00:00Z', body: '' }
+			{ id: 'PR_3', number: 3, title: 'Refactor viejo', repository: 'acme/api', state: 'MERGED', updatedAt: '2026-11-01T10:00:00Z', body: '' },
+			{ id: 'PR_2', number: 2, title: 'Login con SSO', repository: 'acme/web', state: 'OPEN', updatedAt: '2026-10-01T10:00:00Z', body: 'Closes acme/web#77' }
 		);
 		await appReady();
 		await connectGitHub('ghp_e2e_link');
@@ -38,11 +39,19 @@ describe('Linking a recent PR', () => {
 		await expect(byTestId('detail-title')).toHaveText('Exportar informes');
 	});
 
-	it('«Vincular PR» lists your recent PRs from any repository', async () => {
+	it('«Vincular PR» lists your recent PRs that close no issue yet, from any repository', async () => {
 		await expect(allByTestId('detail-pr')).toBeElementsArrayOfSize(0);
 		await byTestId('detail-link-pr').click();
 		await expect(allByTestId('recent-pr')).toBeElementsArrayOfSize(2);
 		expect(await textsOf('recent-pr-title')).toEqual(['Exporta a CSV', 'Refactor viejo']);
+	});
+
+	it('«Mostrar todos» adds the ones already linked to another issue, marked as such', async () => {
+		await expect(byTestId('recent-prs-all')).toHaveText('Mostrar todos (3)');
+		await byTestId('recent-prs-all').click();
+		expect(await textsOf('recent-pr-title')).toEqual(['Exporta a CSV', 'Refactor viejo', 'Login con SSO']);
+		await expect(allByTestId('recent-pr-linked')).toBeElementsArrayOfSize(1);
+		await expect(byTestId('recent-prs-all')).not.toBeExisting();
 	});
 
 	it('choosing one links it on GitHub and it appears on the task', async () => {

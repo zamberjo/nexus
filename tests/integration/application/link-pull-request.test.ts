@@ -41,6 +41,11 @@ describe('Linking a recent PR to the task issue', () => {
 		expect(unwrap(await list.execute()).map((p) => `${p.repository}#${p.number} ${p.state}`)).toEqual(['acme/web#9 open', 'acme/web#8 open']);
 	});
 
+	it('says which ones already close an issue', async () => {
+		github.myPullRequests.push(pr('PR_7', 7, 'Fixes acme/api#12'));
+		expect(unwrap(await list.execute()).map((p) => [p.number, p.closesAnIssue])).toEqual([[9, false], [8, false], [7, true]]);
+	});
+
 	it('adds "Closes owner/repo#n" to the PR description, which is what links it under Development', async () => {
 		unwrap(await link.execute('gh', 'PR_9'));
 		expect(github.myPullRequests[0]!.body).toBe('Arregla el login.\n\nCloses acme/web#42');

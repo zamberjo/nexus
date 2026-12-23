@@ -34,9 +34,9 @@ const USER_PROJECT_QUERY = `query UserProject($login: String!, $number: Int!) {
 ${PROJECT_SUMMARY}`;
 
 const RECENT_PULL_REQUESTS_QUERY = `query RecentPullRequests {
-  search(query: "is:pr author:@me sort:updated-desc", type: ISSUE, first: 15) {
+  search(query: "is:pr author:@me sort:updated-desc", type: ISSUE, first: 100) {
     nodes {
-      ... on PullRequest { id number title url state isDraft reviewDecision updatedAt repository { nameWithOwner } }
+      ... on PullRequest { id number title url state isDraft reviewDecision updatedAt repository { nameWithOwner } closingIssuesReferences { totalCount } }
     }
   }
 }`;
@@ -408,9 +408,10 @@ export class GraphQLGitHubAdapter implements GitHubPort {
 		return body.andThen(dataOf).map((data) =>
 			nodes(field(data, 'search')).flatMap((node) => {
 				const pr = toPullRequest({ ...(node as object), headRefName: null, commits: null });
+				const closes = field(field(node, 'closingIssuesReferences'), 'totalCount');
 				return pr === null
 					? []
-					: [{ nodeId: pr.nodeId, repository: pr.repository, number: pr.number, title: pr.title, url: pr.url, state: pr.state, updatedAtEpochMs: pr.updatedAtEpochMs }];
+					: [{ nodeId: pr.nodeId, repository: pr.repository, number: pr.number, title: pr.title, url: pr.url, state: pr.state, updatedAtEpochMs: pr.updatedAtEpochMs, closesAnIssue: typeof closes === 'number' && closes > 0 }];
 			})
 		);
 	}

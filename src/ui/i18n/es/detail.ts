@@ -30,11 +30,14 @@ export const detail = {
 	prs: {
 		title: 'Pull requests',
 		link: 'Vincular PR',
-		linkTip: 'Elegir una de tus PRs recientes (de cualquier repo) para vincularla a esta issue: aparece en «Development» y la cierra al mergear',
+		linkTip: 'Elegir una de tus PRs recientes sin vincular (de cualquier repo) para vincularla a esta issue: aparece en «Development» y la cierra al mergear',
 		recent: 'PRs recientes',
 		loading: 'Buscando tus PRs recientes…',
 		linkOneTip: 'Vincular {pr} a esta issue',
-		noRecent: 'No tienes PRs recientes sin vincular.',
+		noRecent: 'No tienes PRs recientes sin vincular a una issue.',
+		showAll: 'Mostrar todos ({count})',
+		showAllTip: 'Ver también tus PRs que ya cierran otra issue',
+		linkedElsewhere: 'ya vinculada',
 		empty: 'Sin PRs vinculadas.',
 		linked: '{pr} vinculada: aparece en «Development» de la issue'
 	},

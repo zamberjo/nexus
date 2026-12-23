@@ -205,7 +205,10 @@
 	/** Recent PRs to link: `null` while the list is closed. */
 	let recentPrs = $state<{ state: 'loading' } | { state: 'error'; message: string } | { state: 'ready'; list: readonly RecentPullRequest[] } | null>(null);
 
+	let allRecentPrs = $state(false);
+
 	async function toggleRecentPrs() {
+		allRecentPrs = false;
 		if (recentPrs !== null) {
 			recentPrs = null;
 			return;
@@ -529,22 +532,34 @@
 								{:else if recentPrs.state === 'error'}
 									<p class="px-2 py-1.5 text-[12.5px] text-err">{recentPrs.message}</p>
 								{:else}
-									{@const candidates = recentPrs.list.filter((p) => !current.linkedPullRequests.some((l) => l.nodeId === p.nodeId))}
-									{#each candidates as pr (pr.nodeId)}
+									{@const linkable = recentPrs.list.filter((p) => !current.linkedPullRequests.some((l) => l.nodeId === p.nodeId))}
+									{@const candidates = allRecentPrs ? linkable : linkable.filter((p) => !p.closesAnIssue)}
+									<div class="max-h-[320px] overflow-y-auto">
+										{#each candidates as pr (pr.nodeId)}
+											<button
+												type="button"
+												class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[12.5px] hover:bg-hover"
+												data-tip={t('detail.prs.linkOneTip', { pr: `${pr.repository}#${pr.number}` })}
+												onclick={() => linkPr(pr.nodeId, `${pr.repository}#${pr.number}`)}
+												data-testid="recent-pr"
+												data-pr-id={pr.nodeId}
+												><span class="num flex-none text-text-3">{pr.repository}#{pr.number}</span><span class="min-w-0 flex-1 truncate" data-testid="recent-pr-title">{pr.title}</span><span
+													class="flex-none text-[11px] text-text-3">{#if pr.closesAnIssue}<span data-testid="recent-pr-linked">{t('detail.prs.linkedElsewhere')}</span> · {/if}{PR_STATE_LABEL[pr.state]}</span
+												></button
+											>
+										{:else}
+											<p class="px-2 py-1.5 text-[12.5px] text-text-3" data-testid="recent-prs-empty">{t('detail.prs.noRecent')}</p>
+										{/each}
+									</div>
+									{#if candidates.length < linkable.length}
 										<button
 											type="button"
-											class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[12.5px] hover:bg-hover"
-											data-tip={t('detail.prs.linkOneTip', { pr: `${pr.repository}#${pr.number}` })}
-											onclick={() => linkPr(pr.nodeId, `${pr.repository}#${pr.number}`)}
-											data-testid="recent-pr"
-											data-pr-id={pr.nodeId}
-											><span class="num flex-none text-text-3">{pr.repository}#{pr.number}</span><span class="min-w-0 flex-1 truncate" data-testid="recent-pr-title">{pr.title}</span><span
-												class="flex-none text-[11px] text-text-3">{PR_STATE_LABEL[pr.state]}</span
-											></button
+											class="mt-1 flex w-full items-center rounded-md border-t border-border px-2 py-1.5 text-left text-[12.5px] text-text-2 hover:bg-hover hover:text-text"
+											data-tip={t('detail.prs.showAllTip')}
+											onclick={() => (allRecentPrs = true)}
+											data-testid="recent-prs-all">{t('detail.prs.showAll', { count: linkable.length })}</button
 										>
-									{:else}
-										<p class="px-2 py-1.5 text-[12.5px] text-text-3" data-testid="recent-prs-empty">{t('detail.prs.noRecent')}</p>
-									{/each}
+									{/if}
 								{/if}
 							</div>
 						{/if}
