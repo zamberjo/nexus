@@ -52,10 +52,6 @@ export class CompleteTask {
 
 type ReopenError = ValidationError | StorageError | NotFoundError | TaskNotCompletedError;
 
-/**
- * Reopens a completed task. If its project's workflow says so, the task moves
- * to that column (e.g. In Progress); the next sync uploads it.
- */
 export class ReopenTask {
 	constructor(
 		private readonly tasks: TaskRepository,
@@ -92,7 +88,6 @@ export class UndoTaskCompletion {
 		const now = this.clock.now();
 		const reopened = loaded.value.reopen(now);
 		if (reopened.isErr()) return err(reopened.error);
-		// Without a project there is no column to go back to: the task stays as it is.
 		const restored = previousColumn === null ? reopened.value : reopened.value.moveToColumn(previousColumn, now).unwrapOr(reopened.value);
 		const saved = await this.tasks.update(restored);
 		return saved.isErr() ? err(saved.error) : ok(restored.clearEvents());

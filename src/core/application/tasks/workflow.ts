@@ -9,7 +9,6 @@ import { loadConfig } from '../github/github-projects';
 
 export type WorkflowStep = 'start' | 'complete' | 'reopen';
 
-/** The rule of a project's workflow for each step. */
 const RULE = { start: 'onStartTimerOptionId', complete: 'onCompleteOptionId', reopen: 'onReopenOptionId' } as const satisfies Record<WorkflowStep, keyof ProjectWorkflow>;
 
 /**

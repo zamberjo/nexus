@@ -73,7 +73,6 @@ export const reorder = (taskId: string, toIndex: number, date: string | null) =>
 export const changeCapacity = (minutes: number, date: string | null) =>
 	run(async (app) => errorOf(await app.planning.changeCapacity.execute({ date, minutes })), false);
 
-/** The task's column before completing it, so that undo can put it back there. */
 const columnOf = async (app: Nexus, taskId: string) => (await app.tasks.get.execute(taskId)).map((task) => task.kanbanColumn).unwrapOr(null);
 
 const undoComplete = (taskId: string, column: KanbanColumn | null) => run(async (app) => errorOf(await app.tasks.undoComplete.execute(taskId, column)), true);
@@ -89,7 +88,6 @@ export async function completeTask(taskId: string, title: string | null = null) 
 	return failure;
 }
 
-/** Reopens it; the Project's workflow may move it to another column (In Progress by default). */
 export const reopenTask = (taskId: string) => run(async (app) => errorOf(await app.tasks.reopen.execute(taskId)), true);
 
 /** Creates a local task; returns its id or the error. */
