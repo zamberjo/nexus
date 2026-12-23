@@ -5,6 +5,7 @@ import { notifyDataChanged } from './data-version.svelte';
 import { syncAllProjects } from './sync-status.svelte';
 import { pauseTimer, startTimer, timer } from './timer.svelte';
 import { showUndo } from './toasts.svelte';
+import type { KanbanColumn } from '#core/domain/task/kanban-column';
 import { t } from './i18n';
 
 /**
@@ -72,10 +73,18 @@ export const reorder = (taskId: string, toIndex: number, date: string | null) =>
 export const changeCapacity = (minutes: number, date: string | null) =>
 	run(async (app) => errorOf(await app.planning.changeCapacity.execute({ date, minutes })), false);
 
-/** Completes the task and shows "Deshacer" (reopen it). */
+const columnOf = async (app: Nexus, taskId: string) => (await app.tasks.get.execute(taskId)).map((task) => task.kanbanColumn).unwrapOr(null);
+
+const undoComplete = (taskId: string, column: KanbanColumn | null) => run(async (app) => errorOf(await app.tasks.undoComplete.execute(taskId, column)), true);
+
+/** Completes the task and shows "Deshacer" (reopen it in the column it was in). */
 export async function completeTask(taskId: string, title: string | null = null) {
-	const failure = await run(async (app) => errorOf(await app.tasks.complete.execute(taskId)), true);
-	if (failure === null) showUndo(title === null ? t('shell.undo.completed') : t('shell.undo.completedTitle', { title }), () => reopenTask(taskId));
+	let column: KanbanColumn | null = null;
+	const failure = await run(async (app) => {
+		column = await columnOf(app, taskId);
+		return errorOf(await app.tasks.complete.execute(taskId));
+	}, true);
+	if (failure === null) showUndo(title === null ? t('shell.undo.completed') : t('shell.undo.completedTitle', { title }), () => undoComplete(taskId, column));
 	return failure;
 }
 
@@ -119,8 +128,10 @@ export const assignTask = (taskId: string, logins: readonly string[]) =>
 
 /** Completes several tasks; a single «Deshacer» reopens them all. */
 export async function completeMany(taskIds: readonly string[]) {
+	const columns = new Map<string, KanbanColumn | null>();
 	const failure = await run(async (app) => {
 		for (const taskId of taskIds) {
+			columns.set(taskId, await columnOf(app, taskId));
 			const failed = errorOf(await app.tasks.complete.execute(taskId));
 			if (failed !== null) return failed;
 		}
@@ -128,7 +139,7 @@ export async function completeMany(taskIds: readonly string[]) {
 	}, true);
 	if (failure === null) {
 		showUndo(t('shell.undo.completedMany', { count: taskIds.length }), async () => {
-			for (const taskId of taskIds) await reopenTask(taskId);
+			for (const [taskId, column] of columns) await undoComplete(taskId, column);
 		});
 	}
 	return failure;

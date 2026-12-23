@@ -81,7 +81,7 @@ describe('Completing and reopening', () => {
 		unwrap(await complete.execute(task.id.value));
 		expect(unwrapErr(await complete.execute(task.id.value)).kind).toBe('TaskAlreadyCompletedError');
 
-		const reopened = unwrap(await new ReopenTask(app.tasks, app.clock).execute(task.id.value));
+		const reopened = unwrap(await new ReopenTask(app.tasks, app.clock, app.projectConfigs).execute(task.id.value));
 		expect(reopened.isCompleted).toBe(false);
 	});
 });

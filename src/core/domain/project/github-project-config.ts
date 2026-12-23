@@ -51,6 +51,8 @@ export interface ProjectWorkflow {
 	readonly onStartTimerOptionId: string | null;
 	/** When it is completed in Nexus. */
 	readonly onCompleteOptionId: string | null;
+	/** When a completed task is reopened in Nexus. */
+	readonly onReopenOptionId: string | null;
 }
 
 /** An option of the project's priority field, with its Nexus level. */
@@ -128,6 +130,7 @@ export class GitHubProjectConfig extends Entity<ProjectConfigId> {
 
 	/** Adds a project with the default time policy (only the field's unit changes). */
 	static configure(input: ConfigureProjectInput): Result<GitHubProjectConfig, ValidationError> {
+		const inProgress = inProgressColumn(input.columns);
 		const props: GitHubProjectConfigProps = {
 			id: input.id,
 			project: input.project,
@@ -135,7 +138,7 @@ export class GitHubProjectConfig extends Entity<ProjectConfigId> {
 			columns: input.columns,
 			importFilter: input.importFilter,
 			timeSync: { ...TimeSyncPolicy.DEFAULT_CONFIG, fieldUnit: input.timeFieldUnit },
-			workflow: { onStartTimerOptionId: inProgressColumn(input.columns), onCompleteOptionId: null },
+			workflow: { onStartTimerOptionId: inProgress, onCompleteOptionId: null, onReopenOptionId: inProgress },
 			priority:
 				input.priority === undefined || input.priority === null
 					? { fieldId: null, options: [] }
@@ -268,6 +271,7 @@ export class GitHubProjectConfig extends Entity<ProjectConfigId> {
 		const same =
 			w.onStartTimerOptionId === this.workflow.onStartTimerOptionId &&
 			w.onCompleteOptionId === this.workflow.onCompleteOptionId &&
+			w.onReopenOptionId === this.workflow.onReopenOptionId &&
 			timeSync.roundingIncrementMinutes === this.timeSync.roundingIncrementMinutes &&
 			timeSync.minimumDeltaMinutes === this.timeSync.minimumDeltaMinutes;
 		if (same) return ok(this);
@@ -283,6 +287,7 @@ export class GitHubProjectConfig extends Entity<ProjectConfigId> {
 						payload: {
 							onStartTimerOptionId: w.onStartTimerOptionId,
 							onCompleteOptionId: w.onCompleteOptionId,
+							onReopenOptionId: w.onReopenOptionId,
 							roundingIncrementMinutes: timeSync.roundingIncrementMinutes,
 							minimumDeltaMinutes: timeSync.minimumDeltaMinutes
 						}
@@ -340,7 +345,11 @@ export class GitHubProjectConfig extends Entity<ProjectConfigId> {
 			excludedColumnOptionIds: this.importFilter.excludedColumnOptionIds.filter((id) => optionIds.includes(id))
 		};
 		const keep = (id: string | null) => (id !== null && optionIds.includes(id) ? id : null);
-		const workflow = { onStartTimerOptionId: keep(this.workflow.onStartTimerOptionId), onCompleteOptionId: keep(this.workflow.onCompleteOptionId) };
+		const workflow = {
+			onStartTimerOptionId: keep(this.workflow.onStartTimerOptionId),
+			onCompleteOptionId: keep(this.workflow.onCompleteOptionId),
+			onReopenOptionId: keep(this.workflow.onReopenOptionId)
+		};
 		return validate({ ...this.props, columns, importFilter, workflow }).map(
 			(valid) =>
 				new GitHubProjectConfig({ ...valid, updatedAt: at }, [
@@ -418,7 +427,8 @@ function validate(props: GitHubProjectConfigProps): Result<GitHubProjectConfigPr
 	}
 	for (const [field, id] of [
 		['workflow.onStartTimerOptionId', props.workflow.onStartTimerOptionId],
-		['workflow.onCompleteOptionId', props.workflow.onCompleteOptionId]
+		['workflow.onCompleteOptionId', props.workflow.onCompleteOptionId],
+		['workflow.onReopenOptionId', props.workflow.onReopenOptionId]
 	] as const) {
 		if (id !== null && !optionIds.includes(id)) return invalid(field, 'is not a column of this project');
 	}

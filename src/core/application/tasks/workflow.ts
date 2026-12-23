@@ -7,9 +7,13 @@ import type { ProjectWorkflow } from '../../domain/project/github-project-config
 import type { Task } from '../../domain/task/task';
 import { loadConfig } from '../github/github-projects';
 
+export type WorkflowStep = 'start' | 'complete' | 'reopen';
+
+const RULE = { start: 'onStartTimerOptionId', complete: 'onCompleteOptionId', reopen: 'onReopenOptionId' } as const satisfies Record<WorkflowStep, keyof ProjectWorkflow>;
+
 /**
  * Moves the task to the column its project's workflow assigns to a step
- * (starting the timer or completing it). Returns the moved task, unsaved, or
+ * (starting the timer, completing it or reopening it). Returns the moved task, unsaved, or
  * the same task if there is no rule, it doesn't apply or the task is local.
  *
  * Starting only moves forward: a task already in that column or a later one
@@ -17,7 +21,7 @@ import { loadConfig } from '../github/github-projects';
  */
 export async function moveByWorkflow(
 	task: Task,
-	step: 'start' | 'complete',
+	step: WorkflowStep,
 	configs: GitHubProjectConfigRepository,
 	at: Instant
 ): AsyncResult<Task, StorageError | NotFoundError | ValidationError> {
@@ -25,8 +29,7 @@ export async function moveByWorkflow(
 	if (configId === null) return ok(task);
 	const config = await loadConfig(configs, configId);
 	if (config.isErr()) return err(config.error);
-	const target = step === 'start' ? config.value.workflow.onStartTimerOptionId : config.value.workflow.onCompleteOptionId;
-	const column = config.value.columnFor(target);
+	const column = config.value.columnFor(config.value.workflow[RULE[step]]);
 	if (column === null) return ok(task);
 	if (step === 'start' && config.value.columnIndex(task.kanbanColumn?.optionId ?? null) >= config.value.columnIndex(column.optionId)) return ok(task);
 	return ok(task.moveToColumn(column, at).unwrapOr(task));
@@ -49,7 +52,7 @@ export class ConfigureProjectWorkflow {
 		if (config.isErr()) return err(config.error);
 		const changed = config.value.configureWorkflow(
 			{
-				workflow: { onStartTimerOptionId: input.onStartTimerOptionId, onCompleteOptionId: input.onCompleteOptionId },
+				workflow: { onStartTimerOptionId: input.onStartTimerOptionId, onCompleteOptionId: input.onCompleteOptionId, onReopenOptionId: input.onReopenOptionId },
 				roundingIncrementMinutes: input.roundingIncrementMinutes,
 				minimumDeltaMinutes: input.minimumDeltaMinutes
 			},

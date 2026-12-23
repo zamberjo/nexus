@@ -7,7 +7,7 @@
 
 	/**
 	 * A Project's workflow in Settings: which column the task moves to when its
-	 * timer starts and when it is completed, and how its time is pushed.
+	 * timer starts, when it is completed and when it is reopened, and how its time is pushed.
 	 */
 	let { config, onSaved }: { config: GitHubProjectConfig; onSaved: () => Promise<void> } = $props();
 	let error = $state<string | null>(null);
@@ -24,6 +24,7 @@
 	const fromConfig = (c: GitHubProjectConfig) => ({
 		onStart: c.workflow.onStartTimerOptionId,
 		onComplete: c.workflow.onCompleteOptionId,
+		onReopen: c.workflow.onReopenOptionId,
 		rounding: c.timeSync.roundingIncrementMinutes,
 		minDelta: c.timeSync.minimumDeltaMinutes
 	});
@@ -48,6 +49,7 @@
 			const result = await app.value.github.projects.configureWorkflow.execute(config.id.value, {
 				onStartTimerOptionId: values.onStart,
 				onCompleteOptionId: values.onComplete,
+				onReopenOptionId: values.onReopen,
 				roundingIncrementMinutes: values.rounding,
 				minimumDeltaMinutes: values.minDelta
 			});
@@ -116,6 +118,17 @@
 			value={draft.onComplete ?? ''}
 			onchange={(e) => save({ onComplete: option(e.currentTarget.value) })}
 			data-testid="wf-on-complete"
+		>
+			<option value="">{t('settings.workflow.doNotMove')}</option>
+			{#each config.columns as column (column.optionId)}<option value={column.optionId}>{column.name}</option>{/each}
+		</select>
+		<label for="wf-reopen-{config.id.value}">{t('settings.workflow.onReopen')}</label>
+		<select
+			id="wf-reopen-{config.id.value}"
+			class={select}
+			value={draft.onReopen ?? ''}
+			onchange={(e) => save({ onReopen: option(e.currentTarget.value) })}
+			data-testid="wf-on-reopen"
 		>
 			<option value="">{t('settings.workflow.doNotMove')}</option>
 			{#each config.columns as column (column.optionId)}<option value={column.optionId}>{column.name}</option>{/each}

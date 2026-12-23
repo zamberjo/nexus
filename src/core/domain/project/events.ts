@@ -27,7 +27,13 @@ export type GitHubProjectColumnsChanged = DomainEvent<
 >;
 export type GitHubProjectWorkflowChanged = DomainEvent<
 	'GitHubProjectWorkflowChanged',
-	{ onStartTimerOptionId: string | null; onCompleteOptionId: string | null; roundingIncrementMinutes: number; minimumDeltaMinutes: number }
+	{
+		onStartTimerOptionId: string | null;
+		onCompleteOptionId: string | null;
+		onReopenOptionId: string | null;
+		roundingIncrementMinutes: number;
+		minimumDeltaMinutes: number;
+	}
 >;
 export type GitHubProjectPriorityChanged = DomainEvent<
 	'GitHubProjectPriorityChanged',

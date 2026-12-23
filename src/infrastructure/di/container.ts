@@ -16,7 +16,7 @@ import type { IdGeneratorPort } from '#core/shared/id-generator';
 import { TaskFactory } from '#core/domain/task/task-factory';
 import { CreateTask } from '#core/application/tasks/create-task';
 import { EditTask } from '#core/application/tasks/edit-task';
-import { CompleteTask, ReopenTask } from '#core/application/tasks/complete-task';
+import { CompleteTask, ReopenTask, UndoTaskCompletion } from '#core/application/tasks/complete-task';
 import { SearchTasks } from '#core/application/tasks/search-tasks';
 import { StartTimer } from '#core/application/timetracking/start-timer';
 import { StopTimer } from '#core/application/timetracking/stop-timer';
@@ -156,7 +156,8 @@ function wire({ db, clock, ids, credentials, graphql, browser, idle }: NexusDeps
 			recentPullRequests: new ListRecentPullRequests(github),
 			linkPullRequest: new LinkPullRequestToTask(tasks, github),
 			complete: new CompleteTask(tasks, timeEntries, clock, projectConfigs),
-			reopen: new ReopenTask(tasks, clock),
+			reopen: new ReopenTask(tasks, clock, projectConfigs),
+			undoComplete: new UndoTaskCompletion(tasks, clock),
 			search: new SearchTasks(tasks)
 		},
 		timer: {
