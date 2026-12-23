@@ -19,7 +19,7 @@ import {
 	type SavedSearchesRepository
 } from '../ports/github-inbox';
 import { classifyInbox, searchResultItems, type FollowedActivity, type InboxItem } from './inbox-items';
-import { buildInboxView, type InboxView } from './inbox-view';
+import { buildInboxView, NEVER_READ, type InboxView } from './inbox-view';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Mentions from the last two weeks; assignments and watched-repo activity from the last one. */
@@ -226,7 +226,7 @@ export class TriageInboxItems {
 			case 'read':
 				return { ...previous, readVersion: item.version };
 			case 'unread':
-				return { ...previous, readVersion: null };
+				return { ...previous, readVersion: NEVER_READ };
 			case 'restore':
 				return action.previous;
 		}

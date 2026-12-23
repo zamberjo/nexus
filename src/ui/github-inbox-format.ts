@@ -27,7 +27,9 @@ export function reasonChip(item: InboxItem, nowEpochMs: number): { text: string;
 		case 'mentioned':
 			return { text: item.kind === 'issue' ? t('githubInbox.reasons.mentionedIssue') : t('githubInbox.reasons.mentionedPr'), tone: 'accent' };
 		case 'assigned':
-			return { text: r.bySelf ? t('githubInbox.reasons.assignedBySelf') : t('githubInbox.reasons.assigned'), tone: 'accent' };
+			return { text: t('githubInbox.reasons.assigned'), tone: 'accent' };
+		case 'commented':
+			return { text: t('githubInbox.reasons.commented'), tone: 'accent' };
 		case 'changes_requested':
 			return { text: t('githubInbox.reasons.changesRequested'), tone: 'err' };
 		case 'checks_failed':
@@ -68,7 +70,9 @@ export function whyText(item: InboxItem): string {
 		case 'mentioned':
 			return t('githubInbox.why.mentioned', { who });
 		case 'assigned':
-			return item.reason.bySelf ? t('githubInbox.why.assignedBySelf') : t('githubInbox.why.assigned', { who });
+			return t('githubInbox.why.assigned', { who });
+		case 'commented':
+			return t('githubInbox.why.commented', { who });
 		case 'changes_requested':
 			return t('githubInbox.why.changesRequested', { who });
 		case 'checks_failed':

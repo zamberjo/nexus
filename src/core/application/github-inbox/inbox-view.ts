@@ -36,8 +36,12 @@ export function isHidden(item: InboxItem, triage: InboxTriage | undefined, nowEp
 	return triage.doneAtVersion !== null && item.version <= triage.doneAtVersion;
 }
 
+/** Marked unread by hand: unlike `null`, it also applies when the last change is the viewer's. */
+export const NEVER_READ = 0;
+
 export function isUnread(item: InboxItem, triage: InboxTriage | undefined): boolean {
 	const read = triage?.readVersion ?? null;
+	if (item.lastChangeByViewer && read !== NEVER_READ) return false;
 	return read === null || item.version > read;
 }
 

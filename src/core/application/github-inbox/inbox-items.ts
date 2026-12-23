@@ -11,8 +11,8 @@ export const INBOX_GROUPS: readonly InboxGroup[] = ['asks', 'my_prs', 'waiting',
 export type InboxReason =
 	| { readonly kind: 'review_requested'; readonly team: string | null }
 	| { readonly kind: 'mentioned' }
-	/** `bySelf`: you assigned it to yourself. */
-	| { readonly kind: 'assigned'; readonly bySelf: boolean }
+	| { readonly kind: 'assigned' }
+	| { readonly kind: 'commented' }
 	| { readonly kind: 'changes_requested' }
 	| { readonly kind: 'checks_failed'; readonly check: string | null }
 	| { readonly kind: 'conflict'; readonly base: string }
@@ -41,7 +41,7 @@ export interface InboxItem {
 	readonly url: string;
 	readonly group: InboxGroup;
 	readonly reason: InboxReason;
-	/** Who triggered it ("@asantos"); `null` if unknown. In what others ask of you, never yourself. */
+	/** Who triggered it ("@asantos"); `null` if unknown. */
 	readonly actor: string | null;
 	/** When the event that brought it here happened. */
 	readonly atEpochMs: number;
@@ -50,6 +50,7 @@ export interface InboxItem {
 	 * against it: if it moves forward, the item reappears unread.
 	 */
 	readonly version: number;
+	readonly lastChangeByViewer: boolean;
 	/** GitHub notification thread, if any: done and mute are mirrored to it. */
 	readonly threadId: string | null;
 	readonly labels: readonly { readonly name: string; readonly color: string }[];
@@ -88,6 +89,9 @@ export interface InboxSources {
 	readonly follows: readonly FollowedActivity[];
 }
 
+/** GitHub can set an item's `updatedAt` a few seconds after the comment that caused it. */
+const COMMENT_LAG_MS = 10_000;
+
 const sameLogin = (a: string | null, b: string) => a !== null && a.toLowerCase() === b.toLowerCase();
 
 export function keyOf(repository: string, number: number): string {
@@ -117,6 +121,7 @@ function base(item: GitHubSearchItem, group: InboxGroup, reason: InboxReason, ac
 		actor,
 		atEpochMs,
 		version: item.updatedAtEpochMs,
+		lastChangeByViewer: false,
 		threadId: null,
 		labels: item.labels,
 		assignees: item.assignees,
@@ -134,10 +139,8 @@ function base(item: GitHubSearchItem, group: InboxGroup, reason: InboxReason, ac
 	};
 }
 
-/** `login`, unless it is the viewer: "@you asked you for changes" makes no sense. */
 const someoneElse = (login: string | null, viewer: string) => (sameLogin(login, viewer) ? null : login);
 
-/** Who gave that verdict last on the PR. */
 function lastReviewer(item: GitHubSearchItem, verdict: 'changes_requested' | 'approved'): string | null {
 	return item.pullRequest?.verdicts.findLast((v) => v.state === verdict)?.reviewer ?? null;
 }
@@ -192,7 +195,13 @@ export function classifyInbox(sources: InboxSources): readonly InboxItem[] {
 		add(base(item, 'asks', { kind: 'mentioned' }, someoneElse(actor, viewer), at));
 	}
 	for (const item of sources.assigned) {
-		add(base(item, 'asks', { kind: 'assigned', bySelf: sameLogin(item.assignedBy, viewer) }, someoneElse(item.assignedBy, viewer), item.updatedAtEpochMs));
+		const { assignment, lastComment } = item;
+		if (assignment === null || !sameLogin(assignment.by, viewer)) {
+			add(base(item, 'asks', { kind: 'assigned' }, assignment?.by ?? null, item.updatedAtEpochMs));
+		} else if (lastComment !== null && !sameLogin(lastComment.author, viewer) && lastComment.atEpochMs > assignment.atEpochMs) {
+			// Assigning it to yourself is not news; what others say afterwards is.
+			add(base(item, 'asks', { kind: 'commented' }, lastComment.author, lastComment.atEpochMs));
+		}
 	}
 	for (const item of sources.mine) {
 		if (item.pullRequest !== null) add(classifyMine(item, viewer));
@@ -219,6 +228,7 @@ export function classifyInbox(sources: InboxSources): readonly InboxItem[] {
 			actor: null,
 			atEpochMs: thread.updatedAtEpochMs,
 			version: thread.updatedAtEpochMs,
+			lastChangeByViewer: false,
 			threadId: thread.threadId,
 			labels: [],
 			assignees: [],
@@ -243,6 +253,7 @@ export function classifyInbox(sources: InboxSources): readonly InboxItem[] {
 				actor: release.author,
 				atEpochMs: release.publishedAtEpochMs,
 				version: release.publishedAtEpochMs,
+				lastChangeByViewer: false,
 				threadId: null,
 				labels: [],
 				assignees: [],
@@ -258,11 +269,17 @@ export function classifyInbox(sources: InboxSources): readonly InboxItem[] {
 		for (const item of others(follow.issuesOpened)) add(base(item, 'following', { kind: 'repo_issue_opened' }, item.author, item.createdAtEpochMs));
 	}
 
+	const changedByViewer = new Set(
+		[...sources.reviewRequested, ...sources.mentions, ...sources.assigned, ...sources.mine]
+			.filter((i) => i.lastComment !== null && sameLogin(i.lastComment.author, viewer) && i.lastComment.atEpochMs >= i.updatedAtEpochMs - COMMENT_LAG_MS)
+			.map((i) => keyOf(i.repository, i.number))
+	);
 	// The GitHub thread is attached to any item with the same reference, so done and mute can be mirrored to it.
-	const items = [...byKey.values()].map((item) => {
-		const thread = threads.get(item.key.toLowerCase());
-		return thread === undefined || item.threadId !== null ? item : { ...item, threadId: thread.threadId };
-	});
+	const items = [...byKey.values()].map((item) => ({
+		...item,
+		threadId: item.threadId ?? threads.get(item.key.toLowerCase())?.threadId ?? null,
+		lastChangeByViewer: changedByViewer.has(item.key)
+	}));
 	return items.sort((a, b) => INBOX_GROUPS.indexOf(a.group) - INBOX_GROUPS.indexOf(b.group) || b.atEpochMs - a.atEpochMs);
 }
 

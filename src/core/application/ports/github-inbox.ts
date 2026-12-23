@@ -20,13 +20,11 @@ export interface GitHubSearchItem {
 	readonly assignees: readonly string[];
 	/** Author and date of the last comment, if any. */
 	readonly lastComment: { readonly author: string | null; readonly atEpochMs: number } | null;
-	/** Who last assigned the issue (timeline event). */
-	readonly assignedBy: string | null;
+	readonly assignment: { readonly by: string | null; readonly atEpochMs: number } | null;
 	/** PRs only (issues get neutral values). */
 	readonly pullRequest: {
 		readonly isDraft: boolean;
 		readonly reviewDecision: 'review_required' | 'changes_requested' | 'approved' | null;
-		/** Each reviewer's current verdict, in GitHub's order (plain comments don't count as one). */
 		readonly verdicts: readonly { readonly reviewer: string; readonly state: 'changes_requested' | 'approved' }[];
 		readonly mergeable: 'mergeable' | 'conflicting' | 'unknown';
 		readonly baseRef: string;

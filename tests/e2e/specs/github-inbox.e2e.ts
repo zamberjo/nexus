@@ -27,7 +27,6 @@ const changes: FakeSearchItem = {
 	repository: 'acme/api',
 	updatedAt: ago(60),
 	reviewDecision: 'CHANGES_REQUESTED',
-	// You answered last: the reviewer is still who asked for changes.
 	lastComment: { author: 'octo-nexus', createdAt: ago(60) },
 	// Closes the assigned issue, which is a task of the Project.
 	linkedIssues: [{ repository: 'acme/api', number: 1236, title: 'Error 500 al exportar en Safari' }],
@@ -158,7 +157,7 @@ describe('GitHub Inbox', () => {
 		await browser.waitUntil(async () => (await allByTestId('gh-comment')).length === 2, { timeoutMsg: 'the conversation never loaded' });
 		// Opening the detail marks it as read: nothing is urgent any more and the counter turns grey with what is still unread.
 		await expect(byTestId('nav-github-count')).toHaveAttribute('data-urgent', 'false');
-		await expect(byTestId('nav-github-count')).toHaveText('2');
+		await expect(byTestId('nav-github-count')).toHaveText('1');
 		await byTestId('gh-comment-input').setValue('Lo miro ahora');
 		await browser.keys([KEY.ctrl, KEY.enter]);
 		await browser.waitUntil(async () => fakeGitHub().comments.some((c) => c.subjectId === 'I_398' && c.body === 'Lo miro ahora'), { timeoutMsg: 'the comment never reached GitHub' });

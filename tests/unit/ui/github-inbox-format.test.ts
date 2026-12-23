@@ -19,6 +19,7 @@ function item(reason: InboxItem['reason'], extra: Partial<InboxItem> = {}): Inbo
 		actor: null,
 		atEpochMs: NOW,
 		version: NOW,
+		lastChangeByViewer: false,
 		threadId: null,
 		labels: [],
 		assignees: [],
@@ -36,10 +37,10 @@ describe('GitHub Inbox texts', () => {
 		expect(reasonChip(item({ kind: 'mentioned' }, { kind: 'issue' }), NOW).text).toBe('Te mencionó en una issue');
 	});
 
-	it('an issue you assigned to yourself says so instead of naming someone', () => {
-		const own = item({ kind: 'assigned', bySelf: true }, { kind: 'issue' });
-		expect([reasonChip(own, NOW).text, whyText(own)]).toEqual(['Te la asignaste', 'Te asignaste esta issue']);
-		expect(whyText(item({ kind: 'assigned', bySelf: false }, { actor: 'asantos' }))).toBe('@asantos te asignó esta issue');
+	it('names who assigned the issue or commented on it', () => {
+		const commented = item({ kind: 'commented' }, { kind: 'issue', actor: 'jlopez' });
+		expect([reasonChip(commented, NOW).text, whyText(commented)]).toEqual(['Comentario nuevo', '@jlopez comentó en una issue que tienes asignada']);
+		expect(whyText(item({ kind: 'assigned' }, { actor: 'asantos' }))).toBe('@asantos te asignó esta issue');
 	});
 
 	it('«Esperando review» turns into a warning after 3 days and an error after 5', () => {

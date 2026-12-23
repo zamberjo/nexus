@@ -19,7 +19,7 @@ const SEARCH_QUERY = `query InboxSearch($query: String!, $first: Int!) {
       __typename
       ... on Issue {
         ${COMMON}
-        timelineItems(last: 1, itemTypes: [ASSIGNED_EVENT]) { nodes { ... on AssignedEvent { actor { login } } } }
+        timelineItems(last: 1, itemTypes: [ASSIGNED_EVENT]) { nodes { ... on AssignedEvent { createdAt actor { login } } } }
       }
       ... on PullRequest {
         ${COMMON}
@@ -141,6 +141,8 @@ function toSearchItem(node: unknown): GitHubSearchItem | null {
 	const state = field(node, 'state');
 	const lastComment = nodes(field(node, 'comments'))[0];
 	const lastAt = time(field(lastComment, 'createdAt'));
+	const assigned = nodes(field(node, 'timelineItems'))[0];
+	const assignedAt = time(field(assigned, 'createdAt'));
 	return {
 		nodeId,
 		kind: type === 'Issue' ? 'issue' : 'pull_request',
@@ -159,7 +161,7 @@ function toSearchItem(node: unknown): GitHubSearchItem | null {
 		}),
 		assignees: nodes(field(node, 'assignees')).flatMap((a) => str(field(a, 'login')) ?? []),
 		lastComment: lastComment === undefined || lastAt === null ? null : { author: str(field(field(lastComment, 'author'), 'login')), atEpochMs: lastAt },
-		assignedBy: str(field(field(nodes(field(node, 'timelineItems'))[0], 'actor'), 'login')),
+		assignment: assignedAt === null ? null : { by: str(field(field(assigned, 'actor'), 'login')), atEpochMs: assignedAt },
 		pullRequest: type === 'PullRequest' ? toPullRequestState(node) : null
 	};
 }
