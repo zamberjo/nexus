@@ -444,8 +444,9 @@ mod tests {
                 }
                 let mut body = vec![0; length];
                 reader.read_exact(&mut body).unwrap();
-                reader.get_mut().write_all(response.as_bytes()).unwrap();
+                // Counted before answering: the client may finish before this thread runs again.
                 let _ = tx.send(());
+                reader.get_mut().write_all(response.as_bytes()).unwrap();
             }
         });
         (url, rx)
