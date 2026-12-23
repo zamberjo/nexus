@@ -49,7 +49,6 @@ export function isUrgent(item: InboxItem, unread: boolean): boolean {
 	return unread && item.group === 'asks' && (item.reason.kind === 'review_requested' || item.reason.kind === 'mentioned');
 }
 
-/** Drops draft PRs by anyone but the viewer: nobody is waiting on you there yet. */
 export function withoutOthersDrafts(items: readonly InboxItem[], viewer: string): readonly InboxItem[] {
 	return items.filter((item) => item.pullRequest?.draft !== true || item.author?.toLowerCase() === viewer.toLowerCase());
 }

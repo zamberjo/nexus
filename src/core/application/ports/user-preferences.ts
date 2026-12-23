@@ -19,7 +19,6 @@ export interface UserPreferences {
 	readonly idleAfterMinutes: number | null;
 	/** Show the columns excluded from sync in the Kanban too. */
 	readonly showExcludedColumns: boolean;
-	/** Leave other people's draft PRs out of the GitHub Inbox (yours always show). */
 	readonly hideOthersDrafts: boolean;
 	/** Density of every list (or of those without their own). */
 	readonly density: Density;
