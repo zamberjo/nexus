@@ -58,6 +58,9 @@ export const config: WebdriverIO.Config = {
 				NEXUS_KEYRING_SERVICE: `dev.nexus.e2e.${process.pid}`,
 				// URLs the app would open in the browser are written here (see `openedInBrowser`).
 				NEXUS_BROWSER_LOG: join(dataDir, 'browser.log'),
+				// The app runs as if installed from the .deb, and the installer it would open is written here.
+				NEXUS_PACKAGE: 'deb',
+				NEXUS_INSTALLER_LOG: join(dataDir, 'installer.log'),
 				// System idle time the app sees: the spec writes it with `setSystemIdle` (no file means 0).
 				NEXUS_IDLE_FILE: join(dataDir, 'idle-ms'),
 				// Xvfb has no StatusNotifierWatcher: pretend the desktop shows the tray.

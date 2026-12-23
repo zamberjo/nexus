@@ -159,6 +159,7 @@ export class FakeGitHub {
 	/** Posted comments (`addComment`) and what was closed (`closeIssue`/`closePullRequest`). */
 	readonly comments: { subjectId: string; body: string }[] = [];
 	readonly closed: string[] = [];
+	appRelease: { readonly tag: string; readonly notesHtml: string; readonly file: { readonly name: string; readonly content: string; readonly sha256: string } } | null = null;
 	/** Maximum items per page in `ProjectItems`, on top of the `first` the query asks for. */
 	itemsPageSize = 100;
 	/**
@@ -368,7 +369,25 @@ export class FakeGitHub {
 		return new Promise((resolve) => this.server.close(() => resolve()));
 	}
 
+	private handleAppRelease(req: IncomingMessage, res: ServerResponse): void {
+		const release = this.appRelease;
+		if (release === null) return send(res, 404, { message: 'Not Found' });
+		if (req.url?.startsWith('/releases/download/')) {
+			res.writeHead(200, { 'content-type': 'application/octet-stream' });
+			res.end(release.file.content);
+			return;
+		}
+		return send(res, 200, {
+			tag_name: release.tag,
+			html_url: `https://github.com/zamberjo/nexus/releases/tag/${release.tag}`,
+			body_html: release.notesHtml,
+			assets: [{ name: release.file.name, browser_download_url: `${new URL(this.url).origin}/releases/download/${release.tag}/${release.file.name}`, digest: `sha256:${release.file.sha256}` }]
+		});
+	}
+
 	private async handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
+		// Not part of the user's GitHub activity: it isn't recorded in `requests`.
+		if (req.url?.endsWith('/releases/latest') || req.url?.startsWith('/releases/download/')) return this.handleAppRelease(req, res);
 		const chunks: Buffer[] = [];
 		for await (const chunk of req) chunks.push(chunk as Buffer);
 		const body = safeJson(Buffer.concat(chunks).toString('utf8')) as { query?: unknown; variables?: unknown } | null;

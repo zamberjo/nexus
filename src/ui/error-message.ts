@@ -1,4 +1,4 @@
-import type { AppError } from '#core/shared/errors';
+import type { AppError, UpdateInstallError } from '#core/shared/errors';
 import { t } from './i18n';
 
 /** User-facing message for any typed error from the core. */
@@ -32,6 +32,8 @@ export function errorMessage(error: AppError): string {
 			return t('shell.errors.taskNotLinked');
 		case 'BrowserOpenError':
 			return t('shell.errors.browserOpen', { detail: error.message });
+		case 'UpdateInstallError':
+			return (error as UpdateInstallError).reason === 'rejected' ? t('shell.errors.updateRejected') : t('shell.errors.updateFailed', { detail: error.message });
 		case 'StorageError':
 			return t('shell.errors.storage', { detail: error.message });
 		default:

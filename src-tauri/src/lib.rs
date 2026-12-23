@@ -4,6 +4,7 @@ mod github;
 mod idle;
 mod secrets;
 mod tray;
+mod updates;
 
 use tauri::{Manager, WindowEvent};
 
@@ -68,7 +69,10 @@ pub fn run() {
             tray::tray_snapshot,
             tray::tray_activate,
             tray::quit_app,
-            idle::system_idle_ms
+            idle::system_idle_ms,
+            updates::app_build,
+            updates::latest_release,
+            updates::install_update
         ])
         .run(tauri::generate_context!())
         .expect("error while building tauri application");

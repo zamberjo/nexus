@@ -42,6 +42,24 @@ export const shell = {
 		settings: 'Ajustes',
 		settingsTip: 'Ajustes (Ctrl ,)'
 	},
+	update: {
+		notice: 'Nueva versión',
+		noticeTip: 'Nexus {version} está disponible: ver las novedades y actualizar',
+		title: 'Nexus {version} está disponible',
+		noNotes: 'Esta versión no trae notas.',
+		how: 'Nexus descarga el instalador, comprueba que es el que publicó GitHub y lo abre. Tus datos se conservan.',
+		manual: 'Esta instalación no se puede actualizar desde la app: descarga el archivo desde la página de la versión.',
+		install: 'Descargar e instalar',
+		installTip: 'Descargar el instalador de esta versión y abrirlo',
+		downloading: 'Descargando…',
+		opened: 'El instalador está abierto. Cuando termine, sal de Nexus y vuelve a abrirlo: hasta entonces sigue en marcha la versión anterior, aunque cierres la ventana.',
+		quit: 'Salir de Nexus',
+		quitTip: 'Parar el cronómetro si procede, sincronizar y salir del todo',
+		page: 'Ver en GitHub',
+		pageTip: 'Abrir la página de esta versión en GitHub, en el navegador',
+		close: 'Cerrar',
+		closeTip: 'Cerrar (Esc). El aviso se queda en la barra lateral'
+	},
 	crumb: {
 		today: 'Hoy',
 		inbox: 'Bandeja',
@@ -326,6 +344,8 @@ export const shell = {
 		notFound: 'No se encuentra: puede que se haya borrado o que el token ya no tenga acceso.',
 		taskNotLinked: 'Es una tarea local: no tiene issue en GitHub.',
 		browserOpen: 'No se ha podido abrir el navegador: {detail}',
-		storage: 'No se ha podido guardar en este equipo: {detail}'
+		storage: 'No se ha podido guardar en este equipo: {detail}',
+		updateRejected: 'El instalador descargado no coincide con el que publicó GitHub, así que no se ha abierto. Vuelve a intentarlo o descárgalo desde la página de la versión.',
+		updateFailed: 'No se ha podido abrir el instalador: {detail}'
 	}
 } as const;

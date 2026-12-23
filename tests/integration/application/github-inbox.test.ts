@@ -6,6 +6,7 @@ import { FetchGraphQLTransport, InMemoryKeychain } from '../../support/in-memory
 import { NodeSqliteDatabase } from '../../support/node-sqlite';
 import { RecordingBrowser } from '../../support/recording-browser';
 import { FixedIdle } from '../../support/fixed-idle';
+import { FixedUpdates } from '../../support/fixed-updates';
 import { at, day, SequentialIds, TestClock, unwrap, unwrapErr } from '../../support/fixtures';
 
 let github: FakeGitHub;
@@ -38,7 +39,8 @@ beforeEach(async () => {
 			credentials: keychain,
 			graphql: new FetchGraphQLTransport(github.url, keychain),
 			browser: new RecordingBrowser(),
-			idle: new FixedIdle()
+			idle: new FixedIdle(),
+			updates: new FixedUpdates()
 		})
 	);
 	unwrap(await nexus.github.connect.execute('ghp_inbox'));
