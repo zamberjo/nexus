@@ -174,6 +174,11 @@ export const settings = {
 		help: 'Planificar una tarea no la mueve. Los cambios de columna y el tiempo se suben al pausar, al completar y al cerrar la app (nunca con el cronómetro en marcha), y en cada sincronización si quedó algo pendiente.'
 	},
 	inbox: {
+		show: {
+			title: 'Qué se muestra',
+			hideOthersDrafts: 'Ocultar los borradores de otras personas',
+			hideOthersDraftsHelp: 'Las PRs en borrador que no son tuyas no salen ni cuentan en el Inbox, y aparecen cuando se marcan como listas para revisar. Las tuyas se ven siempre.'
+		},
 		levels: {
 			silent: { label: 'Silencio', tip: 'Solo si te mencionan o te piden review' },
 			releases: { label: 'Releases', tip: 'Además, las releases publicadas' },

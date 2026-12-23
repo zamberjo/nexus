@@ -4,12 +4,14 @@
 	import { nexus } from '../nexus';
 	import { errorMessage } from '../error-message';
 	import { dataVersion, notifyDataChanged } from '../data-version.svelte';
-	import { refreshGitHubInbox } from '../github-inbox.svelte';
+	import { loadGitHubInbox, refreshGitHubInbox } from '../github-inbox.svelte';
+	import { preferences, updatePreferences } from '../preferences.svelte';
 	import { t } from '../i18n';
 
 	/**
 	 * GitHub Inbox settings: which repos you follow and how much noise you want
-	 * from each, plus saved searches (a named GitHub filter).
+	 * from each, whether other people's drafts show, and saved searches (a named
+	 * GitHub filter).
 	 */
 	const LEVELS: readonly { value: FollowLevel; label: string; tip: string }[] = [
 		{ value: 'silent', label: t('settings.inbox.levels.silent.label'), tip: t('settings.inbox.levels.silent.tip') },
@@ -52,6 +54,13 @@
 		notifyDataChanged();
 		void refreshGitHubInbox();
 		return true;
+	}
+
+	async function setHideOthersDrafts(value: boolean) {
+		const failure = await updatePreferences({ hideOthersDrafts: value });
+		error = failure === null ? null : errorMessage(failure);
+		// The filter applies to the stored copy: no need to ask GitHub again.
+		await loadGitHubInbox();
 	}
 
 	async function addRepo(event: SubmitEvent) {
@@ -145,6 +154,17 @@
 			>
 			<span class="text-[11.5px] text-text-3">{t('settings.inbox.follows.alwaysArrive')}</span>
 		</form>
+	</section>
+
+	<section class={card} data-testid="inbox-show-settings">
+		<div class={cardHeader}><h2 class="text-sm font-semibold">{t('settings.inbox.show.title')}</h2></div>
+		<label class="flex items-start gap-2.5 px-[18px] py-3.5 text-[13px]">
+			<input type="checkbox" class="mt-0.5" checked={preferences.value.hideOthersDrafts} onchange={(e) => setHideOthersDrafts(e.currentTarget.checked)} data-testid="pref-hide-others-drafts" />
+			<span>
+				{t('settings.inbox.show.hideOthersDrafts')}
+				<span class="block text-[12px] text-text-3">{t('settings.inbox.show.hideOthersDraftsHelp')}</span>
+			</span>
+		</label>
 	</section>
 
 	<section class={card} data-testid="searches-settings">

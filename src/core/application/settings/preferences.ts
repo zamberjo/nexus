@@ -16,6 +16,7 @@ export interface PreferencesChange {
 	readonly stopTimerOnClose?: boolean;
 	readonly idleAfterMinutes?: number | null;
 	readonly showExcludedColumns?: boolean;
+	readonly hideOthersDrafts?: boolean;
 	readonly density?: Density;
 	readonly densityPerView?: boolean;
 	readonly viewDensities?: Readonly<Partial<Record<DensityView, Density>>>;
@@ -63,6 +64,7 @@ function validate(p: UserPreferences): Result<UserPreferences, ValidationError> 
 		stopTimerOnClose: p.stopTimerOnClose,
 		idleAfterMinutes: idle,
 		showExcludedColumns: p.showExcludedColumns,
+		hideOthersDrafts: p.hideOthersDrafts,
 		density: p.density,
 		densityPerView: p.densityPerView,
 		viewDensities: Object.fromEntries(views)

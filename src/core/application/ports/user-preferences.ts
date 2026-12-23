@@ -19,6 +19,7 @@ export interface UserPreferences {
 	readonly idleAfterMinutes: number | null;
 	/** Show the columns excluded from sync in the Kanban too. */
 	readonly showExcludedColumns: boolean;
+	readonly hideOthersDrafts: boolean;
 	/** Density of every list (or of those without their own). */
 	readonly density: Density;
 	/** Each list remembers its own density; otherwise all use `density`. */
@@ -32,6 +33,7 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
 	stopTimerOnClose: true,
 	idleAfterMinutes: 10,
 	showExcludedColumns: false,
+	hideOthersDrafts: false,
 	density: 'compact',
 	densityPerView: true,
 	viewDensities: {}

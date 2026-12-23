@@ -49,6 +49,10 @@ export function isUrgent(item: InboxItem, unread: boolean): boolean {
 	return unread && item.group === 'asks' && (item.reason.kind === 'review_requested' || item.reason.kind === 'mentioned');
 }
 
+export function withoutOthersDrafts(items: readonly InboxItem[], viewer: string): readonly InboxItem[] {
+	return items.filter((item) => item.pullRequest?.draft !== true || item.author?.toLowerCase() === viewer.toLowerCase());
+}
+
 /** What the Inbox shows now: applies triage and counts per group, unread and urgent. */
 export function buildInboxView(items: readonly InboxItem[], triage: readonly InboxTriage[], nowEpochMs: number, dayStartEpochMs: number): InboxView {
 	const byKey = new Map(triage.map((t) => [t.key, t]));

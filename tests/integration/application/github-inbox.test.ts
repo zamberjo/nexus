@@ -177,6 +177,39 @@ describe('GitHub Inbox: what you did yourself', () => {
 	});
 });
 
+describe("GitHub Inbox: other people's drafts", () => {
+	beforeEach(() => {
+		const toMe = { reviewRequests: [{ login: 'octo-nexus' }] };
+		github.searches.push(
+			{ match: 'review-requested:@me', items: [pr(1, 'Borrador ajeno', { ...toMe, author: 'asantos', isDraft: true }), pr(2, 'Lista para revisar', { ...toMe, author: 'asantos' })] },
+			{ match: 'mentions:@me', items: [pr(3, 'Mi borrador con mención', { author: 'Octo-Nexus', isDraft: true })] },
+			{ match: 'author:@me', items: [pr(4, 'Mi borrador', { isDraft: true })] }
+		);
+	});
+	const keys = (entries: readonly InboxEntry[]) => entries.map((e) => e.item.key).sort();
+
+	it('show by default', async () => {
+		expect(keys(unwrap(await nexus.inbox.refresh.execute()).view.entries)).toEqual(['acme/api#1', 'acme/api#2', 'acme/api#3', 'acme/api#4']);
+	});
+
+	it('with the preference on they neither show nor count, without asking GitHub again; yours stay', async () => {
+		unwrap(await nexus.inbox.refresh.execute());
+		const requests = github.requests.length;
+		unwrap(await nexus.preferences.update.execute({ hideOthersDrafts: true }));
+		const { view } = unwrap(await nexus.inbox.get.execute());
+		expect(github.requests.length).toBe(requests);
+		expect(keys(view.entries)).toEqual(['acme/api#2', 'acme/api#3', 'acme/api#4']);
+		expect([view.counts.asks, view.unread]).toEqual([2, 3]);
+	});
+
+	it('a hidden draft appears once it is ready for review', async () => {
+		unwrap(await nexus.preferences.update.execute({ hideOthersDrafts: true }));
+		unwrap(await nexus.inbox.refresh.execute());
+		github.searches[0]!.items[0] = pr(1, 'Borrador ajeno', { author: 'asantos', reviewRequests: [{ login: 'octo-nexus' }] });
+		expect(keys(unwrap(await nexus.inbox.refresh.execute()).view.entries)).toContain('acme/api#1');
+	});
+});
+
 describe('GitHub Inbox: triage', () => {
 	beforeEach(() => {
 		github.searches.push({ match: 'mentions:@me', items: [issue(398, 'Migrar cola'), issue(421, 'Rate limit')] });
