@@ -1,6 +1,6 @@
 # Development and test environment for Nexus: everything Tauri v2 needs on Linux,
 # without installing anything on the developer's machine.
-FROM node:24-bookworm@sha256:94e2ee3f505eff24c7ce2b866a6df9285f9652c42c9beefd1070ec3effc13e1f
+FROM node:24.24.0-bookworm@sha256:94e2ee3f505eff24c7ce2b866a6df9285f9652c42c9beefd1070ec3effc13e1f
 
 ARG DEBIAN_FRONTEND=noninteractive
 # renovate: datasource=npm depName=pnpm
