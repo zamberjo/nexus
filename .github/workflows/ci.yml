@@ -15,7 +15,7 @@ concurrency:
 
 env:
   # renovate: datasource=pypi depName=commitizen
-  COMMITIZEN_VERSION: 4.20.1
+  COMMITIZEN_VERSION: 4.20.6
   # renovate: datasource=crate depName=tauri-driver
   TAURI_DRIVER_VERSION: 2.2.0
   # Las mismas que el Dockerfile del devcontainer.
