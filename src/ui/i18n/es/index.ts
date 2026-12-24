@@ -7,6 +7,7 @@ import { detail } from './detail';
 import { githubInbox } from './githubInbox';
 import { settings } from './settings';
 import { shell } from './shell';
+import { deepWork } from './deepWork';
 import { labels } from './labels';
 import { week } from './week';
 
@@ -20,6 +21,7 @@ export const es = {
 	kanban,
 	estimate,
 	detail,
+	deepWork,
 	githubInbox,
 	settings,
 	shell

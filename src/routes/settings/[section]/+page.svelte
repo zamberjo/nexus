@@ -9,6 +9,7 @@
 	import GitHubAccountSettings from '#ui/components/GitHubAccountSettings.svelte';
 	import GitHubProjects from '#ui/components/GitHubProjects.svelte';
 	import PreferencesSettings from '#ui/components/PreferencesSettings.svelte';
+	import DeepWorkSettings from '#ui/components/DeepWorkSettings.svelte';
 	import ResetData from '#ui/components/ResetData.svelte';
 	import DensitySettings from '#ui/components/DensitySettings.svelte';
 	import GitHubInboxSettings from '#ui/components/GitHubInboxSettings.svelte';
@@ -74,6 +75,7 @@
 		</section>
 	{:else if section.id === 'preferencias'}
 		<PreferencesSettings />
+		<DeepWorkSettings />
 	{:else if section.id === 'cuenta'}
 		<GitHubAccountSettings />
 	{:else if section.id === 'projects'}

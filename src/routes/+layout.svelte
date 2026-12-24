@@ -30,6 +30,8 @@
 	import { unestimatedTasks } from '#ui/unestimated';
 	import Kbd from '#ui/components/Kbd.svelte';
 	import TaskDrawer from '#ui/components/TaskDrawer.svelte';
+	import DeepWork from '#ui/components/DeepWork.svelte';
+	import { leaveDeepWork } from '#ui/deep-work.svelte';
 	import UpdateDialog from '#ui/components/UpdateDialog.svelte';
 	import { checkForUpdate, updates, UPDATE_CHECK_MS } from '#ui/updates.svelte';
 	import { quitApp } from '#infrastructure/desktop/tray';
@@ -80,6 +82,7 @@
 
 	/** Quitting the app: stop the timer if the preference says so and push what is left (4 s at most). */
 	async function leaveApp() {
+		await leaveDeepWork();
 		const app = await nexus();
 		if (app.isOk()) await app.value.timer.onAppClose.execute();
 		await Promise.race([syncAllProjects(), new Promise((resolve) => setTimeout(resolve, CLOSE_SYNC_TIMEOUT_MS))]);
@@ -438,6 +441,7 @@
 <CommandPalette bind:open={paletteOpen} onHelp={() => (shortcutsHelp.open = true)} />
 <ShortcutsHelp bind:open={shortcutsHelp.open} />
 <IdlePrompt />
+<DeepWork />
 <UpdateDialog onquit={quit} />
 <Tooltip />
 {#if drawerTaskId !== null && !path.startsWith('/tasks')}<TaskDrawer taskId={drawerTaskId} />{/if}
