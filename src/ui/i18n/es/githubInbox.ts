@@ -68,6 +68,9 @@ export const githubInbox = {
 		tomorrow: 'mañana a las {time}',
 		other: '{date} a las {time}'
 	},
+	notification: {
+		many: '{count} cosas nuevas te esperan en el Inbox'
+	},
 	toasts: {
 		done: (n: number) => (n === 1 ? 'Hecho' : `${n} hechos`),
 		mute: (n: number) => (n === 1 ? 'Hilo silenciado' : `${n} hilos silenciados`),

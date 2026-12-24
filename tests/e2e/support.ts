@@ -246,6 +246,12 @@ export async function invokeTauri<T>(command: string, args: Record<string, unkno
 	) as Promise<T>;
 }
 
+/** Desktop notifications shown so far, as `[title, body]`. */
+export function desktopNotifications(): [string, string][] {
+	const log = join(process.env['NEXUS_DATA_DIR']!, 'notifications.log');
+	return existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n').map((line) => JSON.parse(line) as [string, string]) : [];
+}
+
 /** What the system tray shows: the text next to the icon and the menu lines. */
 export interface TraySnapshot {
 	readonly title: string | null;

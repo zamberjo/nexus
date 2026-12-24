@@ -177,7 +177,9 @@ export const settings = {
 		show: {
 			title: 'Qué se muestra',
 			hideOthersDrafts: 'Ocultar los borradores de otras personas',
-			hideOthersDraftsHelp: 'Las PRs en borrador que no son tuyas no salen ni cuentan en el Inbox, y aparecen cuando se marcan como listas para revisar. Las tuyas se ven siempre.'
+			hideOthersDraftsHelp: 'Las PRs en borrador que no son tuyas no salen ni cuentan en el Inbox, y aparecen cuando se marcan como listas para revisar. Las tuyas se ven siempre.',
+			notifyUrgent: 'Avisar en el escritorio de lo urgente',
+			notifyUrgentHelp: 'Cuando alguien te mencione o te pida una review. Solo avisa de lo nuevo, y no mientras miras el Inbox.'
 		},
 		levels: {
 			silent: { label: 'Silencio', tip: 'Solo si te mencionan o te piden review' },

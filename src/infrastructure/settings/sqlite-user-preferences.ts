@@ -35,6 +35,7 @@ export class SqliteUserPreferences implements UserPreferencesPort {
 		const idle = stored['idleAfterMinutes'];
 		const showExcluded = stored['showExcludedColumns'];
 		const hideDrafts = stored['hideOthersDrafts'];
+		const notifyUrgent = stored['notifyUrgent'];
 		const isDensity = (d: unknown): d is Density => DENSITIES.includes(d as Density);
 		const views = stored['viewDensities'];
 		const viewDensities =
@@ -48,6 +49,7 @@ export class SqliteUserPreferences implements UserPreferencesPort {
 			idleAfterMinutes: idle === null || (Number.isInteger(idle) && (idle as number) > 0) ? (idle as number | null) : DEFAULT_PREFERENCES.idleAfterMinutes,
 			showExcludedColumns: typeof showExcluded === 'boolean' ? showExcluded : DEFAULT_PREFERENCES.showExcludedColumns,
 			hideOthersDrafts: typeof hideDrafts === 'boolean' ? hideDrafts : DEFAULT_PREFERENCES.hideOthersDrafts,
+			notifyUrgent: typeof notifyUrgent === 'boolean' ? notifyUrgent : DEFAULT_PREFERENCES.notifyUrgent,
 			density: isDensity(stored['density']) ? stored['density'] : DEFAULT_PREFERENCES.density,
 			densityPerView: typeof stored['densityPerView'] === 'boolean' ? stored['densityPerView'] : DEFAULT_PREFERENCES.densityPerView,
 			viewDensities
