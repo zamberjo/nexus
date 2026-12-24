@@ -23,6 +23,7 @@ import { StopTimer } from '#core/application/timetracking/stop-timer';
 import { LogManualTime } from '#core/application/timetracking/log-manual-time';
 import { ChangeDailyCapacity, ReorderPlannedTask, ScheduleTasks, UnscheduleTask } from '#core/application/planning/plan-day';
 import { GetPlanRange, MovePlannedTask } from '#core/application/planning/plan-range';
+import { GetScheduleRules, UpdateScheduleRules } from '#core/application/planning/schedule-rules';
 import { ListSprints } from '#core/application/planning/sprints';
 import { SqliteProjectIterations } from '../settings/sqlite-project-iterations';
 import { GetDayView, ProposeAutoSchedule } from '#core/application/planning/day-view';
@@ -123,7 +124,7 @@ function wire({ db, clock, ids, credentials, graphql, browser, idle, updates }: 
 	const tasks = new SqliteTaskRepository(db, factory, events);
 	const timeEntries = new SqliteTimeEntryRepository(db, events);
 	const plans = new SqliteDailyPlanRepository(db, events);
-	const settings = new SqlitePlanningSettings(db);
+	const settings = new SqlitePlanningSettings(db, clock);
 	const github = new GraphQLGitHubAdapter(graphql);
 	const githubAccount = new SqliteGitHubConnectionStore(db, clock);
 	const itemOrder = new SqliteProjectItemOrder(db);
@@ -188,6 +189,7 @@ function wire({ db, clock, ids, credentials, graphql, browser, idle, updates }: 
 			dayView: new GetDayView(tasks, plans, timeEntries, settings, clock),
 			proposeAutoSchedule: new ProposeAutoSchedule(tasks, plans, settings, clock),
 			range: new GetPlanRange(tasks, plans, settings, clock),
+			rules: { get: new GetScheduleRules(settings), update: new UpdateScheduleRules(settings) },
 			sprints: new ListSprints(projectConfigs, iterations),
 			schedule: scheduleTasks,
 			unschedule: unscheduleTask,
