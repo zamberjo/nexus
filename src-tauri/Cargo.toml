@@ -18,20 +18,20 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2.7.6", features = [] }
 
 [dependencies]
-serde_json = "1.0.154"
-serde = { version = "1.0.229", features = ["derive"] }
-log = "0.4.35"
+serde_json = "=1.0.154"
+serde = { version = "=1.0.229", features = ["derive"] }
+log = "=0.4.35"
 tauri = { version = "2.12.7", features = ["tray-icon"] }
 tauri-plugin-log = "2.10.2"
-rusqlite = { version = "0.43.0", features = ["bundled"] }
-keyring = { version = "3.6.3", features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust"] }
-ureq = { version = "3.5.2", features = ["json"] }
+rusqlite = { version = "=0.43.0", features = ["bundled"] }
+keyring = { version = "=3.6.3", features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust"] }
+ureq = { version = "=3.5.2", features = ["json"] }
 # Checks downloaded installers. Already in the tree through the keyring.
-sha2 = "0.10.9"
+sha2 = "=0.10.9"
 
 # Desktop idle time over D-Bus (GNOME and freedesktop). Already in the tree through the keyring.
 [target.'cfg(target_os = "linux")'.dependencies]
-dbus = "0.9.12"
+dbus = "=0.9.12"
 
 # No debug info for dependencies and line numbers only for our own crate:
 # target/ takes a fraction of the space and backtraces stay useful.
