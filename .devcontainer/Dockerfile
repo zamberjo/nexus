@@ -12,7 +12,7 @@ ARG CODEGRAPH_VERSION=1.6.7
 # renovate: datasource=crate depName=tauri-driver
 ARG TAURI_DRIVER_VERSION=2.2.0
 # renovate: datasource=pypi depName=commitizen
-ARG COMMITIZEN_VERSION=4.20.1
+ARG COMMITIZEN_VERSION=4.20.6
 # renovate: datasource=github-releases depName=cli/cli
 ARG GH_VERSION=v2.108.0
 
