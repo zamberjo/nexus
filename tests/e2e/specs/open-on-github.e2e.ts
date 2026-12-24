@@ -1,7 +1,7 @@
 import { browser, expect } from '@wdio/globals';
 import type { FakeProjectItem } from '../../support/fake-github';
 import { sprintBoard } from '../../support/fake-projects';
-import { KEY, allByTestId, appReady, blur, byTestId, connectGitHub, fakeGitHub, openedInBrowser } from '../support';
+import { KEY, allByTestId, appReady, blur, byTestId, connectGitHub, fakeGitHub, openedInBrowser, expandDrawer } from '../support';
 
 const issue: FakeProjectItem = {
 	id: 'PVTI_773',
@@ -98,8 +98,7 @@ describe('Open on GitHub', () => {
 
 	it('in full screen, o also opens the issue', async () => {
 		await (await allByTestId('task-row'))[0]!.$('[data-testid="task-title"]').click();
-		await byTestId('drawer-expand').click();
-		await browser.waitUntil(async () => new URL(await browser.getUrl()).pathname.startsWith('/tasks/'));
+		await expandDrawer();
 		await expect(byTestId('detail-title')).toHaveText('Migrar a Postgres');
 		await blur();
 		await browser.keys('o');
