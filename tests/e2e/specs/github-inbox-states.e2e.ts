@@ -39,6 +39,19 @@ describe('GitHub Inbox: open panel, repos, all caught up and snoozed', () => {
 		await browser.waitUntil(async () => (await rowKeys()).length === 4, { timeoutMsg: 'the GitHub inbox never loaded' });
 	});
 
+	it('R and the button download the Inbox again', async () => {
+		const added: FakeSearchItem = { ...review, id: 'PR_9001', number: 9001, title: 'Recién pedida', updatedAt: ago(0) };
+		const items = fakeGitHub().searches[0]!.items;
+		await expect(byTestId('gh-refreshed-at')).toHaveText(expect.stringMatching(/^\d{1,2}:\d{2}$/));
+		items.push(added);
+		await blur();
+		await browser.keys('r');
+		await browser.waitUntil(async () => (await rowKeys()).includes('acme/web#9001'), { timeoutMsg: 'R did not refresh the Inbox' });
+		items.splice(items.indexOf(added), 1);
+		await byTestId('gh-refresh').click();
+		await browser.waitUntil(async () => !(await rowKeys()).includes('acme/web#9001'), { timeoutMsg: 'the button did not refresh the Inbox' });
+	});
+
 	it('with the panel open, filters become icons with a count and rows become two lines of 52 px', async () => {
 		expect(await text('gh-configure')).toBe('Configurar qué seguir');
 		expect(await (await allByTestId('gh-row'))[0]!.getSize('height')).toBeGreaterThan(54);

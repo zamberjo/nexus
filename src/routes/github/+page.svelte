@@ -337,7 +337,7 @@
 		},
 		r: () => {
 			if (opened !== null) drawer?.reply();
-			else if (githubInbox.error !== null) void refreshGitHubInbox();
+			else void refreshGitHubInbox();
 		},
 		escape: () => {
 			if (openKey !== null) openKey = null;
@@ -578,6 +578,19 @@
 					{:else}{subtitle}{/if}
 				</p>
 			</div>
+			{#if githubInbox.connected}
+				<button
+					type="button"
+					class={narrow ? 'nx-icon-btn border border-border-strong' : 'nx-btn nx-btn-secondary'}
+					aria-label={t('githubInbox.page.refresh')}
+					data-tip={t('githubInbox.page.refreshTip')}
+					disabled={githubInbox.refreshing}
+					onclick={() => refreshGitHubInbox()}
+					data-testid="gh-refresh"
+					data-refreshing={githubInbox.refreshing}
+					><RefreshCw size={14} strokeWidth={1.75} class={githubInbox.refreshing ? 'animate-spin' : ''} aria-hidden="true" />{#if !narrow}{#if inbox !== null && inbox.fetchedAtEpochMs !== null}<span class="num" data-testid="gh-refreshed-at">{formatTime(inbox.fetchedAtEpochMs)}</span>{:else}{t('githubInbox.page.refresh')}{/if} <Kbd keys={['R']} />{/if}</button
+				>
+			{/if}
 			<a
 				href="/settings/inbox"
 				class={narrow ? 'nx-icon-btn border border-border-strong' : 'nx-btn nx-btn-secondary'}
