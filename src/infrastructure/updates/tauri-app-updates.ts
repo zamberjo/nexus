@@ -1,7 +1,7 @@
-import { invoke as tauriInvoke } from '@tauri-apps/api/core';
+import { Channel, invoke as tauriInvoke } from '@tauri-apps/api/core';
 import { err, ok, type AsyncResult, type Result } from '#core/shared/result';
 import { GitHubApiError, NetworkError, StorageError, UpdateInstallError } from '#core/shared/errors';
-import type { AppBuild, AppPackage, AppRelease, AppUpdatesPort, Installer, ReleaseFile } from '#core/application/ports/app-updates';
+import type { AppBuild, AppPackage, AppRelease, AppUpdatesPort, Installer, InstallOutcome, InstallProgress, ReleaseFile } from '#core/application/ports/app-updates';
 import type { GitHubError } from '#core/application/ports/github';
 import { field } from '../github/graphql-github-adapter';
 import { toGitHubError } from '../github/tauri-graphql-transport';
@@ -29,14 +29,13 @@ export class TauriAppUpdates implements AppUpdatesPort {
 		}
 	}
 
-	async install(installer: Installer): AsyncResult<void, NetworkError | UpdateInstallError> {
+	async install(installer: Installer, onProgress: (progress: InstallProgress) => void): AsyncResult<InstallOutcome, NetworkError | UpdateInstallError> {
 		try {
-			await this.invoke<void>('install_update', { url: installer.url, sha256: installer.sha256 });
-			return ok(undefined);
+			return ok(await this.invoke<InstallOutcome>('install_update', { url: installer.url, sha256: installer.sha256, progress: new Channel<InstallProgress>(onProgress) }));
 		} catch (e) {
 			const message = String(field(e, 'message') ?? e);
 			const kind = field(e, 'kind');
-			return err(kind === 'network' ? new NetworkError(message) : new UpdateInstallError(message, kind === 'rejected' ? 'rejected' : 'failed'));
+			return err(kind === 'network' ? new NetworkError(message) : new UpdateInstallError(message, kind === 'rejected' || kind === 'cancelled' ? kind : 'failed'));
 		}
 	}
 }

@@ -28,8 +28,14 @@ export interface Installer {
 	readonly sha256: string;
 }
 
+/** `opened`: the system has the installer open and the user has to finish there. */
+export type InstallOutcome = 'installed' | 'opened';
+
+/** `percent` is `null` while the size is unknown. Installing reports no progress of its own. */
+export type InstallProgress = { readonly phase: 'downloading'; readonly percent: number | null } | { readonly phase: 'installing' };
+
 export interface AppUpdatesPort {
 	currentBuild(): AsyncResult<AppBuild, StorageError>;
 	latestRelease(): AsyncResult<AppRelease | null, GitHubError>;
-	install(installer: Installer): AsyncResult<void, NetworkError | UpdateInstallError>;
+	install(installer: Installer, onProgress: (progress: InstallProgress) => void): AsyncResult<InstallOutcome, NetworkError | UpdateInstallError>;
 }

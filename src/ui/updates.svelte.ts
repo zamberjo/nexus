@@ -1,3 +1,4 @@
+import type { InstallOutcome, InstallProgress } from '#core/application/ports/app-updates';
 import type { AvailableUpdate } from '#core/application/updates/check-for-update';
 import { nexus } from './nexus';
 import { errorMessage } from './error-message';
@@ -8,7 +9,7 @@ export const UPDATE_CHECK_MS = 6 * 60 * 60_000;
 export const updates = $state<{
 	available: AvailableUpdate | null;
 	open: boolean;
-	install: { state: 'idle' } | { state: 'downloading' } | { state: 'opened' } | { state: 'error'; message: string };
+	install: { state: 'idle' } | { state: 'running'; progress: InstallProgress } | { state: InstallOutcome } | { state: 'error'; message: string };
 }>({ available: null, open: false, install: { state: 'idle' } });
 
 export async function checkForUpdate(): Promise<void> {
@@ -26,13 +27,17 @@ export async function checkForUpdate(): Promise<void> {
 
 export async function startUpdate(): Promise<void> {
 	const update = updates.available;
-	if (update === null || updates.install.state === 'downloading') return;
+	if (update === null || updates.install.state === 'running') return;
 	if (update.installer === null) return openReleasePage();
 	const app = await nexus();
 	if (app.isErr()) return;
-	updates.install = { state: 'downloading' };
-	const installed = await app.value.updates.install.execute(update.installer);
-	updates.install = installed.isErr() ? { state: 'error', message: errorMessage(installed.error) } : { state: 'opened' };
+	updates.install = { state: 'running', progress: { phase: 'downloading', percent: null } };
+	const installed = await app.value.updates.install.execute(update.installer, (progress) => {
+		if (updates.install.state === 'running') updates.install.progress = progress;
+	});
+	if (installed.isOk()) updates.install = { state: installed.value };
+	else if (installed.error.kind === 'UpdateInstallError' && installed.error.reason === 'cancelled') updates.install = { state: 'idle' };
+	else updates.install = { state: 'error', message: errorMessage(installed.error) };
 }
 
 export async function openReleasePage(): Promise<void> {

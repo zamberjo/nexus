@@ -1,6 +1,6 @@
 import { err, ok, type AsyncResult } from '#core/shared/result';
 import { NetworkError, type StorageError, type UpdateInstallError } from '#core/shared/errors';
-import type { AppBuild, AppRelease, AppUpdatesPort, Installer } from '#core/application/ports/app-updates';
+import type { AppBuild, AppRelease, AppUpdatesPort, Installer, InstallOutcome } from '#core/application/ports/app-updates';
 import type { GitHubError } from '#core/application/ports/github';
 
 export class FixedUpdates implements AppUpdatesPort {
@@ -20,8 +20,8 @@ export class FixedUpdates implements AppUpdatesPort {
 		return this.offline ? err(new NetworkError('offline')) : ok(this.release);
 	}
 
-	async install(installer: Installer): AsyncResult<void, NetworkError | UpdateInstallError> {
+	async install(installer: Installer): AsyncResult<InstallOutcome, NetworkError | UpdateInstallError> {
 		this.installed.push(installer);
-		return ok(undefined);
+		return ok('installed');
 	}
 }

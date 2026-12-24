@@ -422,6 +422,14 @@
 		opacity: 0.55;
 	}
 }
+@keyframes nx-progress-slide {
+	from {
+		transform: translateX(-100%);
+	}
+	to {
+		transform: translateX(300%);
+	}
+}
 @keyframes nx-drawer-in {
 	from {
 		opacity: 0;
@@ -460,6 +468,9 @@
 	animation: nx-skeleton 1.4s ease-in-out infinite;
 }
 
+.nx-progress-indeterminate {
+	animation: nx-progress-slide 1.4s ease-in-out infinite;
+}
 @media (prefers-reduced-motion: reduce) {
 	*,
 	*::before,
@@ -467,6 +478,7 @@
 		animation-duration: 0.01ms !important;
 		transition-duration: 0.01ms !important;
 	}
+	.nx-progress-indeterminate,
 	.nx-skeleton {
 		animation: none;
 	}

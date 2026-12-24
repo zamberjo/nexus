@@ -1,6 +1,6 @@
 import { combine, err, ok, type AsyncResult } from '../../shared/result';
 import type { NetworkError, StorageError, UpdateInstallError, ValidationError } from '../../shared/errors';
-import type { AppPackage, AppRelease, AppUpdatesPort, Installer } from '../ports/app-updates';
+import type { AppPackage, AppRelease, AppUpdatesPort, Installer, InstallOutcome, InstallProgress } from '../ports/app-updates';
 import type { GitHubError } from '../ports/github';
 import { AppVersion } from './app-version';
 
@@ -50,7 +50,7 @@ export class CheckForUpdate {
 export class InstallUpdate {
 	constructor(private readonly updates: AppUpdatesPort) {}
 
-	execute(installer: Installer): AsyncResult<void, NetworkError | UpdateInstallError> {
-		return this.updates.install(installer);
+	execute(installer: Installer, onProgress: (progress: InstallProgress) => void): AsyncResult<InstallOutcome, NetworkError | UpdateInstallError> {
+		return this.updates.install(installer, onProgress);
 	}
 }
