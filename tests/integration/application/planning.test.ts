@@ -22,7 +22,7 @@ const titles = (tasks: readonly Task[]) => tasks.map((t) => t.title.value);
 beforeEach(() => {
 	app = testApp();
 	schedule = new ScheduleTasks(app.tasks, app.plans, app.settings, app.clock);
-	dayView = new GetDayView(app.tasks, app.plans, app.timeEntries, app.settings, app.clock);
+	dayView = new GetDayView(app.tasks, app.plans, app.timeEntries, app.settings, app.fixedBlocks, app.clock);
 });
 
 describe('Today view', () => {
@@ -104,7 +104,7 @@ describe('Auto-scheduling', () => {
 		unwrap(await schedule.execute({ date: '2026-11-02', taskIds: [carried.id.value, doneYesterday.id.value] }));
 		unwrap(await new CompleteTask(app.tasks, app.timeEntries, app.clock, app.projectConfigs).execute(doneYesterday.id.value));
 
-		const proposal = unwrap(await new ProposeAutoSchedule(app.tasks, app.plans, app.settings, app.clock).execute(null));
+		const proposal = unwrap(await new ProposeAutoSchedule(app.tasks, app.plans, app.settings, app.fixedBlocks, app.clock).execute(null));
 		const ids = proposal.toSchedule.map((id) => id.value);
 		expect(ids).toEqual([carried.id.value, urgent.id.value]);
 		expect(proposal.skipped.map((s) => [s.taskId.value, s.reason])).toEqual([

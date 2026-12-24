@@ -7,6 +7,8 @@ import { TaskId } from '../../domain/task/task-id';
 import type { TaskRepository } from '../../domain/task/task-repository';
 import { ByTaskIdsSpec, OpenTaskSpec } from '../../domain/task/task-specifications';
 import { DailyPlan, type CapacityUsage } from '../../domain/planning/daily-plan';
+import { reservedTime } from '../../domain/planning/fixed-block';
+import type { FixedBlockRepository } from '../../domain/planning/fixed-block-repository';
 import type { DailyPlanRepository } from '../../domain/planning/daily-plan-repository';
 import type { TaskAlreadyPlannedError, TaskNotPlannedError } from '../../domain/planning/errors';
 import type { PlanningSettingsPort } from '../ports/planning-settings';
@@ -31,6 +33,7 @@ export class GetPlanRange {
 		private readonly tasks: TaskRepository,
 		private readonly plans: DailyPlanRepository,
 		private readonly settings: PlanningSettingsPort,
+		private readonly blocks: FixedBlockRepository,
 		private readonly clock: ClockPort
 	) {}
 
@@ -41,9 +44,10 @@ export class GetPlanRange {
 		const length = first.daysUntil(last) + 1;
 		if (length < 1 || length > MAX_DAYS) return err(new ValidationError('range', `must be between 1 and ${MAX_DAYS} days`));
 
-		const [found, capacity] = await Promise.all([this.plans.findBetween(first, last), this.settings.defaultCapacity()]);
+		const [found, capacity, blocks] = await Promise.all([this.plans.findBetween(first, last), this.settings.defaultCapacity(), this.blocks.all()]);
 		if (found.isErr()) return err(found.error);
 		if (capacity.isErr()) return err(capacity.error);
+		if (blocks.isErr()) return err(blocks.error);
 		const planned = found.value.flatMap((p) => p.taskIds);
 		const tasks = await this.tasks.findMatching(new OpenTaskSpec().or(new ByTaskIdsSpec(planned)));
 		if (tasks.isErr()) return err(tasks.error);
@@ -55,7 +59,7 @@ export class GetPlanRange {
 			const date = first.plusDays(i);
 			const plan = byDate.get(date.iso) ?? DailyPlan.open({ date, capacity: capacity.value, at: now });
 			const ofDay = plan.taskIds.flatMap((id) => byId.get(id.value) ?? []);
-			return { date, tasks: ofDay, usage: plan.usage(ofDay) };
+			return { date, tasks: ofDay, usage: plan.usage(ofDay, reservedTime(blocks.value, date)) };
 		});
 		const plannedIds = new Set(planned.map((id) => id.value));
 		return ok({ days, unplanned: tasks.value.filter((t) => !t.isCompleted && !plannedIds.has(t.id.value)) });

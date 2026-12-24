@@ -17,6 +17,7 @@ export const week = {
 	dayLoad: '{planned} / {capacity}',
 	dayOverTip: 'Te pasas {over} de la capacidad de este día',
 	dayLoadTip: 'Estimado de las tareas de este día y su capacidad',
+	dayReservedTip: 'Estimado de las tareas de este día y su capacidad, sin los {reserved} de bloques fijos',
 	unestimatedTip: (n: number) => (n === 1 ? '1 tarea sin estimar, que no cuenta en la suma' : `${n} tareas sin estimar, que no cuentan en la suma`),
 	dropHere: 'Arrastra aquí una tarea',
 	openTip: '{title} · abrir el detalle',

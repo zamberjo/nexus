@@ -23,6 +23,8 @@ import { StopTimer } from '#core/application/timetracking/stop-timer';
 import { LogManualTime } from '#core/application/timetracking/log-manual-time';
 import { ChangeDailyCapacity, ReorderPlannedTask, ScheduleTasks, UnscheduleTask } from '#core/application/planning/plan-day';
 import { GetPlanRange, MovePlannedTask } from '#core/application/planning/plan-range';
+import { AddFixedBlock, ListFixedBlocks, RemoveFixedBlock } from '#core/application/planning/fixed-blocks';
+import { SqliteFixedBlockRepository } from '../persistence/sqlite/repositories/sqlite-fixed-block-repository';
 import { ListSprints } from '#core/application/planning/sprints';
 import { SqliteProjectIterations } from '../settings/sqlite-project-iterations';
 import { GetDayView, ProposeAutoSchedule } from '#core/application/planning/day-view';
@@ -124,6 +126,7 @@ function wire({ db, clock, ids, credentials, graphql, browser, idle, updates }: 
 	const timeEntries = new SqliteTimeEntryRepository(db, events);
 	const plans = new SqliteDailyPlanRepository(db, events);
 	const settings = new SqlitePlanningSettings(db);
+	const fixedBlocks = new SqliteFixedBlockRepository(db, clock);
 	const github = new GraphQLGitHubAdapter(graphql);
 	const githubAccount = new SqliteGitHubConnectionStore(db, clock);
 	const itemOrder = new SqliteProjectItemOrder(db);
@@ -185,9 +188,10 @@ function wire({ db, clock, ids, credentials, graphql, browser, idle, updates }: 
 			resolveIdle: new ResolveIdlePeriod(timeEntries, startTimer, logManual)
 		},
 		planning: {
-			dayView: new GetDayView(tasks, plans, timeEntries, settings, clock),
-			proposeAutoSchedule: new ProposeAutoSchedule(tasks, plans, settings, clock),
-			range: new GetPlanRange(tasks, plans, settings, clock),
+			dayView: new GetDayView(tasks, plans, timeEntries, settings, fixedBlocks, clock),
+			proposeAutoSchedule: new ProposeAutoSchedule(tasks, plans, settings, fixedBlocks, clock),
+			range: new GetPlanRange(tasks, plans, settings, fixedBlocks, clock),
+			fixedBlocks: { list: new ListFixedBlocks(fixedBlocks), add: new AddFixedBlock(fixedBlocks, ids), remove: new RemoveFixedBlock(fixedBlocks) },
 			sprints: new ListSprints(projectConfigs, iterations),
 			schedule: scheduleTasks,
 			unschedule: unscheduleTask,

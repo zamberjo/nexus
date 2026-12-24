@@ -33,6 +33,8 @@ export const today = {
 		capacity: 'Capacidad',
 		input: 'Capacidad del día en horas (c)',
 		hoursUnit: 'h',
+		reserved: 'Reservado',
+		reservedTip: 'Bloques fijos de este día: {blocks}. Se descuentan de la capacidad y se cambian en Ajustes › Preferencias',
 		tracked: 'Imputado {day}',
 		overload: '{amount} de más',
 		remaining: 'Caben {amount} más'

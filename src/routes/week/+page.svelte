@@ -254,7 +254,7 @@
 			</div>
 			<span
 				class="num text-[11px] {d.usage.isOverloaded ? 'font-semibold text-err' : 'text-text-3'}"
-				data-tip={d.usage.isOverloaded ? t('week.dayOverTip', { over: formatMinutes(d.usage.overload.minutes) }) : t('week.dayLoadTip')}
+				data-tip={d.usage.isOverloaded ? t('week.dayOverTip', { over: formatMinutes(d.usage.overload.minutes) }) : d.usage.reserved.isZero() ? t('week.dayLoadTip') : t('week.dayReservedTip', { reserved: formatMinutes(d.usage.reserved.minutes) })}
 				data-testid="week-load"
 				data-overloaded={d.usage.isOverloaded}>{t('week.dayLoad', { planned: formatMinutes(d.usage.planned.minutes), capacity: formatMinutes(d.usage.capacity.minutes) })}</span
 			>
