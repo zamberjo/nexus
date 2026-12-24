@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { SqlitePlanningSettings } from '#infrastructure/settings/sqlite-planning-settings';
 import { NodeSqliteDatabase } from '../../support/node-sqlite';
-import { unwrap, unwrapErr } from '../../support/fixtures';
+import { at, day, FixedClock, unwrap, unwrapErr } from '../../support/fixtures';
 
 let db: NodeSqliteDatabase;
 let settings: SqlitePlanningSettings;
 
 beforeEach(() => {
 	db = NodeSqliteDatabase.inMemory();
-	settings = new SqlitePlanningSettings(db);
+	settings = new SqlitePlanningSettings(db, new FixedClock(at('2026-11-03T09:00:00Z'), day('2026-11-03')));
 });
 
 const put = (key: string, value: string) => db.raw.prepare('UPDATE app_settings SET value = ? WHERE key = ?').run(value, key);

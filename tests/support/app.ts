@@ -23,7 +23,7 @@ export function testApp(startIso = '2026-11-03T09:00:00Z') {
 		tasks: new SqliteTaskRepository(db, factory, events),
 		timeEntries: new SqliteTimeEntryRepository(db, events),
 		plans: new SqliteDailyPlanRepository(db, events),
-		settings: new SqlitePlanningSettings(db),
+		settings: new SqlitePlanningSettings(db, clock),
 		projectConfigs: new SqliteGitHubProjectConfigRepository(db, events)
 	};
 }
