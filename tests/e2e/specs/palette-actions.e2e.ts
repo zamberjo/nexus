@@ -51,6 +51,7 @@ describe('Command Palette actions', () => {
 		expect(await allByTestId('palette-action').map((a) => a.getAttribute('data-value'))).toEqual([
 			'Abrir en el panel',
 			'Cronometrar',
+			'Deep Work',
 			'Planificar para hoy',
 			'Mover a columna…',
 			'Asignar a…',
