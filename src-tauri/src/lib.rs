@@ -1,6 +1,7 @@
 mod browser;
 mod db;
 mod github;
+mod hooks;
 mod idle;
 mod notifications;
 mod secrets;
@@ -72,6 +73,8 @@ pub fn run() {
             tray::quit_app,
             idle::system_idle_ms,
             notifications::notify,
+            hooks::hooks_status,
+            hooks::run_hook,
             updates::app_build,
             updates::latest_release,
             updates::install_update

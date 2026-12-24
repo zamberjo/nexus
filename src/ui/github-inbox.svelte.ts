@@ -4,6 +4,7 @@ import { newlyUrgent, type InboxEntry } from '#core/application/github-inbox/inb
 import { notifyDesktop } from '#infrastructure/desktop/notifications';
 import { nexus } from './nexus';
 import { refOf, whyText } from './github-inbox-format';
+import { deepWork } from './deep-work.svelte';
 import { preferences } from './preferences.svelte';
 import { errorMessage } from './error-message';
 import { showToast, showUndo } from './toasts.svelte';
@@ -38,6 +39,7 @@ const MAX_LISTED = 3;
 async function announce(entries: readonly InboxEntry[]): Promise<void> {
 	const first = entries[0];
 	if (first === undefined || !preferences.value.notifyUrgent) return;
+	if (deepWork.phase.name === 'working') return;
 	const reading = document.hasFocus() && location.pathname.startsWith('/github');
 	if (reading) return;
 	if (entries.length === 1) await notifyDesktop(whyText(first.item), `${refOf(first.item)} · ${first.item.title}`);
