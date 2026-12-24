@@ -109,6 +109,8 @@ export const githubInbox = {
 		title: 'Inbox de GitHub',
 		searchMissing: 'Esa búsqueda guardada ya no existe.',
 		subtitle: (total: number, unread: number, urgent: number) => `${total} elementos · ${unread} sin leer · ${urgent} ${urgent === 1 ? 'urgente' : 'urgentes'}`,
+		refresh: 'Actualizar',
+		refreshTip: 'Volver a pedir el Inbox a GitHub (R). Se actualiza solo cada 5 minutos; la hora es la de la última vez',
 		lastCheck: 'Última comprobación a las {time}',
 		snoozedSuffix: ' · {count} pospuestos',
 		configure: 'Configurar qué seguir',
