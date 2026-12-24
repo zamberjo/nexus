@@ -53,6 +53,12 @@ export function withoutOthersDrafts(items: readonly InboxItem[], viewer: string)
 	return items.filter((item) => item.pullRequest?.draft !== true || item.author?.toLowerCase() === viewer.toLowerCase());
 }
 
+/** Urgent entries that were not already urgent, at the same version, in the previous view. */
+export function newlyUrgent(previous: InboxView, current: InboxView): readonly InboxEntry[] {
+	const known = new Set(previous.entries.filter((e) => e.urgent).map((e) => `${e.item.key} ${e.item.version}`));
+	return current.entries.filter((e) => e.urgent && !known.has(`${e.item.key} ${e.item.version}`));
+}
+
 /** What the Inbox shows now: applies triage and counts per group, unread and urgent. */
 export function buildInboxView(items: readonly InboxItem[], triage: readonly InboxTriage[], nowEpochMs: number, dayStartEpochMs: number): InboxView {
 	const byKey = new Map(triage.map((t) => [t.key, t]));

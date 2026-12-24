@@ -1,5 +1,7 @@
 import type { Task } from '#core/domain/task/task';
 import { onTrayAction, onTrayQuit, quitApp, trayAvailable, updateTray, type TrayAction } from '#infrastructure/desktop/tray';
+import { goto } from '$app/navigation';
+import { githubInbox } from './github-inbox.svelte';
 import { dataVersion } from './data-version.svelte';
 import { errorMessage } from './error-message';
 import { nexus } from './nexus';
@@ -18,6 +20,7 @@ async function pushState(): Promise<void> {
 	const last = await app.value.timer.lastTask.execute();
 	const runningId = timer.running?.taskId ?? null;
 	const runningTask = runningId === null ? null : (view.isOk() ? view.value.tasks.find((t) => t.id.value === runningId) : undefined) ?? (await app.value.tasks.get.execute(runningId)).unwrapOr(null);
+	const urgent = githubInbox.value?.view.urgent ?? 0;
 	await updateTray({
 		running:
 			timer.running === null || runningTask === null
@@ -27,6 +30,7 @@ async function pushState(): Promise<void> {
 		plan: view.isOk()
 			? view.value.tasks.filter((t) => !t.isCompleted && t.id.value !== runningId).map((t) => ({ taskId: t.id.value, reference: reference(t), title: t.title.value }))
 			: [],
+		urgent,
 		labels: {
 			pause: t('shell.tray.pause'),
 			// Rust fills in the shortened title, so the placeholder goes through as is.
@@ -35,12 +39,14 @@ async function pushState(): Promise<void> {
 			resume: t('shell.tray.resume'),
 			plan: t('shell.tray.plan'),
 			open: t('shell.tray.open'),
-			quit: t('shell.tray.quit')
+			quit: t('shell.tray.quit'),
+			inbox: t('shell.tray.inbox', urgent)
 		}
 	});
 }
 
 async function run(action: TrayAction): Promise<void> {
+	if (action.kind === 'inbox') return goto('/github');
 	const running = timer.running;
 	const failure =
 		action.kind === 'pause'
@@ -70,6 +76,7 @@ export async function startTray(onQuit: () => Promise<void>): Promise<{ availabl
 		$effect(() => {
 			void dataVersion.value;
 			void timer.running;
+			void githubInbox.value;
 			void pushState();
 		});
 	});

@@ -1,6 +1,10 @@
 import type { GitHubInbox, TriageAction } from '#core/application/github-inbox/use-cases';
 import type { AppError } from '#core/shared/errors';
+import { newlyUrgent, type InboxEntry } from '#core/application/github-inbox/inbox-view';
+import { notifyDesktop } from '#infrastructure/desktop/notifications';
 import { nexus } from './nexus';
+import { refOf, whyText } from './github-inbox-format';
+import { preferences } from './preferences.svelte';
 import { errorMessage } from './error-message';
 import { showToast, showUndo } from './toasts.svelte';
 import { t } from './i18n';
@@ -29,6 +33,17 @@ export async function loadGitHubInbox(): Promise<void> {
 	if (got.isOk()) githubInbox.value = got.value;
 }
 
+const MAX_LISTED = 3;
+
+async function announce(entries: readonly InboxEntry[]): Promise<void> {
+	const first = entries[0];
+	if (first === undefined || !preferences.value.notifyUrgent) return;
+	const reading = document.hasFocus() && location.pathname.startsWith('/github');
+	if (reading) return;
+	if (entries.length === 1) await notifyDesktop(whyText(first.item), `${refOf(first.item)} · ${first.item.title}`);
+	else await notifyDesktop(t('githubInbox.notification.many', { count: entries.length }), entries.slice(0, MAX_LISTED).map((e) => `${refOf(e.item)} · ${e.item.title}`).join('\n'));
+}
+
 let retryTimer: ReturnType<typeof setTimeout> | null = null;
 let running: Promise<void> | null = null;
 
@@ -47,12 +62,15 @@ export function refreshGitHubInbox(): Promise<void> {
 		githubInbox.refreshing = true;
 		if (retryTimer !== null) clearTimeout(retryTimer);
 		retryTimer = null;
+		if (githubInbox.value === null) await loadGitHubInbox();
+		const previous = githubInbox.value;
 		const refreshed = await app.value.inbox.refresh.execute();
 		githubInbox.refreshing = false;
 		if (refreshed.isOk()) {
 			githubInbox.value = refreshed.value;
 			githubInbox.error = null;
 			githubInbox.retryAt = null;
+			if (previous !== null && previous.fetchedAtEpochMs !== null) await announce(newlyUrgent(previous.view, refreshed.value.view));
 			return;
 		}
 		githubInbox.error = refreshed.error;

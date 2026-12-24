@@ -29,6 +29,9 @@ ureq = { version = "3.5.2", features = ["json"] }
 # Checks downloaded installers. Already in the tree through the keyring.
 sha2 = "0.10.9"
 
+# Desktop notifications, over the D-Bus library already in use on Linux.
+notify-rust = { version = "4.19.1", default-features = false, features = ["d"] }
+
 # Desktop idle time over D-Bus (GNOME and freedesktop). Already in the tree through the keyring.
 [target.'cfg(target_os = "linux")'.dependencies]
 dbus = "0.9.12"

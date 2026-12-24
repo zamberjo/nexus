@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createNexus, type Nexus } from '#infrastructure/di/container';
-import type { InboxEntry } from '#core/application/github-inbox/inbox-view';
+import { newlyUrgent, type InboxEntry } from '#core/application/github-inbox/inbox-view';
 import { FakeGitHub, type FakeSearchItem } from '../../support/fake-github';
 import { FetchGraphQLTransport, InMemoryKeychain } from '../../support/in-memory-keychain';
 import { NodeSqliteDatabase } from '../../support/node-sqlite';
@@ -130,6 +130,16 @@ describe('GitHub Inbox: what needs your attention', () => {
 		unwrap(await nexus.inbox.triage.execute(['acme/api#398'], { kind: 'read' }));
 		const after = unwrap(await nexus.inbox.get.execute());
 		expect([after.view.urgent, after.view.unread]).toEqual([2, 10]);
+	});
+
+	it('only what became urgent since the previous view is new: not the rest, nor the same item again', async () => {
+		const before = unwrap(await nexus.inbox.refresh.execute()).view;
+		expect(newlyUrgent(before, unwrap(await nexus.inbox.refresh.execute()).view)).toEqual([]);
+		github.searches[0]!.items.push(pr(1300, 'Nueva', { author: 'asantos', reviewRequests: [{ login: 'octo-nexus' }] }));
+		github.searches[1]!.items[0] = issue(398, 'Migrar cola de webhooks', { updatedAt: '2026-12-10T11:55:00Z' });
+		github.searches[2]!.items.push(issue(1400, 'Asignada', { assignedBy: 'asantos' }));
+		const after = unwrap(await nexus.inbox.refresh.execute()).view;
+		expect(newlyUrgent(before, after).map((x) => x.item.key).sort()).toEqual(['acme/api#1300', 'acme/api#398']);
 	});
 
 	it('the copy is saved: offline, the last download is shown', async () => {

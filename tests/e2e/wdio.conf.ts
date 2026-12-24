@@ -61,6 +61,7 @@ export const config: WebdriverIO.Config = {
 				// The app runs as if installed from the .deb, with a `pkexec` that records what it would run as root.
 				NEXUS_PACKAGE: 'deb',
 				PATH: `${fakePkexec(dataDir)}:${process.env['PATH']}`,
+				NEXUS_NOTIFICATION_LOG: join(dataDir, 'notifications.log'),
 				// System idle time the app sees: the spec writes it with `setSystemIdle` (no file means 0).
 				NEXUS_IDLE_FILE: join(dataDir, 'idle-ms'),
 				// Xvfb has no StatusNotifierWatcher: pretend the desktop shows the tray.

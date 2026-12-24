@@ -49,6 +49,8 @@ pub struct TrayLabels {
     pub plan: String,
     pub open: String,
     pub quit: String,
+    /// Already with its count.
+    pub inbox: String,
 }
 
 /// Lo que la webview cuenta de su estado.
@@ -60,6 +62,8 @@ pub struct TrayState {
     pub can_resume: bool,
     /// Tareas abiertas del plan de hoy (sin la que está en marcha).
     pub plan: Vec<PlanTask>,
+    /// Unread mentions and review requests in the GitHub Inbox.
+    pub urgent: u32,
     pub labels: TrayLabels,
 }
 
@@ -110,16 +114,21 @@ pub fn elapsed(started: u64, now: u64) -> String {
     format!("{}:{:02}", minutes / 60, minutes % 60)
 }
 
-/// Texto junto al icono: la tarea en marcha y su tiempo, o nada.
+/// Texto junto al icono: la tarea en marcha y su tiempo, y lo urgente del Inbox.
 pub fn title(state: &TrayState, now: u64) -> Option<String> {
-    state.running.as_ref().map(|r| {
+    let running = state.running.as_ref().map(|r| {
         // A GitHub reference (`acme/api#773`) shows its number; a local task, its title.
         let name = r
             .reference
             .rsplit_once('#')
             .map_or_else(|| short(&r.title, 24), |(_, n)| format!("#{n}"));
         format!("{name} · {}", elapsed(r.started_at_epoch_ms, now))
-    })
+    });
+    let urgent = (state.urgent > 0).then(|| format!("@{}", state.urgent));
+    match (running, urgent) {
+        (Some(running), Some(urgent)) => Some(format!("{running} · {urgent}")),
+        (running, urgent) => running.or(urgent),
+    }
 }
 
 /// Las líneas del menú para ese estado.
@@ -158,6 +167,9 @@ pub fn entries(state: &TrayState, now: u64) -> Vec<Entry> {
         }
     }
     list.push(separator());
+    if state.urgent > 0 {
+        list.push(item("inbox", labels.inbox.clone()));
+    }
     list.push(item("open", labels.open.clone()));
     list.push(item("quit", labels.quit.clone()));
     list
@@ -246,15 +258,20 @@ struct Action {
 }
 
 /// Lo que hace cada opción del menú (también desde `tray_activate`).
-fn handle(app: &AppHandle, id: &str) {
+fn show_window(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.show();
+        let _ = window.unminimize();
+        let _ = window.set_focus();
+    }
+}
+
+pub fn handle(app: &AppHandle, id: &str) {
+    if id == "inbox" {
+        show_window(app);
+    }
     match id {
-        "open" => {
-            if let Some(window) = app.get_webview_window("main") {
-                let _ = window.show();
-                let _ = window.unminimize();
-                let _ = window.set_focus();
-            }
-        }
+        "open" => show_window(app),
         "quit" => {
             let _ = app.emit("tray://quit", ());
             let handle = app.clone();
@@ -365,6 +382,7 @@ mod tests {
                 reference: "local".into(),
                 title: "Escribir informe".into(),
             }],
+            urgent: 0,
             labels: TrayLabels {
                 pause: "Pausar".into(),
                 complete: "Completar «{title}»".into(),
@@ -373,8 +391,22 @@ mod tests {
                 plan: "Plan de hoy".into(),
                 open: "Abrir Nexus".into(),
                 quit: "Salir".into(),
+                inbox: "Inbox: 2 urgentes".into(),
             },
         }
+    }
+
+    #[test]
+    fn urgent_inbox_items_show_next_to_the_icon_and_in_the_menu() {
+        let mut state = running();
+        state.urgent = 2;
+        assert_eq!(title(&state, START).as_deref(), Some("#773 · 0:00 · @2"));
+        state.running = None;
+        assert_eq!(title(&state, START).as_deref(), Some("@2"));
+        assert!(entries(&state, START).contains(&item("inbox", "Inbox: 2 urgentes".into())));
+        state.urgent = 0;
+        assert_eq!(title(&state, START), None);
+        assert!(!ids(&entries(&state, START)).contains(&"inbox".to_owned()));
     }
 
     fn ids(list: &[Entry]) -> Vec<String> {
