@@ -1,3 +1,9 @@
+## v0.2.0-alpha.17 (2026-12-24)
+
+### Fix
+
+- **updates**: install the new version instead of only opening it (#22)
+
 ## v0.2.0-alpha.16 (2026-12-23)
 
 ### Feat

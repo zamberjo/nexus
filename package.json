@@ -1,6 +1,6 @@
 {
 	"name": "nexus",
-	"version": "0.2.0-alpha.16",
+	"version": "0.2.0-alpha.17",
 	"private": true,
 	"packageManager": "pnpm@11.5.1",
 	"type": "module",
