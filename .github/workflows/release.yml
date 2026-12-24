@@ -164,13 +164,18 @@ jobs:
   publish:
     name: Publish the release
     needs: [bump, build]
+    if: ${{ !cancelled() && needs.bump.result == 'success' }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.bump.outputs.version }}
     steps:
-      - env:
-          GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ needs.bump.outputs.version }}
-        # Alphas are published as latest, never as prereleases: releases/latest
-        # skips prereleases and the README download links would 404.
-        run: gh release edit "v$VERSION" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease=false --latest
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: v${{ needs.bump.outputs.version }}
+      - run: scripts/release-ready.sh "$VERSION"
+      # Alphas are published as latest, never as prereleases: releases/latest
+      # skips prereleases and the README download links would 404.
+      - run: gh release edit "v$VERSION" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease=false --latest
