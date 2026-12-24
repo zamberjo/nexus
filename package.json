@@ -34,7 +34,7 @@
 		"@tauri-apps/cli": "2.12.6",
 		"@types/mocha": "10.0.10",
 		"@types/node": "24.19.5",
-		"@vitest/coverage-v8": "5.1.1",
+		"@vitest/coverage-v8": "5.1.2",
 		"@wdio/cli": "10.2.0",
 		"@wdio/globals": "10.2.0",
 		"@wdio/local-runner": "10.2.0",
@@ -45,7 +45,7 @@
 		"tailwindcss": "4.3.5",
 		"typescript": "6.0.3",
 		"vite": "8.3.8",
-		"vitest": "5.1.1"
+		"vitest": "5.1.2"
 	},
 	"description": "Nexus — local-first planner & time-tracker for GitHub Issues, PRs and Projects v2",
 	"dependencies": {
