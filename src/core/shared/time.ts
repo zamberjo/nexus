@@ -88,6 +88,11 @@ export class LocalDate extends ValueObject<{ iso: string }> {
 		return new LocalDate(next.toISOString().slice(0, 10));
 	}
 
+	/** 0 is Monday. */
+	get weekday(): number {
+		return (new Date(this.toUtcMidnightMs()).getUTCDay() + 6) % 7;
+	}
+
 	/** Lexicographic comparison works because the ISO format has fixed width. */
 	isBefore(other: LocalDate): boolean {
 		return this.iso < other.iso;

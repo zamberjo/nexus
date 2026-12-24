@@ -12,7 +12,7 @@
 	import { dataVersion } from '#ui/data-version.svelte';
 	import { timer } from '#ui/timer.svelte';
 	import { actionFor } from '#ui/shortcuts';
-	import { formatLongDate, formatMinutes, shiftDate } from '#ui/format';
+	import { formatLongDate, formatMinuteOfDay, formatMinutes, shiftDate } from '#ui/format';
 	import {
 		changeCapacity,
 		completeTask,
@@ -320,7 +320,7 @@
 				<label class="flex flex-col gap-[3px]">
 					<span class="text-[11.5px] text-text-3">{t('today.capacity.capacity')}</span>
 					<span class="inline-flex h-7 items-center gap-1.5 rounded-md border border-dashed border-border-strong px-2">
-						{#key capacity}
+						{#key view.plan.capacity.available.minutes}
 							<input
 								bind:this={capacityInput}
 								type="number"
@@ -329,7 +329,7 @@
 								step="0.5"
 								aria-label={t('today.capacity.input')}
 								class="num w-9 bg-transparent text-[15px] font-semibold outline-none"
-								value={capacity / 60}
+								value={view.plan.capacity.available.minutes / 60}
 								onchange={(e) => {
 									// Empty is not "0 h": the user is still typing or cleared it by accident.
 									const raw = e.currentTarget.value.trim();
@@ -343,6 +343,12 @@
 						<Kbd keys={['C']} />
 					</span>
 				</label>
+				{#if view.fixedBlocks.length > 0}
+					<div class="flex flex-col gap-0.5" data-tip={t('today.capacity.reservedTip', { blocks: view.fixedBlocks.map((b) => `${formatMinuteOfDay(b.startMinute)} ${b.title}`).join(', ') })} data-testid="capacity-reserved-blocks">
+						<span class="text-[11.5px] text-text-3">{t('today.capacity.reserved')}</span>
+						<span class="num text-xl font-semibold tracking-[-0.02em] text-text-2" data-testid="capacity-reserved">{usage.reserved.format()}</span>
+					</div>
+				{/if}
 				{#if view.tasks.length > 0 || view.trackedOnDay > 0}
 					<div class="flex flex-col gap-0.5">
 						<span class="text-[11.5px] text-text-3">{t('today.capacity.tracked', { day: isToday ? t('today.dayLabel.today') : t('today.dayLabel.other') })}</span>

@@ -21,7 +21,10 @@ export interface DailyPlanProps {
 
 /** Summary for the capacity bar on "Today". */
 export interface CapacityUsage {
+	/** What is left of the plan's capacity for tasks, without the fixed blocks. */
 	readonly capacity: DurationMinutes;
+	/** Time taken by fixed blocks. */
+	readonly reserved: DurationMinutes;
 	/** Sum of the estimates of planned tasks (open or completed today). */
 	readonly planned: DurationMinutes;
 	readonly remaining: DurationMinutes;
@@ -147,13 +150,15 @@ export class DailyPlan extends Entity<LocalDate> {
 	 * Computes the capacity bar. `tasks` may include tasks outside the plan
 	 * (ignored); plan tasks missing from it don't count.
 	 */
-	usage(tasks: readonly Task[]): CapacityUsage {
+	usage(tasks: readonly Task[], reserved: DurationMinutes = DurationMinutes.ZERO): CapacityUsage {
 		const planned = tasks.filter((t) => this.includes(t.id));
 		const plannedMinutes = planned.reduce((acc, t) => acc + (t.estimate?.minutes ?? 0), 0);
-		const capacityMinutes = this.capacity.available.minutes;
+		const capacity = this.capacity.available.minusOrZero(reserved);
+		const capacityMinutes = capacity.minutes;
 		const toDuration = (m: number) => DurationMinutes.of(m).unwrapOr(DurationMinutes.ZERO);
 		return {
-			capacity: this.capacity.available,
+			capacity,
+			reserved,
 			planned: toDuration(plannedMinutes),
 			remaining: toDuration(Math.max(0, capacityMinutes - plannedMinutes)),
 			overload: toDuration(Math.max(0, plannedMinutes - capacityMinutes)),

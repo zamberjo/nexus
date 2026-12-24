@@ -11,6 +11,7 @@ import type { SqlDatabase } from '../persistence/sqlite/sql-database';
 export const WIPED_TABLES = [
 	'daily_plan_items',
 	'daily_plans',
+	'fixed_blocks',
 	'time_entries',
 	'task_time_sync',
 	'task_remote_fields',
