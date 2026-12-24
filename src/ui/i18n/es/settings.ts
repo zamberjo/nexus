@@ -173,6 +173,22 @@ export const settings = {
 		alwaysPush: 'nada (subir siempre)',
 		help: 'Planificar una tarea no la mueve. Los cambios de columna y el tiempo se suben al pausar, al completar y al cerrar la app (nunca con el cronómetro en marcha), y en cada sincronización si quedó algo pendiente.'
 	},
+	blocks: {
+		title: 'Bloques fijos',
+		help: 'Tiempo que cada semana ya tienes ocupado (la daily, la comida). Se descuenta de la capacidad del día, y las propuestas de plan lo tienen en cuenta.',
+		titlePlaceholder: 'Daily, comida…',
+		titleLabel: 'Nombre del bloque',
+		days: 'Días de la semana',
+		from: 'Desde',
+		to: 'Hasta',
+		add: 'Añadir',
+		addTip: 'Reservar este tiempo todas las semanas',
+		remove: 'Quitar «{title}»',
+		timeInvalid: 'Escribe la hora de inicio y la de fin (9:30, 1330). El fin tiene que ser posterior.',
+		daysMissing: 'Elige al menos un día de la semana.',
+		everyDay: 'todos los días',
+		workingDays: 'de lunes a viernes'
+	},
 	inbox: {
 		show: {
 			title: 'Qué se muestra',

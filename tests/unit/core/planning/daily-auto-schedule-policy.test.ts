@@ -46,7 +46,7 @@ describe('DailyAutoSchedulePolicy: order of preference', () => {
 			task('local', 60, null),
 			task('todo-high-due', 60, 'Todo', { priority: 'high', dueDate: '2026-11-25' })
 		];
-		const result = policy().propose({ plan: plan(8), today: TODAY, tasks, carriedOverIds: new Set() });
+		const result = policy().propose({ plan: plan(8), today: TODAY, tasks, carriedOverIds: new Set(), reserved: DurationMinutes.ZERO });
 		expect(proposed(result)).toEqual(['wip', 'todo-high-due', 'todo-high', 'todo-low', 'backlog', 'local']);
 	});
 
@@ -56,7 +56,7 @@ describe('DailyAutoSchedulePolicy: order of preference', () => {
 			task('overdue', 60, 'Backlog', { dueDate: '2026-11-20' }),
 			task('carried', 60, null)
 		];
-		const result = policy().propose({ plan: plan(8), today: TODAY, tasks, carriedOverIds: new Set(['carried']) });
+		const result = policy().propose({ plan: plan(8), today: TODAY, tasks, carriedOverIds: new Set(['carried']), reserved: DurationMinutes.ZERO });
 		expect(proposed(result)).toEqual(['overdue', 'carried', 'wip']);
 	});
 });
@@ -64,7 +64,7 @@ describe('DailyAutoSchedulePolicy: order of preference', () => {
 describe('DailyAutoSchedulePolicy: time budget', () => {
 	it('fills greedily: skips what does not fit and goes on with smaller tasks', () => {
 		const tasks = [task('big', 300, 'In Progress'), task('medium', 120, 'Todo'), task('small', 45, 'Todo')];
-		const result = policy().propose({ plan: plan(3), today: TODAY, tasks, carriedOverIds: new Set() });
+		const result = policy().propose({ plan: plan(3), today: TODAY, tasks, carriedOverIds: new Set(), reserved: DurationMinutes.ZERO });
 		expect(proposed(result)).toEqual(['small', 'medium']);
 		expect(result.skipped.map((s) => [s.taskId.value, s.reason])).toEqual([['big', 'does_not_fit']]);
 		expect(result.remainingAfter.minutes).toBe(15);
@@ -73,14 +73,14 @@ describe('DailyAutoSchedulePolicy: time budget', () => {
 	it('subtracts what is already planned and does not propose tasks already in the plan', () => {
 		const tasks = [task('already', 120, 'Todo'), task('a', 60, 'Todo'), task('b', 60, 'Todo')];
 		const today = unwrap(plan(3).schedule(taskId('already'), T));
-		const result = policy().propose({ plan: today, today: TODAY, tasks, carriedOverIds: new Set() });
+		const result = policy().propose({ plan: today, today: TODAY, tasks, carriedOverIds: new Set(), reserved: DurationMinutes.ZERO });
 		expect(proposed(result)).toEqual(['a']);
 		expect(result.skipped.map((s) => s.taskId.value)).toEqual(['b']);
 	});
 
 	it('without an estimate a task is skipped, unless there is a default estimate', () => {
 		const tasks = [task('unknown', null, 'Todo')];
-		const input = { plan: plan(2), today: TODAY, tasks, carriedOverIds: new Set<string>() };
+		const input = { plan: plan(2), today: TODAY, tasks, carriedOverIds: new Set<string>(), reserved: DurationMinutes.ZERO };
 		expect(policy().propose(input).skipped[0]?.reason).toBe('no_estimate');
 		const withFallback = policy({ unestimatedFallback: unwrap(DurationMinutes.of(30)) }).propose(input);
 		expect(proposed(withFallback)).toEqual(['unknown']);
@@ -89,7 +89,7 @@ describe('DailyAutoSchedulePolicy: time budget', () => {
 
 	it('ignores completed tasks and excluded columns', () => {
 		const tasks = [task('done-col', 30, 'Done'), task('completed', 30, 'Todo', { completedAt: T.epochMs }), task('ok', 30, 'todo')];
-		expect(proposed(policy().propose({ plan: plan(8), today: TODAY, tasks, carriedOverIds: new Set() }))).toEqual(['ok']);
+		expect(proposed(policy().propose({ plan: plan(8), today: TODAY, tasks, carriedOverIds: new Set(), reserved: DurationMinutes.ZERO }))).toEqual(['ok']);
 	});
 
 	it('rejects a contradictory configuration', () => {

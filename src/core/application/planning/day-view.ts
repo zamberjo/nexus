@@ -6,6 +6,8 @@ import type { Task } from '../../domain/task/task';
 import type { TaskRepository } from '../../domain/task/task-repository';
 import { ByTaskIdsSpec, OpenTaskSpec } from '../../domain/task/task-specifications';
 import type { CapacityUsage, DailyPlan } from '../../domain/planning/daily-plan';
+import { blocksOn, reservedTime, type FixedBlock } from '../../domain/planning/fixed-block';
+import type { FixedBlockRepository } from '../../domain/planning/fixed-block-repository';
 import type { DailyPlanRepository } from '../../domain/planning/daily-plan-repository';
 import { DailyAutoSchedulePolicy, type AutoScheduleProposal } from '../../domain/planning/daily-auto-schedule-policy';
 import type { TimeEntry } from '../../domain/timetracking/time-entry';
@@ -22,6 +24,7 @@ export interface DayView {
 	/** Plan tasks, in plan order. */
 	readonly tasks: readonly Task[];
 	readonly usage: CapacityUsage;
+	readonly fixedBlocks: readonly FixedBlock[];
 	/** The running timer, whether or not its task is in the plan. */
 	readonly runningEntry: TimeEntry | null;
 	/** Minutes tracked on each plan task, that day and in total (running timer included). */
@@ -36,6 +39,7 @@ export class GetDayView {
 		private readonly plans: DailyPlanRepository,
 		private readonly timeEntries: TimeEntryRepository,
 		private readonly settings: PlanningSettingsPort,
+		private readonly blocks: FixedBlockRepository,
 		private readonly clock: ClockPort
 	) {}
 
@@ -50,6 +54,9 @@ export class GetDayView {
 		if (found.isErr()) return err(found.error);
 		const byId = new Map(found.value.map((t) => [t.id.value, t]));
 		const tasks = plan.taskIds.flatMap((id) => byId.get(id.value) ?? []);
+
+		const blocks = await this.blocks.all();
+		if (blocks.isErr()) return err(blocks.error);
 
 		const running = await this.timeEntries.findRunning();
 		if (running.isErr()) return err(running.error);
@@ -66,7 +73,7 @@ export class GetDayView {
 		}
 		const trackedOnDay = [...tracked.values()].reduce((acc, t) => acc + t.day, 0);
 
-		return ok({ date: day.value, persisted, plan, tasks, usage: plan.usage(tasks), runningEntry: running.value, tracked, trackedOnDay });
+		return ok({ date: day.value, persisted, plan, tasks, usage: plan.usage(tasks, reservedTime(blocks.value, day.value)), fixedBlocks: blocksOn(blocks.value, day.value), runningEntry: running.value, tracked, trackedOnDay });
 	}
 }
 
@@ -86,6 +93,7 @@ export class ProposeAutoSchedule {
 		private readonly tasks: TaskRepository,
 		private readonly plans: DailyPlanRepository,
 		private readonly settings: PlanningSettingsPort,
+		private readonly blocks: FixedBlockRepository,
 		private readonly clock: ClockPort
 	) {}
 
@@ -114,6 +122,8 @@ export class ProposeAutoSchedule {
 			carriedOverIds = new Set(previous.value.unfinishedTaskIds(previousTasks.value).map((id) => id.value));
 		}
 
-		return ok(policy.value.propose({ plan, today: day.value, tasks: candidates.value, carriedOverIds }));
+		const blocks = await this.blocks.all();
+		if (blocks.isErr()) return err(blocks.error);
+		return ok(policy.value.propose({ plan, today: day.value, tasks: candidates.value, carriedOverIds, reserved: reservedTime(blocks.value, day.value) }));
 	}
 }

@@ -28,6 +28,8 @@ export interface AutoScheduleInput {
 	readonly tasks: readonly Task[];
 	/** Tasks left undone in earlier plans. */
 	readonly carriedOverIds: ReadonlySet<string>;
+	/** Time of the day taken by fixed blocks. */
+	readonly reserved: DurationMinutes;
 }
 
 export type AutoScheduleSkipReason = 'no_estimate' | 'does_not_fit';
@@ -78,7 +80,7 @@ export class DailyAutoSchedulePolicy {
 
 		const ranked = [...eligible].sort((a, b) => this.compare(a, b, urgentSpec.isSatisfiedBy.bind(urgentSpec)));
 
-		let remaining = input.plan.usage(input.tasks).remaining;
+		let remaining = input.plan.usage(input.tasks, input.reserved).remaining;
 		const toSchedule: TaskId[] = [];
 		const skipped: { taskId: TaskId; reason: AutoScheduleSkipReason }[] = [];
 

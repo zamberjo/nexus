@@ -63,6 +63,8 @@ export function formatTime(epochMs: number): string {
 	return new Date(epochMs).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
 }
 
+export const formatMinuteOfDay = (minute: number) => `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
+
 /** Civil date `YYYY-MM-DD` shifted by `days` days. */
 export function shiftDate(iso: string, days: number): string {
 	const [y, m, d] = iso.split('-').map(Number) as [number, number, number];

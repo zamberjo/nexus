@@ -35,7 +35,7 @@ beforeEach(() => {
 	schedule = new ScheduleTasks(app.tasks, app.plans, app.settings, app.clock);
 	const unschedule = new UnscheduleTask(app.plans, app.settings, app.clock);
 	move = new MovePlannedTask(app.plans, schedule, unschedule);
-	range = new GetPlanRange(app.tasks, app.plans, app.settings, app.clock);
+	range = new GetPlanRange(app.tasks, app.plans, app.settings, app.fixedBlocks, app.clock);
 });
 
 describe('The plan of a week', () => {
