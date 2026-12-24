@@ -122,6 +122,13 @@ describe('Syncing the issues of a Project', () => {
 		expect(nonSyncRequestsSince(before)).toEqual([]);
 	});
 
+	it('the sync status does not move the top bar timer', async () => {
+		const rightEdge = () => browser.execute(() => document.querySelector('[data-testid="timer-bar"]')!.getBoundingClientRect().right);
+		const withStatus = await rightEdge();
+		await browser.execute(() => document.querySelector<HTMLElement>('[data-testid="sync-status"]')!.style.setProperty('display', 'none'));
+		expect(await rightEdge()).toBe(withStatus);
+	});
+
 	it('if a Project fails to sync, the main screen says so', async () => {
 		fakeGitHub().rateLimitResetEpochSeconds = Math.floor(Date.now() / 1000) + 3600;
 		await reloadApp();
