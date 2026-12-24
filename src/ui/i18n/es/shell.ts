@@ -49,11 +49,15 @@ export const shell = {
 		noticeTip: 'Nexus {version} está disponible: ver las novedades y actualizar',
 		title: 'Nexus {version} está disponible',
 		noNotes: 'Esta versión no trae notas.',
-		how: 'Nexus descarga el instalador, comprueba que es el que publicó GitHub y lo abre. Tus datos se conservan.',
+		how: 'Nexus descarga el instalador, comprueba que es el que publicó GitHub y lo instala. El sistema te pedirá permiso. Tus datos se conservan.',
 		manual: 'Esta instalación no se puede actualizar desde la app: descarga el archivo desde la página de la versión.',
 		install: 'Descargar e instalar',
-		installTip: 'Descargar el instalador de esta versión y abrirlo',
+		installTip: 'Descargar esta versión e instalarla',
 		downloading: 'Descargando…',
+		installing: 'Instalando… Si el sistema te pide la contraseña, escríbela para continuar.',
+		percent: '{percent} %',
+		progressLabel: 'Progreso de la actualización',
+		installed: 'La nueva versión está instalada. Sal de Nexus y vuelve a abrirlo: hasta entonces sigue en marcha la anterior, aunque cierres la ventana.',
 		opened: 'El instalador está abierto. Cuando termine, sal de Nexus y vuelve a abrirlo: hasta entonces sigue en marcha la versión anterior, aunque cierres la ventana.',
 		quit: 'Salir de Nexus',
 		quitTip: 'Parar el cronómetro si procede, sincronizar y salir del todo',
@@ -364,7 +368,7 @@ export const shell = {
 		taskNotLinked: 'Es una tarea local: no tiene issue en GitHub.',
 		browserOpen: 'No se ha podido abrir el navegador: {detail}',
 		storage: 'No se ha podido guardar en este equipo: {detail}',
-		updateRejected: 'El instalador descargado no coincide con el que publicó GitHub, así que no se ha abierto. Vuelve a intentarlo o descárgalo desde la página de la versión.',
-		updateFailed: 'No se ha podido abrir el instalador: {detail}'
+		updateRejected: 'El instalador descargado no coincide con el que publicó GitHub, así que no se ha instalado. Vuelve a intentarlo o descárgalo desde la página de la versión.',
+		updateFailed: 'No se ha podido instalar: {detail}'
 	}
 } as const;

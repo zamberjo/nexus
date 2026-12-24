@@ -366,14 +366,19 @@
 		{#if updates.available !== null}
 			<button
 				type="button"
-				class="mb-1 flex h-8 flex-none items-center gap-2 rounded-md bg-accent-bg px-2 text-accent hover:bg-accent-bg/70"
+				class="mb-1 flex flex-none items-center gap-2 rounded-md border border-accent/25 bg-accent-bg text-left text-accent hover:border-accent/50 {collapsed ? 'h-8 justify-center' : 'px-2 py-1.5'}"
 				aria-label={t('shell.update.noticeTip', { version: updates.available.version })}
 				data-tip={t('shell.update.noticeTip', { version: updates.available.version })}
 				onclick={() => (updates.open = true)}
 				data-testid="update-notice"
 			>
 				<Download size={15} strokeWidth={1.75} class="flex-none" aria-hidden="true" />
-				{#if !collapsed}<span class="flex-1 text-left text-[12.5px] font-medium">{t('shell.update.notice')}</span><span class="num truncate text-[11px]" data-testid="update-notice-version">{updates.available.version}</span>{/if}
+				{#if !collapsed}
+					<span class="flex min-w-0 flex-1 flex-col">
+						<span class="truncate text-[12.5px] leading-4 font-medium">{t('shell.update.notice')}</span>
+						<span class="num truncate text-[11px] leading-4 text-text-2" data-testid="update-notice-version">{updates.available.version}</span>
+					</span>
+				{/if}
 			</button>
 		{/if}
 		<a href="/settings" class={navItem(path.startsWith('/settings'))} data-testid="nav-settings" data-tip={t('shell.nav.settingsTip')}>

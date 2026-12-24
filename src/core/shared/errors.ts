@@ -96,7 +96,7 @@ export class UpdateInstallError extends AppError {
 	constructor(
 		message: string,
 		/** `rejected`: the file isn't the one GitHub published. */
-		readonly reason: 'rejected' | 'failed'
+		readonly reason: 'rejected' | 'failed' | 'cancelled'
 	) {
 		super(message);
 	}

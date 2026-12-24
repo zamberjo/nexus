@@ -1,5 +1,5 @@
 import { spawn, type ChildProcess } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createConnection } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -58,9 +58,9 @@ export const config: WebdriverIO.Config = {
 				NEXUS_KEYRING_SERVICE: `dev.nexus.e2e.${process.pid}`,
 				// URLs the app would open in the browser are written here (see `openedInBrowser`).
 				NEXUS_BROWSER_LOG: join(dataDir, 'browser.log'),
-				// The app runs as if installed from the .deb, and the installer it would open is written here.
+				// The app runs as if installed from the .deb, with a `pkexec` that records what it would run as root.
 				NEXUS_PACKAGE: 'deb',
-				NEXUS_INSTALLER_LOG: join(dataDir, 'installer.log'),
+				PATH: `${fakePkexec(dataDir)}:${process.env['PATH']}`,
 				// System idle time the app sees: the spec writes it with `setSystemIdle` (no file means 0).
 				NEXUS_IDLE_FILE: join(dataDir, 'idle-ms'),
 				// Xvfb has no StatusNotifierWatcher: pretend the desktop shows the tray.
@@ -80,6 +80,15 @@ export const config: WebdriverIO.Config = {
 		dataDir = null;
 	}
 };
+
+/** `pkexec-wait` keeps it busy while it exists; with `pkexec-dismiss` it exits as if the password dialog had been dismissed. */
+function fakePkexec(dir: string): string {
+	const bin = join(dir, 'bin');
+	mkdirSync(bin);
+	const script = ['#!/bin/sh', `while [ -e '${dir}/pkexec-wait' ]; do sleep 0.1; done`, `[ -e '${dir}/pkexec-dismiss' ] && exit 126`, `echo "$@" > '${dir}/installer.log'`];
+	writeFileSync(join(bin, 'pkexec'), `${script.join('\n')}\n`, { mode: 0o755 });
+	return bin;
+}
 
 async function waitForPort(port: number, timeoutMs = 10_000): Promise<void> {
 	const deadline = Date.now() + timeoutMs;

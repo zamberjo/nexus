@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { CircleCheck, Download, ExternalLink, Power, RefreshCw, X } from '@lucide/svelte';
+	import { CircleCheck, Download, ExternalLink, Power, X } from '@lucide/svelte';
 	import { rememberFocus } from '../focus-return';
 	import { openReleasePage, startUpdate, updates } from '../updates.svelte';
 	import GitHubMarkdown from './GitHubMarkdown.svelte';
@@ -12,6 +12,9 @@
 	let { onquit }: { onquit: () => Promise<void> } = $props();
 	let panel = $state<HTMLElement | null>(null);
 	let quitting = $state(false);
+	const finished = $derived(updates.install.state === 'installed' || updates.install.state === 'opened');
+	const progress = $derived(updates.install.state === 'running' ? updates.install.progress : null);
+	const percent = $derived(progress?.phase === 'downloading' ? progress.percent : null);
 	const close = () => (updates.open = false);
 
 	$effect(() => {
@@ -53,8 +56,18 @@
 				{#if update.notesHtml.trim() === ''}<p class="text-text-3">{t('shell.update.noNotes')}</p>{:else}<GitHubMarkdown html={update.notesHtml} testId="update-notes" />{/if}
 			</div>
 			<footer class="flex flex-col gap-3 border-t border-border px-5 py-3.5">
-				{#if updates.install.state === 'opened'}
-					<p class="flex items-start gap-2 text-[12.5px] text-text-2" role="status" data-testid="update-opened"><CircleCheck size={15} strokeWidth={1.75} class="mt-0.5 flex-none text-ok" aria-hidden="true" />{t('shell.update.opened')}</p>
+				{#if finished}
+					<p class="flex items-start gap-2 text-[12.5px] text-text-2" role="status" data-testid="update-finished"><CircleCheck size={15} strokeWidth={1.75} class="mt-0.5 flex-none text-ok" aria-hidden="true" />{t(updates.install.state === 'installed' ? 'shell.update.installed' : 'shell.update.opened')}</p>
+				{:else if progress !== null}
+					<div class="flex flex-col gap-2" data-testid="update-progress" data-phase={progress.phase}>
+						<p class="flex justify-between text-[12.5px] text-text-2" role="status">
+							<span>{t(progress.phase === 'downloading' ? 'shell.update.downloading' : 'shell.update.installing')}</span>
+							{#if percent !== null}<span class="num">{t('shell.update.percent', { percent })}</span>{/if}
+						</p>
+						<div class="h-1.5 overflow-hidden rounded-full bg-hover" role="progressbar" aria-label={t('shell.update.progressLabel')} aria-valuemin="0" aria-valuemax="100" aria-valuenow={percent ?? undefined}>
+							<div class="h-full rounded-full bg-accent-solid {percent === null ? 'nx-progress-indeterminate w-1/3' : 'transition-[width]'}" style:width={percent === null ? null : `${percent}%`}></div>
+						</div>
+					</div>
 				{:else if updates.install.state === 'error'}
 					<p class="text-[12.5px] text-err" role="alert" data-testid="update-error">{updates.install.message}</p>
 				{:else if update.installer === null}
@@ -66,13 +79,13 @@
 					{#if update.installer !== null}
 						<button type="button" class="nx-btn nx-btn-ghost" data-tip={t('shell.update.pageTip')} onclick={openReleasePage} data-testid="update-page"><ExternalLink size={14} strokeWidth={1.75} aria-hidden="true" />{t('shell.update.page')}</button>
 					{/if}
-					{#if updates.install.state === 'opened'}
+					{#if finished}
 						<button type="button" class="nx-btn nx-btn-primary" data-tip={t('shell.update.quitTip')} disabled={quitting} onclick={quit} data-testid="update-quit"><Power size={14} strokeWidth={1.75} aria-hidden="true" />{t('shell.update.quit')}</button>
 					{:else if update.installer === null}
 						<button type="button" class="nx-btn nx-btn-primary" data-tip={t('shell.update.pageTip')} onclick={openReleasePage} data-testid="update-page"><ExternalLink size={14} strokeWidth={1.75} aria-hidden="true" />{t('shell.update.page')}</button>
 					{:else}
-						<button type="button" class="nx-btn nx-btn-primary" data-tip={t('shell.update.installTip')} disabled={updates.install.state === 'downloading'} onclick={startUpdate} data-testid="update-install"
-							>{#if updates.install.state === 'downloading'}<RefreshCw size={14} strokeWidth={1.75} class="animate-spin" aria-hidden="true" />{t('shell.update.downloading')}{:else}<Download size={14} strokeWidth={1.75} aria-hidden="true" />{t('shell.update.install')}{/if}</button
+						<button type="button" class="nx-btn nx-btn-primary" data-tip={t('shell.update.installTip')} disabled={progress !== null} onclick={startUpdate} data-testid="update-install"
+							><Download size={14} strokeWidth={1.75} aria-hidden="true" />{t('shell.update.install')}</button
 						>
 					{/if}
 				</div>
