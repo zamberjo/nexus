@@ -1,5 +1,6 @@
 import { err, ok, type AsyncResult, type Result } from '#core/shared/result';
 import { StorageError } from '#core/shared/errors';
+import type { ClockPort } from '#core/shared/clock';
 import { DailyCapacity } from '#core/domain/planning/daily-capacity';
 import type { AutoScheduleConfig } from '#core/domain/planning/daily-auto-schedule-policy';
 import { DurationMinutes } from '#core/domain/timetracking/duration-minutes';
@@ -11,7 +12,10 @@ const AUTO_SCHEDULE_KEY = 'planning.auto_schedule';
 
 /** Planning preferences from `app_settings` (JSON validated by the schema). */
 export class SqlitePlanningSettings implements PlanningSettingsPort {
-	constructor(private readonly db: SqlDatabase) {}
+	constructor(
+		private readonly db: SqlDatabase,
+		private readonly clock: ClockPort
+	) {}
 
 	async defaultCapacity(): AsyncResult<DailyCapacity, StorageError> {
 		const value = await this.read(CAPACITY_KEY);
@@ -24,6 +28,18 @@ export class SqlitePlanningSettings implements PlanningSettingsPort {
 	async autoScheduleConfig(): AsyncResult<AutoScheduleConfig, StorageError> {
 		const value = await this.read(AUTO_SCHEDULE_KEY);
 		return value.andThen(parseAutoSchedule);
+	}
+
+	async saveAutoScheduleConfig(config: AutoScheduleConfig): AsyncResult<void, StorageError> {
+		const value = { preferredColumns: config.preferredColumns, excludedColumns: config.excludedColumns, unestimatedFallbackMinutes: config.unestimatedFallback?.minutes ?? null };
+		const result = await this.db.transaction([
+			{
+				sql: `INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?)
+				      ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+				params: [AUTO_SCHEDULE_KEY, JSON.stringify(value), this.clock.now().epochMs]
+			}
+		]);
+		return result.mapErr((e) => (e.kind === 'StorageError' ? e : new StorageError(e.message)));
 	}
 
 	private async read(key: string): AsyncResult<unknown, StorageError> {

@@ -8,4 +8,5 @@ export interface PlanningSettingsPort {
 	/** Capacity a new day's plan opens with. */
 	defaultCapacity(): AsyncResult<DailyCapacity, StorageError>;
 	autoScheduleConfig(): AsyncResult<AutoScheduleConfig, StorageError>;
+	saveAutoScheduleConfig(config: AutoScheduleConfig): AsyncResult<void, StorageError>;
 }
