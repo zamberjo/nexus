@@ -28,7 +28,7 @@ jobs:
   bump:
     name: Version, tag and draft release
     needs: ci
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     # The ruleset on main only lets the release app push. Its key lives in this
     # environment, which only runs from main.
     environment: release
@@ -164,7 +164,7 @@ jobs:
   publish:
     name: Publish the release
     needs: [bump, build]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: write
     steps:
