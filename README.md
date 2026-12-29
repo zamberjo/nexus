@@ -124,12 +124,12 @@ tests/
 
 ## 🚀 Development
 
-The recommended setup is the **devcontainer** in `.devcontainer/`. It ships Node 24, pnpm, Rust, the WebKitGTK/GTK headers Tauri needs on Linux, `tauri-driver` with `WebKitWebDriver` for the e2e tests, Xvfb, commitizen, Claude Code and CodeGraph. On your machine you only need Docker. `node_modules`, `target` and the caches live in Docker volumes, so nothing mixes with your local files.
+The recommended setup is the **devcontainer** in `.devcontainer/`. It ships Node 24, pnpm, Rust, the WebKitGTK/GTK headers Tauri needs on Linux, `tauri-driver` with `WebKitWebDriver` for the e2e tests, Xvfb, commitizen, Claude Code and CodeGraph. On your machine you only need Docker, plus Node 22 or later if you start the container from a terminal with the CLI below. `node_modules`, `target` and the caches live in Docker volumes, so nothing mixes with your local files.
 
 ```bash
 # VS Code: "Dev Containers: Reopen in Container". From a terminal:
-npx -y @devcontainers/cli@0.91.0 up --workspace-folder .
-npx -y @devcontainers/cli@0.91.0 exec --workspace-folder . bash   # shell inside the container
+npx -y @devcontainers/cli@0.93.0 up --workspace-folder .
+npx -y @devcontainers/cli@0.93.0 exec --workspace-folder . bash   # shell inside the container
 ```
 
 Inside the container:
