@@ -4,7 +4,7 @@ FROM node:24.24.0-bookworm@sha256:94e2ee3f505eff24c7ce2b866a6df9285f9652c42c9bee
 
 ARG DEBIAN_FRONTEND=noninteractive
 # renovate: datasource=npm depName=pnpm
-ARG PNPM_VERSION=11.5.1
+ARG PNPM_VERSION=11.29.1
 # renovate: datasource=npm depName=@anthropic-ai/claude-code
 ARG CLAUDE_CODE_VERSION=2.1.358
 # renovate: datasource=npm depName=@colbymchenry/codegraph
