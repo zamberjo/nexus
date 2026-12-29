@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { $, browser, expect } from '@wdio/globals';
 import { byTestId, fakeGitHub, nonSyncRequestsSince, openSettings, reloadApp } from '../support';
 
@@ -38,6 +39,16 @@ describe('GitHub connection from Settings', () => {
 		await expect(byTestId('github-account')).toHaveText('Conectado como @octo-nexus (Octo Nexus)');
 		// Sync and the Inbox refresh on their own at start-up.
 		expect(nonSyncRequestsSince(before)).toEqual([]);
+	});
+
+	it('a token saved by the versions that used keyring 3 still works', async () => {
+		const entry = ['service', `dev.nexus.e2e.${process.pid}`, 'username', 'github-token'];
+		execFileSync('secret-tool', ['clear', ...entry]);
+		execFileSync('secret-tool', ['store', '--label', 'Nexus', ...entry, 'target', 'default', 'application', 'rust-keyring'], { input: 'ghp_e2e_keyring3' });
+		fakeGitHub().acceptToken('ghp_e2e_keyring3', { login: 'octo-nexus', name: 'Octo Nexus' });
+		const before = fakeGitHub().requests.length;
+		await reloadApp();
+		await browser.waitUntil(() => fakeGitHub().requests.slice(before).some((r) => r.token === 'ghp_e2e_keyring3'));
 	});
 
 	it('disconnecting asks for a token again, also after reloading', async () => {
