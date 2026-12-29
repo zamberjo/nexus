@@ -1,5 +1,5 @@
 import { browser, expect } from '@wdio/globals';
-import { KEY, allByTestId, appReady, blur, byTestId, commitInput, pickDayFromToday, reloadApp, textsOf, openTimeLog, clickRowAction } from '../support';
+import { KEY, allByTestId, appReady, blur, byTestId, commitInput, pickDayFromToday, reloadApp, textsOf, openTimeLog, clickRowAction, expandDrawer } from '../support';
 
 const taskParam = async () => new URL(await browser.getUrl()).searchParams.get('task');
 /** URL path; in Tauri (`tauri://localhost?…`) the root comes as `''`. */
@@ -80,8 +80,7 @@ describe('Detail drawer and undo', () => {
 
 	it('it can be opened full screen', async () => {
 		await (await rowOf('Uno')).$('[data-testid="task-title"]').click();
-		await byTestId('drawer-expand').click();
-		await browser.waitUntil(async () => (await urlPath()).startsWith('/tasks/'));
+		await expandDrawer();
 		await expect(byTestId('detail-title')).toHaveText('Uno');
 		await expect(byTestId('drawer')).not.toBeExisting();
 		await byTestId('nav-home').click();

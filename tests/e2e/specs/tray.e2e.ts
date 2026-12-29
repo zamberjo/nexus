@@ -68,7 +68,7 @@ describe('System tray', () => {
 			void (window as unknown as { __TAURI_INTERNALS__: { invoke: (c: string, a: unknown) => Promise<unknown> } }).__TAURI_INTERNALS__.invoke('plugin:window|close', { label: 'main' });
 		});
 		await browser.waitUntil(async () => !(await windowVisible()), { timeoutMsg: 'closing did not hide the window' });
-		expect((await traySnapshot()).title).toMatch(/^Informe trimestral · 0:0\d$/);
+		await browser.waitUntil(async () => /^Informe trimestral · 0:0\d$/.test((await traySnapshot()).title ?? ''), { timeoutMsg: 'the tray never showed the running task' });
 		await trayMenu('open');
 		await browser.waitUntil(windowVisible, { timeoutMsg: '«Abrir Nexus» did not show the window' });
 		await expectTextContent('timer-task', 'Informe trimestral');

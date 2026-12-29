@@ -9,6 +9,9 @@ async function awayAndBack(ms: number): Promise<void> {
 	await expect(byTestId('idle-prompt')).toBeDisplayed({ wait: 10_000 });
 }
 
+const offersOnly = (title: string) =>
+	browser.waitUntil(async () => JSON.stringify(await textsOf('idle-task-title')) === JSON.stringify([title]), { timeoutMsg: `the prompt never offered only ${title}` });
+
 async function rowOf(title: string) {
 	for (const row of await browser.$$('[data-testid="task-row"], [data-testid="plan-row"]')) {
 		if (String(await row.$('[data-testid="task-title"]').getProperty('textContent')).trim() === title) return row;
@@ -56,11 +59,11 @@ describe('Idle period', () => {
 		await awayAndBack(5 * 60_000);
 		await expect(byTestId('idle-minutes')).toHaveText('5m');
 		await expect(byTestId('idle-keep')).not.toBeExisting();
-		expect(await textsOf('idle-task-title')).toEqual(['Reunión de equipo']);
+		await offersOnly('Reunión de equipo');
 		await byTestId('idle-search').setValue('informe');
-		await browser.waitUntil(async () => JSON.stringify(await textsOf('idle-task-title')) === '["Informe"]');
+		await offersOnly('Informe');
 		await byTestId('idle-search').setValue('reunión');
-		await browser.waitUntil(async () => JSON.stringify(await textsOf('idle-task-title')) === '["Reunión de equipo"]');
+		await offersOnly('Reunión de equipo');
 		await byTestId('idle-task').click();
 		await expect(byTestId('idle-prompt')).not.toBeExisting();
 

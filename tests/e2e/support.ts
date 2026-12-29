@@ -281,6 +281,21 @@ export function setSystemIdle(ms: number): void {
 	writeFileSync(join(dir, 'idle-ms'), String(ms));
 }
 
+/** From the drawer to full screen. A click while the drawer is still sliding in is lost, so it retries. */
+export async function expandDrawer(): Promise<void> {
+	const expanded = async () => new URL(await browser.getUrl()).pathname.startsWith('/tasks/');
+	await browser.waitUntil(
+		async () => {
+			if (await expanded()) return true;
+			const button = byTestId('drawer-expand');
+			if (await button.isExisting()) await button.click();
+			await browser.pause(300);
+			return expanded();
+		},
+		{ timeout: 15_000, interval: 300, timeoutMsg: 'the detail never went full screen' }
+	);
+}
+
 /** In the detail, expands «Imputar tiempo» (its forms start collapsed) unless it already is. */
 export async function openTimeLog(): Promise<void> {
 	if (!(await byTestId('quick-log').isExisting())) await byTestId('detail-log-toggle').click();

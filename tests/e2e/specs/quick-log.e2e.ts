@@ -1,5 +1,5 @@
 import { browser, expect } from '@wdio/globals';
-import { KEY, allByTestId, appReady, byTestId, textsOf, openTimeLog } from '../support';
+import { KEY, allByTestId, appReady, byTestId, textsOf, openTimeLog, expandDrawer } from '../support';
 
 /**
  * Log time from a task's detail (full screen here) by giving only the
@@ -13,8 +13,7 @@ describe('Logging time from the detail', () => {
 		await browser.keys(KEY.enter);
 		await expect(allByTestId('task-row')).toBeElementsArrayOfSize(1);
 		await byTestId('task-title').click();
-		await byTestId('drawer-expand').click();
-		await browser.waitUntil(async () => new URL(await browser.getUrl()).pathname.startsWith('/tasks/'));
+		await expandDrawer();
 		await expect(byTestId('detail-title')).toHaveText('Revisar contrato');
 	});
 

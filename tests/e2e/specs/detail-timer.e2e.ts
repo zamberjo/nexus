@@ -1,5 +1,5 @@
 import { browser, expect } from '@wdio/globals';
-import { KEY, allByTestId, appReady, blur, byTestId, expectTextContent } from '../support';
+import { KEY, allByTestId, appReady, blur, byTestId, expectTextContent, expandDrawer } from '../support';
 
 async function rowOf(title: string) {
 	for (const row of await allByTestId('task-row')) {
@@ -43,8 +43,7 @@ describe('Top bar timer with a task open', () => {
 
 	it('in full screen, Ctrl+. starts the task on screen', async () => {
 		await (await rowOf('Informe')).$('[data-testid="task-title"]').click();
-		await byTestId('drawer-expand').click();
-		await browser.waitUntil(async () => new URL(await browser.getUrl()).pathname.startsWith('/tasks/'));
+		await expandDrawer();
 		await expect(byTestId('detail-title')).toHaveText('Informe');
 		// The last one timed was «Revisar contrato»: Ctrl+. must not resume it.
 		await blur();
