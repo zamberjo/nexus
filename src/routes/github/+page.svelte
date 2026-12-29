@@ -466,22 +466,22 @@
 
 {#snippet prState(item: InboxItem)}
 	{#if item.pullRequest?.checks}
-		{@const c = item.pullRequest.checks}
+		{const c = $derived(item.pullRequest.checks)}
 		<span class="num inline-flex items-center gap-1 text-[11px] {c.state === 'success' ? 'text-ok' : c.state === 'failure' ? 'text-err' : 'text-warn'}" data-tip={t('githubInbox.page.checks', { passed: c.passed, total: c.total })} data-testid="gh-checks"
 			>{#if c.state === 'success'}<CircleCheck size={14} strokeWidth={1.75} aria-hidden="true" />{:else if c.state === 'failure'}<CircleX size={14} strokeWidth={1.75} aria-hidden="true" />{:else}<Circle size={14} strokeWidth={1.75} aria-hidden="true" />{/if}{c.passed}/{c.total}</span
 		>
 	{/if}
 	{#if item.pullRequest?.review}
-		{@const r = REVIEW[item.pullRequest.review]}
+		{const r = $derived(REVIEW[item.pullRequest.review])}
 		<span class="inline-flex items-center gap-1 text-[11px] font-medium {r.cls}" data-testid="gh-review"><r.icon size={13} strokeWidth={1.75} aria-hidden="true" />{r.label}</span>
 	{/if}
 {/snippet}
 
 {#snippet row(entry: InboxEntry, dense: boolean, showGroup: boolean)}
-	{@const item = entry.item}
-	{@const isSelected = selected?.item.key === item.key}
-	{@const reason = reasonChip(item, now)}
-	{@const Icon = iconOf(item)}
+	{const item = $derived(entry.item)}
+	{const isSelected = $derived(selected?.item.key === item.key)}
+	{const reason = $derived(reasonChip(item, now))}
+	{const Icon = $derived(iconOf(item))}
 	<li
 		class="group flex items-center border-b border-border {narrow ? 'h-[52px] gap-2.5 pr-3 pl-2' : dense ? 'h-[34px] gap-2.5 pr-2.5 pl-2' : 'min-h-14 gap-3 py-2 pr-3 pl-2'} {isSelected
 			? 'bg-active shadow-[inset_0_0_0_2px_var(--nx-accent-solid)]'
@@ -512,7 +512,7 @@
 				</div>
 			</div>
 			{#if item.pullRequest?.checks}
-				{@const c = item.pullRequest.checks}
+				{const c = $derived(item.pullRequest.checks)}
 				<span class="flex-none {c.state === 'success' ? 'text-ok' : c.state === 'failure' ? 'text-err' : 'text-warn'}" data-tip={t('githubInbox.page.checks', { passed: c.passed, total: c.total })} data-testid="gh-checks"
 					>{#if c.state === 'success'}<CircleCheck size={14} strokeWidth={1.75} />{:else if c.state === 'failure'}<CircleX size={14} strokeWidth={1.75} />{:else}<Circle size={14} strokeWidth={1.75} />{/if}</span
 				>
@@ -520,7 +520,7 @@
 			<span class="num w-10 flex-none text-right text-[11.5px] text-text-3">{age(item.atEpochMs, now)}</span>
 		{:else if dense}
 			{#if showGroup}
-				{@const n = GROUP_INFO[item.group].number}
+				{const n = $derived(GROUP_INFO[item.group].number)}
 				<span
 					class="num inline-flex size-4 flex-none items-center justify-center rounded-sm text-[10px] font-semibold {n === 1 ? 'bg-accent-solid text-on-accent' : n === 2 ? 'bg-warn-bg text-warn' : 'bg-hover text-text-2'}"
 					data-tip={GROUP_INFO[item.group].title}>{n}</span
@@ -609,7 +609,7 @@
 				>{t('githubInbox.page.all')} <span class="num text-[11px] opacity-85">{inbox?.view.entries.length ?? 0}</span></button
 			>
 			{#each INBOX_GROUPS as group (group)}
-				{@const GIcon = GROUP_ICON[group]}
+				{const GIcon = $derived(GROUP_ICON[group])}
 				<button
 					type="button"
 					class="{chip(groupFilter === group)} {narrow ? 'px-2' : ''}"
@@ -702,8 +702,8 @@
 		{:else if inbox === null || (inbox.fetchedAtEpochMs === null && githubInbox.error === null)}
 			<div data-testid="gh-loading">
 				{#each [['asks', 4], ['my_prs', 3], ['waiting', 3]] as [group, rows] (group)}
-					{@const g = group as InboxGroup}
-					{@const GIcon = GROUP_ICON[g]}
+					{const g = $derived(group as InboxGroup)}
+					{const GIcon = $derived(GROUP_ICON[g])}
 					<div class="flex h-10 items-center gap-2.5 border-y border-border bg-bg px-3.5">
 						<ChevronDown size={14} strokeWidth={1.75} class="text-text-3" aria-hidden="true" />
 						<span class="inline-flex size-[22px] items-center justify-center rounded-[5px]" style="background: color-mix(in srgb, {GROUP_TONE[g]} 14%, transparent)"><GIcon size={14} strokeWidth={1.75} style="color: {GROUP_TONE[g]}" aria-hidden="true" /></span>
@@ -731,7 +731,7 @@
 				</div>
 				<ul>
 					{#each inbox.view.snoozed.entries as { entry, untilEpochMs } (entry.item.key)}
-						{@const SIcon = iconOf(entry.item)}
+						{const SIcon = $derived(iconOf(entry.item))}
 						<li class="flex h-[52px] items-center gap-2.5 border-b border-border pr-3 pl-4" data-testid="gh-snoozed-row" data-key={entry.item.key}>
 							<span class="inline-flex size-7 flex-none items-center justify-center rounded-md" style="background: color-mix(in srgb, {toneOf(entry.item)} 13%, transparent)"
 								><SIcon size={15} strokeWidth={1.75} style="color: {toneOf(entry.item)}" aria-hidden="true" /></span
@@ -780,9 +780,9 @@
 			</ul>
 		{:else}
 			{#each grouped as { group, entries: list, unread, repositories } (group)}
-				{@const GIcon = GROUP_ICON[group]}
-				{@const folded = collapsedGroups.has(group)}
-				{@const groupSelected = selected?.item.group === group}
+				{const GIcon = $derived(GROUP_ICON[group])}
+				{const folded = $derived(collapsedGroups.has(group))}
+				{const groupSelected = $derived(selected?.item.group === group)}
 				<section data-testid="gh-group" data-group={group}>
 					<div class="flex h-10 items-center gap-2.5 border-y border-border bg-bg px-3.5">
 						<button
@@ -810,9 +810,9 @@
 					</div>
 					{#if !folded}
 						{#each repositories as repo (repo.repository)}
-							{@const key = repoKey(group, repo.repository)}
-							{@const repoFolded = collapsedRepos.has(key)}
-							{@const repoSelected = selected?.item.group === group && selected.item.repository === repo.repository}
+							{const key = $derived(repoKey(group, repo.repository))}
+							{const repoFolded = $derived(collapsedRepos.has(key))}
+							{const repoSelected = $derived(selected?.item.group === group && selected.item.repository === repo.repository)}
 							<section data-testid="gh-repo-group" data-repo={repo.repository}>
 								<div class="flex h-8 items-center gap-2 border-b border-border bg-bg/60 pr-3.5 pl-[42px]">
 									<button

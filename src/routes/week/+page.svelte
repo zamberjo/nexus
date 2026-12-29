@@ -12,7 +12,7 @@
 	import { dataVersion } from '#ui/data-version.svelte';
 	import { formatLongDate, formatMinutes, toLocalDate } from '#ui/format';
 	import { sprintPeriodAt, stepPeriod, weekPeriod, weekRows, type PlanPeriod } from '#ui/plan-period';
-	import { dragSource, dropZone } from '#ui/pointer-drag';
+	import { dragSource, dropZone } from '#ui/pointer-drag.svelte';
 	import { actionFor } from '#ui/shortcuts';
 	import { openTask, taskHref } from '#ui/drawer';
 	import { completeTask, planOn, reopenTask, toggleTaskTimer, unplan } from '#ui/task-actions';
@@ -204,13 +204,13 @@
 <svelte:window onkeydown={onKeydown} />
 
 {#snippet card(task: Task, from: string | null)}
-	{@const running = timer.running?.taskId === task.id.value}
+	{const running = $derived(timer.running?.taskId === task.id.value)}
 	<li
 		class="group relative flex flex-col gap-1 rounded-md border bg-elevated px-2 py-1.5 outline-none hover:shadow-1 focus:border-accent focus:shadow-[0_0_0_1px_var(--nx-accent-solid)] {running ? 'border-ok/50' : 'border-border'} {task.isCompleted ? 'opacity-60' : ''}"
 		tabindex="0"
 		role="option"
 		aria-selected="false"
-		use:dragSource={{ id: dragId(task, from) }}
+		{@attach dragSource(() => ({ id: dragId(task, from) }))}
 		onkeydown={(e) => onCardKeydown(e, task, from)}
 		data-testid="week-card"
 		data-task-id={task.id.value}
@@ -236,12 +236,12 @@
 {/snippet}
 
 {#snippet dayColumn(d: PlannedDay)}
-	{@const isToday = d.date.iso === today}
-	{@const used = d.usage.capacity.minutes === 0 ? 0 : Math.min(100, (d.usage.planned.minutes / d.usage.capacity.minutes) * 100)}
+	{const isToday = $derived(d.date.iso === today)}
+	{const used = $derived(d.usage.capacity.minutes === 0 ? 0 : Math.min(100, (d.usage.planned.minutes / d.usage.capacity.minutes) * 100))}
 	<section
 		class="flex min-h-[140px] min-w-0 flex-col rounded-lg border bg-bg data-[drop-over=true]:border-accent data-[drop-over=true]:bg-accent-bg {isToday ? 'border-accent/50' : 'border-border'}"
 		aria-label={dayName(d.date.iso)}
-		use:dropZone={{ onDrop: (id) => drop(id, d.date.iso), accepts: (id) => !id.startsWith(`${d.date.iso} `) }}
+		{@attach dropZone(() => ({ onDrop: (id) => drop(id, d.date.iso), accepts: (id) => !id.startsWith(`${d.date.iso} `) }))}
 		data-testid="week-day"
 		data-date={d.date.iso}
 		data-today={isToday}

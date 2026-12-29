@@ -13,7 +13,7 @@
 	import { timer } from '#ui/timer.svelte';
 	import { formatMinutes } from '#ui/format';
 	import { columnTone } from '#ui/tones';
-	import { dragSource, dropZone } from '#ui/pointer-drag';
+	import { dragSource, dropZone } from '#ui/pointer-drag.svelte';
 	import { preferences, updatePreferences } from '#ui/preferences.svelte';
 	import { moveTask, openOnGitHub, planForDay, toggleTaskTimer } from '#ui/task-actions';
 	import { showToast } from '#ui/toasts.svelte';
@@ -227,8 +227,8 @@
 <svelte:window onkeydown={onKeydown} onresize={measure} />
 
 {#snippet card(task: Task, first: boolean, last: boolean)}
-	{@const mainPr = task.linkedPullRequests.find((p) => p.isActive) ?? task.linkedPullRequests[0] ?? null}
-	{@const fields = fieldChips(task)}
+	{const mainPr = $derived(task.linkedPullRequests.find((p) => p.isActive) ?? task.linkedPullRequests[0] ?? null)}
+	{const fields = $derived(fieldChips(task))}
 	<li
 		class="group relative flex flex-col gap-2 rounded-lg border border-border bg-elevated px-2.5 pt-2.5 pb-[9px] outline-none hover:shadow-1 focus:border-[color-mix(in_srgb,var(--nx-accent)_55%,var(--nx-border))] focus:bg-active focus:shadow-[0_0_0_2px_var(--nx-accent-solid)] data-[dragging=true]:rotate-[1.2deg] data-[dragging=true]:shadow-1 {task.isCompleted
 			? 'opacity-60'
@@ -236,7 +236,7 @@
 		tabindex="0"
 		role="option"
 		aria-selected="false"
-		use:dragSource={{ id: task.id.value }}
+		{@attach dragSource(() => ({ id: task.id.value }))}
 		onkeydown={(e) => onCardKeydown(e, task)}
 		data-testid="kanban-card"
 		data-task-id={task.id.value}
@@ -316,7 +316,7 @@
 			<div class="flex flex-wrap items-center gap-1.5" role="group" aria-label={t('kanban.legend.label')} data-testid="kanban-legend">
 				<span class="text-xs text-text-3">{t('kanban.legend.title')}</span>
 				{#each visibleColumns as { column } (column.optionId)}
-					{@const folded = isFolded(column)}
+					{const folded = $derived(isFolded(column))}
 					<button
 						type="button"
 						class="inline-flex h-6 items-center gap-[5px] rounded-md px-2 text-[11.5px] hover:bg-hover {folded ? 'text-text-3' : 'font-medium text-text'}"
@@ -393,12 +393,12 @@
 						<ChevronRight size={14} strokeWidth={1.75} class="text-text-3" aria-hidden="true" />
 					</button>
 				{:else}
-					{@const index = openColumns.findIndex((c) => c.column.optionId === column.optionId)}
+					{const index = $derived(openColumns.findIndex((c) => c.column.optionId === column.optionId))}
 					<section
 						class="flex w-[232px] flex-none flex-col gap-2 rounded-lg data-[drop-over=true]:bg-accent-bg data-[drop-over=true]:outline data-[drop-over=true]:outline-1 data-[drop-over=true]:outline-accent/40"
 						role="group"
 						aria-label={t('kanban.column.label', { name: column.name })}
-						use:dropZone={{ onDrop: (taskId) => void dropOn(taskId, column) }}
+						{@attach dropZone(() => ({ onDrop: (taskId) => void dropOn(taskId, column) }))}
 						data-testid="kanban-column"
 						data-option-id={column.optionId}
 					>

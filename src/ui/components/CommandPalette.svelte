@@ -448,8 +448,8 @@
 					{/if}
 				</ul>
 				{#if preview !== null}
-					{@const pv = preview}
-					{@const pr = pv.linkedPullRequests.find((p) => p.isActive) ?? pv.linkedPullRequests[0] ?? null}
+					{const pv = $derived(preview)}
+					{const pr = $derived(pv.linkedPullRequests.find((p) => p.isActive) ?? pv.linkedPullRequests[0] ?? null)}
 					<aside class="flex w-[268px] flex-none flex-col gap-2.5 border-l border-border bg-surface px-4 py-3.5" data-testid="palette-preview">
 						<span class="num text-[11.5px] text-text-3">{pv.github?.issue.toString() ?? t('common.localTask')}</span>
 						<p class="text-sm leading-snug font-semibold" data-testid="palette-preview-title">{pv.title.value}</p>

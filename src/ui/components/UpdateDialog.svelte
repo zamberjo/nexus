@@ -31,7 +31,7 @@
 </script>
 
 {#if updates.open && updates.available !== null}
-	{@const update = updates.available}
+	{const update = $derived(updates.available)}
 	<div class="nx-scrim-in fixed inset-0 z-50 grid place-items-center bg-scrim p-6" role="presentation" onclick={(e) => e.target === e.currentTarget && close()}>
 		<div
 			bind:this={panel}

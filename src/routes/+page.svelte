@@ -307,10 +307,10 @@
 			</div>
 		{/each}
 	{:else}
-		{@const usage = view.usage}
-		{@const capacity = usage.capacity.minutes}
-		{@const planned = usage.planned.minutes}
-		{@const scale = Math.max(capacity, planned, 1)}
+		{const usage = $derived(view.usage)}
+		{const capacity = $derived(usage.capacity.minutes)}
+		{const planned = $derived(usage.planned.minutes)}
+		{const scale = $derived(Math.max(capacity, planned, 1))}
 		<section class="flex flex-col gap-2.5 rounded-lg border border-border bg-elevated px-4 py-3.5" data-testid="capacity">
 			<div class="flex items-end gap-[18px]">
 				<div class="flex flex-col gap-0.5">

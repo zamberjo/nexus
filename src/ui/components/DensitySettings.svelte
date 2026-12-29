@@ -23,7 +23,7 @@
 	<p class="mt-1 text-xs text-text-3">{t('settings.density.help')}</p>
 	<div class="mt-3 flex gap-3" role="radiogroup" aria-label={t('settings.density.title')}>
 		{#each CARDS as card (card.value)}
-			{@const chosen = p.density === card.value}
+			{const chosen = $derived(p.density === card.value)}
 			<button
 				type="button"
 				role="radio"

@@ -1,3 +1,5 @@
+import type { Attachment } from 'svelte/attachments';
+
 /**
  * Drag and drop with pointer events. HTML5 drag & drop does not work in the
  * desktop app: on Linux, Tauri's native drag handler grabs the drag events
@@ -8,6 +10,11 @@
  * `dropZone` where it is dropped. The drag starts after moving more than a few
  * pixels with the button held; a click without moving is still a click. Esc
  * cancels it.
+ *
+ * Both are attachments that take their parameters as a getter, read when a drag
+ * starts and when it ends. Reading them in the attachment body would recreate it
+ * every time a screen reloads its tasks, and a background sync would cancel
+ * the drag in progress.
  */
 
 interface DragSourceParams {
@@ -23,7 +30,7 @@ interface DropZoneParams {
 }
 
 const THRESHOLD_PX = 6;
-const zones = new Map<Element, DropZoneParams>();
+const zones = new Map<Element, () => DropZoneParams>();
 
 interface Drag {
 	readonly id: string;
@@ -44,7 +51,7 @@ function zoneAt(x: number, y: number, id: string): Element | null {
 	while (el !== null) {
 		const zone = el.closest('[data-drop-zone]');
 		if (zone === null) return null;
-		const params = zones.get(zone);
+		const params = zones.get(zone)?.();
 		if (params !== undefined && (params.accepts?.(id) ?? true)) return zone;
 		el = zone.parentElement;
 	}
@@ -100,7 +107,7 @@ function finish(drop: boolean) {
 	// The click that follows the drop must not open the link that was under the pointer.
 	window.addEventListener('click', swallow, { capture: true, once: true });
 	setTimeout(() => window.removeEventListener('click', swallow, true), 0);
-	if (drop && zone !== null) zones.get(zone)?.onDrop(d.id);
+	if (drop && zone !== null) zones.get(zone)?.().onDrop(d.id);
 }
 
 function swallow(e: Event) {
@@ -132,49 +139,41 @@ function onKey(e: KeyboardEvent) {
 }
 
 /** Something that can be dragged. */
-export function dragSource(node: HTMLElement, params: DragSourceParams) {
-	let current = params;
-	const apply = () => {
-		if (current.enabled === false) node.removeAttribute('data-drag-source');
-		else node.setAttribute('data-drag-source', 'true');
-	};
-	const onDown = (e: PointerEvent) => {
-		if (current.enabled === false || e.button !== 0 || drag !== null) return;
-		// Controls inside (buttons, fields, selects) are used, not dragged.
-		if ((e.target as Element).closest('button, input, select, textarea') !== null) return;
-		drag = { id: current.id, source: node, startX: e.clientX, startY: e.clientY, started: false, ghost: null, over: null, offsetX: 0, offsetY: 0 };
-		window.addEventListener('pointermove', onMove);
-		window.addEventListener('pointerup', onUp);
-		window.addEventListener('keydown', onKey, true);
-	};
-	// Stop the browser from starting its own link or text drag.
-	const onNativeDrag = (e: DragEvent) => e.preventDefault();
-	apply();
-	node.addEventListener('pointerdown', onDown);
-	node.addEventListener('dragstart', onNativeDrag);
-	return {
-		update(next: DragSourceParams) {
-			current = next;
-			apply();
-		},
-		destroy() {
+export function dragSource(params: () => DragSourceParams): Attachment<HTMLElement> {
+	return (node) => {
+		$effect(() => {
+			if (params().enabled === false) node.removeAttribute('data-drag-source');
+			else node.setAttribute('data-drag-source', 'true');
+		});
+		const onDown = (e: PointerEvent) => {
+			const { id, enabled } = params();
+			if (enabled === false || e.button !== 0 || drag !== null) return;
+			// Controls inside (buttons, fields, selects) are used, not dragged.
+			if ((e.target as Element).closest('button, input, select, textarea') !== null) return;
+			drag = { id, source: node, startX: e.clientX, startY: e.clientY, started: false, ghost: null, over: null, offsetX: 0, offsetY: 0 };
+			window.addEventListener('pointermove', onMove);
+			window.addEventListener('pointerup', onUp);
+			window.addEventListener('keydown', onKey, true);
+		};
+		// Stop the browser from starting its own link or text drag.
+		const onNativeDrag = (e: DragEvent) => e.preventDefault();
+		node.addEventListener('pointerdown', onDown);
+		node.addEventListener('dragstart', onNativeDrag);
+		return () => {
 			node.removeEventListener('pointerdown', onDown);
 			node.removeEventListener('dragstart', onNativeDrag);
 			if (drag?.source === node) finish(false);
-		}
+		};
 	};
 }
 
 /** Where something can be dropped. While something hovers over it, it carries `data-drop-over="true"`. */
-export function dropZone(node: HTMLElement, params: DropZoneParams) {
-	zones.set(node, params);
-	node.setAttribute('data-drop-zone', 'true');
-	return {
-		update(next: DropZoneParams) {
-			zones.set(node, next);
-		},
-		destroy() {
+export function dropZone(params: () => DropZoneParams): Attachment<HTMLElement> {
+	return (node) => {
+		zones.set(node, params);
+		node.setAttribute('data-drop-zone', 'true');
+		return () => {
 			zones.delete(node);
-		}
+		};
 	};
 }

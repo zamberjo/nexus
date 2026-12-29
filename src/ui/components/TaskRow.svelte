@@ -15,7 +15,7 @@
 	import { taskHref } from '../drawer';
 	import ColumnChip from './ColumnChip.svelte';
 	import PrStack from './PrStack.svelte';
-	import { dragSource, dropZone } from '../pointer-drag';
+	import { dragSource, dropZone } from '../pointer-drag.svelte';
 	import ChecksBadge from './ChecksBadge.svelte';
 	import { t } from '../i18n';
 
@@ -136,8 +136,8 @@
 	data-density={density}
 	data-task-id={task.id.value}
 	data-selected={selected}
-	use:dragSource={{ id: task.id.value, enabled: onDropRow !== null }}
-	use:dropZone={{ onDrop: (dragged) => onDropRow?.(dragged), accepts: (dragged) => onDropRow !== null && dragged !== task.id.value }}
+	{@attach dragSource(() => ({ id: task.id.value, enabled: onDropRow !== null }))}
+	{@attach dropZone(() => ({ onDrop: (dragged) => onDropRow?.(dragged), accepts: (dragged) => onDropRow !== null && dragged !== task.id.value }))}
 >
 	<span class="flex w-4 flex-none justify-center text-text-3 {onDropRow !== null ? reveal : 'invisible'}" aria-hidden="true" data-testid="task-grip"><GripVertical size={14} strokeWidth={1.75} /></span>
 	{@render leading?.()}

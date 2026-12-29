@@ -5,7 +5,7 @@
 	import { ArrowDown, ArrowUp, Bookmark, CalendarDays, ChevronDown, Filter, GripVertical, Inbox as InboxIcon, KanbanSquare, List, MessageSquare, Pause, Play, Plus, Search, Table2, X } from '@lucide/svelte';
 	import { columnTone } from '#ui/tones';
 	import { syncAllProjects, syncStatus } from '#ui/sync-status.svelte';
-	import { dragSource, dropZone } from '#ui/pointer-drag';
+	import { dragSource, dropZone } from '#ui/pointer-drag.svelte';
 	import { editTask, toggleTaskTimer } from '#ui/task-actions';
 	import type { AppError } from '#core/shared/errors';
 	import type { Task } from '#core/domain/task/task';
@@ -331,7 +331,7 @@
 				<div class="nx-palette-in absolute top-7 left-0 z-30 flex min-w-[220px] flex-col rounded-lg border border-border-strong bg-elevated p-1 text-[12.5px] shadow-1" data-testid="filter-menu">
 					{#if filterMenu === 'root'}
 						{#each Object.keys(FILTER_LABEL) as kind (kind)}
-							{@const k = kind as FilterKind}
+							{const k = $derived(kind as FilterKind)}
 							{#if options[k].length > 0}
 								<button data-tip={t('inbox.filters.filterBy', { kind: FILTER_LABEL[k].toLowerCase() })} type="button" class="flex h-7 items-center rounded-[5px] px-2 text-left text-text-2 hover:bg-active hover:text-text" onclick={() => (filterMenu = k)} data-testid="filter-kind" data-kind={k}
 									>{FILTER_LABEL[k]}</button
@@ -351,10 +351,10 @@
 							>
 						{/each}
 					{:else if filterMenu !== 'other'}
-						{@const kind = filterMenu}
+						{const kind = $derived(filterMenu)}
 						<button type="button" data-tip={t('inbox.filters.back')} class="flex h-6 items-center px-2 text-left text-[11px] text-text-3 hover:text-text" onclick={() => (filterMenu = 'root')}>‹ {FILTER_LABEL[kind]}</button>
 						{#each options[kind] as value (value)}
-							{@const active = (kind === 'repo' ? query.repos : kind === 'label' ? query.labels : kind === 'assignee' ? query.assignees : kind === 'column' ? query.columns : query.prStates).includes(value as never)}
+							{const active = $derived((kind === 'repo' ? query.repos : kind === 'label' ? query.labels : kind === 'assignee' ? query.assignees : kind === 'column' ? query.columns : query.prStates).includes(value as never))}
 							<label class="flex h-7 cursor-pointer items-center gap-2 rounded-[5px] px-2 hover:bg-active">
 								<input type="checkbox" checked={active} onchange={() => navigate({ query: toggleValue(query, kind, value) })} data-testid="filter-option" data-kind={kind} data-value={value} />
 								<span>{valueLabel(kind, value)}</span>
@@ -426,7 +426,7 @@
 				{/each}
 			</div>
 		{:else if filtered.length === 0 && layout !== 'roadmap'}
-			{@const filteredOut = chips.length > 0 || query.text !== ''}
+			{const filteredOut = $derived(chips.length > 0 || query.text !== '')}
 			<div class="mx-auto mt-14 flex max-w-[360px] flex-col items-center gap-2.5 px-6 py-8 text-center" data-testid="inbox-empty">
 				<span class="inline-flex size-11 items-center justify-center rounded-[10px] bg-hover text-text-2">{#if filteredOut}<Filter size={22} strokeWidth={1.75} aria-hidden="true" />{:else}<InboxIcon size={22} strokeWidth={1.75} aria-hidden="true" />{/if}</span>
 				<p class="text-sm font-semibold">{filteredOut ? t('inbox.empty.filteredTitle') : t('inbox.empty.title')}</p>
@@ -443,8 +443,8 @@
 			</div>
 		{:else if layout === 'list'}
 			{#each groups as group (group.key)}
-				{@const isFolded = folded.has(group.key)}
-				{@const groupEstimate = estimatedOf(group.tasks)}
+				{const isFolded = $derived(folded.has(group.key))}
+				{const groupEstimate = $derived(estimatedOf(group.tasks))}
 				<section>
 					<h2 class="flex h-8 items-center gap-2 border-y border-border bg-bg px-3.5 text-[12.5px] font-semibold" data-testid="inbox-group-header">
 						<button
@@ -470,11 +470,11 @@
 					{#if !isFolded}
 						<ul>
 							{#each group.tasks as task (task.id.value)}
-								{@const mainPr = task.linkedPullRequests.find((p) => p.isActive) ?? task.linkedPullRequests[0] ?? null}
-								{@const comfortable = density === 'comfortable'}
-								{@const isSelected = selectedId === task.id.value}
-								{@const running = timer.running?.taskId === task.id.value}
-								{@const tracked = ctx.trackedMinutes.get(task.id.value) ?? 0}
+								{const mainPr = $derived(task.linkedPullRequests.find((p) => p.isActive) ?? task.linkedPullRequests[0] ?? null)}
+								{const comfortable = $derived(density === 'comfortable')}
+								{const isSelected = $derived(selectedId === task.id.value)}
+								{const running = $derived(timer.running?.taskId === task.id.value)}
+								{const tracked = $derived(ctx.trackedMinutes.get(task.id.value) ?? 0)}
 								<li
 									class="group flex items-center border-b border-border {comfortable ? 'min-h-[60px] gap-3 py-2 pr-3 pl-1' : 'h-8 gap-2.5 pr-3.5 pl-3 text-[13px]'} {isSelected
 										? comfortable
@@ -562,7 +562,7 @@
 				<thead>
 					<tr>
 						{#each SORTABLE as column, i (column.key)}
-							{@const sorted = query.sort?.key === column.key}
+							{const sorted = $derived(query.sort?.key === column.key)}
 							<th
 								class="sticky top-0 z-10 h-[30px] border-b border-border bg-bg text-[11.5px] font-medium {column.width} {i === 0 ? 'pl-5' : ''} {i === SORTABLE.length - 1 ? 'pr-5' : 'pr-3'} {column.right ? 'text-right' : 'text-left'} {sorted ? 'text-text' : 'text-text-3'}"
 								aria-sort={sorted ? (query.sort!.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
@@ -578,8 +578,8 @@
 				</thead>
 				<tbody>
 					{#each filtered as task (task.id.value)}
-						{@const isSelected = selectedId === task.id.value}
-						{@const tracked = ctx.trackedMinutes.get(task.id.value) ?? 0}
+						{const isSelected = $derived(selectedId === task.id.value)}
+						{const tracked = $derived(ctx.trackedMinutes.get(task.id.value) ?? 0)}
 						<tr class="h-9 {isSelected ? 'bg-active outline-2 -outline-offset-2 outline-accent-solid' : 'hover:bg-hover'}" data-testid="table-row" data-task-id={task.id.value} data-selected={isSelected}>
 							<td class="truncate border-b border-border pr-3 pl-5"><a href={taskHref(task.id.value)} class="text-[13px] font-medium hover:underline" data-tip={t('inbox.openDetailTip', { title: task.title.value })} data-testid="table-title">{task.title.value}</a></td>
 							<td class="num truncate border-b border-border pr-3 text-[11.5px] text-text-3">{task.github?.issue.toString() ?? t('inbox.local')}</td>
@@ -603,7 +603,7 @@
 					{#each [0, 1, 2, 3, 4, 5] as week (week)}
 						<span
 							class="w-[120px] flex-none border-l border-border px-2.5 {week === thisWeek ? 'font-semibold text-accent' : ''} data-[drop-over=true]:bg-accent-bg"
-							use:dropZone={{ onDrop: (dragged) => dropOnWeek(dragged, week), accepts: () => true }}
+							{@attach dropZone(() => ({ onDrop: (dragged) => dropOnWeek(dragged, week), accepts: () => true }))}
 							data-testid="roadmap-week"
 							data-week={week}>{t('inbox.roadmap.week', { date: new Date(weekStart + week * 7 * DAY).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }) })}</span
 						>
@@ -617,8 +617,8 @@
 					</div>
 				{/if}
 				{#each dated as task (task.id.value)}
-					{@const b = bar(task)}
-					{@const tone = columnTone(task.kanbanColumn?.name ?? null)}
+					{const b = $derived(bar(task))}
+					{const tone = $derived(columnTone(task.kanbanColumn?.name ?? null))}
 					<div class="flex h-[34px] items-center border-b border-border" data-testid="roadmap-row" data-task-id={task.id.value}>
 						<span class="flex w-[300px] flex-none items-center gap-2 truncate px-5">
 							{#if task.github !== null}<span class="num flex-none text-[11px] text-text-3">#{task.github.issue.number.value}</span>{/if}
@@ -657,7 +657,7 @@
 					{#each undated as task (task.id.value)}
 						<span
 							class="inline-flex h-[26px] max-w-[240px] items-center gap-1.5 rounded-md border border-dashed border-border-strong px-[9px] text-xs text-text-2"
-							use:dragSource={{ id: task.id.value }}
+							{@attach dragSource(() => ({ id: task.id.value }))}
 							data-tip={t('inbox.roadmap.dragTip', { title: task.title.value })}
 							data-testid="roadmap-undated-chip"
 							data-task-id={task.id.value}><GripVertical size={12} strokeWidth={1.75} class="flex-none" aria-hidden="true" /><span class="truncate">{task.title.value}</span></span

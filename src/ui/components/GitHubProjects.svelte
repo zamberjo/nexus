@@ -293,7 +293,7 @@
 	{/if}
 
 	{#if available !== null}
-		{@const step = selected === '' ? 1 : view === null ? 1 : 2}
+		{const step = $derived(selected === '' ? 1 : view === null ? 1 : 2)}
 		<form class="mt-4 flex flex-col gap-4 rounded-lg border border-border-strong bg-elevated p-4 text-xs" onsubmit={save} data-testid="project-add-form" data-step={step}>
 			<div class="flex items-center gap-2">
 				<h4 class="flex-1 text-[13.5px] font-semibold">{t('settings.projects.add')}</h4>
@@ -301,7 +301,7 @@
 			</div>
 			<ol class="flex items-center gap-2" aria-label={t('settings.projects.form.stepsLabel')}>
 				{#each [t('settings.projects.form.steps.choose'), t('settings.projects.form.steps.map'), t('settings.projects.form.steps.filter')] as label, i (label)}
-					{@const reached = i === 0 || view !== null}
+					{const reached = $derived(i === 0 || view !== null)}
 					<li class="flex items-center gap-2 {i > 0 ? 'flex-1' : ''}">
 						{#if i > 0}<span class="h-px flex-1 {reached ? 'bg-accent-solid' : 'bg-border'}"></span>{/if}
 						<span class="num inline-flex size-[22px] items-center justify-center rounded-full text-[11px] font-semibold {reached ? 'bg-accent-solid text-on-accent' : 'bg-hover text-text-3'}" data-testid="project-step" data-reached={reached}>{i + 1}</span>
