@@ -12,7 +12,7 @@
 	import { dataVersion } from '#ui/data-version.svelte';
 	import { formatLongDate, formatMinutes, toLocalDate } from '#ui/format';
 	import { sprintPeriodAt, stepPeriod, weekPeriod, weekRows, type PlanPeriod } from '#ui/plan-period';
-	import { dragSource, dropZone } from '#ui/pointer-drag';
+	import { dragSource, dropZone } from '#ui/pointer-drag.svelte';
 	import { actionFor } from '#ui/shortcuts';
 	import { openTask, taskHref } from '#ui/drawer';
 	import { completeTask, planOn, reopenTask, toggleTaskTimer, unplan } from '#ui/task-actions';
@@ -210,7 +210,7 @@
 		tabindex="0"
 		role="option"
 		aria-selected="false"
-		use:dragSource={{ id: dragId(task, from) }}
+		{@attach dragSource(() => ({ id: dragId(task, from) }))}
 		onkeydown={(e) => onCardKeydown(e, task, from)}
 		data-testid="week-card"
 		data-task-id={task.id.value}
@@ -241,7 +241,7 @@
 	<section
 		class="flex min-h-[140px] min-w-0 flex-col rounded-lg border bg-bg data-[drop-over=true]:border-accent data-[drop-over=true]:bg-accent-bg {isToday ? 'border-accent/50' : 'border-border'}"
 		aria-label={dayName(d.date.iso)}
-		use:dropZone={{ onDrop: (id) => drop(id, d.date.iso), accepts: (id) => !id.startsWith(`${d.date.iso} `) }}
+		{@attach dropZone(() => ({ onDrop: (id) => drop(id, d.date.iso), accepts: (id) => !id.startsWith(`${d.date.iso} `) }))}
 		data-testid="week-day"
 		data-date={d.date.iso}
 		data-today={isToday}

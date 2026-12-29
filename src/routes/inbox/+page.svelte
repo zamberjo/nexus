@@ -5,7 +5,7 @@
 	import { ArrowDown, ArrowUp, Bookmark, CalendarDays, ChevronDown, Filter, GripVertical, Inbox as InboxIcon, KanbanSquare, List, MessageSquare, Pause, Play, Plus, Search, Table2, X } from '@lucide/svelte';
 	import { columnTone } from '#ui/tones';
 	import { syncAllProjects, syncStatus } from '#ui/sync-status.svelte';
-	import { dragSource, dropZone } from '#ui/pointer-drag';
+	import { dragSource, dropZone } from '#ui/pointer-drag.svelte';
 	import { editTask, toggleTaskTimer } from '#ui/task-actions';
 	import type { AppError } from '#core/shared/errors';
 	import type { Task } from '#core/domain/task/task';
@@ -603,7 +603,7 @@
 					{#each [0, 1, 2, 3, 4, 5] as week (week)}
 						<span
 							class="w-[120px] flex-none border-l border-border px-2.5 {week === thisWeek ? 'font-semibold text-accent' : ''} data-[drop-over=true]:bg-accent-bg"
-							use:dropZone={{ onDrop: (dragged) => dropOnWeek(dragged, week), accepts: () => true }}
+							{@attach dropZone(() => ({ onDrop: (dragged) => dropOnWeek(dragged, week), accepts: () => true }))}
 							data-testid="roadmap-week"
 							data-week={week}>{t('inbox.roadmap.week', { date: new Date(weekStart + week * 7 * DAY).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }) })}</span
 						>
@@ -657,7 +657,7 @@
 					{#each undated as task (task.id.value)}
 						<span
 							class="inline-flex h-[26px] max-w-[240px] items-center gap-1.5 rounded-md border border-dashed border-border-strong px-[9px] text-xs text-text-2"
-							use:dragSource={{ id: task.id.value }}
+							{@attach dragSource(() => ({ id: task.id.value }))}
 							data-tip={t('inbox.roadmap.dragTip', { title: task.title.value })}
 							data-testid="roadmap-undated-chip"
 							data-task-id={task.id.value}><GripVertical size={12} strokeWidth={1.75} class="flex-none" aria-hidden="true" /><span class="truncate">{task.title.value}</span></span

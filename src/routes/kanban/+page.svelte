@@ -13,7 +13,7 @@
 	import { timer } from '#ui/timer.svelte';
 	import { formatMinutes } from '#ui/format';
 	import { columnTone } from '#ui/tones';
-	import { dragSource, dropZone } from '#ui/pointer-drag';
+	import { dragSource, dropZone } from '#ui/pointer-drag.svelte';
 	import { preferences, updatePreferences } from '#ui/preferences.svelte';
 	import { moveTask, openOnGitHub, planForDay, toggleTaskTimer } from '#ui/task-actions';
 	import { showToast } from '#ui/toasts.svelte';
@@ -236,7 +236,7 @@
 		tabindex="0"
 		role="option"
 		aria-selected="false"
-		use:dragSource={{ id: task.id.value }}
+		{@attach dragSource(() => ({ id: task.id.value }))}
 		onkeydown={(e) => onCardKeydown(e, task)}
 		data-testid="kanban-card"
 		data-task-id={task.id.value}
@@ -398,7 +398,7 @@
 						class="flex w-[232px] flex-none flex-col gap-2 rounded-lg data-[drop-over=true]:bg-accent-bg data-[drop-over=true]:outline data-[drop-over=true]:outline-1 data-[drop-over=true]:outline-accent/40"
 						role="group"
 						aria-label={t('kanban.column.label', { name: column.name })}
-						use:dropZone={{ onDrop: (taskId) => void dropOn(taskId, column) }}
+						{@attach dropZone(() => ({ onDrop: (taskId) => void dropOn(taskId, column) }))}
 						data-testid="kanban-column"
 						data-option-id={column.optionId}
 					>

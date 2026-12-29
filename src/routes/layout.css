@@ -208,7 +208,7 @@
 	[data-drag-source='true'] {
 		cursor: grab;
 	}
-	/* While dragging (`pointer-drag.ts`), across the whole window. */
+	/* While dragging (`pointer-drag.svelte.ts`), across the whole window. */
 	html[data-dragging='true'],
 	html[data-dragging='true'] * {
 		cursor: grabbing !important;
