@@ -33,7 +33,7 @@
 		"@tailwindcss/vite": "4.3.5",
 		"@tauri-apps/cli": "2.13.1",
 		"@types/mocha": "10.0.10",
-		"@types/node": "24.19.5",
+		"@types/node": "26.6.12",
 		"@vitest/coverage-v8": "5.1.2",
 		"@wdio/cli": "10.2.0",
 		"@wdio/globals": "10.2.0",
