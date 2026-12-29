@@ -34,7 +34,7 @@
 	<nav class="flex w-[216px] flex-none flex-col gap-0.5 pt-5 pr-3 pl-5" aria-label={t('settings.nav.label')} data-testid="settings-nav">
 		<h1 class="px-2 pb-3 text-xl font-semibold tracking-[-0.015em]">{t('settings.title')}</h1>
 		{#each SETTINGS_SECTIONS as section, i (section.id)}
-			{@const Icon = ICONS[section.id]}
+			{const Icon = $derived(ICONS[section.id])}
 			<a
 				href="/settings/{section.id}"
 				class="flex h-[30px] items-center gap-2 rounded-md px-2 text-[13px] {current === section.id ? 'bg-active font-medium text-text' : 'text-text-2 hover:bg-hover hover:text-text'}"

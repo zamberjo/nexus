@@ -204,7 +204,7 @@
 <svelte:window onkeydown={onKeydown} />
 
 {#snippet card(task: Task, from: string | null)}
-	{@const running = timer.running?.taskId === task.id.value}
+	{const running = $derived(timer.running?.taskId === task.id.value)}
 	<li
 		class="group relative flex flex-col gap-1 rounded-md border bg-elevated px-2 py-1.5 outline-none hover:shadow-1 focus:border-accent focus:shadow-[0_0_0_1px_var(--nx-accent-solid)] {running ? 'border-ok/50' : 'border-border'} {task.isCompleted ? 'opacity-60' : ''}"
 		tabindex="0"
@@ -236,8 +236,8 @@
 {/snippet}
 
 {#snippet dayColumn(d: PlannedDay)}
-	{@const isToday = d.date.iso === today}
-	{@const used = d.usage.capacity.minutes === 0 ? 0 : Math.min(100, (d.usage.planned.minutes / d.usage.capacity.minutes) * 100)}
+	{const isToday = $derived(d.date.iso === today)}
+	{const used = $derived(d.usage.capacity.minutes === 0 ? 0 : Math.min(100, (d.usage.planned.minutes / d.usage.capacity.minutes) * 100))}
 	<section
 		class="flex min-h-[140px] min-w-0 flex-col rounded-lg border bg-bg data-[drop-over=true]:border-accent data-[drop-over=true]:bg-accent-bg {isToday ? 'border-accent/50' : 'border-border'}"
 		aria-label={dayName(d.date.iso)}

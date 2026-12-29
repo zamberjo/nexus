@@ -186,9 +186,9 @@
 				<span class="hidden" data-testid="unestimated-count">{rows.length - estimated.length}</span>
 				<ul class="overflow-hidden rounded-lg border border-border bg-elevated">
 					{#each rows as task, i (task.id.value)}
-						{@const done = task.estimate !== null}
-						{@const isSkipped = skipped.has(task.id.value) && !done}
-						{@const isSelected = i === selected}
+						{const done = $derived(task.estimate !== null)}
+						{const isSkipped = $derived(skipped.has(task.id.value) && !done)}
+						{const isSelected = $derived(i === selected)}
 						<li
 							class="flex min-h-[62px] flex-wrap items-center gap-x-3.5 gap-y-2 border-b border-border px-3.5 py-2 last:border-b-0 {isSelected ? 'bg-active shadow-[inset_0_0_0_2px_var(--nx-accent-solid)]' : ''} {isSkipped ? 'opacity-60' : ''}"
 							data-testid="unestimated-row"
@@ -213,7 +213,7 @@
 							</div>
 							<div class="flex flex-none flex-wrap items-center justify-end gap-1.5">
 								{#each presets as minutes, p (minutes)}
-									{@const chosen = task.estimate?.minutes === minutes}
+									{const chosen = $derived(task.estimate?.minutes === minutes)}
 									<button
 										type="button"
 										class="num inline-flex h-[26px] items-center gap-[5px] rounded-full border px-2.5 text-xs font-medium {chosen

@@ -392,8 +392,8 @@
 {:else if notFound}
 	<p class="text-[13px] text-text-3" data-testid="detail-not-found">{t('detail.notFound')}</p>
 {:else if task !== null}
-	{@const current = task}
-	{@const running = timer.running?.taskId === current.id.value}
+	{const current = $derived(task)}
+	{const running = $derived(timer.running?.taskId === current.id.value)}
 
 	{#snippet sectionTitle(title: string, extra: import('svelte').Snippet | null = null)}
 		<div class="flex h-[22px] items-center gap-2">
@@ -532,8 +532,8 @@
 								{:else if recentPrs.state === 'error'}
 									<p class="px-2 py-1.5 text-[12.5px] text-err">{recentPrs.message}</p>
 								{:else}
-									{@const linkable = recentPrs.list.filter((p) => !current.linkedPullRequests.some((l) => l.nodeId === p.nodeId))}
-									{@const candidates = allRecentPrs ? linkable : linkable.filter((p) => !p.closesAnIssue)}
+									{const linkable = $derived(recentPrs.list.filter((p) => !current.linkedPullRequests.some((l) => l.nodeId === p.nodeId)))}
+									{const candidates = $derived(allRecentPrs ? linkable : linkable.filter((p) => !p.closesAnIssue))}
 									<div class="max-h-[320px] overflow-y-auto">
 										{#each candidates as pr (pr.nodeId)}
 											<button
@@ -584,7 +584,7 @@
 			<section class="flex flex-col gap-2" data-testid="detail-conversation">
 				{#snippet copyButton()}
 					{#if conversation.state === 'ready' && conversation.value.description.markdown.trim() !== ''}
-						{@const markdown = conversation.value.description.markdown}
+						{const markdown = $derived(conversation.value.description.markdown)}
 						<button
 							type="button"
 							class="nx-btn nx-btn-ghost nx-btn-sm"
@@ -605,8 +605,8 @@
 						<button data-tip={t('detail.description.retryTip')} type="button" class="nx-btn nx-btn-ghost nx-btn-sm" onclick={() => loadConversation(current.id.value)}>{t('common.retry')}</button>
 					</p>
 				{:else if conversation.state === 'ready'}
-					{@const c = conversation.value}
-					{@const clamp = inDrawer && descriptionTall && !descriptionOpen}
+					{const c = $derived(conversation.value)}
+					{const clamp = $derived(inDrawer && descriptionTall && !descriptionOpen)}
 					<div class="relative rounded-lg border border-border bg-elevated {inDrawer ? 'px-3.5 py-3' : 'px-[18px] py-3.5'}">
 						<div bind:this={descriptionBox} class={clamp ? 'max-h-[240px] overflow-hidden' : ''}>
 							{#if c.description.bodyHtml.trim() === ''}
@@ -634,7 +634,7 @@
 
 	{#snippet comments()}
 		{#if current.github !== null && conversation.state === 'ready'}
-			{@const c = conversation.value}
+			{const c = $derived(conversation.value)}
 			<section class="flex flex-col gap-2" data-testid="detail-comments">
 				<div class="flex h-[22px] items-center gap-2">
 					<h2 class="text-xs font-semibold">{t('detail.comments.title')} · <span class="num" data-testid="detail-comment-count">{c.totalComments}</span></h2>
@@ -708,11 +708,11 @@
 	{/snippet}
 
 	{#snippet timeSection()}
-		{@const closedMs = (time?.entries ?? []).reduce((sum, e) => sum + (e.endedAt === null || e.range === null ? 0 : e.range.durationMs), 0)}
-		{@const blockMs = running && timer.running !== null ? Math.max(0, now - timer.running.startedAtEpochMs) : 0}
-		{@const totalMs = closedMs + blockMs}
-		{@const estimateMs = current.estimate === null ? null : current.estimate.minutes * 60_000}
-		{@const blocks = (time?.entries ?? []).length}
+		{const closedMs = $derived((time?.entries ?? []).reduce((sum, e) => sum + (e.endedAt === null || e.range === null ? 0 : e.range.durationMs), 0))}
+		{const blockMs = $derived(running && timer.running !== null ? Math.max(0, now - timer.running.startedAtEpochMs) : 0)}
+		{const totalMs = $derived(closedMs + blockMs)}
+		{const estimateMs = $derived(current.estimate === null ? null : current.estimate.minutes * 60_000)}
+		{const blocks = $derived((time?.entries ?? []).length)}
 		<section class="flex flex-col gap-2">
 			{@render sectionTitle(t('detail.time.title'))}
 			<div class="flex flex-col gap-2.5 rounded-lg border px-3.5 py-3 {running ? 'border-ok/30 bg-ok-bg' : 'border-border bg-elevated'}" data-testid="detail-time-hero">
@@ -739,7 +739,7 @@
 					<p class="flex items-center gap-1.5 text-xs text-ok"><span class="size-[7px] rounded-full bg-ok" aria-hidden="true"></span>{t('detail.time.running')} · <span class="num" data-testid="detail-block">{formatClock(blockMs)}</span> {t('detail.time.inThisBlock')}</p>
 				{/if}
 				{#if estimateMs !== null}
-					{@const ratio = estimateMs === 0 ? 1 : totalMs / estimateMs}
+					{const ratio = $derived(estimateMs === 0 ? 1 : totalMs / estimateMs)}
 					<div class="h-1.5 overflow-hidden rounded-full bg-hover" aria-hidden="true">
 						<div class="h-full rounded-full {ratio > 1 ? 'bg-err' : running ? 'bg-ok' : 'bg-accent-solid'}" style="width: {Math.min(100, ratio * 100)}%"></div>
 					</div>

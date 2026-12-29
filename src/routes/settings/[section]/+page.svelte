@@ -58,7 +58,7 @@
 			<p class="mt-1 text-xs text-text-3">{t('settings.theme.help')}</p>
 			<div class="mt-3 grid grid-cols-3 gap-3" role="group" aria-label={t('settings.theme.title')}>
 				{#each THEMES as option (option.value)}
-					{@const chosen = theme.preference === option.value}
+					{const chosen = $derived(theme.preference === option.value)}
 					<button
 						data-tip={option.tip}
 						type="button"
