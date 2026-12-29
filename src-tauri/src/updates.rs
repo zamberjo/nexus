@@ -354,6 +354,11 @@ mod tests {
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
+    /// A test that forks while another one is still writing its script inherits
+    /// the open file, and Linux refuses to run it ("text file busy").
+    #[cfg(unix)]
+    static FAKE_PKEXEC: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
     #[cfg(unix)]
     fn fake_pkexec(name: &str, script: &str) -> PathBuf {
         use std::os::unix::fs::PermissionsExt;
@@ -368,6 +373,9 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn the_package_manager_installs_the_file_as_root() {
+        let _one_at_a_time = FAKE_PKEXEC
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let pkexec = fake_pkexec("args", "echo \"$@\" > \"$(dirname \"$0\")/args\"");
         let run = |file| install_as_root(pkexec.as_os_str(), Path::new(file));
         let args = || std::fs::read_to_string(pkexec.with_file_name("args")).unwrap();
@@ -382,6 +390,9 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn dismissing_the_password_is_not_a_failure_and_without_an_agent_it_falls_back() {
+        let _one_at_a_time = FAKE_PKEXEC
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let outcome = |name, script| {
             let pkexec = fake_pkexec(name, script);
             let result = install_as_root(pkexec.as_os_str(), Path::new("/tmp/Nexus.deb"));
