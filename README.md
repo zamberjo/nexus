@@ -160,7 +160,7 @@ Workflows live in `.github/workflows/`. Every action is pinned by commit SHA wit
 - **Dependency review** (`dependency-review.yml`) on pull requests: fails when a new dependency brings a high-severity advisory.
 - **Audit** (`audit.yml`), weekly: `cargo audit` and `pnpm audit`.
 - **Release** (`release.yml`), started by hand from the Actions tab with the increment (alpha, beta, rc, patch, minor or major): runs CI, bumps the version with `scripts/release-bump.sh` (commitizen: `bump` commit, `vX.Y.Z` tag and CHANGELOG), creates the release with its notes, builds the Linux, Windows and macOS installers, attaches them and publishes it as the latest.
-- **Renovate** (`renovate.yml`) on weekdays through a GitHub App: pull requests for npm, Cargo, the actions, the devcontainer image (by digest) and the versions marked with `# renovate:` in the Dockerfile and the workflows. The configuration is in `renovate.json`.
+- **Renovate** (`renovate.yml`) on weekdays through a GitHub App: pull requests for npm, Cargo, the actions, the devcontainer image (by digest) and the versions marked with `# renovate:` in the Dockerfile and the workflows. Minor, patch and digest updates come in a single PR; each major, each minor of a 0.x crate and Tauri get their own. The configuration is in `renovate.json`.
 
 The repository needs two GitHub Apps. Renovate's: the `RENOVATE_APP_CLIENT_ID` variable and the `RENOVATE_APP_PRIVATE_KEY` secret. The release app, which is the only one allowed to push the version commit to the protected `main` (it is on the ruleset's bypass list): `RELEASE_APP_CLIENT_ID` and `RELEASE_APP_PRIVATE_KEY`, stored in a `release` environment that only deploys from `main`.
 

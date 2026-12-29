@@ -16,23 +16,34 @@
 		"enabled": true,
 		"schedule": ["before 9am on monday"]
 	},
+	"prHourlyLimit": 0,
+	"prConcurrentLimit": 0,
 	"packageRules": [
 		{
-			"description": "Tauri: la parte de npm y la de Rust tienen que ir a la par",
-			"groupName": "tauri",
-			"matchPackageNames": ["@tauri-apps/{/,}**", "tauri", "tauri-build", "tauri-plugin-{/,}**", "tauri-driver"]
-		},
-		{
+			"description": "WebdriverIO majors move together",
 			"groupName": "webdriverio",
 			"matchPackageNames": ["@wdio/{/,}**", "webdriverio"]
 		},
 		{
-			"groupName": "svelte",
-			"matchPackageNames": ["svelte", "svelte-check", "@sveltejs/{/,}**"]
+			"description": "Everything that is not a major goes in one PR; each major gets its own",
+			"groupName": "all non-major dependencies",
+			"groupSlug": "all-minor-patch",
+			"matchPackageNames": ["*"],
+			"matchUpdateTypes": ["minor", "patch", "digest"]
 		},
 		{
-			"groupName": "github actions",
-			"matchManagers": ["github-actions"]
+			"description": "In a 0.x crate a minor is a breaking change, so it gets its own PR",
+			"groupName": null,
+			"groupSlug": null,
+			"matchDatasources": ["crate"],
+			"matchCurrentVersion": "/^[=^~v]?0\\./",
+			"matchUpdateTypes": ["minor"]
+		},
+		{
+			"description": "Tauri's npm and Rust halves must move together. Last, so it wins over the rules above",
+			"groupName": "tauri",
+			"groupSlug": "tauri",
+			"matchPackageNames": ["@tauri-apps/{/,}**", "tauri", "tauri-build", "tauri-plugin-{/,}**", "tauri-driver"]
 		}
 	],
 	"customManagers": [
