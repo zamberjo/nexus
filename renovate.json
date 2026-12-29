@@ -43,6 +43,14 @@
 			"matchStrings": [
 				"# renovate: datasource=(?<datasource>[a-z-]+) depName=(?<depName>\\S+)\\s+(?:ARG\\s+)?[A-Za-z0-9_]+[=:]\\s*['\"]?(?<currentValue>[^'\"\\s]+)"
 			]
+		},
+		{
+			"description": "The devcontainer CLI version in the commands of README.md and CLAUDE.md",
+			"customType": "regex",
+			"managerFilePatterns": ["/^README\\.md$/", "/^CLAUDE\\.md$/"],
+			"matchStrings": ["npx -y @devcontainers/cli@(?<currentValue>\\d+\\.\\d+\\.\\d+)"],
+			"depNameTemplate": "@devcontainers/cli",
+			"datasourceTemplate": "npm"
 		}
 	]
 }
