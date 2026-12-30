@@ -173,6 +173,23 @@ export const settings = {
 		alwaysPush: 'nada (subir siempre)',
 		help: 'Planificar una tarea no la mueve. Los cambios de columna y el tiempo se suben al pausar, al completar y al cerrar la app (nunca con el cronómetro en marcha), y en cada sincronización si quedó algo pendiente.'
 	},
+	rules: {
+		title: 'Reglas para proponer el plan',
+		help: 'Qué tareas entran al pulsar «Proponer plan» y en qué orden. Las vencidas o arrastradas de otro día van siempre delante; dentro de una columna manda la prioridad.',
+		noColumns: 'Añade un Project para ordenar sus columnas.',
+		first: 'Primero',
+		firstTip: 'Proponer estas antes que el resto, en el orden de la lista',
+		normal: 'Normal',
+		normalTip: 'Proponerlas después de las primeras',
+		never: 'Nunca',
+		neverTip: 'No proponer tareas de esta columna',
+		up: 'Subir «{column}»',
+		ruleOf: 'Regla de la columna {column}',
+		unestimated: 'Proponer también tareas sin estimar',
+		fallback: 'contándolas como',
+		fallbackLabel: 'Duración que se supone a una tarea sin estimar',
+		fallbackInvalid: 'Escribe una duración, como 30m, 1h o 1h30.'
+	},
 	inbox: {
 		show: {
 			title: 'Qué se muestra',
