@@ -1,3 +1,13 @@
+## v0.2.0-alpha.20 (2026-12-30)
+
+### Feat
+
+- **github**: choose which organizations and repositories to bring (#75)
+
+### Fix
+
+- **notifications**: open what a notification is about (#74)
+
 ## v0.2.0-alpha.19 (2026-12-30)
 
 ### Feat
