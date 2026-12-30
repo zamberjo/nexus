@@ -1,3 +1,18 @@
+## v0.2.0-alpha.19 (2026-12-30)
+
+### Feat
+
+- **ui**: add English, Portuguese, Italian and French (#70)
+- **ui**: add an About dialog (#69)
+- **github**: tell when someone changes a description (#68)
+- **ui**: fold the comments hidden on GitHub (#67)
+
+### Fix
+
+- update all non-major dependencies (#73)
+- **ui**: open every link in the system browser (#66)
+- **release**: let a version be promoted with nothing new (#64)
+
 ## v0.2.0-alpha.18 (2026-12-30)
 
 ### Feat
