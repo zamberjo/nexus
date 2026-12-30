@@ -74,16 +74,16 @@ jobs:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           INCREMENT: ${{ inputs.increment }}
         run: |
-          # On a push, the increment chosen by hand for the open pull request stays.
+          # On a push, the increment chosen by hand for the open pull request stays. With none, only a
+          # change that goes in the changelog opens one.
           if [ -z "$INCREMENT" ]; then
             INCREMENT=$(gh pr list --head release --base main --state open --json body --jq '.[0].body // ""' |
               sed -nE 's/^<!-- increment: ([a-z]+) -->.*$/\1/p')
           fi
-          INCREMENT=${INCREMENT:-alpha}
           current=$(node -p "require('./package.json').version")
-          version=$(scripts/release-bump.sh "$INCREMENT")
+          version=$(scripts/release-bump.sh ${INCREMENT:+"$INCREMENT"})
           if [ -z "$version" ]; then exit 0; fi
-          scripts/release-pr-body.sh "$version" "$INCREMENT" > "$RUNNER_TEMP/body.md"
+          scripts/release-pr-body.sh "$version" "${INCREMENT:-alpha}" > "$RUNNER_TEMP/body.md"
           {
             echo "version=$version"
             echo "title=bump: version $current → $version"
