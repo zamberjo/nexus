@@ -245,7 +245,7 @@ export const shell = {
 			group: 'Filtrar por grupo (2, 3, 4; otra vez, todos)',
 			layout: 'Agrupada (V L, lista densa)',
 			search: 'Buscar',
-			reply: 'Responder en el detalle o reintentar sin red',
+			reply: 'Actualizar el Inbox (con el detalle abierto, responder)',
 			close: 'Cerrar el detalle'
 		},
 		estimate: {
