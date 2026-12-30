@@ -72,6 +72,9 @@ export function shiftDate(iso: string, days: number): string {
 	return date.toISOString().slice(0, 10);
 }
 
+/** «26 nov 2026» from a civil date. */
+export const formatDay = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+
 /** «miércoles, 26 de noviembre» from a civil date. */
 export function formatLongDate(iso: string): string {
 	const [y, m, d] = iso.split('-').map(Number) as [number, number, number];

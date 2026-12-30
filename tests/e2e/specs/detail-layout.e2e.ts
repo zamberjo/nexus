@@ -1,6 +1,6 @@
 import { browser, expect } from '@wdio/globals';
 import type { FakeProject, FakeProjectItem } from '../../support/fake-github';
-import { KEY, allByTestId, appReady, blur, byTestId, connectGitHub, fakeGitHub, reloadApp, textsOf } from '../support';
+import { KEY, allByTestId, appReady, blur, byTestId, connectGitHub, fakeGitHub, reloadApp, textsOf, readClipboard } from '../support';
 
 const board: FakeProject = {
 	id: 'PVT_layout',
@@ -35,29 +35,6 @@ const item: FakeProjectItem = {
 
 const top = async (testId: string) => (await byTestId(testId).getLocation()).y;
 const left = async (testId: string) => (await byTestId(testId).getLocation()).x;
-/**
- * What the system clipboard holds: pasted with a real Ctrl+V into a temporary
- * field (the webview doesn't let scripts read it without a user gesture).
- */
-async function readClipboard(): Promise<string> {
-	await browser.execute(() => {
-		const area = document.createElement('textarea');
-		area.dataset['testid'] = 'paste-probe';
-		area.style.position = 'fixed';
-		area.style.top = '0';
-		area.style.left = '0';
-		document.body.append(area);
-	});
-	await byTestId('paste-probe').click();
-	await browser.keys([KEY.ctrl, 'v']);
-	const pasted = await browser.execute(() => {
-		const area = document.querySelector<HTMLTextAreaElement>('[data-testid="paste-probe"]')!;
-		const value = area.value;
-		area.remove();
-		return value;
-	});
-	return pasted;
-}
 const background = (testId: string) =>
 	browser.execute((id) => getComputedStyle(document.querySelector(`[data-testid="${id}"]`)!).backgroundColor, testId);
 const cssColor = (token: string) =>

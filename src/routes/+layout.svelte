@@ -32,6 +32,8 @@
 	import TaskDrawer from '#ui/components/TaskDrawer.svelte';
 	import DeepWork from '#ui/components/DeepWork.svelte';
 	import { leaveDeepWork } from '#ui/deep-work.svelte';
+	import AboutDialog from '#ui/components/AboutDialog.svelte';
+	import { about } from '#ui/about.svelte';
 	import UpdateDialog from '#ui/components/UpdateDialog.svelte';
 	import { checkForUpdate, updates, UPDATE_CHECK_MS } from '#ui/updates.svelte';
 	import { quitApp } from '#infrastructure/desktop/tray';
@@ -107,7 +109,7 @@
 		const stopSync = startAutoSync(syncAllProjects);
 		void loadGitHubInbox();
 		const stopInbox = startAutoSync(refreshGitHubInbox, INBOX_REFRESH_MS);
-		const stopUpdates = startAutoSync(checkForUpdate, UPDATE_CHECK_MS);
+		const stopUpdates = startAutoSync(async () => void (await checkForUpdate()), UPDATE_CHECK_MS);
 		const stopIdle = startIdleWatch();
 		return () => {
 			stopSync();
@@ -221,8 +223,9 @@
 		data-collapsed={collapsed}
 	>
 		<div class="flex h-11 items-center gap-2 px-1">
-			<img src={logo} alt="" class="size-5 flex-none" data-testid="sidebar-logo" />
-			{#if !collapsed}<span class="flex-1 text-sm font-semibold tracking-tight">{t('shell.appName')}</span>{/if}
+			<button type="button" class="flex min-w-0 items-center gap-2 rounded-md text-left text-sm font-semibold tracking-tight {collapsed ? 'flex-none' : 'flex-1'}" aria-label={t('about.open')} data-tip={t('about.openTip')} onclick={() => (about.open = true)} data-testid="sidebar-about"
+				><img src={logo} alt="" class="size-5 flex-none" data-testid="sidebar-logo" />{#if !collapsed}{t('shell.appName')}{/if}</button
+			>
 			<button
 				type="button"
 				class="inline-flex size-6 flex-none items-center justify-center rounded-md text-text-2 hover:bg-hover"
@@ -440,6 +443,7 @@
 </div>
 
 <CommandPalette bind:open={paletteOpen} onHelp={() => (shortcutsHelp.open = true)} />
+<AboutDialog />
 <ShortcutsHelp bind:open={shortcutsHelp.open} />
 <IdlePrompt />
 <DeepWork />

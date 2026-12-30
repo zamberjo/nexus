@@ -1,5 +1,6 @@
 import type { InstallOutcome, InstallProgress } from '#core/application/ports/app-updates';
 import type { AvailableUpdate } from '#core/application/updates/check-for-update';
+import type { AppError } from '#core/shared/errors';
 import { nexus } from './nexus';
 import { errorMessage } from './error-message';
 import { showToast } from './toasts.svelte';
@@ -12,17 +13,18 @@ export const updates = $state<{
 	install: { state: 'idle' } | { state: 'running'; progress: InstallProgress } | { state: InstallOutcome } | { state: 'error'; message: string };
 }>({ available: null, open: false, install: { state: 'idle' } });
 
-export async function checkForUpdate(): Promise<void> {
+/** Returns the failure: only whoever asked for the check shows it. */
+export async function checkForUpdate(): Promise<AppError | null> {
 	const app = await nexus();
-	if (app.isErr()) return;
+	if (app.isErr()) return app.error;
 	const found = await app.value.updates.check.execute();
 	if (found.isErr()) {
-		// Nobody asked for this check: without network, the next one tells.
 		console.warn('update check failed', found.error.message);
-		return;
+		return found.error;
 	}
 	if (found.value?.version !== updates.available?.version) updates.install = { state: 'idle' };
 	updates.available = found.value;
+	return null;
 }
 
 export async function startUpdate(): Promise<void> {

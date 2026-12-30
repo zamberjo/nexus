@@ -2,8 +2,9 @@
 	import type { Snippet } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { Database, Inbox, KanbanSquare, Keyboard, Palette, SlidersHorizontal, UserRound } from '@lucide/svelte';
+	import { Database, Inbox, Info, KanbanSquare, Keyboard, Palette, SlidersHorizontal, UserRound } from '@lucide/svelte';
 	import { SETTINGS_SECTIONS, sectionForKey } from '#ui/settings-sections';
+	import { about } from '#ui/about.svelte';
 	import { isTyping } from '#ui/shortcuts';
 	import { shortcutsHelp } from '#ui/shortcuts-help.svelte';
 	import Kbd from '#ui/components/Kbd.svelte';
@@ -45,6 +46,9 @@
 			>
 		{/each}
 		<div class="flex-1"></div>
+		<button type="button" class="flex h-[30px] items-center gap-2 rounded-md px-2 text-left text-[13px] text-text-2 hover:bg-hover hover:text-text" data-tip={t('about.openTip')} onclick={() => (about.open = true)} data-testid="settings-about"
+			><Info size={15} strokeWidth={1.75} aria-hidden="true" />{t('about.open')}</button
+		>
 		<button type="button" class="mb-3 flex h-[30px] items-center gap-2 rounded-md px-2 text-[13px] text-text-2 hover:bg-hover hover:text-text" data-tip={t('settings.nav.shortcutsTip')} onclick={() => (shortcutsHelp.open = true)} data-testid="settings-shortcuts"
 			><Keyboard size={15} strokeWidth={1.75} aria-hidden="true" /><span class="flex-1 text-left">{t('settings.nav.shortcuts')}</span><Kbd keys={['?']} /></button
 		>

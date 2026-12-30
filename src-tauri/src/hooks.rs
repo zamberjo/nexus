@@ -6,7 +6,6 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 use serde::{Deserialize, Serialize};
-use tauri::Manager;
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -88,10 +87,7 @@ fn run(folder: &Path, hook: Hook, session: &Session) -> Result<bool, String> {
 }
 
 fn folder(app: &tauri::AppHandle) -> Result<PathBuf, String> {
-    let data = match std::env::var_os("NEXUS_DATA_DIR") {
-        Some(dir) => PathBuf::from(dir),
-        None => app.path().app_data_dir().map_err(|e| e.to_string())?,
-    };
+    let data = crate::data_dir(app).map_err(|e| e.to_string())?;
     Ok(data.join("hooks"))
 }
 

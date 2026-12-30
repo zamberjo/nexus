@@ -1,3 +1,4 @@
+import { about } from './about';
 import { common } from './common';
 import { today } from './today';
 import { inbox } from './inbox';
@@ -24,5 +25,6 @@ export const es = {
 	deepWork,
 	githubInbox,
 	settings,
+	about,
 	shell
 } as const;
