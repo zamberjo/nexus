@@ -12,7 +12,7 @@ Status: the MVP is complete (domain core and SQLite schema, persistence and use 
 
 - Code, comments, test names (`describe`/`it`), commit bodies, `CLAUDE.md` and `README.md` are in English. Write them plainly: say what changes and why, with concrete data, no filler, no decorative lists and no closing summary.
 - Commits made before December 2026 have Spanish bodies; leave history as it is.
-- The interface is in Spanish. Every user-facing string lives in the message catalog (`src/ui/i18n`), never written into a component: see "Message catalog" below. e2e tests assert those Spanish texts.
+- The interface is in Spanish, English, Portuguese, Italian and French. Every user-facing string lives in the message catalog (`src/ui/i18n`), never written into a component: see "Message catalog" below. The e2e suite runs in Spanish and asserts those texts.
 
 ## Environment
 
@@ -61,7 +61,9 @@ Hexagonal with tactical DDD; the dependency rule is checked automatically:
 
 ### Message catalog
 
-- `t(key, ...args)` from `src/ui/i18n` returns user-facing text. The Spanish catalog is `src/ui/i18n/es/`, one section per screen or shared area (`common`, `labels`, `today`, `inbox`, `kanban`, `estimate`, `detail`, `githubInbox`, `settings`, `shell`). A message is a string with `{placeholders}` or a function when it needs logic (plurals, optional parts). TypeScript checks keys and placeholder names against the catalog, so a wrong key fails `pnpm check`.
+- `t(key, ...args)` from `src/ui/i18n` returns user-facing text. The Spanish catalog, the reference, is `src/ui/i18n/es/`, one section per screen or shared area (`common`, `labels`, `today`, `inbox`, `kanban`, `estimate`, `detail`, `githubInbox`, `settings`, `shell`). A message is a string with `{placeholders}` or a function when it needs logic (plurals, optional parts). TypeScript checks keys and placeholder names against the catalog, so a wrong key fails `pnpm check`.
+- A new message goes into the five languages (`es`, `en`, `pt`, `it`, `fr`): each catalog is a `Translation` of the Spanish one, so a missing key fails `pnpm check`, and `languages.test.ts` compares the placeholders. Messages quote other labels («Proponer plan»): if you rename one, look for its quotes. Dates and times use `locale` from `src/ui/i18n`, never a fixed one.
+- The language is `ui.language` in `app_settings`; `system`, the default, follows the system, which Rust passes as `__NEXUS_LOCALE__`, and falls back to English. `t` runs while modules load, so it reads a copy in localStorage and changing it (`setLanguage`) reloads the window.
 - Every visible string goes through it: template text, `data-tip`, `aria-label`, `placeholder`, toasts, error messages and the tray menu (the webview sends the tray labels to Rust with `tray_update`). Keyboard key names in `Kbd`, `data-testid` values and URL segments stay as they are.
 - `tests/unit/ui/no-hardcoded-text.test.ts` parses every `.svelte` file with the Svelte compiler and fails on literal text in the template or in read attributes. It cannot see strings inside script expressions: those are on you.
 

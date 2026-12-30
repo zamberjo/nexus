@@ -1,0 +1,46 @@
+import type { Translation } from '../catalog';
+import type { week as es } from '../es/week';
+
+export const week: Translation<typeof es> = {
+	title: 'Semana',
+	range: '{from} – {to}',
+	kinds: 'Período',
+	week: 'Semana',
+	weekTip: 'Ver uma semana de calendário, de segunda a domingo (W)',
+	sprint: 'Sprint',
+	sprintTip: 'Ver o sprint do seu Project (S)',
+	sprintNoneTip: 'Nenhum dos seus Projects tem sprints: precisam de um campo de iteração no GitHub. Se acabou de o criar, sincronize',
+	prev: 'Período anterior',
+	prevTip: 'Período anterior (←)',
+	next: 'Período seguinte',
+	nextTip: 'Período seguinte (→)',
+	today: 'Hoje',
+	todayTip: 'Voltar à semana ou ao sprint de hoje (H)',
+	total: '{planned} planeadas de {capacity}',
+	dayLoad: '{planned} / {capacity}',
+	dayOverTip: 'Ultrapassa em {over} a capacidade deste dia',
+	dayLoadTip: 'Total estimado das tarefas deste dia e a sua capacidade',
+	dayReservedTip: 'Total estimado das tarefas deste dia e a sua capacidade, já sem os {reserved} de blocos fixos',
+	unestimatedTip: (n: number) => (n === 1 ? '1 tarefa por estimar, que não conta para a soma' : `${n} tarefas por estimar, que não contam para a soma`),
+	dropHere: 'Arraste uma tarefa para aqui',
+	openTip: '{title} · abrir os detalhes',
+	remove: 'Remover deste dia',
+	removeTip: 'Remover deste dia (P)',
+	unplanned: 'Por planear',
+	unplannedCount: '{count} tarefas abertas sem dia neste período',
+	searchPlaceholder: 'Procurar tarefa…',
+	searchAria: 'Procurar nas tarefas por planear',
+	onlySprint: 'Só as de {sprint}',
+	unplannedEmpty: 'Não resta nada por planear.',
+	unplannedNoMatch: 'Nenhuma tarefa corresponde.',
+	hints: {
+		move: 'mudar de dia',
+		weekday: 'segunda a domingo',
+		remove: 'remover do dia',
+		open: 'detalhes',
+		timer: 'cronómetro',
+		period: 'outro período'
+	},
+	moved: '«{title}» passa para {day}',
+	planned: '«{title}» planeada para {day}'
+};

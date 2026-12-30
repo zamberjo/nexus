@@ -1,0 +1,46 @@
+import type { Translation } from '../catalog';
+import type { week as es } from '../es/week';
+
+export const week: Translation<typeof es> = {
+	title: 'Semaine',
+	range: '{from} – {to}',
+	kinds: 'Période',
+	week: 'Semaine',
+	weekTip: 'Voir une semaine civile, du lundi au dimanche (W)',
+	sprint: 'Sprint',
+	sprintTip: 'Voir le sprint de votre Project (S)',
+	sprintNoneTip: 'Aucun de vos Projects n’a de sprints : il leur faut un champ d’itération sur GitHub. Si vous venez de le créer, synchronisez',
+	prev: 'Période précédente',
+	prevTip: 'Période précédente (←)',
+	next: 'Période suivante',
+	nextTip: 'Période suivante (→)',
+	today: 'Aujourd’hui',
+	todayTip: 'Revenir à la semaine ou au sprint en cours (H)',
+	total: '{planned} planifiées sur {capacity}',
+	dayLoad: '{planned} / {capacity}',
+	dayOverTip: 'Vous dépassez de {over} la capacité de ce jour',
+	dayLoadTip: 'Total estimé des tâches de ce jour et sa capacité',
+	dayReservedTip: 'Total estimé des tâches de ce jour et sa capacité, hors {reserved} de blocs fixes',
+	unestimatedTip: (n: number) => (n < 2 ? `${n} tâche à estimer, qui ne compte pas dans le total` : `${n} tâches à estimer, qui ne comptent pas dans le total`),
+	dropHere: 'Glissez une tâche ici',
+	openTip: '{title} · ouvrir le détail',
+	remove: 'Retirer de ce jour',
+	removeTip: 'Retirer de ce jour (P)',
+	unplanned: 'Non planifiées',
+	unplannedCount: '{count} tâches ouvertes sans jour sur cette période',
+	searchPlaceholder: 'Rechercher une tâche…',
+	searchAria: 'Rechercher parmi les tâches non planifiées',
+	onlySprint: 'Seulement celles de {sprint}',
+	unplannedEmpty: 'Il ne reste rien à planifier.',
+	unplannedNoMatch: 'Aucune tâche ne correspond.',
+	hints: {
+		move: 'changer de jour',
+		weekday: 'lundi à dimanche',
+		remove: 'retirer du jour',
+		open: 'détail',
+		timer: 'chronomètre',
+		period: 'autre période'
+	},
+	moved: '« {title} » déplacée au {day}',
+	planned: '« {title} » planifiée pour le {day}'
+};

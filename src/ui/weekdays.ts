@@ -1,11 +1,11 @@
-import { t } from './i18n';
+import { locale, t } from './i18n';
 
 /** Any Monday: only the names of the days that follow it are used. */
 const MONDAY = Date.UTC(2024, 0, 1);
 const DAY_MS = 86_400_000;
-const nameOf = (index: number) => new Date(MONDAY + index * DAY_MS).toLocaleDateString('es-ES', { weekday: 'long', timeZone: 'UTC' });
+const nameOf = (index: number) => new Date(MONDAY + index * DAY_MS).toLocaleDateString(locale, { weekday: 'long', timeZone: 'UTC' });
 
-export const WEEKDAYS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((initial, index) => ({ index, initial, name: nameOf(index) }));
+export const WEEKDAYS = t('detail.datePicker.weekdays').split(',').map((initial, index) => ({ index, initial, name: nameOf(index) }));
 
 export function weekdaysLabel(weekdays: readonly number[]): string {
 	const key = weekdays.join('');

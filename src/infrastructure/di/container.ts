@@ -81,7 +81,7 @@ import { SqliteTimeEntryRepository } from '../persistence/sqlite/repositories/sq
 import type { SqlDatabase } from '../persistence/sqlite/sql-database';
 import { SqlitePlanningSettings } from '../settings/sqlite-planning-settings';
 import { SqliteAppearanceSettings } from '../settings/sqlite-appearance-settings';
-import { GetThemePreference, SetThemePreference } from '#core/application/settings/appearance';
+import { GetLanguagePreference, GetThemePreference, SetLanguagePreference, SetThemePreference } from '#core/application/settings/appearance';
 import { GetPreferences, UpdatePreferences } from '#core/application/settings/preferences';
 import type { AppUpdatesPort } from '#core/application/ports/app-updates';
 import { CheckForUpdate, InstallUpdate } from '#core/application/updates/check-for-update';
@@ -212,7 +212,9 @@ function wire({ db, clock, ids, credentials, graphql, browser, idle, updates }: 
 		},
 		appearance: {
 			theme: new GetThemePreference(appearance),
-			setTheme: new SetThemePreference(appearance)
+			setTheme: new SetThemePreference(appearance),
+			language: new GetLanguagePreference(appearance),
+			setLanguage: new SetLanguagePreference(appearance)
 		},
 		preferences: {
 			get: new GetPreferences(preferences),

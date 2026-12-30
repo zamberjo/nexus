@@ -6,7 +6,7 @@
 	import { nexus } from '../nexus';
 	import { errorMessage } from '../error-message';
 	import { refOf, whyText } from '../github-inbox-format';
-	import { age } from '../format';
+	import { age, isJustNow } from '../format';
 	import { t } from '../i18n';
 	import CommentBody from './CommentBody.svelte';
 	import LabelChip from './LabelChip.svelte';
@@ -175,7 +175,7 @@
 				<User size={16} strokeWidth={1.75} class="mt-0.5 flex-none text-accent" aria-hidden="true" />
 				<div class="flex flex-col gap-0.5">
 					<span class="text-[11px] font-semibold tracking-wide text-accent">{t('githubInbox.drawer.whyTitle')}</span>
-					<span class="text-[13px]">{t('githubInbox.drawer.whyLine', { why: whyText(item), age: age(item.atEpochMs, now) })}</span>
+					<span class="text-[13px]">{isJustNow(item.atEpochMs, now) ? `${whyText(item)} · ${age(item.atEpochMs, now)}` : t('githubInbox.drawer.whyLine', { why: whyText(item), age: age(item.atEpochMs, now) })}</span>
 				</div>
 			</div>
 			{#if linked.length > 0}
@@ -247,7 +247,7 @@
 						<div class="min-w-0 flex-1">
 							<div class="flex items-center gap-2 text-[12.5px]">
 								<span class="font-semibold">@{comment.author ?? 'ghost'}</span>
-								<span class="text-text-3">{t('githubInbox.drawer.ago', { age: age(comment.createdAtEpochMs, now) })}</span>
+								<span class="text-text-3">{isJustNow(comment.createdAtEpochMs, now) ? age(comment.createdAtEpochMs, now) : t('githubInbox.drawer.ago', { age: age(comment.createdAtEpochMs, now) })}</span>
 								{#if comment.author !== null && comment.author === item.author}<span class="inline-flex h-4 items-center rounded-sm border border-border-strong px-1 text-[10.5px] font-semibold text-text-2">{t('githubInbox.drawer.author')}</span>{/if}
 								{#if comment.kind === 'review' && comment.reviewState !== null}
 									<span class="inline-flex h-[18px] items-center rounded-sm px-1.5 text-[11px] font-medium {REVIEW_TONE[comment.reviewState]}" data-testid="gh-review-state">{REVIEW_TEXT[comment.reviewState]}</span>

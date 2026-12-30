@@ -13,6 +13,7 @@
 	import ScheduleRulesSettings from '#ui/components/ScheduleRulesSettings.svelte';
 	import FixedBlocksSettings from '#ui/components/FixedBlocksSettings.svelte';
 	import ResetData from '#ui/components/ResetData.svelte';
+	import LanguageSettings from '#ui/components/LanguageSettings.svelte';
 	import DensitySettings from '#ui/components/DensitySettings.svelte';
 	import GitHubInboxSettings from '#ui/components/GitHubInboxSettings.svelte';
 	import { t } from '#ui/i18n';
@@ -57,7 +58,8 @@
 
 	{#if section.id === 'apariencia'}
 		<section class="mt-5 rounded-lg border border-border bg-surface p-5" data-testid="appearance-settings">
-			<h3 class="text-[13.5px] font-semibold">{t('settings.theme.title')}</h3>
+			<LanguageSettings />
+			<h3 class="mt-5 text-[13.5px] font-semibold">{t('settings.theme.title')}</h3>
 			<p class="mt-1 text-xs text-text-3">{t('settings.theme.help')}</p>
 			<div class="mt-3 grid grid-cols-3 gap-3" role="group" aria-label={t('settings.theme.title')}>
 				{#each THEMES as option (option.value)}

@@ -1,4 +1,4 @@
-import { t } from './i18n';
+import { locale, t } from './i18n';
 
 /** `0m`, `45m`, `2h`, `1h 30m` (same format as `DurationMinutes.format`). */
 export function formatMinutes(minutes: number): string {
@@ -60,7 +60,7 @@ export function blockRange(date: string, start: string, end: string): { start: n
 
 /** Local time `hh:mm`. */
 export function formatTime(epochMs: number): string {
-	return new Date(epochMs).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+	return new Date(epochMs).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 }
 
 export const formatMinuteOfDay = (minute: number) => `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
@@ -73,12 +73,12 @@ export function shiftDate(iso: string, days: number): string {
 }
 
 /** «26 nov 2026» from a civil date. */
-export const formatDay = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+export const formatDay = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
 /** «miércoles, 26 de noviembre» from a civil date. */
 export function formatLongDate(iso: string): string {
 	const [y, m, d] = iso.split('-').map(Number) as [number, number, number];
-	return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+	return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
 }
 
 /**
@@ -95,10 +95,13 @@ export function parseDuration(text: string): number | null {
 	return minutes === null || minutes <= 0 ? null : minutes;
 }
 
+/** Under a minute: `age` says «ahora», which doesn't go after «hace». */
+export const isJustNow = (atEpochMs: number, nowEpochMs: number) => nowEpochMs - atEpochMs < 60_000;
+
 /** Short age: «ahora», «14 min», «2 h», «5 d». */
 export function age(atEpochMs: number, nowEpochMs: number): string {
-	const minutes = Math.max(0, Math.floor((nowEpochMs - atEpochMs) / 60_000));
-	if (minutes < 1) return t('shell.age.now');
+	if (isJustNow(atEpochMs, nowEpochMs)) return t('shell.age.now');
+	const minutes = Math.floor((nowEpochMs - atEpochMs) / 60_000);
 	if (minutes < 60) return t('shell.age.minutes', { count: minutes });
 	const hours = Math.floor(minutes / 60);
 	if (hours < 24) return t('shell.age.hours', { count: hours });

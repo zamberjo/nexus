@@ -72,7 +72,7 @@ export const SHORTCUT_HELP: readonly ShortcutGroup[] = [
 			{ keys: ['J'], label: t('shell.shortcuts.inbox.next') },
 			{ keys: ['↵'], label: t('shell.shortcuts.inbox.open') },
 			{ keys: ['O'], label: t('shell.shortcuts.inbox.github') },
-			{ keys: ['Espacio'], label: t('shell.shortcuts.inbox.select') },
+			{ keys: [t('common.spaceKey')], label: t('shell.shortcuts.inbox.select') },
 			{ keys: ['/'], label: t('shell.shortcuts.inbox.search') },
 			{ keys: ['V', 'L'], label: t('shell.shortcuts.inbox.views') },
 			{ keys: ['V', 'D'], label: t('shell.shortcuts.inbox.density') },

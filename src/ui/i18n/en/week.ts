@@ -1,0 +1,46 @@
+import type { Translation } from '../catalog';
+import type { week as es } from '../es/week';
+
+export const week: Translation<typeof es> = {
+	title: 'Week',
+	range: '{from} – {to}',
+	kinds: 'Period',
+	week: 'Week',
+	weekTip: 'Show a calendar week, Monday to Sunday (W)',
+	sprint: 'Sprint',
+	sprintTip: 'Show your Project’s sprint (S)',
+	sprintNoneTip: 'None of your Projects has sprints: they need an iteration field on GitHub. If you’ve just created it, sync',
+	prev: 'Previous period',
+	prevTip: 'Previous period (←)',
+	next: 'Next period',
+	nextTip: 'Next period (→)',
+	today: 'Today',
+	todayTip: 'Back to the current week or sprint (H)',
+	total: '{planned} planned of {capacity}',
+	dayLoad: '{planned} / {capacity}',
+	dayOverTip: 'You’re {over} over this day’s capacity',
+	dayLoadTip: 'Estimated time of this day’s tasks and its capacity',
+	dayReservedTip: 'Estimated time of this day’s tasks and its capacity, minus {reserved} of fixed blocks',
+	unestimatedTip: (n: number) => (n === 1 ? '1 unestimated task, not counted in the total' : `${n} unestimated tasks, not counted in the total`),
+	dropHere: 'Drag a task here',
+	openTip: '{title} · open the detail',
+	remove: 'Remove from this day',
+	removeTip: 'Remove from this day (P)',
+	unplanned: 'Unplanned',
+	unplannedCount: '{count} open tasks with no day in this period',
+	searchPlaceholder: 'Search tasks…',
+	searchAria: 'Search unplanned tasks',
+	onlySprint: 'Only those in {sprint}',
+	unplannedEmpty: 'Nothing left to plan.',
+	unplannedNoMatch: 'No tasks match.',
+	hints: {
+		move: 'change day',
+		weekday: 'Monday to Sunday',
+		remove: 'remove from day',
+		open: 'detail',
+		timer: 'timer',
+		period: 'other period'
+	},
+	moved: '“{title}” moved to {day}',
+	planned: '“{title}” planned for {day}'
+};

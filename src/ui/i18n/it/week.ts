@@ -1,0 +1,46 @@
+import type { Translation } from '../catalog';
+import type { week as es } from '../es/week';
+
+export const week: Translation<typeof es> = {
+	title: 'Settimana',
+	range: '{from} – {to}',
+	kinds: 'Periodo',
+	week: 'Settimana',
+	weekTip: 'Vedi una settimana di calendario, da lunedì a domenica (W)',
+	sprint: 'Sprint',
+	sprintTip: 'Vedi lo sprint del tuo Project (S)',
+	sprintNoneTip: 'Nessuno dei tuoi Projects ha sprint: serve un campo iterazione su GitHub. Se l’hai appena creato, sincronizza',
+	prev: 'Periodo precedente',
+	prevTip: 'Periodo precedente (←)',
+	next: 'Periodo successivo',
+	nextTip: 'Periodo successivo (→)',
+	today: 'Oggi',
+	todayTip: 'Torna alla settimana o allo sprint di oggi (H)',
+	total: 'pianificato: {planned} di {capacity}',
+	dayLoad: '{planned} / {capacity}',
+	dayOverTip: 'Superi di {over} la capacità di questo giorno',
+	dayLoadTip: 'Stima delle attività di questo giorno e sua capacità',
+	dayReservedTip: 'Stima delle attività di questo giorno e sua capacità, esclusi i blocchi fissi ({reserved})',
+	unestimatedTip: (n) => (n === 1 ? '1 attività da stimare, che non conta nella somma' : `${n} attività da stimare, che non contano nella somma`),
+	dropHere: 'Trascina qui un’attività',
+	openTip: '{title} · apri il dettaglio',
+	remove: 'Togli da questo giorno',
+	removeTip: 'Togli da questo giorno (P)',
+	unplanned: 'Da pianificare',
+	unplannedCount: 'Attività aperte senza un giorno in questo periodo: {count}',
+	searchPlaceholder: 'Cerca attività…',
+	searchAria: 'Cerca tra le attività da pianificare',
+	onlySprint: 'Solo quelle di {sprint}',
+	unplannedEmpty: 'Non resta nulla da pianificare.',
+	unplannedNoMatch: 'Nessuna attività corrisponde.',
+	hints: {
+		move: 'cambia giorno',
+		weekday: 'da lunedì a domenica',
+		remove: 'togli dal giorno',
+		open: 'dettaglio',
+		timer: 'timer',
+		period: 'altro periodo'
+	},
+	moved: '«{title}» spostata a {day}',
+	planned: '«{title}» pianificata per {day}'
+};

@@ -54,6 +54,8 @@ export const config: WebdriverIO.Config = {
 			env: {
 				...process.env,
 				NEXUS_DATA_DIR: dataDir,
+				// The interface follows the system language, and the specs read Spanish.
+				LC_ALL: 'es_ES.UTF-8',
 				NEXUS_GITHUB_API_URL: github.url,
 				NEXUS_KEYRING_SERVICE: `dev.nexus.e2e.${process.pid}`,
 				// URLs the app would open in the browser are written here (see `openedInBrowser`).

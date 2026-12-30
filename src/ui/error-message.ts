@@ -1,4 +1,5 @@
 import type { AppError, UpdateInstallError } from '#core/shared/errors';
+import { formatTime } from './format';
 import { t } from './i18n';
 
 /** User-facing message for any typed error from the core. */
@@ -12,7 +13,7 @@ export function errorMessage(error: AppError): string {
 			return t('shell.errors.githubNotConnected');
 		case 'GitHubRateLimitError': {
 			const resetsAt = (error as AppError & { resetsAtEpochMs: number }).resetsAtEpochMs;
-			return t('shell.errors.githubRateLimit', { time: new Date(resetsAt).toLocaleTimeString() });
+			return t('shell.errors.githubRateLimit', { time: formatTime(resetsAt) });
 		}
 		case 'NetworkError':
 			return t('shell.errors.network');

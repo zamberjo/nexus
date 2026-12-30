@@ -1,14 +1,45 @@
+import { LANGUAGES, type Language, type LanguagePreference } from '#core/application/ports/appearance-settings';
+import { en } from './en';
 import { es } from './es';
-import { format, lookup, type MessageArgs, type MessageAt, type MessageKey } from './catalog';
+import { fr } from './fr';
+import { it } from './it';
+import { pt } from './pt';
+import { format, lookup, type Catalog, type MessageArgs, type MessageAt, type MessageKey } from './catalog';
+import { localeFor, resolveLanguage } from './language';
 
 /**
- * User-facing text. Spanish is the only language for now; every visible
- * string goes through `t` so another catalog can be added without touching
- * the components. Keys and placeholders are type-checked against `es`.
+ * User-facing text. Every visible string goes through `t`. Keys, placeholders
+ * and arguments are type-checked against `es`, and every other catalog has to
+ * have the same shape (`Translation`).
  */
 type Messages = typeof es;
 export type Key = MessageKey<Messages>;
 
+export const catalogs: Readonly<Record<Language, Catalog>> = { es, en, pt, it, fr };
+
+/** Copy of the preference: many texts are read while modules load, before SQLite can answer. */
+export const LANGUAGE_CACHE_KEY = 'nexus.language';
+
+function cachedPreference(): LanguagePreference {
+	try {
+		const stored = localStorage.getItem(LANGUAGE_CACHE_KEY);
+		return LANGUAGES.find((l) => l === stored) ?? 'system';
+	} catch {
+		return 'system';
+	}
+}
+
+const inApp = typeof window !== 'undefined';
+/** Rust says it (`system_locale` in `lib.rs`): the webview's own may be the one it was built in. */
+const systemLocale = inApp ? ((window as { __NEXUS_LOCALE__?: string }).__NEXUS_LOCALE__ ?? navigator.language) : 'es-ES';
+
+export const systemLanguage = resolveLanguage('system', systemLocale, LANGUAGES);
+/** Fixed until the window reloads. */
+export const language = inApp ? resolveLanguage(cachedPreference(), systemLocale, LANGUAGES) : 'es';
+/** For `Intl` and `toLocale…`. */
+export const locale = localeFor(language, systemLocale);
+if (inApp) document.documentElement.lang = language;
+
 export function t<K extends Key>(key: K, ...args: MessageArgs<MessageAt<Messages, K>>): string {
-	return format(lookup(es, key), args);
+	return format(lookup(catalogs[language], key), args);
 }

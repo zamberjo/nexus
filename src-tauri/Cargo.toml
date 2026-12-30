@@ -31,6 +31,7 @@ sha2 = "=0.11.3"
 
 # Desktop notifications, over the D-Bus library already in use on Linux.
 notify-rust = { version = "=4.19.1", default-features = false, features = ["d"] }
+sys-locale = "=0.3.2"
 
 # Desktop idle time over D-Bus (GNOME and freedesktop). Already in the tree through the keyring.
 [target.'cfg(target_os = "linux")'.dependencies]
