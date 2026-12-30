@@ -13,6 +13,7 @@ A **local-first**, keyboard-first daily planner and time tracker that works dire
 [![TypeScript strict](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![SQLite](https://img.shields.io/badge/SQLite-local--first-003B57?logo=sqlite&logoColor=white)](https://sqlite.org)
 [![Status](https://img.shields.io/badge/status-alpha-7c5cff)](#-roadmap)
+[![License](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 [![Vibecoded](https://img.shields.io/badge/vibecoded-with_Claude_Code-D97757)](#-how-it-is-built)
 
 [![CI](https://github.com/zamberjo/nexus/actions/workflows/ci.yml/badge.svg)](https://github.com/zamberjo/nexus/actions/workflows/ci.yml)
@@ -197,10 +198,13 @@ Nexus is a vibecoded project: it is written with [Claude Code](https://claude.co
 4. User-facing text goes through the message catalog in `src/ui/i18n`.
 5. Before opening a pull request, run `pnpm check && pnpm test` (and `pnpm test:e2e` if you touched the UI or `src-tauri`).
 6. Commits follow [Conventional Commits](https://www.conventionalcommits.org), checked with [commitizen](https://commitizen-tools.github.io/commitizen/) (`.cz.toml`).
+7. Contributions are accepted under the project's license, AGPL-3.0-or-later.
 
 ## 📄 License
 
-Not decided yet. Nexus will be open source, but the license has not been chosen, so the repository has no `LICENSE` file for now.
+Copyright © 2026 Jose Zambudio.
+
+Nexus is free software under the [GNU Affero General Public License](LICENSE), version 3 or later. You can use it, at work too, study it, change it and share it. If you distribute a modified version, or let others use one over a network, you have to offer them its source code under the same license. It comes with no warranty.
 
 ---
 
