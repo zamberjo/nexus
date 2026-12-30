@@ -8,7 +8,7 @@
 	import { refOf, whyText } from '../github-inbox-format';
 	import { age } from '../format';
 	import { t } from '../i18n';
-	import GitHubMarkdown from './GitHubMarkdown.svelte';
+	import CommentBody from './CommentBody.svelte';
 	import LabelChip from './LabelChip.svelte';
 	import Avatar from './Avatar.svelte';
 	import Kbd from './Kbd.svelte';
@@ -257,7 +257,7 @@
 								{/if}
 							</div>
 							<div class="mt-1 text-[13.5px]">
-								{#if comment.bodyHtml.trim() === ''}<span class="text-text-3 italic">{t('githubInbox.drawer.noDescription')}</span>{:else}<GitHubMarkdown html={comment.bodyHtml} testId="gh-comment-body" />{/if}
+								{#if comment.bodyHtml.trim() === ''}<span class="text-text-3 italic">{t('githubInbox.drawer.noDescription')}</span>{:else}<CommentBody {comment} testId="gh-comment-body" />{/if}
 							</div>
 						</div>
 					</article>

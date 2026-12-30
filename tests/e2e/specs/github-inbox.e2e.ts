@@ -31,7 +31,7 @@ const changes: FakeSearchItem = {
 	// Closes the assigned issue, which is a task of the Project.
 	linkedIssues: [{ repository: 'acme/api', number: 1236, title: 'Error 500 al exportar en Safari' }],
 	bodyHtml: '<p>Añade reintentos.</p>',
-	reviews: [{ author: 'jlopez', state: 'CHANGES_REQUESTED', createdAt: ago(60), bodyHtml: '<p>Falta el backoff exponencial</p>', comments: [{ path: 'src/queue.ts', bodyHtml: '<p>Aquí, con jitter</p>' }] }]
+	reviews: [{ author: 'jlopez', state: 'CHANGES_REQUESTED', createdAt: ago(60), bodyHtml: '<p>Falta el backoff exponencial</p>', comments: [{ path: 'src/queue.ts', bodyHtml: '<p>Aquí, con jitter</p>' }, { path: 'src/old.ts', bodyHtml: '<p>Ya no aplica</p>', thread: 'outdated' }] }]
 };
 const draft: FakeSearchItem = { type: 'PullRequest', id: 'PR_1241', number: 1241, title: 'Skeletons del dashboard', repository: 'acme/web', updatedAt: ago(2 * 24 * 60), isDraft: true };
 
@@ -180,7 +180,8 @@ describe('GitHub Inbox', () => {
 		await expect(byTestId('gh-drawer-linked-issue')).toHaveAttribute('data-key', 'acme/api#1236');
 		await expect(byTestId('gh-drawer-linked-open')).toHaveText('Abrir tarea');
 		await browser.waitUntil(async () => (await textsOf('gh-review-state')).includes('Pidió cambios'), { timeoutMsg: 'the review never showed' });
-		expect(await textsOf('gh-review-path')).toEqual(['src/queue.ts']);
+		expect(await textsOf('gh-review-path')).toEqual(['src/queue.ts', 'src/old.ts']);
+		await expect(byTestId('comment-hidden')).toHaveText('Oculto: desactualizado');
 		// Timing on the PR times the task of the issue it closes.
 		await byTestId('gh-drawer-timer').click();
 		await browser.waitUntil(async () => String(await byTestId('timer-bar').getProperty('textContent')).includes('Error 500 al exportar en Safari'), {
