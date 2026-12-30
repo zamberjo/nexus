@@ -51,8 +51,8 @@ fn failed(e: impl ToString) -> InstallError {
 
 #[derive(Debug, Serialize)]
 pub struct AppBuild {
-    version: String,
-    package: Option<&'static str>,
+    pub version: String,
+    pub package: Option<&'static str>,
 }
 
 fn package_name(bundle: BundleType) -> Option<&'static str> {

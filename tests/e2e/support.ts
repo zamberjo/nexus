@@ -336,3 +336,27 @@ export async function logOnRow(row: WebdriverIO.Element, minutes: number | strin
 	}
 	await byTestId('task-log-menu').waitForExist({ reverse: true });
 }
+
+/**
+ * What the system clipboard holds: pasted with a real Ctrl+V into a temporary
+ * field (the webview doesn't let scripts read it without a user gesture).
+ */
+export async function readClipboard(): Promise<string> {
+	await browser.execute(() => {
+		const area = document.createElement('textarea');
+		area.dataset['testid'] = 'paste-probe';
+		area.style.position = 'fixed';
+		area.style.top = '0';
+		area.style.left = '0';
+		document.body.append(area);
+	});
+	await byTestId('paste-probe').click();
+	await browser.keys([KEY.ctrl, 'v']);
+	const pasted = await browser.execute(() => {
+		const area = document.querySelector<HTMLTextAreaElement>('[data-testid="paste-probe"]')!;
+		const value = area.value;
+		area.remove();
+		return value;
+	});
+	return pasted;
+}

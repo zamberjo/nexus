@@ -25,6 +25,7 @@
 	import { rememberFocus } from '../focus-return';
 	import { PRIORITY_LABEL } from '../inbox-query';
 	import { chooseDeepWork } from '../deep-work.svelte';
+	import { about } from '../about.svelte';
 	import { t } from '../i18n';
 
 	// Ctrl+K: search tasks (#42, repo:, status:, is:open), act on them without the mouse, and navigate.
@@ -94,6 +95,7 @@
 			},
 			{ id: 'sync', kind: 'command', label: t('shell.palette.commands.sync'), hint: '', task: null, run: done(syncAllProjects) },
 			{ id: 'timer', kind: 'command', label: timer.running === null ? t('shell.palette.commands.resumeTimer') : t('shell.palette.commands.pauseTimer'), hint: 'Ctrl+.', task: null, run: toggleTimer },
+			{ id: 'about', kind: 'command', label: t('about.open'), hint: '', task: null, run: done(async () => (about.open = true)) },
 			{
 				id: 'help',
 				kind: 'command',

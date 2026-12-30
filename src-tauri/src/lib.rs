@@ -1,3 +1,4 @@
+mod about;
 mod browser;
 mod db;
 mod github;
@@ -13,6 +14,14 @@ use tauri::{Manager, WindowEvent};
 
 /// Whether the tray icon is visible. If not, closing the window quits the app.
 pub struct TrayAvailable(pub bool);
+
+/// NEXUS_DATA_DIR lets e2e tests use an isolated database per spec.
+pub fn data_dir(app: &tauri::AppHandle) -> tauri::Result<std::path::PathBuf> {
+    match std::env::var_os("NEXUS_DATA_DIR") {
+        Some(dir) => Ok(dir.into()),
+        None => app.path().app_data_dir(),
+    }
+}
 
 #[tauri::command]
 fn tray_available(state: tauri::State<TrayAvailable>) -> bool {
@@ -30,11 +39,7 @@ pub fn run() {
                         .build(),
                 )?;
             }
-            // NEXUS_DATA_DIR lets e2e tests use an isolated database per spec.
-            let data_dir = match std::env::var_os("NEXUS_DATA_DIR") {
-                Some(dir) => std::path::PathBuf::from(dir),
-                None => app.path().app_data_dir()?,
-            };
+            let data_dir = data_dir(app.handle())?;
             std::fs::create_dir_all(&data_dir)?;
             let path = data_dir.join("nexus.db");
             let database = db::Db::open(&path)
@@ -97,6 +102,7 @@ pub fn run() {
             hooks::hooks_status,
             hooks::run_hook,
             updates::app_build,
+            about::about,
             updates::latest_release,
             updates::install_update
         ])
