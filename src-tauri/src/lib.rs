@@ -8,6 +8,7 @@ mod secrets;
 mod tray;
 mod updates;
 
+use tauri::webview::{NewWindowResponse, WebviewWindowBuilder};
 use tauri::{Manager, WindowEvent};
 
 /// Whether the tray icon is visible. If not, closing the window quits the app.
@@ -46,6 +47,26 @@ pub fn run() {
                     .map_err(|e| log::warn!("no tray icon: {e}"))
                     .is_ok();
             app.manage(TrayAvailable(shown));
+            // Built here, and not from the configuration, to keep it from leaving the app.
+            let dev_url = app
+                .config()
+                .build
+                .dev_url
+                .clone()
+                .filter(|_| tauri::is_dev());
+            WebviewWindowBuilder::from_config(app.handle(), &app.config().app.windows[0])?
+                .on_navigation(move |url| {
+                    let stays = browser::stays_in_app(url, dev_url.as_ref());
+                    if !stays {
+                        browser::open_outside(url);
+                    }
+                    stays
+                })
+                .on_new_window(|url, _| {
+                    browser::open_outside(&url);
+                    NewWindowResponse::Deny
+                })
+                .build()?;
             Ok(())
         })
         .on_window_event(|window, event| {
