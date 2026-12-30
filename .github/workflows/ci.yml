@@ -27,7 +27,7 @@ jobs:
   commits:
     name: Mensajes de commit
     if: github.event_name == 'pull_request'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -40,7 +40,7 @@ jobs:
 
   lint:
     name: Tipos y estilo
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends $LINUX_DEPS
@@ -62,7 +62,7 @@ jobs:
 
   test:
     name: Tests (Vitest y Rust)
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends $LINUX_DEPS
@@ -87,14 +87,14 @@ jobs:
 
   e2e:
     name: E2E (app de escritorio)
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends $LINUX_DEPS \
-            webkit2gtk-driver xvfb xauth dbus gnome-keyring libsecret-tools
+            webkitgtk-webdriver xvfb xauth dbus gnome-keyring libsecret-tools
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
