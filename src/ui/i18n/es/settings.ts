@@ -190,6 +190,22 @@ export const settings = {
 		fallbackLabel: 'Duración que se supone a una tarea sin estimar',
 		fallbackInvalid: 'Escribe una duración, como 30m, 1h o 1h30.'
 	},
+	blocks: {
+		title: 'Bloques fijos',
+		help: 'Tiempo que cada semana ya tienes ocupado (la daily, la comida). Se descuenta de la capacidad del día, y las propuestas de plan lo tienen en cuenta.',
+		titlePlaceholder: 'Daily, comida…',
+		titleLabel: 'Nombre del bloque',
+		days: 'Días de la semana',
+		from: 'Desde',
+		to: 'Hasta',
+		add: 'Añadir',
+		addTip: 'Reservar este tiempo todas las semanas',
+		remove: 'Quitar «{title}»',
+		timeInvalid: 'Escribe la hora de inicio y la de fin (9:30, 1330). El fin tiene que ser posterior.',
+		daysMissing: 'Elige al menos un día de la semana.',
+		everyDay: 'todos los días',
+		workingDays: 'de lunes a viernes'
+	},
 	inbox: {
 		show: {
 			title: 'Qué se muestra',

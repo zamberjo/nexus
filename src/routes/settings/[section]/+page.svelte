@@ -11,6 +11,7 @@
 	import PreferencesSettings from '#ui/components/PreferencesSettings.svelte';
 	import DeepWorkSettings from '#ui/components/DeepWorkSettings.svelte';
 	import ScheduleRulesSettings from '#ui/components/ScheduleRulesSettings.svelte';
+	import FixedBlocksSettings from '#ui/components/FixedBlocksSettings.svelte';
 	import ResetData from '#ui/components/ResetData.svelte';
 	import DensitySettings from '#ui/components/DensitySettings.svelte';
 	import GitHubInboxSettings from '#ui/components/GitHubInboxSettings.svelte';
@@ -78,6 +79,7 @@
 		<PreferencesSettings />
 		<DeepWorkSettings />
 		<ScheduleRulesSettings />
+		<FixedBlocksSettings />
 	{:else if section.id === 'cuenta'}
 		<GitHubAccountSettings />
 	{:else if section.id === 'projects'}
