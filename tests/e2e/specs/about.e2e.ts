@@ -23,6 +23,9 @@ describe('About Nexus', () => {
 	it("the author's site, the commit and a report with the version open in the browser", async () => {
 		await byTestId('about-author').click();
 		await opened((url) => url === 'https://josezambudiobernabeu.com');
+		await expect(byTestId('about-license')).toHaveText('Software libre con licencia AGPL 3, sin garantía');
+		await byTestId('about-license').click();
+		await opened((url) => url === 'https://github.com/zamberjo/nexus/blob/main/LICENSE');
 		await byTestId('about-commit').click();
 		await opened((url) => /^https:\/\/github\.com\/zamberjo\/nexus\/commit\/[0-9a-f]{40}$/.test(url));
 		await byTestId('about-report').click();

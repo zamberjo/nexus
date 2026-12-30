@@ -27,6 +27,8 @@ export const about: Translation<typeof es> = {
 	dependencies: (n: number) => (n === 1 ? '1 dependency updated' : `${n} dependencies updated`),
 	author: 'Created by',
 	authorTip: 'Open {url} in the browser',
+	license: 'Free software under the {license} license, with no warranty',
+	licenseTip: 'Read the license on GitHub: you can use it, change it and share it, with its source open',
 	details: {
 		title: 'Technical details',
 		system: 'System',

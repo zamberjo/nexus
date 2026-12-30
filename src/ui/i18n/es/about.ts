@@ -24,6 +24,8 @@ export const about = {
 	dependencies: (n: number) => (n === 1 ? '1 dependencia actualizada' : `${n} dependencias actualizadas`),
 	author: 'Creado por',
 	authorTip: 'Abrir {url} en el navegador',
+	license: 'Software libre con licencia {license}, sin garantía',
+	licenseTip: 'Leer la licencia en GitHub: puedes usarlo, modificarlo y compartirlo, con el código abierto',
 	details: {
 		title: 'Datos técnicos',
 		system: 'Sistema',

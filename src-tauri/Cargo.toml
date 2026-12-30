@@ -2,9 +2,9 @@
 name = "nexus"
 version = "0.2.0-alpha.20"
 description = "Nexus — local-first planner & time-tracker for GitHub"
-authors = ["Nexus contributors"]
-license = ""
-repository = ""
+authors = ["Jose Zambudio"]
+license = "AGPL-3.0-or-later"
+repository = "https://github.com/zamberjo/nexus"
 edition = "2024"
 rust-version = "1.92"
 

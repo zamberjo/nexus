@@ -15,6 +15,7 @@
 
 	const AUTHOR = { name: 'Jose Zambudio', url: 'https://josezambudiobernabeu.com' };
 	const REPOSITORY = 'https://github.com/zamberjo/nexus';
+	const LICENSE = 'AGPL 3';
 
 	let panel = $state<HTMLElement | null>(null);
 	let info = $state<AboutInfo | null>(null);
@@ -166,6 +167,7 @@
 					<span class="flex-1 text-text-2">{t('about.author')} <button type="button" class="font-medium text-accent hover:underline" data-tip={t('about.authorTip', { url: AUTHOR.url })} onclick={() => open(AUTHOR.url)} data-testid="about-author">{AUTHOR.name}</button></span>
 					<span class={check.state === 'failed' ? 'text-err' : 'text-text-3'} role="status" data-testid="about-check-result">{check.state === 'failed' ? t('about.checkFailed', { error: check.message }) : check.state === 'current' && updates.available === null ? t('about.upToDate') : ''}</span>
 				</div>
+				<button type="button" class="-mt-2 w-fit text-left text-[12px] text-text-3 hover:text-text hover:underline" data-tip={t('about.licenseTip')} onclick={() => open(`${REPOSITORY}/blob/main/LICENSE`)} data-testid="about-license">{t('about.license', { license: LICENSE })}</button>
 				<div class="flex flex-wrap items-center gap-2">
 					<button type="button" class="nx-btn nx-btn-ghost" data-tip={t('about.repositoryTip')} onclick={() => open(REPOSITORY)} data-testid="about-repository"><Code size={14} strokeWidth={1.75} aria-hidden="true" />{t('about.repository')}</button>
 					<button type="button" class="nx-btn nx-btn-ghost" data-tip={t('about.reportTip')} onclick={() => open(`${REPOSITORY}/issues/new?${new URLSearchParams({ body: `\n\n---\n${report()}` })}`)} data-testid="about-report"><Bug size={14} strokeWidth={1.75} aria-hidden="true" />{t('about.report')}</button>
