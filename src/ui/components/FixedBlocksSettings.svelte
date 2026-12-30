@@ -77,7 +77,7 @@
 		<input bind:value={form.title} maxlength="80" placeholder={t('settings.blocks.titlePlaceholder')} aria-label={t('settings.blocks.titleLabel')} class="{field} w-[180px]" data-testid="fixed-block-new-title" />
 		<div class="inline-flex gap-0.5" role="group" aria-label={t('settings.blocks.days')}>
 			{#each WEEKDAYS as day (day.index)}
-				{@const on = form.weekdays.includes(day.index)}
+				{const on = $derived(form.weekdays.includes(day.index))}
 				<button
 					type="button"
 					aria-pressed={on}
