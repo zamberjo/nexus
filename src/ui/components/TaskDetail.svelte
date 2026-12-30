@@ -13,6 +13,7 @@
 		Copy,
 		ExternalLink,
 		Flag,
+		Focus,
 		Gauge,
 		Hash,
 		Pause,
@@ -39,6 +40,7 @@
 	import { dataVersion } from '../data-version.svelte';
 	import { timer } from '../timer.svelte';
 	import { age, blockRange, formatClock, formatMinutes, formatTime, parseClock, parseDuration, toClockInput, toLocalDate } from '../format';
+	import { chooseDeepWork } from '../deep-work.svelte';
 	import { quickBlock } from '../quick-log';
 	import {
 		adjustBlock,
@@ -139,6 +141,7 @@
 		const action = actionFor<() => void>(
 			{
 				'ctrl+enter': toggleTimer,
+				d: () => chooseDeepWork(current),
 				t: toggleTimer,
 				c: () => void copyDescription(),
 				arrowup: () => scroll('line-up'),
@@ -433,7 +436,7 @@
 	{/snippet}
 
 	{#snippet actionBar()}
-		<div class="flex items-center gap-2" data-testid="detail-action-bar">
+		<div class="flex flex-wrap items-center gap-2" data-testid="detail-action-bar">
 			<button
 				data-tip={running ? t('detail.actions.pauseTip') : t('detail.actions.trackTip')}
 				type="button"
@@ -442,6 +445,9 @@
 				data-testid="detail-timer"
 				data-running={running}
 				>{#if running}<Pause size={14} strokeWidth={2} aria-hidden="true" />{t('detail.actions.pause')}{:else}<Play size={14} strokeWidth={2} aria-hidden="true" />{t('detail.actions.track')}{/if} <Kbd keys={['Ctrl', '↵']} /></button
+			>
+			<button data-tip={t('deepWork.openTip')} type="button" class="nx-btn nx-btn-secondary" onclick={() => chooseDeepWork(current)} data-testid="detail-deep-work"
+				><Focus size={14} strokeWidth={1.75} aria-hidden="true" />{t('deepWork.open')} <Kbd keys={['D']} /></button
 			>
 			{#if !plannedToday}
 				<button data-tip={t('detail.actions.planTodayTip')} type="button" class="nx-btn nx-btn-secondary" onclick={() => planToday(current)} data-testid="detail-plan"

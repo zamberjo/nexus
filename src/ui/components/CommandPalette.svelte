@@ -24,6 +24,7 @@
 	import { paletteMarks } from '../palette-marks';
 	import { rememberFocus } from '../focus-return';
 	import { PRIORITY_LABEL } from '../inbox-query';
+	import { chooseDeepWork } from '../deep-work.svelte';
 	import { t } from '../i18n';
 
 	// Ctrl+K: search tasks (#42, repo:, status:, is:open), act on them without the mouse, and navigate.
@@ -132,6 +133,7 @@
 		const list: Item[] = [
 			{ id: 'a-open', kind: 'action', label: t('shell.palette.actions.open'), hint: '↵', task, run: done(() => openTask(task.id.value)) },
 			{ id: 'a-timer', kind: 'action', label: t('shell.palette.actions.timer'), hint: 'Ctrl+↵', task, run: () => toggleTaskTimer(task.id.value) },
+			{ id: 'a-deep-work', kind: 'action', label: t('deepWork.open'), hint: '', task, run: done(async () => chooseDeepWork(task)) },
 			{ id: 'a-plan', kind: 'action', label: t('shell.palette.actions.plan'), hint: 'Alt+↵', task, run: () => planForDay([task.id.value], null) }
 		];
 		if (task.github?.projectConfigId) list.push({ id: 'a-move', kind: 'action', label: t('shell.palette.actions.move'), hint: '', task, run: enter('move', task) });

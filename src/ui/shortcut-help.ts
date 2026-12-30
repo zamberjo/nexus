@@ -130,6 +130,7 @@ export const SHORTCUT_HELP: readonly ShortcutGroup[] = [
 			{ keys: ['J'], label: t('shell.shortcuts.detail.next') },
 			{ keys: ['↓'], label: t('shell.shortcuts.detail.scroll') },
 			{ keys: ['T'], label: t('shell.shortcuts.detail.timer') },
+			{ keys: ['D'], label: t('shell.shortcuts.detail.deepWork') },
 			{ keys: ['P'], label: t('shell.shortcuts.detail.plan') },
 			{ keys: ['I'], label: t('shell.shortcuts.detail.log') },
 			{ keys: ['X'], label: t('shell.shortcuts.detail.complete') },

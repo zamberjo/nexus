@@ -270,6 +270,7 @@ export const shell = {
 			next: 'Tarea siguiente (K, anterior)',
 			scroll: 'Bajar por el detalle (↑, subir; Av Pág y Re Pág, una pantalla; Inicio y Fin)',
 			timer: 'Cronometrar o pausar (también Ctrl+↵)',
+			deepWork: 'Deep Work: solo esta tarea, con cuenta atrás',
 			copy: 'Copiar la descripción en markdown',
 			plan: 'Añadir al plan de hoy',
 			log: 'Imputar tiempo a mano',
