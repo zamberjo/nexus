@@ -1,3 +1,29 @@
+## v0.2.0-alpha.18 (2026-12-30)
+
+### Feat
+
+- **planning**: take weekly fixed blocks off the capacity (#27)
+- **planning**: choose the rules of the plan proposal (#28)
+- **timetracking**: add Deep Work sessions (#29)
+- **github-inbox**: notify urgent items on the desktop (#26)
+- **github-inbox**: refresh by hand (#25)
+
+### Fix
+
+- **ui**: keep the top bar timer still while syncing (#30)
+- update rust crate ureq to v3.6.1 (#60)
+- update fontsource monorepo to v6 (#53)
+- update rust crate rusqlite to v0.44.0 (#46)
+- update rust crate sha2 to v0.11.3 (#47)
+- update all non-major dependencies (#45)
+- update rust crate serde_json to v1.0.157 (#37)
+- update fontsource monorepo (#35)
+- update rust crate serde to v1.0.230 (#36)
+
+### Refactor
+
+- **ui**: drop the Svelte APIs deprecated in 5.62 (#40)
+
 ## v0.2.0-alpha.17 (2026-12-24)
 
 ### Fix
