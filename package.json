@@ -24,7 +24,8 @@
 		"test:coverage": "vitest --run --coverage",
 		"tauri": "tauri",
 		"typecheck:core": "tsc -p tsconfig.core.json",
-		"test:e2e": "pnpm tauri build --debug --no-bundle && tests/e2e/run.sh"
+		"test:e2e": "pnpm tauri build --debug --no-bundle && tests/e2e/run.sh",
+		"free-space": "scripts/free-space.sh"
 	},
 	"devDependencies": {
 		"@sveltejs/adapter-static": "4.0.2",

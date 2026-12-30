@@ -40,6 +40,7 @@ pnpm typecheck:core                         # the core alone, without DOM or Nod
 pnpm dev                                    # UI in a browser (localhost:5173)
 pnpm tauri dev                              # desktop app
 pnpm test:e2e                               # e2e: builds the debug binary and drives it with WebdriverIO under Xvfb
+pnpm free-space                             # empties build output (--all: dependencies too; --dry-run: only measures)
 cd src-tauri && cargo test                  # Rust: SQLite bridge, GitHub client, tray, idle
 cd src-tauri && cargo clippy --all-targets -- -D warnings && cargo fmt --check
 ```
