@@ -75,6 +75,10 @@ Productivity tools make you choose between a comfortable planner (Sunsama, TickT
 | 🐙 | Two-way sync with Projects v2: status, estimate, priority and tracked time | ✅ |
 | 🔔 | GitHub Inbox: requested reviews, mentions, assignments and your PRs, with triage | ✅ |
 | 🧾 | Task detail with the issue description, comments, PRs and checks | ✅ |
+| 🗓️ | Week and sprint planning, fixed weekly blocks and rules for the plan proposal | ✅ |
+| 🎯 | *Deep Work* sessions: one task, a countdown and your own scripts at both ends | ✅ |
+| 🏢 | Choose which organizations and repositories to bring, on each computer | ✅ |
+| 🌍 | English, Spanish, Portuguese, Italian and French | ✅ |
 | ⌨️ | Command palette and full keyboard navigation | ✅ |
 | 🧪 | End-to-end tests on the real desktop app | ✅ |
 
@@ -179,8 +183,10 @@ Nexus is a vibecoded project: it is written with [Claude Code](https://claude.co
 - [x] **Feedback rounds.** Large-project sync, time blocks on any day, adding to Today by `#773` or title, configurable estimates, open on GitHub, reset all data, stop the timer on quit, idle detection, tooltips everywhere, per-project workflow, system tray, priorities from the project, GitHub Inbox, density, copy as Markdown, Kanban ordered like GitHub, per-screen shortcut help.
 - [x] **Redesign 1.1** in eight phases: tokens and buttons, Today, task inbox, Kanban, task detail, GitHub Inbox, estimate screen and palette, settings in six subpages.
 - [x] **Ready for GitHub.** CI, CodeQL, dependency review, audits, releases for three platforms, Renovate, a Content Security Policy for the webview and a typed message catalog for the UI.
-- [ ] GitHub Inbox: desktop notifications for urgent items and a counter in the system tray.
-- [ ] **Advanced productivity.** Fixed calendar blocks, scheduling rules, a *Deep Work* mode with webhooks and local scripts, and splitting tasks into subtasks with an LLM (local or through an API).
+- [x] **Notifications.** Urgent GitHub Inbox items and changed issue descriptions on the desktop, a counter in the system tray, and clicks that open what they are about.
+- [x] **Planning and focus.** Week and sprint screen, fixed weekly blocks, rules for the plan proposal, and *Deep Work* sessions that run your own scripts.
+- [x] **For more people.** Interface in five languages, choosing which organizations and repositories to bring, updates from the app, and an About dialog.
+- [ ] **Subtasks with an LLM.** Split a big task into smaller ones, reviewed before creating them.
 - [ ] **Self-hosted, multi-device.** An open-source sync server with delta sync over the event log, plus a web app and mobile apps sharing the same `core/`.
 
 ## 🤝 Contributing
