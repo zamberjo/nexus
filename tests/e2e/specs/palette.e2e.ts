@@ -2,6 +2,8 @@ import { browser, expect } from '@wdio/globals';
 import { KEY, allByTestId, blur, byTestId, expectTextContent, textsOf, appReady } from '../support';
 
 async function openPalette(): Promise<void> {
+	// Ctrl+K closes one that is still on its way out.
+	await expect(byTestId('palette')).not.toBeExisting();
 	await blur();
 	await browser.keys([KEY.ctrl, 'k']);
 	await expect(byTestId('palette-input')).toBeFocused();
@@ -57,6 +59,16 @@ describe('Command Palette and shortcuts', () => {
 		await browser.keys([KEY.alt, '1']);
 		await expect(allByTestId('plan-row')).toBeElementsArrayOfSize(1);
 		expect(await textsOf('task-title')).toEqual(['Escribir informe', 'Revisar PRs']);
+	});
+
+	it('Enter right after typing waits for its results instead of acting on the previous ones', async () => {
+		for (const title of ['Escribir informe', 'Revisar PRs']) {
+			await openPalette();
+			await expect(allByTestId('palette-task')).toBeElementsArrayOfSize(2);
+			// All in one go, so that Enter comes before the search answers.
+			await browser.keys([...title.slice(0, 5), KEY.enter]);
+			await expect(byTestId('detail-title')).toHaveText(title);
+		}
 	});
 
 	it('Ctrl+Enter on a task starts its timer', async () => {

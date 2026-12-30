@@ -112,7 +112,9 @@ export const KEY = {
 export const allByTestId = (id: string) => browser.$$(`[data-testid="${id}"]`);
 
 /** Text of each element with that testid (via `textContent`: `getText` returns "" for elements with `truncate`). */
-export const textsOf = (testId: string) => allByTestId(testId).map(async (e) => String(await e.getProperty('textContent')).trim());
+export const textsOf = (testId: string): Promise<string[]> =>
+	// In one go: element by element, a list that repaints meanwhile loses some.
+	browser.execute((id) => [...document.querySelectorAll(`[data-testid="${id}"]`)].map((e) => (e.textContent ?? '').trim()), testId);
 
 /** Waits until the element's `textContent` is `expected` (for elements with `truncate`). */
 export async function expectTextContent(testId: string, expected: string): Promise<void> {

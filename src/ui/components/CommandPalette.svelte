@@ -252,11 +252,14 @@
 		};
 	}
 
+	/** The search under way (or the last one). */
+	let search: Promise<void> = Promise.resolve();
+
 	// Search tasks on every keystroke (root mode only).
 	$effect(() => {
 		const raw = query.trim();
 		if (mode.kind !== 'root') return;
-		void (async () => {
+		search = (async () => {
 			const app = await nexus();
 			if (app.isErr()) return;
 			searching = true;
@@ -301,6 +304,21 @@
 		open = false;
 	}
 
+	/**
+	 * What Enter does, once the results are those of what is typed: typing fast,
+	 * the list still shows the previous ones, and it would act on another task.
+	 */
+	async function confirm(how: 'open' | 'timer' | 'plan' | 'create') {
+		let settled: Promise<void>;
+		do {
+			settled = search;
+			await settled;
+		} while (settled !== search);
+		if (!open) return;
+		const item = items[selected] ?? (how === 'create' ? commands[0] : undefined);
+		if (item !== undefined) await choose(item, how);
+	}
+
 	function onKeydown(event: KeyboardEvent) {
 		if (event.key === 'Tab' && mode.kind === 'root') {
 			event.preventDefault();
@@ -326,9 +344,7 @@
 			selected = Math.max(selected - 1, 0);
 		} else if (event.key === 'Enter') {
 			event.preventDefault();
-			const item = items[selected];
-			if (event.shiftKey && mode.kind === 'root') void choose(item ?? commands[0]!, 'create');
-			else if (item !== undefined) void choose(item, event.ctrlKey || event.metaKey ? 'timer' : event.altKey ? 'plan' : 'open');
+			void confirm(event.shiftKey && mode.kind === 'root' ? 'create' : event.ctrlKey || event.metaKey ? 'timer' : event.altKey ? 'plan' : 'open');
 		}
 	}
 
