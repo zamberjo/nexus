@@ -1,20 +1,37 @@
-//! Opens GitHub links in the system browser. The webview cannot (an
+//! Opens web links in the system browser. The webview cannot (an
 //! `<a target="_blank">` does not leave it on Linux), so Rust does it, and only
-//! for github.com URLs: the webview must not be able to launch arbitrary things.
+//! for http(s) URLs: the webview must not be able to launch arbitrary things.
 
 use std::io::Write;
 use std::process::{Command, Stdio};
 
-const ALLOWED_PREFIX: &str = "https://github.com/";
+use tauri::Url;
 
-/// Only `https://github.com/…`, with no spaces, quotes or control characters
-/// that a launcher could interpret.
+/// Only `http(s)://…`, with no spaces, quotes or control characters that a
+/// launcher could interpret.
 pub fn is_allowed(url: &str) -> bool {
-    url.starts_with(ALLOWED_PREFIX)
-        && url.len() <= 2048
+    url.len() <= 2048
         && url
             .chars()
             .all(|c| c.is_ascii_graphic() && !matches!(c, '"' | '\'' | '`' | '\\' | '<' | '>'))
+        && Url::parse(url)
+            .is_ok_and(|u| matches!(u.scheme(), "http" | "https") && u.host_str().is_some())
+}
+
+/// Whether the window may go to `url`. Only the app itself lives in it: any
+/// other site would be left with no way back, next to the app's commands.
+pub fn stays_in_app(url: &Url, dev_url: Option<&Url>) -> bool {
+    url.scheme() == "tauri"
+        || url.scheme() == "about"
+        || url.host_str() == Some("tauri.localhost")
+        || dev_url.is_some_and(|dev| dev.origin() == url.origin())
+}
+
+/// For links followed in ways the page doesn't see, like the webview's own «Open link» menu.
+pub fn open_outside(url: &Url) {
+    if let Err(e) = open_in_browser(url.to_string()) {
+        log::warn!("link not opened: {e}");
+    }
 }
 
 fn launcher(url: &str) -> Command {
@@ -35,7 +52,7 @@ fn launcher(url: &str) -> Command {
 /// Opens `url`, or appends it to `log` (one line per URL) instead of opening it.
 pub fn open(url: &str, log: Option<&std::path::Path>) -> Result<(), String> {
     if !is_allowed(url) {
-        return Err(format!("only {ALLOWED_PREFIX} links can be opened"));
+        return Err("only http(s) links can be opened".into());
     }
     if let Some(path) = log {
         let mut file = std::fs::OpenOptions::new()
@@ -60,15 +77,28 @@ mod tests {
     use super::*;
 
     #[test]
-    fn only_allows_github_links() {
-        assert!(is_allowed("https://github.com/acme/api/issues/773"));
+    fn only_allows_web_links() {
         assert!(is_allowed(
             "https://github.com/acme/api/pull/12?tab=checks#x"
         ));
-        assert!(!is_allowed("http://github.com/acme/api"));
-        assert!(!is_allowed("https://github.com.evil.example/x"));
-        assert!(!is_allowed("https://example.com/https://github.com/"));
+        assert!(is_allowed("http://docs.example.com/guide"));
         assert!(!is_allowed("file:///etc/passwd"));
+        assert!(!is_allowed("javascript:alert(1)"));
+        assert!(!is_allowed("vscode://file/x"));
+        assert!(!is_allowed("--help"));
+        assert!(!is_allowed("https://"));
+    }
+
+    #[test]
+    fn only_the_app_stays_in_the_window() {
+        let url = |s: &str| Url::parse(s).unwrap();
+        let dev = url("http://localhost:5173");
+        assert!(stays_in_app(&url("tauri://localhost/inbox"), None));
+        assert!(stays_in_app(&url("http://tauri.localhost/"), None));
+        assert!(stays_in_app(&url("http://localhost:5173/week"), Some(&dev)));
+        assert!(!stays_in_app(&url("http://localhost:5173/week"), None));
+        assert!(!stays_in_app(&url("http://localhost:3000/"), Some(&dev)));
+        assert!(!stays_in_app(&url("https://github.com/acme/api"), None));
     }
 
     #[test]
@@ -90,7 +120,7 @@ mod tests {
             std::fs::read_to_string(&log).unwrap(),
             "https://github.com/acme/api/issues/1\nhttps://github.com/acme/api/pull/2\n"
         );
-        assert!(open("https://example.com", Some(&log)).is_err());
+        assert!(open("file:///etc/passwd", Some(&log)).is_err());
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }
