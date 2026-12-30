@@ -1,60 +1,54 @@
-//! Desktop notifications. The webview decides what to say; clicking one (where
-//! the desktop reports it, as on Linux) brings the window back where it says.
+//! Desktop notifications. The webview decides what to say; clicking one
+//! brings the window back where it says.
 
 use std::io::Write;
 use std::path::Path;
 
+use notify_rust::{Notification, NotificationResponse};
 use tauri::AppHandle;
 
 use crate::tray;
 
-fn append(log: &Path, title: &str, body: &str) -> Result<(), String> {
+fn append(log: &Path, title: &str, body: &str, onclick: &str) -> Result<(), String> {
     std::fs::OpenOptions::new()
         .create(true)
         .append(true)
         .open(log)
-        .and_then(|mut file| writeln!(file, "{}", serde_json::json!([title, body])))
+        .and_then(|mut file| writeln!(file, "{}", serde_json::json!([title, body, onclick])))
         .map_err(|e| e.to_string())
 }
 
-/// The D-Bus connection can't change thread, so the one that shows the
-/// notification also waits for the click.
-#[cfg(target_os = "linux")]
+/// The handle can't change thread, so the one that shows the notification also
+/// waits for the click.
 fn show(app: AppHandle, title: &str, body: &str, onclick: String) -> Result<(), String> {
-    let mut notification = notify_rust::Notification::new();
+    let mut notification = Notification::new();
+    notification.appname("Nexus").summary(title);
+    #[cfg(target_os = "linux")]
     notification
-        .appname("Nexus")
         .icon("nexus")
-        .summary(title)
         .body(&escape(body))
-        // A "default" action is what a click on the notification itself triggers.
+        // Without a "default" action the desktop doesn't report the click.
         .action("default", "");
+    #[cfg(not(target_os = "linux"))]
+    notification.body(body);
     let (sent, result) = std::sync::mpsc::channel();
     std::thread::spawn(move || match notification.show() {
         Ok(shown) => {
             let _ = sent.send(Ok(()));
-            shown.wait_for_action(|action| {
-                if action == "default" {
+            let waited = shown.wait_for_response(|response: &NotificationResponse| {
+                if response.is_default_action() {
                     tray::handle(&app, &onclick);
                 }
             });
+            if let Err(e) = waited {
+                log::warn!("notification click lost: {e}");
+            }
         }
         Err(e) => {
             let _ = sent.send(Err(e.to_string()));
         }
     });
     result.recv().map_err(|e| e.to_string())?
-}
-
-#[cfg(not(target_os = "linux"))]
-fn show(_app: AppHandle, title: &str, body: &str, _onclick: String) -> Result<(), String> {
-    notify_rust::Notification::new()
-        .appname("Nexus")
-        .summary(title)
-        .body(body)
-        .show()
-        .map(|_| ())
-        .map_err(|e| e.to_string())
 }
 
 /// Linux desktops read the body as markup, and it carries text written by others.
@@ -74,7 +68,7 @@ pub async fn notify(
     onclick: String,
 ) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || match std::env::var_os("NEXUS_NOTIFICATION_LOG") {
-        Some(log) => append(Path::new(&log), &title, &body),
+        Some(log) => append(Path::new(&log), &title, &body, &onclick),
         None => show(app, &title, &body, onclick),
     })
     .await

@@ -44,7 +44,7 @@ export async function finishDeepWork(): Promise<void> {
 	const { minutes } = deepWork.phase;
 	deepWork.phase = { name: 'finished', minutes };
 	const session = sessionOf(minutes);
-	await notifyDesktop(t('deepWork.notification', { minutes }), session.title);
+	await notifyDesktop(t('deepWork.notification', { minutes }), session.title, 'open');
 	await hook('deepWorkEnd', session);
 }
 

@@ -47,7 +47,7 @@ async function pushState(): Promise<void> {
 }
 
 async function run(action: TrayAction): Promise<void> {
-	if (action.kind === 'inbox') return goto('/github');
+	if (action.kind === 'inbox') return goto(action.taskId === null ? '/github' : `/github?item=${encodeURIComponent(action.taskId)}`);
 	if (action.kind === 'detail') return action.taskId === null ? undefined : openTask(action.taskId);
 	const running = timer.running;
 	const failure =

@@ -42,8 +42,8 @@ async function announce(entries: readonly InboxEntry[]): Promise<void> {
 	if (deepWork.phase.name === 'working') return;
 	const reading = document.hasFocus() && location.pathname.startsWith('/github');
 	if (reading) return;
-	if (entries.length === 1) await notifyDesktop(whyText(first.item), `${refOf(first.item)} · ${first.item.title}`);
-	else await notifyDesktop(t('githubInbox.notification.many', { count: entries.length }), entries.slice(0, MAX_LISTED).map((e) => `${refOf(e.item)} · ${e.item.title}`).join('\n'));
+	if (entries.length === 1) await notifyDesktop(whyText(first.item), `${refOf(first.item)} · ${first.item.title}`, `inbox:${first.item.key}`);
+	else await notifyDesktop(t('githubInbox.notification.many', { count: entries.length }), entries.slice(0, MAX_LISTED).map((e) => `${refOf(e.item)} · ${e.item.title}`).join('\n'), 'inbox');
 }
 
 let retryTimer: ReturnType<typeof setTimeout> | null = null;
