@@ -11,7 +11,8 @@ as_code() { sed -E 's/@[A-Za-z0-9_.\/-]+/`&`/g'; }
 
 echo "Merging this pull request tags \`v$1\`, builds the installers and publishes the release. Until then, every merge to \`main\` updates it."
 echo
-scripts/release-notes.sh "$1" | sed 's/^### /## /' | as_code
+notes=$(scripts/release-notes.sh "$1" | sed 's/^### /## /' | as_code)
+printf '%s\n' "${notes:-Nothing new in the changelog since $last.}"
 other=$(git log --no-merges --format='- %s' "$last..HEAD" | grep -vE '^- ((feat|fix|refactor|perf)(\(.+\))?!?|bump):' || true)
 if [ -n "$other" ]; then
 	echo

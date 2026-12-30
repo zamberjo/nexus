@@ -11,3 +11,5 @@ version_files = [
 major_version_zero = true
 update_changelog_on_bump = true
 changelog_incremental = true
+# A stable version lists everything since the previous stable one, not just since its last alpha or beta.
+changelog_merge_prerelease = true
