@@ -1,10 +1,14 @@
 name: Release
 
+# Every push to main opens or updates the release pull request. Merging it leaves
+# a version without a tag on main, and that is what starts a release.
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       increment:
-        description: Which version to release
+        description: Which version the release pull request proposes
         type: choice
         default: alpha
         options: [alpha, beta, rc, patch, minor, major]
@@ -12,30 +16,24 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: release
-  cancel-in-progress: false
-
 env:
   # renovate: datasource=pypi depName=commitizen
   COMMITIZEN_VERSION: 4.21.1
 
 jobs:
-  ci:
-    name: CI
-    uses: ./.github/workflows/ci.yml
-
-  bump:
-    name: Version, tag and draft release
-    needs: ci
+  prepare:
+    name: Tag or release pull request
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-26.04
-    # The ruleset on main only lets the release app push. Its key lives in this
-    # environment, which only runs from main.
+    # Only this job: a push during the half hour the installers take must not wait for them.
+    concurrency:
+      group: release
+      cancel-in-progress: false
+    # The key of the release app lives in this environment. Its token is needed
+    # because a pull request opened with github.token doesn't start CI.
     environment: release
-    permissions:
-      contents: write
     outputs:
-      version: ${{ steps.bump.outputs.version }}
+      version: ${{ steps.tag.outputs.version }}
     steps:
       - id: app
         uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
@@ -44,6 +42,7 @@ jobs:
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: main
           fetch-depth: 0
           token: ${{ steps.app.outputs.token }}
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -53,40 +52,65 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
-      - name: Commit as the release app
+      - name: Tag the version if its pull request was just merged
+        id: tag
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
-          APP_SLUG: ${{ steps.app.outputs.app-slug }}
         run: |
-          user_id=$(gh api "/users/${APP_SLUG}%5Bbot%5D" --jq .id)
-          git config user.name "${APP_SLUG}[bot]"
-          git config user.email "${user_id}+${APP_SLUG}[bot]@users.noreply.github.com"
-      - name: cz bump
-        id: bump
+          version=$(node -p "require('./package.json').version")
+          if git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then exit 0; fi
+          # Not HEAD: something else may have been merged since, and it isn't in this changelog.
+          commit=$(git log -1 --format=%H -S"\"version\": \"$version\"" -- package.json)
+          scripts/release-notes.sh "$version" > "$RUNNER_TEMP/notes.md"
+          # The tag goes last: if anything fails before it, running the job again starts over.
+          gh release view "v$version" >/dev/null 2>&1 ||
+            gh release create "v$version" --draft --target "$commit" --title "Nexus $version" --notes-file "$RUNNER_TEMP/notes.md"
+          git tag "v$version" "$commit"
+          git push origin "v$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Next version and changelog
+        id: next
         env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
           INCREMENT: ${{ inputs.increment }}
         run: |
-          case "$INCREMENT" in
-            alpha|beta|rc) args="--prerelease $INCREMENT" ;;
-            patch) args="--increment PATCH" ;;
-            minor) args="--increment MINOR" ;;
-            major) args="--increment MAJOR" ;;
-          esac
-          version=$(scripts/release-bump.sh $args)
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          git push origin "HEAD:${GITHUB_REF_NAME}"
-          git push origin "v$version"
-      - name: Draft release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.bump.outputs.version }}
-        run: |
-          scripts/release-notes.sh "$VERSION" > notes.md
-          gh release create "v$VERSION" --draft --verify-tag --title "Nexus $VERSION" --notes-file notes.md
+          # On a push, the increment chosen by hand for the open pull request stays.
+          if [ -z "$INCREMENT" ]; then
+            INCREMENT=$(gh pr list --head release --base main --state open --json body --jq '.[0].body // ""' |
+              sed -nE 's/^<!-- increment: ([a-z]+) -->.*$/\1/p')
+          fi
+          INCREMENT=${INCREMENT:-alpha}
+          current=$(node -p "require('./package.json').version")
+          version=$(scripts/release-bump.sh "$INCREMENT")
+          if [ -z "$version" ]; then exit 0; fi
+          scripts/release-pr-body.sh "$version" "$INCREMENT" > "$RUNNER_TEMP/body.md"
+          {
+            echo "version=$version"
+            echo "title=bump: version $current → $version"
+            echo "body=$RUNNER_TEMP/body.md"
+          } >> "$GITHUB_OUTPUT"
+      - if: steps.next.outputs.version != ''
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
+        with:
+          token: ${{ steps.app.outputs.token }}
+          branch: release
+          base: main
+          author: ${{ steps.app.outputs.app-slug }}[bot] <${{ steps.app.outputs.app-slug }}[bot]@users.noreply.github.com>
+          committer: ${{ steps.app.outputs.app-slug }}[bot] <${{ steps.app.outputs.app-slug }}[bot]@users.noreply.github.com>
+          commit-message: ${{ steps.next.outputs.title }}
+          title: ${{ steps.next.outputs.title }}
+          body-path: ${{ steps.next.outputs.body }}
+          add-paths: |
+            CHANGELOG.md
+            package.json
+            src-tauri/Cargo.lock
+            src-tauri/Cargo.toml
+            src-tauri/tauri.conf.json
 
   build:
     name: Installers (${{ matrix.platform }})
-    needs: bump
+    needs: prepare
+    if: needs.prepare.outputs.version != ''
     permissions:
       contents: write
     strategy:
@@ -113,7 +137,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     container: ${{ matrix.container }}
     env:
-      VERSION: ${{ needs.bump.outputs.version }}
+      VERSION: ${{ needs.prepare.outputs.version }}
     steps:
       # The container has none of the tools the runner image ships: git, Rust and gh included.
       - if: matrix.platform == 'linux'
@@ -135,7 +159,7 @@ jobs:
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: v${{ needs.bump.outputs.version }}
+          ref: v${{ needs.prepare.outputs.version }}
       - if: matrix.platform == 'macos'
         run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
@@ -185,18 +209,18 @@ jobs:
 
   publish:
     name: Publish the release
-    needs: [bump, build]
-    if: ${{ !cancelled() && needs.bump.result == 'success' }}
+    needs: [prepare, build]
+    if: ${{ !cancelled() && needs.prepare.outputs.version != '' }}
     runs-on: ubuntu-26.04
     permissions:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
-      VERSION: ${{ needs.bump.outputs.version }}
+      VERSION: ${{ needs.prepare.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: v${{ needs.bump.outputs.version }}
+          ref: v${{ needs.prepare.outputs.version }}
       - run: scripts/release-ready.sh "$VERSION"
       # Alphas are published as latest, never as prereleases: releases/latest
       # skips prereleases and the README download links would 404.
