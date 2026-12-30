@@ -68,6 +68,11 @@
 		error = failure === null ? null : errorMessage(failure);
 	}
 
+	async function setNotifyDescriptions(value: boolean) {
+		const failure = await updatePreferences({ notifyDescriptions: value });
+		error = failure === null ? null : errorMessage(failure);
+	}
+
 	async function addRepo(event: SubmitEvent) {
 		event.preventDefault();
 		if (await follow(newRepo, 'prs')) newRepo = '';
@@ -175,6 +180,13 @@
 			<span>
 				{t('settings.inbox.show.notifyUrgent')}
 				<span class="block text-[12px] text-text-3">{t('settings.inbox.show.notifyUrgentHelp')}</span>
+			</span>
+		</label>
+		<label class="flex items-start gap-2.5 border-t border-border px-[18px] py-3.5 text-[13px]">
+			<input type="checkbox" class="mt-0.5" checked={preferences.value.notifyDescriptions} onchange={(e) => setNotifyDescriptions(e.currentTarget.checked)} data-testid="pref-notify-descriptions" />
+			<span>
+				{t('settings.inbox.show.notifyDescriptions')}
+				<span class="block text-[12px] text-text-3">{t('settings.inbox.show.notifyDescriptionsHelp')}</span>
 			</span>
 		</label>
 	</section>

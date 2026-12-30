@@ -1,5 +1,5 @@
 //! Desktop notifications. The webview decides what to say; clicking one (where
-//! the desktop reports it, as on Linux) brings the window back on the Inbox.
+//! the desktop reports it, as on Linux) brings the window back where it says.
 
 use std::io::Write;
 use std::path::Path;
@@ -20,7 +20,7 @@ fn append(log: &Path, title: &str, body: &str) -> Result<(), String> {
 /// The D-Bus connection can't change thread, so the one that shows the
 /// notification also waits for the click.
 #[cfg(target_os = "linux")]
-fn show(app: AppHandle, title: &str, body: &str) -> Result<(), String> {
+fn show(app: AppHandle, title: &str, body: &str, onclick: String) -> Result<(), String> {
     let mut notification = notify_rust::Notification::new();
     notification
         .appname("Nexus")
@@ -35,7 +35,7 @@ fn show(app: AppHandle, title: &str, body: &str) -> Result<(), String> {
             let _ = sent.send(Ok(()));
             shown.wait_for_action(|action| {
                 if action == "default" {
-                    tray::handle(&app, "inbox");
+                    tray::handle(&app, &onclick);
                 }
             });
         }
@@ -47,7 +47,7 @@ fn show(app: AppHandle, title: &str, body: &str) -> Result<(), String> {
 }
 
 #[cfg(not(target_os = "linux"))]
-fn show(_app: AppHandle, title: &str, body: &str) -> Result<(), String> {
+fn show(_app: AppHandle, title: &str, body: &str, _onclick: String) -> Result<(), String> {
     notify_rust::Notification::new()
         .appname("Nexus")
         .summary(title)
@@ -67,10 +67,15 @@ fn escape(text: &str) -> String {
 
 /// With `NEXUS_NOTIFICATION_LOG`, e2e tests get it written to a file instead of shown.
 #[tauri::command]
-pub async fn notify(app: AppHandle, title: String, body: String) -> Result<(), String> {
+pub async fn notify(
+    app: AppHandle,
+    title: String,
+    body: String,
+    onclick: String,
+) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || match std::env::var_os("NEXUS_NOTIFICATION_LOG") {
         Some(log) => append(Path::new(&log), &title, &body),
-        None => show(app, &title, &body),
+        None => show(app, &title, &body, onclick),
     })
     .await
     .map_err(|e| e.to_string())?

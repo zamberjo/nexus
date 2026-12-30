@@ -1,3 +1,4 @@
+import { announceDescriptionChanges } from './description-changes.svelte';
 import { errorMessage } from './error-message';
 import { nexus } from './nexus';
 import { notifyDataChanged } from './data-version.svelte';
@@ -70,6 +71,7 @@ async function syncOnce(): Promise<void> {
 			showToast({ kind: 'error', message: problem, action: { label: 'Reintentar', run: syncAllProjects } });
 		}
 		syncStatus.problem = problem;
+		void announceDescriptionChanges(result.value.projects.flatMap((p) => (p.status === 'synced' ? p.summary.pull.descriptionChanges : [])));
 	}
 	syncStatus.revision++;
 	notifyDataChanged();

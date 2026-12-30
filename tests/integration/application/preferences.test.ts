@@ -20,6 +20,7 @@ describe('User preferences', () => {
 			showExcludedColumns: false,
 			hideOthersDrafts: false,
 			notifyUrgent: true,
+			notifyDescriptions: true,
 			density: 'compact',
 			densityPerView: true,
 			viewDensities: {}
@@ -30,7 +31,7 @@ describe('User preferences', () => {
 		const { get, update } = preferences();
 		unwrap(await update.execute({ stopTimerOnClose: false }));
 		unwrap(await update.execute({ idleAfterMinutes: null }));
-		expect(unwrap(await get.execute())).toEqual({ estimatePresetsMinutes: [60, 120, 240, 360, 480], stopTimerOnClose: false, idleAfterMinutes: null, showExcludedColumns: false, hideOthersDrafts: false, notifyUrgent: true, density: 'compact', densityPerView: true, viewDensities: {} });
+		expect(unwrap(await get.execute())).toEqual({ estimatePresetsMinutes: [60, 120, 240, 360, 480], stopTimerOnClose: false, idleAfterMinutes: null, showExcludedColumns: false, hideOthersDrafts: false, notifyUrgent: true, notifyDescriptions: true, density: 'compact', densityPerView: true, viewDensities: {} });
 	});
 
 	it('estimates are saved sorted and without duplicates', async () => {
@@ -57,7 +58,7 @@ describe('User preferences', () => {
 	it('a field saved with the wrong type is read with its default value', async () => {
 		const { app, get } = preferences();
 		unwrap(await app.db.transaction([{ sql: `INSERT INTO app_settings (key, value, updated_at) VALUES ('ui.preferences', ?, 0)`, params: ['{"stopTimerOnClose":"si","idleAfterMinutes":15}'] }]));
-		expect(unwrap(await get.execute())).toEqual({ estimatePresetsMinutes: [60, 120, 240, 360, 480], stopTimerOnClose: true, idleAfterMinutes: 15, showExcludedColumns: false, hideOthersDrafts: false, notifyUrgent: true, density: 'compact', densityPerView: true, viewDensities: {} });
+		expect(unwrap(await get.execute())).toEqual({ estimatePresetsMinutes: [60, 120, 240, 360, 480], stopTimerOnClose: true, idleAfterMinutes: 15, showExcludedColumns: false, hideOthersDrafts: false, notifyUrgent: true, notifyDescriptions: true, density: 'compact', densityPerView: true, viewDensities: {} });
 	});
 
 	describe('list density', () => {

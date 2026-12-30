@@ -16,6 +16,8 @@ import type { TimeEntryRepository } from '../../domain/timetracking/time-entry-r
 import { TaskTitle } from '../../domain/task/task-title';
 import { TaskPriority } from '../../domain/task/task-priority';
 import { DurationMinutes } from '../../domain/timetracking/duration-minutes';
+import { nextDescriptionEdit } from './description-edits';
+import type { DescriptionEdit, DescriptionEditsStore } from '../ports/description-edits';
 import type { ProjectIterationsStore } from '../ports/project-iterations';
 import type { ProjectItemOrderStore } from '../ports/project-item-order';
 import type { GitHubConnectionStore } from '../ports/github-connection-store';
@@ -35,7 +37,17 @@ export interface PullSummary {
 	readonly removed: number;
 	/** Issues left out by the import filter (or closed without a task). */
 	readonly skipped: number;
+	/** Descriptions someone else changed since the last pull. */
+	readonly descriptionChanges: readonly DescriptionChange[];
 	readonly pulledAt: Instant;
+}
+
+export interface DescriptionChange {
+	readonly taskId: string;
+	/** `owner/repo#n`. */
+	readonly reference: string;
+	readonly title: string;
+	readonly editor: string | null;
 }
 
 export type PullError = ValidationError | NotFoundError | StorageError | GitHubError;
@@ -68,7 +80,8 @@ export class PullGitHubProject {
 		private readonly account: GitHubConnectionStore,
 		private readonly clock: ClockPort,
 		private readonly itemOrder: ProjectItemOrderStore,
-		private readonly iterations: ProjectIterationsStore
+		private readonly iterations: ProjectIterationsStore,
+		private readonly descriptions: DescriptionEditsStore
 	) {}
 
 	async execute(configId: string): AsyncResult<PullSummary, PullError> {
@@ -92,13 +105,17 @@ export class PullGitHubProject {
 		if (references.isErr()) return err(references.error);
 		const timeStates = await this.timeSync.load(ids);
 		if (timeStates.isErr()) return err(timeStates.error);
+		const descriptions = await this.descriptions.load(ids);
+		if (descriptions.isErr()) return err(descriptions.error);
 		const context: PullContext = {
 			config: refreshed.value,
 			viewerLogin: account.value.login,
 			runningTaskId: running.value?.taskId.value ?? null,
 			byIssue: new Map(imported.value.flatMap((t) => (t.github === null ? [] : [[issueKey(t.github.issue.repository.slug, t.github.issue.number.value), t] as const]))),
 			references: references.value,
-			withTimeState: new Set(timeStates.value.keys())
+			withTimeState: new Set(timeStates.value.keys()),
+			descriptions: descriptions.value,
+			descriptionEdits: []
 		};
 
 		// Details (labels, PRs, checks) are fetched only for what gets imported or updated: the rest
@@ -145,11 +162,18 @@ export class PullGitHubProject {
 			counts.removed++;
 		}
 
+		const edits = context.descriptionEdits;
+		const savedEdits = await this.descriptions.save(edits.map((e) => e.edit));
+		if (savedEdits.isErr()) return err(savedEdits.error);
+		const descriptionChanges = edits.flatMap(({ edit, item }) =>
+			edit.unread ? [{ taskId: edit.taskId, reference: `${item.issue.repository}#${item.issue.number}`, title: item.issue.title, editor: edit.editor }] : []
+		);
+
 		const { created, updated, removed, skipped } = counts;
 		const pulledAt = this.clock.now();
 		const saved = await this.configs.update(refreshed.value.markPulled(pulledAt, { created, updated, removed }));
 		if (saved.isErr()) return err(saved.error);
-		return ok({ created, updated, removed, skipped, pulledAt });
+		return ok({ created, updated, removed, skipped, descriptionChanges, pulledAt });
 	}
 
 	/**
@@ -267,6 +291,12 @@ export class PullGitHubProject {
 			const reference = await this.remoteFields.save(taskId, next, this.clock.now());
 			if (reference.isErr()) return err(reference.error);
 		}
+		const edit = nextDescriptionEdit(
+			context.descriptions.get(taskId.value),
+			{ taskId: taskId.value, editedAtEpochMs: item.issue.descriptionEditedAtEpochMs, editor: item.issue.descriptionEditor },
+			context.viewerLogin
+		);
+		if (edit !== null) context.descriptionEdits.push({ edit, item });
 		if (context.withTimeState.has(taskId.value)) return ok(outcome);
 		return this.withBaseline(context.config, item, taskId, outcome);
 	}
@@ -309,6 +339,9 @@ interface PullContext {
 	readonly references: ReadonlyMap<string, RemoteFields>;
 	/** Tasks that already have a time state (their baseline is recorded). */
 	readonly withTimeState: ReadonlySet<string>;
+	readonly descriptions: ReadonlyMap<string, DescriptionEdit>;
+	/** Found during the pull; written together at the end. */
+	readonly descriptionEdits: { readonly edit: DescriptionEdit; readonly item: GitHubProjectItem }[];
 }
 
 /** Issue key with a case-insensitive repository, as GitHub treats it. */

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import {
 		Boxes,
 		Clock,
@@ -13,6 +13,7 @@
 		Copy,
 		ExternalLink,
 		Flag,
+		FilePenLine,
 		Focus,
 		Gauge,
 		Hash,
@@ -40,6 +41,8 @@
 	import { dataVersion } from '../data-version.svelte';
 	import { timer } from '../timer.svelte';
 	import { age, blockRange, formatClock, formatMinutes, formatTime, parseClock, parseDuration, toClockInput, toLocalDate } from '../format';
+	import type { DescriptionEdit } from '#core/application/ports/description-edits';
+	import { descriptionChanges, editorName, markDescriptionSeen } from '../description-changes.svelte';
 	import { chooseDeepWork } from '../deep-work.svelte';
 	import { quickBlock } from '../quick-log';
 	import {
@@ -244,6 +247,8 @@
 		state: 'loading'
 	});
 
+	const dateTime = (epochMs: number) => new Date(epochMs).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+
 	async function loadConversation(id: string) {
 		conversation = { state: 'loading' };
 		const app = await nexus();
@@ -260,6 +265,21 @@
 	// Only when the task changes (not on every data change): it is a GitHub request.
 	$effect(() => {
 		void loadConversation(taskId);
+	});
+
+	/** The change being shown: opening the task marks it seen, but it stays on screen. */
+	let changed = $state<DescriptionEdit | null>(null);
+	$effect(() => {
+		const id = taskId;
+		const change = descriptionChanges.byTask[id];
+		untrack(() => {
+			if (changed?.taskId !== id) changed = null;
+			if (change === undefined) return;
+			changed = change;
+			void markDescriptionSeen(id);
+			// It arrived with the task already open: what is on screen is the old text.
+			if (conversation.state === 'ready') void loadConversation(id);
+		});
 	});
 	let loading = $state(true);
 	let error = $state<string | null>(null);
@@ -602,6 +622,11 @@
 					{/if}
 				{/snippet}
 				{@render sectionTitle(t('detail.description.title'), copyButton)}
+				{#if changed !== null && changed.editedAtEpochMs !== null}
+					<p class="flex items-center gap-2 rounded-md bg-accent-bg px-3 py-2 text-[12.5px]" role="status" data-testid="detail-description-changed"
+						><FilePenLine size={14} strokeWidth={1.75} class="flex-none text-accent" aria-hidden="true" />{t('labels.descriptionChanged.banner', { editor: editorName(changed.editor), date: dateTime(changed.editedAtEpochMs) })}</p
+					>
+				{/if}
 				{#if conversation.state === 'loading'}
 					<div class="flex flex-col gap-2 rounded-lg border border-border bg-elevated px-3.5 py-3" data-testid="conversation-loading">
 						<span class="nx-skeleton h-3 w-3/4"></span><span class="nx-skeleton h-3 w-1/2"></span>
@@ -656,7 +681,7 @@
 							<div class="flex min-w-0 flex-1 flex-col gap-1 rounded-lg border border-border bg-elevated px-3 py-2">
 								<p class="flex items-center gap-2 text-xs">
 									<span class="font-semibold" data-testid="comment-author">{comment.author ?? t('detail.comments.someone')}</span>
-									<span class="num text-text-3">{new Date(comment.createdAtEpochMs).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
+									<span class="num text-text-3">{dateTime(comment.createdAtEpochMs)}</span>
 									<span class="flex-1"></span>
 									{#if comment.markdown.trim() !== ''}
 										<button

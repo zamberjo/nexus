@@ -18,6 +18,7 @@ export interface PreferencesChange {
 	readonly showExcludedColumns?: boolean;
 	readonly hideOthersDrafts?: boolean;
 	readonly notifyUrgent?: boolean;
+	readonly notifyDescriptions?: boolean;
 	readonly density?: Density;
 	readonly densityPerView?: boolean;
 	readonly viewDensities?: Readonly<Partial<Record<DensityView, Density>>>;
@@ -67,6 +68,7 @@ function validate(p: UserPreferences): Result<UserPreferences, ValidationError> 
 		showExcludedColumns: p.showExcludedColumns,
 		hideOthersDrafts: p.hideOthersDrafts,
 		notifyUrgent: p.notifyUrgent,
+		notifyDescriptions: p.notifyDescriptions,
 		density: p.density,
 		densityPerView: p.densityPerView,
 		viewDensities: Object.fromEntries(views)

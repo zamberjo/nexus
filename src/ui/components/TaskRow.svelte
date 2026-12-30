@@ -6,6 +6,7 @@
 	import { PRIORITY_LABEL } from '../inbox-query';
 	import Avatar from './Avatar.svelte';
 	import LabelChip from './LabelChip.svelte';
+	import DescriptionChanged from './DescriptionChanged.svelte';
 	import PrBadge from './PrBadge.svelte';
 	import PriorityGlyph from './PriorityGlyph.svelte';
 	import Kbd from './Kbd.svelte';
@@ -151,6 +152,7 @@
 					data-tip={t('today.row.openDetail', { title: task.title.value })}
 					data-testid="task-title">{task.title.value}</a
 				>
+				<DescriptionChanged taskId={task.id.value} />
 			</div>
 			<div class="flex min-w-0 items-center gap-2 overflow-hidden text-xs whitespace-nowrap text-text-3" data-testid="task-line2">
 				<span class="num flex-none text-[11.5px]" data-testid="task-issue">{task.github?.issue.toString() ?? t('today.row.local')}</span>
@@ -178,6 +180,7 @@
 				data-tip={t('today.row.openDetail', { title: task.title.value })}
 				data-testid="task-title">{task.title.value}</a
 			>
+			<DescriptionChanged taskId={task.id.value} />
 		</div>
 		<span class="num w-[112px] flex-none truncate text-[11.5px] text-text-3" data-testid="task-issue">{task.github?.issue.toString() ?? t('today.row.local')}</span>
 		<div class="flex w-[100px] flex-none"><ColumnChip current={task.kanbanColumn} {columns} onMove={columns.length > 0 ? onMove : null} /></div>

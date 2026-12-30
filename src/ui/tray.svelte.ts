@@ -3,6 +3,7 @@ import { onTrayAction, onTrayQuit, quitApp, trayAvailable, updateTray, type Tray
 import { goto } from '$app/navigation';
 import { githubInbox } from './github-inbox.svelte';
 import { dataVersion } from './data-version.svelte';
+import { openTask } from './drawer';
 import { errorMessage } from './error-message';
 import { nexus } from './nexus';
 import { completeTask } from './task-actions';
@@ -47,6 +48,7 @@ async function pushState(): Promise<void> {
 
 async function run(action: TrayAction): Promise<void> {
 	if (action.kind === 'inbox') return goto('/github');
+	if (action.kind === 'detail') return action.taskId === null ? undefined : openTask(action.taskId);
 	const running = timer.running;
 	const failure =
 		action.kind === 'pause'
@@ -71,7 +73,9 @@ async function run(action: TrayAction): Promise<void> {
  */
 export async function startTray(onQuit: () => Promise<void>): Promise<{ available: boolean; stop: () => void }> {
 	const available = await trayAvailable();
-	if (!available) return { available, stop: () => undefined };
+	// Clicks on notifications arrive this way too, with or without a tray.
+	const unlistenAction = await onTrayAction((action) => void run(action));
+	if (!available) return { available, stop: unlistenAction };
 	const stopEffect = $effect.root(() => {
 		$effect(() => {
 			void dataVersion.value;
@@ -80,7 +84,6 @@ export async function startTray(onQuit: () => Promise<void>): Promise<{ availabl
 			void pushState();
 		});
 	});
-	const unlistenAction = await onTrayAction((action) => void run(action));
 	const unlistenQuit = await onTrayQuit(() => {
 		void (async () => {
 			await onQuit();

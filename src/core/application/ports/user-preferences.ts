@@ -22,6 +22,8 @@ export interface UserPreferences {
 	readonly hideOthersDrafts: boolean;
 	/** Desktop notification for new mentions and review requests. */
 	readonly notifyUrgent: boolean;
+	/** Desktop notification when someone changes the description of one of your tasks. */
+	readonly notifyDescriptions: boolean;
 	/** Density of every list (or of those without their own). */
 	readonly density: Density;
 	/** Each list remembers its own density; otherwise all use `density`. */
@@ -37,6 +39,7 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
 	showExcludedColumns: false,
 	hideOthersDrafts: false,
 	notifyUrgent: true,
+	notifyDescriptions: true,
 	density: 'compact',
 	densityPerView: true,
 	viewDensities: {}

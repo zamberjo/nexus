@@ -65,6 +65,8 @@ export interface FakeIssue {
 	readonly pullRequests?: readonly FakePullRequest[];
 	readonly labels?: readonly { readonly name: string; readonly color: string }[];
 	readonly comments?: number;
+	/** Last edit of the description (ISO 8601). */
+	readonly edited?: { readonly at: string; readonly by: string };
 	/** Description already in HTML (like GitHub's `bodyHTML`) and its markdown (`body`). */
 	readonly bodyHtml?: string;
 	readonly body?: string;
@@ -686,6 +688,8 @@ function itemNode(item: FakeProjectItem, fields: readonly FakeProjectField[]): u
 							number: content.number,
 							title: content.title,
 							state: content.state ?? 'OPEN',
+							lastEditedAt: content.edited?.at ?? null,
+							editor: content.edited === undefined ? null : { login: content.edited.by },
 							repository: { nameWithOwner: content.repository },
 							assignees: { nodes: (content.assignees ?? []).map((login) => ({ login })) },
 							labels: { nodes: content.labels ?? [] },

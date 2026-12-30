@@ -16,6 +16,7 @@ export const WIPED_TABLES = [
 	'task_time_sync',
 	'task_remote_fields',
 	'linked_pull_requests',
+	'description_edits',
 	'tasks',
 	'project_status_options',
 	'github_project_item_order',

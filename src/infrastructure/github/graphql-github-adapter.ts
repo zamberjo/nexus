@@ -106,7 +106,8 @@ const PROJECT_ITEMS_QUERY = `query ProjectItems($id: ID!, $first: Int!, $after: 
           content {
             __typename
             ... on Issue {
-              id number title state
+              id number title state lastEditedAt
+              editor { login }
               repository { nameWithOwner }
               assignees(first: 20) { nodes { login } }
             }
@@ -126,7 +127,8 @@ const ITEM_DETAILS_QUERY = `query ItemDetails($ids: [ID!]!) {
       content {
         __typename
         ... on Issue {
-          id number title state
+          id number title state lastEditedAt
+          editor { login }
           repository { nameWithOwner }
           assignees(first: 20) { nodes { login } }
           labels(first: 20) { nodes { name color } }
@@ -569,6 +571,8 @@ function toItem(node: unknown, detailed: boolean): Result<GitHubProjectItem | nu
 		const color = field(l, 'color');
 		return typeof name === 'string' && typeof color === 'string' ? [{ name, color }] : [];
 	});
+	const editedAt = Date.parse(String(field(content, 'lastEditedAt')));
+	const editor = field(field(content, 'editor'), 'login');
 	const totalComments = field(field(content, 'comments'), 'totalCount');
 	const commentCount = typeof totalComments === 'number' ? totalComments : 0;
 	const pullRequests = nodes(field(content, 'closedByPullRequestsReferences'))
@@ -576,7 +580,7 @@ function toItem(node: unknown, detailed: boolean): Result<GitHubProjectItem | nu
 		.filter((pr): pr is GitHubPullRequest => pr !== null);
 	return ok({
 		itemId,
-		issue: { nodeId, repository, number, title, closed: state === 'CLOSED', assignees, labels, commentCount, pullRequests },
+		issue: { nodeId, repository, number, title, closed: state === 'CLOSED', assignees, labels, commentCount, descriptionEditedAtEpochMs: Number.isNaN(editedAt) ? null : editedAt, descriptionEditor: typeof editor === 'string' ? editor : null, pullRequests },
 		singleSelectValues,
 		numberValues,
 		fieldValues,

@@ -87,6 +87,8 @@ import type { AppUpdatesPort } from '#core/application/ports/app-updates';
 import { CheckForUpdate, InstallUpdate } from '#core/application/updates/check-for-update';
 import { SqliteUserPreferences } from '../settings/sqlite-user-preferences';
 import { SqliteTimeSyncState } from '../persistence/sqlite/sqlite-time-sync-state';
+import { SqliteDescriptionEdits } from '../persistence/sqlite/sqlite-description-edits';
+import { ListDescriptionChanges, MarkDescriptionSeen } from '#core/application/github/description-edits';
 import { SqliteRemoteFields } from '../persistence/sqlite/sqlite-remote-fields';
 import { SqliteGitHubConnectionStore } from '../settings/sqlite-github-connection-store';
 
@@ -149,8 +151,9 @@ function wire({ db, clock, ids, credentials, graphql, browser, idle, updates }: 
 	const scheduleTasks = new ScheduleTasks(tasks, plans, settings, clock);
 	const unscheduleTask = new UnscheduleTask(plans, settings, clock);
 	const remoteFields = new SqliteRemoteFields(db);
+	const descriptionEdits = new SqliteDescriptionEdits(db);
 	const syncProject = new SyncGitHubProject(
-		new PullGitHubProject(github, projectConfigs, tasks, timeEntries, factory, timeSync, remoteFields, githubAccount, clock, itemOrder, iterations),
+		new PullGitHubProject(github, projectConfigs, tasks, timeEntries, factory, timeSync, remoteFields, githubAccount, clock, itemOrder, iterations, descriptionEdits),
 		new PushTaskFields(github, projectConfigs, tasks, remoteFields, clock),
 		new PushTimeSpent(github, projectConfigs, tasks, timeEntries, timeSync, clock)
 	);
@@ -168,6 +171,7 @@ function wire({ db, clock, ids, credentials, graphql, browser, idle, updates }: 
 			assign: new AssignTask(tasks, github, clock),
 			openOnGitHub: new OpenOnGitHub(tasks, browser),
 			conversation: new GetIssueConversation(tasks, github),
+			descriptionChanges: { list: new ListDescriptionChanges(descriptionEdits), markSeen: new MarkDescriptionSeen(descriptionEdits) },
 			recentPullRequests: new ListRecentPullRequests(github),
 			linkPullRequest: new LinkPullRequestToTask(tasks, github),
 			complete: new CompleteTask(tasks, timeEntries, clock, projectConfigs),

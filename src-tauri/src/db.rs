@@ -38,6 +38,9 @@ const MIGRATIONS: &[&str] = &[
     ),
     include_str!("../../src/infrastructure/persistence/sqlite/migrations/0011_reopen_column.sql"),
     include_str!("../../src/infrastructure/persistence/sqlite/migrations/0012_fixed_blocks.sql"),
+    include_str!(
+        "../../src/infrastructure/persistence/sqlite/migrations/0013_description_edits.sql"
+    ),
 ];
 
 pub struct Db(Mutex<Connection>);
