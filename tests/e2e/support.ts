@@ -247,9 +247,16 @@ export async function invokeTauri<T>(command: string, args: Record<string, unkno
 }
 
 /** Desktop notifications shown so far, as `[title, body]`. */
-export function desktopNotifications(): [string, string][] {
+export const desktopNotifications = (): [string, string][] => notificationLog().map(([title, body]) => [title, body]);
+
+/** Clicks the last one: what Rust does when the desktop reports the click. */
+export async function clickNotification(): Promise<void> {
+	await trayMenu(notificationLog().at(-1)![2]);
+}
+
+function notificationLog(): [title: string, body: string, onclick: string][] {
 	const log = join(process.env['NEXUS_DATA_DIR']!, 'notifications.log');
-	return existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n').map((line) => JSON.parse(line) as [string, string]) : [];
+	return existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n').map((line) => JSON.parse(line) as [string, string, string]) : [];
 }
 
 /** What the system tray shows: the text next to the icon and the menu lines. */

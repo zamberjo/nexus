@@ -1,7 +1,7 @@
 import { browser, expect } from '@wdio/globals';
 import type { FakeProjectItem } from '../../support/fake-github';
 import { sprintBoard } from '../../support/fake-projects';
-import { allByTestId, appReady, byTestId, connectGitHub, desktopNotifications, fakeGitHub, openSettings, reloadApp, trayMenu } from '../support';
+import { allByTestId, appReady, byTestId, clickNotification, connectGitHub, desktopNotifications, fakeGitHub, openSettings, reloadApp } from '../support';
 
 const issue = (number: number, title: string): FakeProjectItem => ({
 	id: `PVTI_${number}`,
@@ -40,9 +40,7 @@ describe('Descriptions changed on GitHub', () => {
 		await notified(1);
 		expect(desktopNotifications()).toEqual([['@marta-r cambió la descripción', 'acme/api#1 · Exportar informes']]);
 		await browser.waitUntil(async () => JSON.stringify(await marked()) === '["Exportar informes"]', { timeoutMsg: 'the row was never marked' });
-		const id = await browser.$('[data-testid="description-changed"]').$('./ancestor::li[1]').getAttribute('data-task-id');
-		// What a click on the notification does.
-		await trayMenu(`detail:${id}`);
+		await clickNotification();
 		await expect(byTestId('detail-title')).toHaveText('Exportar informes');
 		await expect(byTestId('detail-description-changed')).toHaveText(expect.stringContaining('@marta-r cambió la descripción el'));
 		await expect(byTestId('detail-description')).toHaveText('Texto nuevo');

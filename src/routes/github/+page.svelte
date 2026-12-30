@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { tick } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import {
 		AlignJustify,
 		ArrowUpRight,
@@ -214,6 +214,20 @@
 		openKey = entry.item.key;
 		if (entry.unread) await triage([entry.item.key], { kind: 'read' });
 	}
+
+	/** `?item=<key>` (a click on a notification) opens that item, whatever was filtered or folded. It leaves the URL so that it can be asked for again. */
+	$effect(() => {
+		const key = page.url.searchParams.get('item');
+		const entry = inbox?.view.entries.find((e) => e.item.key === key);
+		if (key === null || inbox === null) return;
+		untrack(() => {
+			text = '';
+			collapsedGroups = new Set();
+			collapsedRepos = new Set();
+			void goto('/github', { replace: true });
+			if (entry !== undefined) void openDetail(entry);
+		});
+	});
 
 	/** After removing the selected item (done, snooze, mute), the selection moves to the next one. */
 	function nextAfter(keys: readonly string[]): string | null {
