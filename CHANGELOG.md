@@ -1,3 +1,10 @@
+## v0.2.0-alpha.21 (2026-12-30)
+
+### Fix
+
+- **ui**: say «1 tarea» and not «1 tareas» (#80)
+- **ui**: make Enter in the palette wait for its results (#77)
+
 ## v0.2.0-alpha.20 (2026-12-30)
 
 ### Feat
