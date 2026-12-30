@@ -6,6 +6,7 @@ export interface TrayState {
 	readonly running: { readonly taskId: string; readonly reference: string; readonly title: string; readonly startedAtEpochMs: number } | null;
 	readonly canResume: boolean;
 	readonly plan: readonly { readonly taskId: string; readonly reference: string; readonly title: string }[];
+	readonly urgent: number;
 	/** Menu texts, already translated: Rust only renders them. In `complete`, `{title}` stands for the running task's title. */
 	readonly labels: TrayLabels;
 }
@@ -18,11 +19,12 @@ export interface TrayLabels {
 	readonly plan: string;
 	readonly open: string;
 	readonly quit: string;
+	readonly inbox: string;
 }
 
 /** Opción del menú elegida: pausar, reanudar, completar la tarea en marcha o arrancar una del plan. */
 export interface TrayAction {
-	readonly kind: 'pause' | 'resume' | 'complete' | 'start';
+	readonly kind: 'pause' | 'resume' | 'complete' | 'start' | 'inbox';
 	readonly taskId: string | null;
 }
 

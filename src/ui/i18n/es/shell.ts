@@ -345,7 +345,8 @@ export const shell = {
 		resume: 'Reanudar la última tarea',
 		plan: 'Plan de hoy',
 		open: 'Abrir Nexus',
-		quit: 'Salir'
+		quit: 'Salir',
+		inbox: (n: number) => `Inbox: ${n} ${n === 1 ? 'urgente' : 'urgentes'}`
 	},
 	age: {
 		now: 'ahora',
