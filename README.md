@@ -138,6 +138,7 @@ Inside the container:
 pnpm test            # unit + integration tests (Vitest)
 pnpm test:coverage   # the same, with a coverage summary
 pnpm test:e2e        # e2e on the real app (WebdriverIO + tauri-driver, under Xvfb)
+pnpm free-space      # delete build output; --all also dependencies, --dry-run only measures
 pnpm check           # svelte-check + strict typecheck of the core (no DOM, no Node)
 cd src-tauri && cargo test   # Rust shell: SQLite bridge, GitHub client, tray
 
