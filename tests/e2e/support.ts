@@ -25,12 +25,14 @@ export const byTestId = (id: string) => $(`[data-testid="${id}"]`);
 const SYNC_OPERATIONS = new Set(['ProjectFields', 'ProjectItems', 'ItemDetails', 'SetItemNumber', 'SetItemSingleSelect', 'ClearItemField']);
 /** The GitHub Inbox also refreshes on its own at start-up: its reads don't count either. */
 const INBOX_OPERATIONS = new Set(['InboxSearch', 'RepositoryReleases', 'GET /notifications']);
+/** The account page asks who to suggest as sync scope. */
+const SCOPE_OPERATIONS = new Set(['ViewerOwners']);
 
-/** GitHub requests since `from` that belong to neither sync nor the Inbox (e.g. asking for the viewer again). */
+/** GitHub requests since `from` that the app doesn't send on its own (e.g. asking for the viewer again). */
 export function nonSyncRequestsSince(from: number) {
 	return fakeGitHub()
 		.requests.slice(from)
-		.filter((r) => !SYNC_OPERATIONS.has(r.operation ?? '') && !INBOX_OPERATIONS.has(r.operation ?? ''));
+		.filter((r) => ![SYNC_OPERATIONS, INBOX_OPERATIONS, SCOPE_OPERATIONS].some((known) => known.has(r.operation ?? '')));
 }
 
 /**

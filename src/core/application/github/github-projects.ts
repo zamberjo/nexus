@@ -17,22 +17,28 @@ import {
 import type { GitHubProjectConfigRepository } from '../../domain/project/github-project-config-repository';
 import { ProjectConfigId } from '../../domain/project/project-config-id';
 import { parseProjectUrl } from '../../domain/project/project-url';
+import type { SyncScopeStore } from '../ports/sync-scope';
 import type { GitHubError, GitHubPort, GitHubProjectFields, GitHubProjectListing, GitHubProjectSummary } from '../ports/github';
 
 /**
- * Open Projects the token can see, by owner and number, plus the owners whose
+ * Open Projects the token can see within the sync scope, by owner and number, plus the owners whose
  * Projects could not be read (to warn about a missing permission).
  */
 export class ListGitHubProjects {
-	constructor(private readonly github: GitHubPort) {}
+	constructor(
+		private readonly github: GitHubPort,
+		private readonly scopes: SyncScopeStore
+	) {}
 
-	async execute(): AsyncResult<GitHubProjectListing, GitHubError> {
+	async execute(): AsyncResult<GitHubProjectListing, GitHubError | StorageError> {
+		const scope = await this.scopes.load();
+		if (scope.isErr()) return err(scope.error);
 		const listing = await this.github.listProjects();
 		return listing.map(({ projects, inaccessibleOwners }) => ({
 			projects: projects
-				.filter((p) => !p.closed)
+				.filter((p) => !p.closed && scope.value.includesOwner(p.ownerLogin))
 				.toSorted((a, b) => a.ownerLogin.localeCompare(b.ownerLogin) || a.number - b.number),
-			inaccessibleOwners: inaccessibleOwners.toSorted((a, b) => a.localeCompare(b))
+			inaccessibleOwners: inaccessibleOwners.filter((o) => scope.value.includesOwner(o)).toSorted((a, b) => a.localeCompare(b))
 		}));
 	}
 }

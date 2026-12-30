@@ -111,7 +111,7 @@
 		});
 		const stopSync = startAutoSync(syncAllProjects);
 		void loadGitHubInbox();
-		const stopInbox = startAutoSync(refreshGitHubInbox, INBOX_REFRESH_MS);
+		const stopInbox = startAutoSync(() => refreshGitHubInbox(), INBOX_REFRESH_MS);
 		const stopUpdates = startAutoSync(async () => void (await checkForUpdate()), UPDATE_CHECK_MS);
 		const stopIdle = startIdleWatch();
 		return () => {

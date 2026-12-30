@@ -10,6 +10,7 @@ import {
 	RemoveGitHubProject,
 	type AddGitHubProjectInput
 } from '#core/application/github/github-projects';
+import { SqliteSyncScope } from '#infrastructure/settings/sqlite-sync-scope';
 import { GraphQLGitHubAdapter } from '#infrastructure/github/graphql-github-adapter';
 import { FakeGitHub } from '../../support/fake-github';
 import { archivedBoard, personalBoard, sprintBoard } from '../../support/fake-projects';
@@ -45,7 +46,7 @@ beforeEach(async () => {
 	keychain.token = 'ghp_valid';
 	app = testApp();
 	const adapter = new GraphQLGitHubAdapter(new FetchGraphQLTransport(github.url, keychain));
-	available = new ListGitHubProjects(adapter);
+	available = new ListGitHubProjects(adapter, new SqliteSyncScope(app.db, app.clock));
 	fields = new GetGitHubProjectFields(adapter);
 	add = new AddGitHubProject(adapter, app.projectConfigs, app.ids, app.clock);
 	configured = new ListConfiguredProjects(app.projectConfigs);

@@ -4,6 +4,7 @@
 	import type { AppError } from '#core/shared/errors';
 	import type { GitHubConnection } from '#core/application/github/github-connection';
 	import { nexus } from '../nexus';
+	import { notifyDataChanged } from '../data-version.svelte';
 	import { errorMessage } from '../error-message';
 	import Avatar from './Avatar.svelte';
 	import { t } from '../i18n';
@@ -44,6 +45,7 @@
 			ok: (account) => {
 				token = '';
 				connection = { status: 'connected', account };
+				notifyDataChanged();
 			},
 			err: fail
 		});

@@ -423,6 +423,10 @@ export class FakeGitHub {
 		switch (operation) {
 			case 'Viewer':
 				return send(res, 200, { data: { viewer } });
+			case 'ViewerOwners': {
+				const organizations = [...new Set(this.projects.filter((p) => p.owner.type === 'Organization').map((p) => p.owner.login))];
+				return send(res, 200, { data: { viewer: { login: viewer.login, organizations: { nodes: organizations.map((login) => ({ login })) } } } });
+			}
 			case 'ViewerProjects':
 				return send(res, 200, this.viewerProjects(viewer));
 			case 'OrganizationProject':
@@ -520,7 +524,8 @@ export class FakeGitHub {
 			}
 			case 'InboxSearch': {
 				const { query, first } = (body.variables ?? {}) as { query?: string; first?: number };
-				const found = this.searches.find((s) => (query ?? '').includes(s.match))?.items ?? [];
+				const only = [...(query ?? '').matchAll(/\b(?:user|repo):(\S+)/g)].map((m) => m[1]!.toLowerCase());
+				const found = (this.searches.find((s) => (query ?? '').includes(s.match))?.items ?? []).filter(({ repository: r }) => only.length === 0 || only.includes(r.toLowerCase()) || only.includes(r.split('/')[0]!.toLowerCase()));
 				const page = found.slice(0, first ?? 30);
 				return send(res, 200, { data: { search: { issueCount: found.length, nodes: page.map(searchNode) } } });
 			}

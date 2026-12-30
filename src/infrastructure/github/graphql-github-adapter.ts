@@ -9,6 +9,10 @@ const VIEWER_QUERY = `query Viewer {
   viewer { login name }
 }`;
 
+const VIEWER_OWNERS_QUERY = `query ViewerOwners {
+  viewer { login organizations(first: 100) { nodes { login } } }
+}`;
+
 const PROJECT_SUMMARY = `fragment ProjectSummary on ProjectV2 {
   id number title closed
   owner { __typename ... on Organization { login } ... on User { login } }
@@ -238,6 +242,16 @@ export class GraphQLGitHubAdapter implements GitHubPort {
 				return err(new GitHubApiError('unexpected viewer shape'));
 			}
 			return ok({ login, name });
+		});
+	}
+
+	/** Without permission to list the organizations, GitHub answers with an error and `viewer.login` still there. */
+	async viewerOwners(): AsyncResult<readonly string[], GitHubError> {
+		const body = await this.transport.request(VIEWER_OWNERS_QUERY, {});
+		return body.andThen((raw) => {
+			const viewer = field(field(raw, 'data'), 'viewer');
+			const logins = [field(viewer, 'login'), ...nodes(field(viewer, 'organizations')).map((o) => field(o, 'login'))].filter((l): l is string => typeof l === 'string');
+			return logins.length > 0 ? ok(logins) : dataOf(raw).andThen(() => err(new GitHubApiError('unexpected viewer shape')));
 		});
 	}
 

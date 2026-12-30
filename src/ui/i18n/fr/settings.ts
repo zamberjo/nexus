@@ -87,6 +87,23 @@ export const settings: Translation<typeof es> = {
 				'Ce bureau ne signale pas l’inactivité (elle est lue depuis GNOME ou le ScreenSaver de freedesktop) : la question ne sera pas posée.'
 		}
 	},
+	scope: {
+		title: 'Que récupérer de GitHub',
+		help: 'Les issues, PR et notifications de ces organisations, personnes ou dépôts, et rien d’autre. Ce choix reste sur cet ordinateur : un autre peut en avoir un différent.',
+		everything: 'Tout ce que voit votre token.',
+		placeholder: 'organisation ou owner/repo',
+		label: 'Organisation, personne ou dépôt',
+		add: 'Ajouter',
+		addTip: 'Ajouter à la liste ; rien ne change avant d’enregistrer',
+		suggestionTip: 'Ajouter {owner} à la liste',
+		remove: 'Retirer {entry}',
+		invalid: '« {entry} » ne ressemble ni à une organisation, ni à une personne, ni à un dépôt (owner/repo).',
+		consequence: 'Les tâches laissées de côté disparaissent de Nexus, leur temps est conservé, et elles reviennent si vous les incluez à nouveau. Vos recherches enregistrées ne sont pas limitées.',
+		save: 'Enregistrer',
+		saveTip: 'Appliquer et synchroniser à nouveau',
+		outside: 'hors de votre sélection',
+		outsideTip: 'Rien n’arrive de ce dépôt : il n’est pas dans « Que récupérer de GitHub » (Compte GitHub)'
+	},
 	account: {
 		connection: 'Connexion',
 		connectedAs: 'Compte connecté : ',

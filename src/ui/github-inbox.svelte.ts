@@ -49,8 +49,12 @@ async function announce(entries: readonly InboxEntry[]): Promise<void> {
 let retryTimer: ReturnType<typeof setTimeout> | null = null;
 let running: Promise<void> | null = null;
 
-/** Downloads the GitHub Inbox. Offline it keeps the copy and retries in 30 s. Never two at once. */
-export function refreshGitHubInbox(): Promise<void> {
+/**
+ * Downloads the GitHub Inbox. Offline it keeps the copy and retries in 30 s.
+ * Never two at once. `quiet`: nothing it brings is announced.
+ */
+export function refreshGitHubInbox({ quiet = false } = {}): Promise<void> {
+	if (quiet && running !== null) return running.then(() => refreshGitHubInbox({ quiet }));
 	running ??= (async () => {
 		const app = await nexus();
 		if (app.isErr()) return;
@@ -72,7 +76,7 @@ export function refreshGitHubInbox(): Promise<void> {
 			githubInbox.value = refreshed.value;
 			githubInbox.error = null;
 			githubInbox.retryAt = null;
-			if (previous !== null && previous.fetchedAtEpochMs !== null) await announce(newlyUrgent(previous.view, refreshed.value.view));
+			if (!quiet && previous !== null && previous.fetchedAtEpochMs !== null) await announce(newlyUrgent(previous.view, refreshed.value.view));
 			return;
 		}
 		githubInbox.error = refreshed.error;
