@@ -18,6 +18,8 @@ import { TaskPriority } from '../../domain/task/task-priority';
 import { DurationMinutes } from '../../domain/timetracking/duration-minutes';
 import { nextDescriptionEdit } from './description-edits';
 import type { DescriptionEdit, DescriptionEditsStore } from '../ports/description-edits';
+import type { SyncScope } from '../../domain/project/sync-scope';
+import type { SyncScopeStore } from '../ports/sync-scope';
 import type { ProjectIterationsStore } from '../ports/project-iterations';
 import type { ProjectItemOrderStore } from '../ports/project-item-order';
 import type { GitHubConnectionStore } from '../ports/github-connection-store';
@@ -61,8 +63,8 @@ export type PullError = ValidationError | NotFoundError | StorageError | GitHubE
  *   estimate (if mapped) and priority are reconciled three ways (see
  *   `applyRemote`), and pushing local changes is `PushTaskFields`' job. A
  *   closed issue without a task is not created.
- * - Item that no longer passes the filter (e.g. moved to an excluded column or
- *   reassigned) or that left the Project: its task is removed. It is a
+ * - Item that no longer passes the filter (e.g. moved to an excluded column,
+ *   reassigned or out of the sync scope) or that left the Project: its task is removed. It is a
  *   tombstone: tracked time is kept and comes back if the task comes back. A
  *   task with the timer running is never removed, only updated.
  * - An item that can't be read (odd data from GitHub) is skipped so it
@@ -81,7 +83,8 @@ export class PullGitHubProject {
 		private readonly clock: ClockPort,
 		private readonly itemOrder: ProjectItemOrderStore,
 		private readonly iterations: ProjectIterationsStore,
-		private readonly descriptions: DescriptionEditsStore
+		private readonly descriptions: DescriptionEditsStore,
+		private readonly scopes: SyncScopeStore
 	) {}
 
 	async execute(configId: string): AsyncResult<PullSummary, PullError> {
@@ -107,9 +110,12 @@ export class PullGitHubProject {
 		if (timeStates.isErr()) return err(timeStates.error);
 		const descriptions = await this.descriptions.load(ids);
 		if (descriptions.isErr()) return err(descriptions.error);
+		const scope = await this.scopes.load();
+		if (scope.isErr()) return err(scope.error);
 		const context: PullContext = {
 			config: refreshed.value,
 			viewerLogin: account.value.login,
+			scope: scope.value,
 			runningTaskId: running.value?.taskId.value ?? null,
 			byIssue: new Map(imported.value.flatMap((t) => (t.github === null ? [] : [[issueKey(t.github.issue.repository.slug, t.github.issue.number.value), t] as const]))),
 			references: references.value,
@@ -125,7 +131,7 @@ export class PullGitHubProject {
 			const known = local !== null;
 			// The task with the running timer is kept even if it stops passing the filter; it keeps updating.
 			if (local !== null && local.id.value === context.runningTaskId) return true;
-			const admitted = context.config.admitsForImport(
+			const admitted = context.scope.includes(item.issue.repository) && context.config.admitsForImport(
 				{ assignees: item.issue.assignees, statusOptionId: item.singleSelectValues[context.config.fieldMapping.statusFieldId] ?? null },
 				context.viewerLogin
 			);
@@ -204,7 +210,7 @@ export class PullGitHubProject {
 		const remote = readItem(config, item);
 		if (remote.isErr()) return ok('skipped');
 		const { link, title, statusOptionId } = remote.value;
-		const admitted = config.admitsForImport({ assignees: item.issue.assignees, statusOptionId }, viewerLogin);
+		const admitted = context.scope.includes(item.issue.repository) && config.admitsForImport({ assignees: item.issue.assignees, statusOptionId }, viewerLogin);
 
 		// A task of this Project is already loaded; any other is only looked up if the item would be imported (most aren't).
 		const known = context.byIssue.get(issueKey(item.issue.repository, item.issue.number)) ?? null;
@@ -329,6 +335,7 @@ export class PullGitHubProject {
 type Outcome = 'created' | 'updated' | 'removed' | 'skipped' | 'unchanged';
 
 interface PullContext {
+	readonly scope: SyncScope;
 	readonly config: GitHubProjectConfig;
 	readonly viewerLogin: string;
 	/** Task with the running timer: never removed by a pull. */

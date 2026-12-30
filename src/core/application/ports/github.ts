@@ -158,6 +158,8 @@ export interface RecentPullRequest {
 export interface GitHubPort {
 	viewer(): AsyncResult<GitHubViewer, GitHubError>;
 	listProjects(): AsyncResult<GitHubProjectListing, GitHubError>;
+	/** Logins of the user and their organizations. */
+	viewerOwners(): AsyncResult<readonly string[], GitHubError>;
 	/** Project by owner and number; `null` if it doesn't exist (or GitHub hides it as if it didn't). */
 	findProject(ownerType: 'organization' | 'user', ownerLogin: string, number: number): AsyncResult<GitHubProjectSummary | null, GitHubError>;
 	/**

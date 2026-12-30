@@ -86,6 +86,23 @@ export const settings: Translation<typeof es> = {
 			idleUnavailable: 'This desktop doesn’t report inactivity (it is read from GNOME or the freedesktop ScreenSaver), so Nexus won’t ask.'
 		}
 	},
+	scope: {
+		title: 'What to bring from GitHub',
+		help: 'Issues, PRs and notifications of these organizations, people or repositories, and nothing else. It is kept on this computer only: another one can have a different choice.',
+		everything: 'Everything your token can see.',
+		placeholder: 'organization or owner/repo',
+		label: 'Organization, person or repository',
+		add: 'Add',
+		addTip: 'Add it to the list; nothing changes until you save',
+		suggestionTip: 'Add {owner} to the list',
+		remove: 'Remove {entry}',
+		invalid: '“{entry}” doesn’t look like an organization, a person or a repository (owner/repo).',
+		consequence: 'Tasks left out disappear from Nexus with their logged time kept, and come back if you include them again. Your saved searches aren’t limited.',
+		save: 'Save',
+		saveTip: 'Apply it and sync again',
+		outside: 'outside what you bring',
+		outsideTip: 'Nothing arrives from this repo: it isn’t in “What to bring from GitHub” (GitHub account)'
+	},
 	account: {
 		connection: 'Connection',
 		connectedAs: 'Connected as ',

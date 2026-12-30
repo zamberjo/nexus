@@ -87,6 +87,23 @@ export const settings: Translation<typeof es> = {
 				'Questo desktop non comunica l’inattività (Nexus la legge da GNOME o dallo ScreenSaver di freedesktop): non ti verrà chiesto nulla.'
 		}
 	},
+	scope: {
+		title: 'Cosa portare da GitHub',
+		help: 'Le issue, le PR e le notifiche di queste organizzazioni, persone o repository, e nient’altro. Vale solo su questo computer: su un altro puoi scegliere diversamente.',
+		everything: 'Tutto ciò che vede il tuo token.',
+		placeholder: 'organizzazione o owner/repo',
+		label: 'Organizzazione, persona o repository',
+		add: 'Aggiungi',
+		addTip: 'Aggiungi alla lista; non cambia nulla finché non salvi',
+		suggestionTip: 'Aggiungi {owner} alla lista',
+		remove: 'Togli {entry}',
+		invalid: '«{entry}» non sembra un’organizzazione, una persona o un repository (owner/repo).',
+		consequence: 'Le attività escluse spariscono da Nexus ma il loro tempo resta salvato, e tornano se le includi di nuovo. Le tue ricerche salvate non hanno limiti.',
+		save: 'Salva',
+		saveTip: 'Applica e sincronizza di nuovo',
+		outside: 'fuori da ciò che porti',
+		outsideTip: 'Da questo repo non arriva nulla: non è in «Cosa portare da GitHub» (Account GitHub)'
+	},
 	account: {
 		connection: 'Connessione',
 		connectedAs: 'Account collegato: ',

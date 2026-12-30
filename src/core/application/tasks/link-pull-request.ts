@@ -3,14 +3,20 @@ import type { NotFoundError, StorageError, ValidationError } from '../../shared/
 import { TaskNotLinkedToIssueError } from '../../domain/task/errors';
 import type { TaskRepository } from '../../domain/task/task-repository';
 import type { GitHubError, GitHubPort, RecentPullRequest } from '../ports/github';
+import type { SyncScopeStore } from '../ports/sync-scope';
 import { loadTask } from '../loaders';
 
-/** The user's recent PRs from any repository, to link one to the task. */
+/** The user's recent PRs from any repository in the sync scope, to link one to the task. */
 export class ListRecentPullRequests {
-	constructor(private readonly github: GitHubPort) {}
+	constructor(
+		private readonly github: GitHubPort,
+		private readonly scopes: SyncScopeStore
+	) {}
 
-	execute(): AsyncResult<readonly RecentPullRequest[], GitHubError> {
-		return this.github.recentPullRequests();
+	async execute(): AsyncResult<readonly RecentPullRequest[], GitHubError | StorageError> {
+		const scope = await this.scopes.load();
+		if (scope.isErr()) return err(scope.error);
+		return (await this.github.recentPullRequests()).map((prs) => prs.filter((pr) => scope.value.includes(pr.repository)));
 	}
 }
 

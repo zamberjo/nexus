@@ -7,6 +7,7 @@
 	import { settingsSection } from '#ui/settings-sections';
 	import { setTheme, theme } from '#ui/theme.svelte';
 	import GitHubAccountSettings from '#ui/components/GitHubAccountSettings.svelte';
+	import SyncScopeSettings from '#ui/components/SyncScopeSettings.svelte';
 	import GitHubProjects from '#ui/components/GitHubProjects.svelte';
 	import PreferencesSettings from '#ui/components/PreferencesSettings.svelte';
 	import DeepWorkSettings from '#ui/components/DeepWorkSettings.svelte';
@@ -84,6 +85,7 @@
 		<FixedBlocksSettings />
 	{:else if section.id === 'cuenta'}
 		<GitHubAccountSettings />
+		<SyncScopeSettings />
 	{:else if section.id === 'projects'}
 		{#if connection?.status === 'connected'}
 			<GitHubProjects />

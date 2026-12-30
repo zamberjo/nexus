@@ -87,6 +87,23 @@ export const settings: Translation<typeof es> = {
 				'Este ambiente de trabalho não comunica a inatividade (lê-se do GNOME ou do ScreenSaver do freedesktop): não será feita a pergunta.'
 		}
 	},
+	scope: {
+		title: 'O que trazer do GitHub',
+		help: 'As issues, os PRs e as notificações destas organizações, pessoas ou repositórios, e mais nada. Fica guardado só neste computador: noutro pode escolher de forma diferente.',
+		everything: 'Tudo o que o seu token vê.',
+		placeholder: 'organização ou owner/repo',
+		label: 'Organização, pessoa ou repositório',
+		add: 'Adicionar',
+		addTip: 'Adicionar à lista; nada muda até guardar',
+		suggestionTip: 'Adicionar {owner} à lista',
+		remove: 'Remover {entry}',
+		invalid: '«{entry}» não parece uma organização, uma pessoa nem um repositório (owner/repo).',
+		consequence: 'As tarefas que ficarem de fora desaparecem do Nexus com o tempo guardado e voltam se as incluir outra vez. As suas pesquisas guardadas não são limitadas.',
+		save: 'Guardar',
+		saveTip: 'Aplicar e voltar a sincronizar',
+		outside: 'fora do que traz',
+		outsideTip: 'Não chega nada deste repositório: não está em «O que trazer do GitHub» (Conta do GitHub)'
+	},
 	account: {
 		connection: 'Ligação',
 		connectedAs: 'Conta ligada: ',

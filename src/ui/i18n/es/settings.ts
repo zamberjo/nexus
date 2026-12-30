@@ -84,6 +84,23 @@ export const settings = {
 				'Este escritorio no informa de la inactividad (se lee de GNOME o del ScreenSaver de freedesktop): no se preguntará.'
 		}
 	},
+	scope: {
+		title: 'Qué traer de GitHub',
+		help: 'Las issues, PRs y notificaciones de estas organizaciones, personas o repositorios, y nada más. Se guarda solo en este equipo: en otro puedes elegir distinto.',
+		everything: 'Todo lo que ve tu token.',
+		placeholder: 'organización u owner/repo',
+		label: 'Organización, persona o repositorio',
+		add: 'Añadir',
+		addTip: 'Añadirlo a la lista; no cambia nada hasta guardar',
+		suggestionTip: 'Añadir {owner} a la lista',
+		remove: 'Quitar {entry}',
+		invalid: '«{entry}» no parece una organización, una persona ni un repositorio (owner/repo).',
+		consequence: 'Las tareas que queden fuera desaparecen de Nexus con su tiempo guardado, y vuelven si las incluyes otra vez. Tus búsquedas guardadas no se limitan.',
+		save: 'Guardar',
+		saveTip: 'Aplicarlo y volver a sincronizar',
+		outside: 'fuera de lo que traes',
+		outsideTip: 'No llega nada de este repo: no está en «Qué traer de GitHub» (Cuenta de GitHub)'
+	},
 	account: {
 		connection: 'Conexión',
 		connectedAs: 'Conectado como ',

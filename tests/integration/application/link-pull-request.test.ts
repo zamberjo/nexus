@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { LinkPullRequestToTask, ListRecentPullRequests } from '#core/application/tasks/link-pull-request';
+import { SqliteSyncScope } from '#infrastructure/settings/sqlite-sync-scope';
 import { GraphQLGitHubAdapter } from '#infrastructure/github/graphql-github-adapter';
 import { FakeGitHub } from '../../support/fake-github';
 import { FetchGraphQLTransport, InMemoryKeychain } from '../../support/in-memory-keychain';
@@ -31,7 +32,7 @@ beforeEach(async () => {
 	unwrap(await app.tasks.create(aTask({ id: 'gh', github: GITHUB_IN_PROJECT })));
 	unwrap(await app.tasks.create(aTask({ id: 'local' })));
 	const adapter = new GraphQLGitHubAdapter(new FetchGraphQLTransport(github.url, keychain));
-	list = new ListRecentPullRequests(adapter);
+	list = new ListRecentPullRequests(adapter, new SqliteSyncScope(app.db, app.clock));
 	link = new LinkPullRequestToTask(app.tasks, adapter);
 });
 afterEach(() => github.stop());

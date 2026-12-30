@@ -87,6 +87,8 @@ import type { AppUpdatesPort } from '#core/application/ports/app-updates';
 import { CheckForUpdate, InstallUpdate } from '#core/application/updates/check-for-update';
 import { SqliteUserPreferences } from '../settings/sqlite-user-preferences';
 import { SqliteTimeSyncState } from '../persistence/sqlite/sqlite-time-sync-state';
+import { SqliteSyncScope } from '../settings/sqlite-sync-scope';
+import { ChangeSyncScope, GetSyncScope, SuggestScopeOwners } from '#core/application/github/sync-scope';
 import { SqliteDescriptionEdits } from '../persistence/sqlite/sqlite-description-edits';
 import { ListDescriptionChanges, MarkDescriptionSeen } from '#core/application/github/description-edits';
 import { SqliteRemoteFields } from '../persistence/sqlite/sqlite-remote-fields';
@@ -144,7 +146,8 @@ function wire({ db, clock, ids, credentials, graphql, browser, idle, updates }: 
 	const appearance = new SqliteAppearanceSettings(db, clock);
 	const savedViews = new SqliteSavedViews(db, clock);
 	const preferences = new SqliteUserPreferences(db, clock);
-	const getInbox = new GetGitHubInbox(inboxSnapshots, inboxTriage, githubAccount, preferences, clock);
+	const syncScope = new SqliteSyncScope(db, clock);
+	const getInbox = new GetGitHubInbox(inboxSnapshots, inboxTriage, githubAccount, preferences, syncScope, clock);
 	const startTimer = new StartTimer(tasks, timeEntries, ids, clock, projectConfigs);
 	const stopTimer = new StopTimer(timeEntries, clock);
 	const logManual = new LogManualTime(tasks, timeEntries, ids, clock);
@@ -153,7 +156,7 @@ function wire({ db, clock, ids, credentials, graphql, browser, idle, updates }: 
 	const remoteFields = new SqliteRemoteFields(db);
 	const descriptionEdits = new SqliteDescriptionEdits(db);
 	const syncProject = new SyncGitHubProject(
-		new PullGitHubProject(github, projectConfigs, tasks, timeEntries, factory, timeSync, remoteFields, githubAccount, clock, itemOrder, iterations, descriptionEdits),
+		new PullGitHubProject(github, projectConfigs, tasks, timeEntries, factory, timeSync, remoteFields, githubAccount, clock, itemOrder, iterations, descriptionEdits, syncScope),
 		new PushTaskFields(github, projectConfigs, tasks, remoteFields, clock),
 		new PushTimeSpent(github, projectConfigs, tasks, timeEntries, timeSync, clock)
 	);
@@ -172,7 +175,7 @@ function wire({ db, clock, ids, credentials, graphql, browser, idle, updates }: 
 			openOnGitHub: new OpenOnGitHub(tasks, browser),
 			conversation: new GetIssueConversation(tasks, github),
 			descriptionChanges: { list: new ListDescriptionChanges(descriptionEdits), markSeen: new MarkDescriptionSeen(descriptionEdits) },
-			recentPullRequests: new ListRecentPullRequests(github),
+			recentPullRequests: new ListRecentPullRequests(github, syncScope),
 			linkPullRequest: new LinkPullRequestToTask(tasks, github),
 			complete: new CompleteTask(tasks, timeEntries, clock, projectConfigs),
 			reopen: new ReopenTask(tasks, clock, projectConfigs),
@@ -224,7 +227,7 @@ function wire({ db, clock, ids, credentials, graphql, browser, idle, updates }: 
 		resetAllData: new ResetAllData(new SqliteLocalData(db), credentials),
 		inbox: {
 			get: getInbox,
-			refresh: new RefreshGitHubInbox(githubInbox, githubAccount, followedRepos, inboxSnapshots, inboxTriage, getInbox, clock),
+			refresh: new RefreshGitHubInbox(githubInbox, githubAccount, followedRepos, inboxSnapshots, inboxTriage, getInbox, syncScope, clock),
 			triage: new TriageInboxItems(githubInbox, inboxSnapshots, inboxTriage, clock),
 			conversation: new GetGitHubConversation(github),
 			comment: new CommentOnGitHub(githubInbox),
@@ -240,8 +243,9 @@ function wire({ db, clock, ids, credentials, graphql, browser, idle, updates }: 
 			connection: new GetGitHubConnection(credentials, githubAccount),
 			connect: new ConnectGitHub(credentials, github, githubAccount, clock),
 			disconnect: new DisconnectGitHub(credentials, githubAccount),
+			scope: { get: new GetSyncScope(syncScope), change: new ChangeSyncScope(syncScope), suggestions: new SuggestScopeOwners(github, inboxSnapshots) },
 			projects: {
-				available: new ListGitHubProjects(github),
+				available: new ListGitHubProjects(github, syncScope),
 				findByUrl: new FindGitHubProjectByUrl(github),
 				fields: new GetGitHubProjectFields(github),
 				add: new AddGitHubProject(github, projectConfigs, ids, clock),

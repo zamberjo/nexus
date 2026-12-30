@@ -4,6 +4,7 @@ import type { ClockPort } from '../../shared/clock';
 import type { IdGeneratorPort } from '../../shared/id-generator';
 import type { GitHubError, GitHubIssueConversation, GitHubPort } from '../ports/github';
 import type { GitHubConnectionStore } from '../ports/github-connection-store';
+import type { SyncScopeStore } from '../ports/sync-scope';
 import type { UserPreferencesPort } from '../ports/user-preferences';
 import {
 	FOLLOW_LEVELS,
@@ -45,16 +46,19 @@ export class GetGitHubInbox {
 		private readonly triage: InboxTriageRepository,
 		private readonly connection: GitHubConnectionStore,
 		private readonly preferences: UserPreferencesPort,
+		private readonly scopes: SyncScopeStore,
 		private readonly clock: ClockPort
 	) {}
 
 	async execute(): AsyncResult<GitHubInbox, StorageError> {
-		const [snapshot, states, account, preferences] = await Promise.all([this.snapshots.load(), this.triage.all(), this.connection.load(), this.preferences.load()]);
+		const [snapshot, states, account, preferences, scope] = await Promise.all([this.snapshots.load(), this.triage.all(), this.connection.load(), this.preferences.load(), this.scopes.load()]);
 		if (snapshot.isErr()) return err(snapshot.error);
 		if (states.isErr()) return err(states.error);
 		if (account.isErr()) return err(account.error);
 		if (preferences.isErr()) return err(preferences.error);
-		const downloaded = snapshot.value?.items ?? [];
+		if (scope.isErr()) return err(scope.error);
+		// Also here, so that a narrower scope applies without waiting for a download.
+		const downloaded = (snapshot.value?.items ?? []).filter((i) => scope.value.includes(i.repository));
 		const items = preferences.value.hideOthersDrafts && account.value !== null ? withoutOthersDrafts(downloaded, account.value.login) : downloaded;
 		const view = buildInboxView(items, states.value, this.clock.now().epochMs, this.clock.dayBounds(this.clock.today()).start.epochMs);
 		return ok({ view, fetchedAtEpochMs: snapshot.value?.fetchedAtEpochMs ?? null, notificationsAvailable: snapshot.value?.notificationsAvailable ?? true });
@@ -62,7 +66,8 @@ export class GetGitHubInbox {
 }
 
 /**
- * Downloads from GitHub what needs your attention: review requests, mentions,
+ * Downloads from GitHub, within the sync scope, what needs your attention:
+ * review requests, mentions,
  * assignments, your open PRs, notifications (if the token allows) and activity
  * in watched repos. Stores it as a snapshot for offline use and, along the way,
  * mirrors to GitHub what was left pending (done or muted while offline).
@@ -75,6 +80,7 @@ export class RefreshGitHubInbox {
 		private readonly snapshots: InboxSnapshotStore,
 		private readonly triage: InboxTriageRepository,
 		private readonly inbox: GetGitHubInbox,
+		private readonly scopes: SyncScopeStore,
 		private readonly clock: ClockPort
 	) {}
 
@@ -84,10 +90,12 @@ export class RefreshGitHubInbox {
 		if (account.value === null) return err(new GitHubNotConnectedError());
 		const follows = await this.follows.all();
 		if (follows.isErr()) return err(follows.error);
+		const scope = await this.scopes.load();
+		if (scope.isErr()) return err(scope.error);
 		const now = this.clock.now().epochMs;
 		const mentionsSince = isoDay(now - MENTIONS_WINDOW_MS);
 		const recentSince = isoDay(now - RECENT_WINDOW_MS);
-		const search = async (query: string) => (await this.github.search(query, PAGE)).map((page) => page.items);
+		const search = async (query: string) => (await this.github.search(query + scope.value.searchQualifiers, PAGE)).map((page) => page.items);
 
 		const [reviewRequested, mentions, assigned, mine, notifications] = await Promise.all([
 			search('is:pr is:open archived:false review-requested:@me'),
@@ -99,7 +107,7 @@ export class RefreshGitHubInbox {
 		for (const r of [reviewRequested, mentions, assigned, mine, notifications]) if (r.isErr()) return err(r.error);
 
 		const activity: FollowedActivity[] = [];
-		for (const follow of follows.value) {
+		for (const follow of follows.value.filter((f) => scope.value.includes(f.repository))) {
 			const got = await this.activityOf(follow, now - RECENT_WINDOW_MS, recentSince);
 			if (got.isErr()) return err(got.error);
 			activity.push(got.value);
@@ -113,7 +121,8 @@ export class RefreshGitHubInbox {
 			mine: mine.unwrapOr([]),
 			notifications: notifications.unwrapOr(null),
 			follows: activity
-		});
+			// Notifications can't be asked for by owner.
+		}).filter((i) => scope.value.includes(i.repository));
 		const snapshot: InboxSnapshot = { fetchedAtEpochMs: now, items, notificationsAvailable: notifications.unwrapOr(null) !== null };
 		const saved = await this.snapshots.save(snapshot);
 		if (saved.isErr()) return err(saved.error);

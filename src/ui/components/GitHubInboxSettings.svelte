@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Bookmark, CircleCheck, Folder, Pencil, Plus, Trash2, X } from '@lucide/svelte';
 	import type { FollowLevel, FollowedRepository, SavedSearch } from '#core/application/ports/github-inbox';
+	import { SyncScope } from '#core/domain/project/sync-scope';
 	import { nexus } from '../nexus';
 	import { errorMessage } from '../error-message';
 	import { dataVersion, notifyDataChanged } from '../data-version.svelte';
@@ -22,6 +23,7 @@
 
 	const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
 
+	let scope = $state<SyncScope>(SyncScope.EVERYTHING);
 	let follows = $state<readonly FollowedRepository[]>([]);
 	let searches = $state<readonly SavedSearch[]>([]);
 	let newRepo = $state('');
@@ -38,6 +40,8 @@
 			if (app.isErr()) return;
 			const [f, s] = await Promise.all([app.value.inbox.follows.list.execute(), app.value.inbox.searches.list.execute()]);
 			if (f.isOk()) follows = f.value;
+			const limits = await app.value.github.scope.get.execute();
+			if (limits.isOk()) scope = limits.value;
 			if (s.isOk()) searches = s.value;
 		})();
 	});
@@ -135,7 +139,7 @@
 		{#each follows as f (f.repository)}
 			<div class="flex items-center gap-3 border-b border-border px-[18px] py-[11px]" data-testid="follow-row" data-repo={f.repository}>
 				<span class="inline-flex size-7 flex-none items-center justify-center rounded-md bg-hover"><Folder size={15} strokeWidth={1.75} aria-hidden="true" /></span>
-				<span class="num min-w-0 flex-1 truncate text-[12.5px] font-semibold">{f.repository}</span>
+				<span class="num min-w-0 flex-1 truncate text-[12.5px] font-semibold">{f.repository}{#if !scope.includes(f.repository)}<span class="ml-2 font-sans text-xs font-normal text-text-3" data-tip={t('settings.scope.outsideTip')} data-testid="follow-outside">{t('settings.scope.outside')}</span>{/if}</span>
 				<div class="inline-flex gap-0.5 rounded-lg border border-border bg-bg p-0.5" role="radiogroup" aria-label={t('settings.inbox.follows.levelLabel', { repo: f.repository })}>
 					{#each LEVELS as level (level.value)}
 						<button
