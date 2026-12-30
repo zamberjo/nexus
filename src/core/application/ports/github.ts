@@ -107,6 +107,9 @@ export interface GitHubProjectItem {
 	readonly detailed: boolean;
 }
 
+/** `other` is a reason GitHub may add later. */
+export type HiddenCommentReason = 'resolved' | 'outdated' | 'off-topic' | 'duplicate' | 'spam' | 'abuse' | 'low-quality' | 'other';
+
 /** A comment (or the description) of an issue, already rendered to HTML by GitHub. */
 export interface GitHubComment {
 	readonly author: string | null;
@@ -123,6 +126,8 @@ export interface GitHubComment {
 	readonly kind: 'comment' | 'review' | 'review_comment';
 	readonly reviewState: 'approved' | 'changes_requested' | 'commented' | 'dismissed' | null;
 	readonly path: string | null;
+	/** Why it is folded on GitHub: someone hid it, or its review thread is resolved or outdated. */
+	readonly hidden: HiddenCommentReason | null;
 }
 
 /** Description and comments of an issue or PR. */

@@ -68,8 +68,8 @@ export interface FakeIssue {
 	/** Description already in HTML (like GitHub's `bodyHTML`) and its markdown (`body`). */
 	readonly bodyHtml?: string;
 	readonly body?: string;
-	/** Comment thread, in HTML and in markdown. */
-	readonly thread?: readonly { readonly author: string; readonly createdAt: string; readonly bodyHtml: string; readonly body?: string }[];
+	/** Comment thread, in HTML and in markdown. `minimized`: the reason it was hidden for. */
+	readonly thread?: readonly { readonly author: string; readonly createdAt: string; readonly bodyHtml: string; readonly body?: string; readonly minimized?: string }[];
 }
 
 /** Project item: an issue, a draft, a PR or `null` (content the token can't see). */
@@ -116,11 +116,11 @@ export interface FakeSearchItem {
 		readonly createdAt: string;
 		readonly bodyHtml: string;
 		readonly body?: string;
-		readonly comments?: readonly { readonly path: string; readonly bodyHtml: string; readonly body?: string }[];
+		readonly comments?: readonly { readonly path: string; readonly bodyHtml: string; readonly body?: string; readonly thread?: 'resolved' | 'outdated' }[];
 	}[];
 	readonly bodyHtml?: string;
 	readonly body?: string;
-	readonly thread?: readonly { readonly author: string; readonly createdAt: string; readonly bodyHtml: string; readonly body?: string }[];
+	readonly thread?: readonly { readonly author: string; readonly createdAt: string; readonly bodyHtml: string; readonly body?: string; readonly minimized?: string }[];
 }
 
 /** A `GET /notifications` thread, shaped like the REST API. */
@@ -472,12 +472,23 @@ export class FakeGitHub {
 									createdAt: c.createdAt,
 									bodyHTML: c.bodyHtml,
 									body: c.body ?? '',
+									isMinimized: c.minimized !== undefined,
+									minimizedReason: c.minimized ?? null,
 									author: { login: c.author }
 								}))
 							},
 							// Only PRs from the searches carry reviews.
 							...(searched?.type === 'PullRequest'
 								? {
+										reviewThreads: {
+											nodes: (searched.reviews ?? []).flatMap((r, i) =>
+												(r.comments ?? []).map((c, j) => ({
+													isResolved: c.thread === 'resolved',
+													isOutdated: c.thread === 'outdated',
+													comments: { nodes: [{ url: `https://github.com/${searched.repository}/pull/${searched.number}#discussion_r${i * 100 + j + 1}` }] }
+												}))
+											)
+										},
 										reviews: {
 											totalCount: searched.reviews?.length ?? 0,
 											nodes: (searched.reviews ?? []).map((r, i) => ({

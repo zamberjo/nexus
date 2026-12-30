@@ -22,7 +22,8 @@ const issue: FakeProjectItem = {
 		].join(''),
 		thread: [
 			{ author: 'marta-r', createdAt: '2026-12-01T10:00:00Z', bodyHtml: '<p>¿Lo hacemos <em>hoy</em>?</p>' },
-			{ author: 'octo-nexus', createdAt: '2026-12-01T11:30:00Z', bodyHtml: '<pre><code>SELECT 1;</code></pre>' }
+			{ author: 'octo-nexus', createdAt: '2026-12-01T11:30:00Z', bodyHtml: '<pre><code>SELECT 1;</code></pre>' },
+			{ author: 'jlopez', createdAt: '2026-12-01T12:00:00Z', bodyHtml: '<p>Ya está hablado</p>', minimized: 'resolved' }
 		]
 	},
 	values: { PVTSSF_status: 'opt_todo', PVTF_estimate: 1 }
@@ -78,10 +79,19 @@ describe('Detail: description, comments and total time', () => {
 	});
 
 	it('comments show with their author and formatting', async () => {
-		await expect(byTestId('detail-comment-count')).toHaveText('2');
-		expect(await textsOf('comment-author')).toEqual(['marta-r', 'octo-nexus']);
+		await expect(byTestId('detail-comment-count')).toHaveText('3');
+		expect(await textsOf('comment-author')).toEqual(['marta-r', 'octo-nexus', 'jlopez']);
 		await expect((await allByTestId('comment-body'))[0]!.$('em')).toHaveText('hoy');
 		await expect((await allByTestId('comment-body'))[1]!.$('pre code')).toHaveText('SELECT 1;');
+	});
+
+	it('a comment hidden on GitHub starts folded, with the reason, and can be read', async () => {
+		await expect(allByTestId('comment-body')).toBeElementsArrayOfSize(2);
+		await expect(byTestId('comment-hidden')).toHaveText('Oculto: resuelto');
+		await byTestId('comment-hidden').click();
+		await expect((await allByTestId('comment-body'))[2]!).toHaveText('Ya está hablado');
+		await byTestId('comment-hidden').click();
+		await expect(allByTestId('comment-body')).toBeElementsArrayOfSize(2);
 	});
 
 	it('a GitHub link in the text opens in the browser', async () => {

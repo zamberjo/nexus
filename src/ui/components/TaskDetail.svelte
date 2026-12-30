@@ -62,6 +62,7 @@
 	import LabelChip from './LabelChip.svelte';
 	import Avatar from './Avatar.svelte';
 	import DatePicker from './DatePicker.svelte';
+	import CommentBody from './CommentBody.svelte';
 	import GitHubMarkdown from './GitHubMarkdown.svelte';
 	import type { GitHubIssueConversation, RecentPullRequest } from '#core/application/ports/github';
 	import { PR_STATE_LABEL } from '../tones';
@@ -668,7 +669,7 @@
 										>
 									{/if}
 								</p>
-								<GitHubMarkdown html={comment.bodyHtml} testId="comment-body" />
+								<CommentBody {comment} testId="comment-body" />
 							</div>
 						</li>
 					{:else}

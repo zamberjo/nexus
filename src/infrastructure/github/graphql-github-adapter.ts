@@ -1,7 +1,7 @@
 import type { ProjectIteration } from '#core/application/ports/project-iterations';
 import { combineAll, err, ok, type AsyncResult, type Result } from '#core/shared/result';
 import { GitHubApiError } from '#core/shared/errors';
-import type { GitHubComment, GitHubError, GitHubIssueConversation, GitHubPort, GitHubProjectFields, GitHubProjectItem, GitHubProjectListing, GitHubProjectSummary, GitHubPullRequest, GitHubSelectOption, GitHubViewer, RecentPullRequest } from '#core/application/ports/github';
+import type { GitHubComment, GitHubError, GitHubIssueConversation, GitHubPort, GitHubProjectFields, GitHubProjectItem, GitHubProjectListing, GitHubProjectSummary, GitHubPullRequest, GitHubSelectOption, GitHubViewer, HiddenCommentReason, RecentPullRequest } from '#core/application/ports/github';
 import type { PullRequestState } from '#core/domain/task/linked-pull-request';
 import type { GraphQLTransport } from './graphql-transport';
 
@@ -57,7 +57,7 @@ const ISSUE_CONVERSATION_QUERY = `query IssueConversation($id: ID!) {
       author { login }
       comments(last: 30) {
         totalCount
-        nodes { url createdAt bodyHTML body author { login } }
+        nodes { url createdAt bodyHTML body isMinimized minimizedReason author { login } }
       }
     }
     ... on PullRequest {
@@ -65,15 +65,16 @@ const ISSUE_CONVERSATION_QUERY = `query IssueConversation($id: ID!) {
       author { login }
       comments(last: 30) {
         totalCount
-        nodes { url createdAt bodyHTML body author { login } }
+        nodes { url createdAt bodyHTML body isMinimized minimizedReason author { login } }
       }
       reviews(last: 20) {
         totalCount
         nodes {
-          url createdAt bodyHTML body state author { login }
-          comments(first: 20) { nodes { url createdAt bodyHTML body path author { login } } }
+          url createdAt bodyHTML body state isMinimized minimizedReason author { login }
+          comments(first: 20) { nodes { url createdAt bodyHTML body path isMinimized minimizedReason author { login } } }
         }
       }
+      reviewThreads(last: 50) { nodes { isResolved isOutdated comments(first: 20) { nodes { url } } } }
     }
   }
 }`;
@@ -445,12 +446,13 @@ export class GraphQLGitHubAdapter implements GitHubPort {
 			const comments = nodes(field(node, 'comments')).map(toComment).filter((c): c is GitHubComment => c !== null);
 			const total = field(field(node, 'comments'), 'totalCount');
 			// On a PR, reviews (with their decision) and their code comments, interleaved in order with the rest.
+			const threads = threadStates(field(node, 'reviewThreads'));
 			const reviews = nodes(field(node, 'reviews')).flatMap((r) => {
 				const review = toComment(r);
 				const inline = nodes(field(r, 'comments'))
 					.map(toComment)
 					.filter((c): c is GitHubComment => c !== null)
-					.map((c): GitHubComment => ({ ...c, kind: 'review_comment' }));
+					.map((c): GitHubComment => ({ ...c, kind: 'review_comment', hidden: c.hidden ?? threads.get(c.url) ?? null }));
 				const state = REVIEW_STATE[String(field(r, 'state'))] ?? null;
 				// A "commented" review with no text only groups code comments: it is not shown on its own.
 				const keep = review !== null && (review.markdown.trim() !== '' || (state !== null && state !== 'commented'));
@@ -740,8 +742,27 @@ function toComment(node: unknown): GitHubComment | null {
 		url,
 		kind: 'comment',
 		reviewState: null,
-		path: typeof path === 'string' ? path : null
+		path: typeof path === 'string' ? path : null,
+		hidden: field(node, 'isMinimized') === true ? hiddenReason(field(node, 'minimizedReason')) : null
 	};
+}
+
+const HIDDEN_REASONS: readonly HiddenCommentReason[] = ['resolved', 'outdated', 'off-topic', 'duplicate', 'spam', 'abuse', 'low-quality'];
+
+function hiddenReason(reason: unknown): HiddenCommentReason {
+	const name = String(reason).toLowerCase().replace('_', '-');
+	return HIDDEN_REASONS.find((r) => r === name) ?? 'other';
+}
+
+/** Resolved or outdated review threads, by the URL of each of their comments. */
+function threadStates(threads: unknown): Map<string, HiddenCommentReason> {
+	const states = new Map<string, HiddenCommentReason>();
+	for (const thread of nodes(threads)) {
+		const state = field(thread, 'isResolved') === true ? 'resolved' : field(thread, 'isOutdated') === true ? 'outdated' : null;
+		if (state === null) continue;
+		for (const comment of nodes(field(thread, 'comments'))) states.set(String(field(comment, 'url')), state);
+	}
+	return states;
 }
 
 /** A field value as text: the option, the number (without trailing decimals), the text, the date or the iteration. */
