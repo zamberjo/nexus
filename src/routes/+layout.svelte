@@ -10,6 +10,7 @@
 	import { WifiOff, Bell, Plus, Gauge, Bookmark, Inbox as InboxIcon, X, CalendarDays, KanbanSquare, PanelLeftClose, PanelLeftOpen, Search, Settings, CircleCheck, Download, RefreshCw, TriangleAlert, CalendarRange } from '@lucide/svelte';
 	import type { GitHubProjectConfig } from '#core/domain/project/github-project-config';
 	import type { GitHubConnection } from '#core/application/github/github-connection';
+	import { loadDescriptionChanges } from '#ui/description-changes.svelte';
 	import { startAutoSync } from '#ui/auto-sync';
 	import { syncAllProjects, syncStatus } from '#ui/sync-status.svelte';
 	import { loadPreferences } from '#ui/preferences.svelte';
@@ -122,6 +123,7 @@
 	// Sidebar Projects and account; reread when data changes.
 	$effect(() => {
 		void dataVersion.value;
+		void loadDescriptionChanges();
 		void (async () => {
 			const app = await nexus();
 			if (app.isErr()) return;

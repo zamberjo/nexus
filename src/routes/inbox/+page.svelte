@@ -45,6 +45,7 @@
 	import ChecksBadge from '#ui/components/ChecksBadge.svelte';
 	import LabelChip from '#ui/components/LabelChip.svelte';
 	import Avatar from '#ui/components/Avatar.svelte';
+	import DescriptionChanged from '#ui/components/DescriptionChanged.svelte';
 	import PrBadge from '#ui/components/PrBadge.svelte';
 	import PriorityGlyph from '#ui/components/PriorityGlyph.svelte';
 	import DensityToggle from '#ui/components/DensityToggle.svelte';
@@ -500,6 +501,7 @@
 											<div class="flex min-w-0 items-center gap-2">
 												<PriorityGlyph level={task.priority.level} name={priorityName(task, inbox?.projects ?? [])} onlyHigh />
 												<a href={taskHref(task.id.value)} class="truncate text-[15px] leading-[22px] font-medium tracking-[-0.005em] hover:underline {task.isCompleted ? 'text-text-3 line-through' : ''}" data-tip={t('inbox.openDetailTip', { title: task.title.value })} data-testid="inbox-title">{task.title.value}</a>
+												<DescriptionChanged taskId={task.id.value} />
 											</div>
 											<div class="flex min-w-0 items-center gap-2 overflow-hidden text-xs whitespace-nowrap text-text-3" data-testid="inbox-line2">
 												<span class="num flex-none text-[11.5px]">{task.github?.issue.toString() ?? t('inbox.local')}</span>
@@ -541,6 +543,7 @@
 										<span class="flex w-[34px] flex-none"><PriorityGlyph level={task.priority.level} name={priorityName(task, inbox?.projects ?? [])} /></span>
 										<span class="num w-[108px] flex-none truncate text-[11.5px] text-text-3">{task.github?.issue.toString() ?? t('inbox.local')}</span>
 										<a href={taskHref(task.id.value)} class="min-w-0 flex-1 truncate font-medium hover:underline {task.isCompleted ? 'text-text-3 line-through' : ''}" data-tip={t('inbox.openDetailTip', { title: task.title.value })} data-testid="inbox-title">{task.title.value}</a>
+										<DescriptionChanged taskId={task.id.value} />
 										{#if task.details.labels.length > 0}
 											<span class="flex flex-none items-center gap-1">{#each task.details.labels.slice(0, 3) as label (label.name)}<LabelChip {label} />{/each}</span>
 										{/if}

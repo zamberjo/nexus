@@ -84,6 +84,9 @@ export interface GitHubProjectIssue {
 	readonly assignees: readonly string[];
 	readonly labels: readonly { readonly name: string; readonly color: string }[];
 	readonly commentCount: number;
+	/** Last time the description was edited after creating the issue; `null` if never. */
+	readonly descriptionEditedAtEpochMs: number | null;
+	readonly descriptionEditor: string | null;
 	readonly pullRequests: readonly GitHubPullRequest[];
 }
 

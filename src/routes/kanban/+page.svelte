@@ -23,6 +23,7 @@
 	import { fieldChips } from '#ui/project-fields';
 	import { Instant } from '#core/shared/time';
 	import { openTask, taskHref } from '#ui/drawer';
+	import DescriptionChanged from '#ui/components/DescriptionChanged.svelte';
 	import PrBadge from '#ui/components/PrBadge.svelte';
 	import ChecksBadge from '#ui/components/ChecksBadge.svelte';
 	import LabelChip from '#ui/components/LabelChip.svelte';
@@ -243,6 +244,7 @@
 	>
 		<div class="flex min-h-5 items-center gap-1.5">
 			<span class="num min-w-0 flex-1 truncate text-[11.5px] text-text-3">{task.github?.issue.toString() ?? t('kanban.card.local')}</span>
+			<DescriptionChanged taskId={task.id.value} />
 			<PriorityGlyph level={task.priority.level} name={priorityName(task, board?.projects ?? [])} />
 			{#if timer.running?.taskId === task.id.value}<span class="size-[7px] flex-none rounded-full bg-ok" data-tip={t('kanban.card.running')} data-testid="kanban-card-running"></span>{/if}
 			{#if task.details.assignees.length > 0}

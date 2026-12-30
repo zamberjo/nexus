@@ -24,7 +24,7 @@ export interface TrayLabels {
 
 /** Opción del menú elegida: pausar, reanudar, completar la tarea en marcha o arrancar una del plan. */
 export interface TrayAction {
-	readonly kind: 'pause' | 'resume' | 'complete' | 'start' | 'inbox';
+	readonly kind: 'pause' | 'resume' | 'complete' | 'start' | 'inbox' | 'detail';
 	readonly taskId: string | null;
 }
 

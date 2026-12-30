@@ -267,7 +267,7 @@ fn show_window(app: &AppHandle) {
 }
 
 pub fn handle(app: &AppHandle, id: &str) {
-    if id == "inbox" {
+    if id == "inbox" || id.starts_with("detail:") {
         show_window(app);
     }
     match id {
