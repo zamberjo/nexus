@@ -51,7 +51,7 @@ export const kanban: Translation<typeof es> = {
 		openTip: '{title} · open the detail',
 		sprint: 'Sprint',
 		domain: 'Domain',
-		comments: '{count} comments',
+		comments: '{count} {count|comment|comments}',
 		moveLeftTip: 'Move to the previous column; GitHub is updated on sync (Alt ←)',
 		moveLeft: 'Move to the previous column',
 		moveRightTip: 'Move to the next column; GitHub is updated on sync (Alt →)',

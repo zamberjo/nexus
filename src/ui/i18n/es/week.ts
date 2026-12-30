@@ -24,7 +24,7 @@ export const week = {
 	remove: 'Quitar de este día',
 	removeTip: 'Quitar de este día (P)',
 	unplanned: 'Sin planificar',
-	unplannedCount: '{count} tareas abiertas sin día en este periodo',
+	unplannedCount: '{count} {count|tarea abierta|tareas abiertas} sin día en este periodo',
 	searchPlaceholder: 'Buscar tarea…',
 	searchAria: 'Buscar entre las tareas sin planificar',
 	onlySprint: 'Solo las de {sprint}',

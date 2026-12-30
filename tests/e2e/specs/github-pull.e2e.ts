@@ -84,7 +84,7 @@ describe('Syncing the issues of a Project', () => {
 		);
 		await openSettings('projects');
 		await byTestId('project-sync').click();
-		await expect(byTestId('project-sync-result')).toHaveText('0 nuevas · 1 actualizadas · 1 quitadas · 2 fuera del filtro');
+		await expect(byTestId('project-sync-result')).toHaveText('0 nuevas · 1 actualizada · 1 quitada · 2 fuera del filtro');
 
 		await byTestId('nav-home').click();
 		await expect($$('[data-testid="task-row"]')).toBeElementsArrayOfSize(1);
@@ -96,7 +96,7 @@ describe('Syncing the issues of a Project', () => {
 		fakeGitHub().updateItem('PVTI_1', () => issue(1, 'Arreglar login', 'opt_todo'));
 		await openSettings('projects');
 		await byTestId('project-sync').click();
-		await expect(byTestId('project-sync-result')).toHaveText('1 nuevas · 0 actualizadas · 0 quitadas · 2 fuera del filtro');
+		await expect(byTestId('project-sync-result')).toHaveText('1 nueva · 0 actualizadas · 0 quitadas · 2 fuera del filtro');
 		await byTestId('nav-home').click();
 		await expect($$('[data-testid="task-row"]')).toBeElementsArrayOfSize(2);
 		expect(await texts('task-issue')).toEqual(['acme/api#1', 'acme/api#4']);
@@ -104,7 +104,7 @@ describe('Syncing the issues of a Project', () => {
 		fakeGitHub().updateItem('PVTI_1', () => issue(1, 'Arreglar login', 'opt_done', ['octo-nexus'], 'CLOSED'));
 		await openSettings('projects');
 		await byTestId('project-sync').click();
-		await expect(byTestId('project-sync-result')).toHaveText(expect.stringContaining('1 quitadas'));
+		await expect(byTestId('project-sync-result')).toHaveText(expect.stringContaining('1 quitada'));
 		await byTestId('nav-home').click();
 		await expect($$('[data-testid="task-row"]')).toBeElementsArrayOfSize(1);
 		expect(await texts('task-issue')).toEqual(['acme/api#4']);

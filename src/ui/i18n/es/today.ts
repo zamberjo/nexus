@@ -4,7 +4,7 @@ export const today = {
 		opening: 'abriendo la base de datos…',
 		noDatabase: 'sin base de datos: {message}',
 		loaded: (isToday: boolean, date: string, count: number, capacity: string) =>
-			`${isToday ? 'hoy ' : ''}${date} · ${count} tareas · ${capacity} de capacidad`
+			`${isToday ? 'hoy ' : ''}${date} · ${count} ${count === 1 ? 'tarea' : 'tareas'} · ${capacity} de capacidad`
 	},
 	dayLabel: {
 		today: 'hoy',
@@ -42,7 +42,7 @@ export const today = {
 	proposal: {
 		title: 'Propuesta de plan',
 		nothingFits: 'No hay tareas estimadas que quepan en lo que queda del día.',
-		summary: 'Entran {count} tareas; quedarían {remaining} libres.',
+		summary: '{count|Entra|Entran} {count} {count|tarea|tareas}; quedarían {remaining} libres.',
 		doesNotFit: 'no cabe',
 		accept: 'Aceptar',
 		acceptTip: 'Añadir las tareas propuestas al plan del día',
@@ -70,7 +70,7 @@ export const today = {
 	},
 	pending: {
 		title: 'Pendientes',
-		count: '{count} abiertas sin planificar',
+		count: '{count} {count|abierta|abiertas} sin planificar',
 		newPlaceholder: 'Nueva tarea pendiente… escribe el título y pulsa Enter',
 		newLabel: 'Nueva tarea pendiente',
 		plan: '+ día',
@@ -90,7 +90,7 @@ export const today = {
 	row: {
 		local: 'local',
 		openDetail: '{title} · abrir el detalle',
-		comments: '{count} comentarios en GitHub',
+		comments: '{count} {count|comentario|comentarios} en GitHub',
 		estimated: 'estimado',
 		untracked: 'sin imputar',
 		tracked: 'imputado',

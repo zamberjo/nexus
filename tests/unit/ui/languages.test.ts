@@ -7,7 +7,7 @@ import type { Catalog, Message } from '../../../src/ui/i18n/catalog';
 function leaves(catalog: Catalog, prefix = ''): Map<string, Message> {
 	return new Map(Object.entries(catalog).flatMap(([key, value]) => (typeof value === 'object' ? [...leaves(value, `${prefix}${key}.`)] : [[prefix + key, value] as const])));
 }
-const placeholders = (message: string) => [...message.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+const placeholders = (message: string) => [...new Set([...message.matchAll(/\{(\w+)[^}]*\}/g)].map((m) => m[1]))].sort();
 /** What a function message says for one, several and none. The only one that takes a list gets a list. */
 function said(key: string, message: Message): string[] {
 	const call = message as (...a: unknown[]) => string;

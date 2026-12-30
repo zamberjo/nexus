@@ -35,7 +35,7 @@ describe('GitHub Projects v2 from Settings', () => {
 		await expect(byTestId('field-status')).toHaveValue('PVTSSF_status');
 		await expect(byTestId('field-estimate')).toHaveValue('PVTF_estimate');
 		await expect(byTestId('field-time-spent')).toHaveValue('PVTF_spent');
-		expect(await $$('[data-testid="field-status"] option').map((o) => o.getText())).toEqual(['Status (3 opciones)', 'Priority (1 opciones)']);
+		expect(await $$('[data-testid="field-status"] option').map((o) => o.getText())).toEqual(['Status (3 opciones)', 'Priority (1 opción)']);
 		expect(await $$('[data-testid="field-time-spent"] option').map((o) => o.getText())).toEqual(['No sincronizar', 'Estimate', 'Time Spent']);
 	});
 

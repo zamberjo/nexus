@@ -120,7 +120,7 @@ export const githubInbox: Translation<typeof es> = {
 		refresh: 'Atualizar',
 		refreshTip: 'Voltar a pedir o Inbox ao GitHub (R). Atualiza-se sozinho a cada 5 minutos; a hora é a da última vez',
 		lastCheck: 'Última verificação às {time}',
-		snoozedSuffix: ' · {count} adiados',
+		snoozedSuffix: ' · {count} {count|adiado|adiados}',
 		configure: 'Configurar o que seguir',
 		configureTip: 'Configurar o que seguir: os repositórios, quanto ruído quer e os avisos',
 		doneAll: 'Marcar tudo como feito',

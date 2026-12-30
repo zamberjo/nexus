@@ -23,11 +23,11 @@ export const shell = {
 		github: 'Inbox',
 		githubTip: 'Inbox de GitHub: lo que te piden, tus PRs y lo que sigues (Alt 4)',
 		githubCountsTip: (urgent: number, unread: number) => `Inbox · ${urgent} ${urgent === 1 ? 'urgente' : 'urgentes'} · ${unread} sin leer (Alt 4)`,
-		githubUrgentAria: 'Inbox, {count} urgentes',
+		githubUrgentAria: 'Inbox, {count} {count|urgente|urgentes}',
 		githubGroupTip: 'Ver solo «{title}» ({number})',
 		unestimated: 'Sin estimar',
 		unestimatedTip: 'Estimar tus tareas sin estimación (Alt 5)',
-		unestimatedCountTip: '{count} tareas tuyas sin estimar: no cuentan en la capacidad del día (Alt 5)',
+		unestimatedCountTip: '{count} {count|tarea tuya|tareas tuyas} sin estimar: no {count|cuenta|cuentan} en la capacidad del día (Alt 5)',
 		projects: 'Projects',
 		kanban: 'Kanban',
 		kanbanTip: 'Kanban (Alt 3)',
@@ -305,7 +305,7 @@ export const shell = {
 		completed: 'Tarea completada',
 		completedTitle: 'Completada «{title}»',
 		blockDeleted: 'Bloque borrado',
-		completedMany: '{count} tareas completadas'
+		completedMany: '{count} {count|tarea completada|tareas completadas}'
 	},
 	timer: {
 		openTaskTip: 'Abrir la tarea cronometrada',

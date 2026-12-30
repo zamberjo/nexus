@@ -79,7 +79,7 @@ describe('GitHub Inbox', () => {
 		await expect(byTestId('field-status')).toHaveValue('PVTSSF_status');
 		await byTestId('project-save').click();
 		await byTestId('project-sync').click();
-		await expect(byTestId('project-sync-result')).toHaveText(expect.stringContaining('1 nuevas'));
+		await expect(byTestId('project-sync-result')).toHaveText(expect.stringContaining('1 nueva'));
 	});
 
 	it('Alt+4 opens it grouped by what is asked of you, your PRs and what is waiting, with the reason for each', async () => {

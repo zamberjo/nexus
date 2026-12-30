@@ -123,7 +123,7 @@ export const settings = {
 		emptyTitle: 'Sin Projects',
 		emptyText:
 			'Todavía no sigues ningún Project v2. Añade uno y sus issues llegarán como tareas; mientras tanto puedes usar tareas locales.',
-		meta: 'Projects v2 · {count} columnas',
+		meta: 'Projects v2 · {count} {count|columna|columnas}',
 		sync: 'Sincronizar',
 		syncTip: 'Descargar ahora las issues del Project y subir la columna, la estimación y el tiempo cambiados en Nexus',
 		remove: 'Quitar',
@@ -137,7 +137,7 @@ export const settings = {
 		neverSynced: 'Nunca sincronizado',
 		lastSynced: 'Última sincronización: {when}',
 		syncResult: (r: { created: number; updated: number; removed: number; skipped: number; pushed: number }) =>
-			`${r.created} nuevas · ${r.updated} actualizadas · ${r.removed} quitadas · ${r.skipped} fuera del filtro${r.pushed === 0 ? '' : ` · tiempo subido en ${r.pushed}`}`,
+			`${r.created} ${r.created === 1 ? 'nueva' : 'nuevas'} · ${r.updated} ${r.updated === 1 ? 'actualizada' : 'actualizadas'} · ${r.removed} ${r.removed === 1 ? 'quitada' : 'quitadas'} · ${r.skipped} fuera del filtro${r.pushed === 0 ? '' : ` · tiempo subido en ${r.pushed}`}`,
 		filterAssignedToMe: 'asignadas a mí',
 		filterAnyone: 'de cualquiera',
 		filterSummary: 'Importa las {who}',
@@ -163,7 +163,7 @@ export const settings = {
 			inaccessibleAfter: ' para escribir); con uno de grano fino, el permiso de organización «Projects» en cada organización.',
 			mapLegend: '2 · Mapea los campos',
 			statusField: 'Columnas del Kanban (campo single-select)',
-			fieldWithOptions: '{name} ({count} opciones)',
+			fieldWithOptions: '{name} ({count} {count|opción|opciones})',
 			estimateField: 'Estimación (campo numérico)',
 			timeSpentField: 'Tiempo imputado (campo numérico)',
 			doNotSync: 'No sincronizar',
@@ -270,7 +270,7 @@ export const settings = {
 			nameLabel: 'Nombre de la búsqueda',
 			checking: 'Comprobando en GitHub…',
 			validBefore: 'Filtro válido · ',
-			validAfter: ' resultados ahora',
+			validAfter: ' {count|resultado|resultados} ahora',
 			cancelTip: 'Dejar de editar',
 			save: 'Guardar búsqueda',
 			saveTip: 'Guardar la búsqueda con ese nombre'

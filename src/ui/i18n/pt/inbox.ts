@@ -59,7 +59,7 @@ export const inbox: Translation<typeof es> = {
 		}
 	},
 	count: {
-		tasks: '{count} tarefas',
+		tasks: '{count} {count|tarefa|tarefas}',
 		dated: '{count} com data',
 		estimated: 'estimadas'
 	},
@@ -143,13 +143,13 @@ export const inbox: Translation<typeof es> = {
 		search: 'procurar'
 	},
 	selection: {
-		count: '{count} selecionadas',
+		count: '{count} {count|selecionada|selecionadas}',
 		moveTo: 'Mover para coluna',
 		movePlaceholder: 'Mover para…',
-		moved: '{count} tarefas movidas',
+		moved: '{count} {count|tarefa movida|tarefas movidas}',
 		plan: 'Planear hoje',
 		planTip: 'Planear para hoje as tarefas selecionadas',
-		planned: '{count} tarefas planeadas para hoje',
+		planned: '{count} {count|tarefa planeada|tarefas planeadas} para hoje',
 		complete: 'Concluir',
 		completeTip: 'Marcar como feitas as tarefas selecionadas (pode ser anulado)',
 		clear: 'Limpar seleção (Esc)',

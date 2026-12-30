@@ -48,7 +48,7 @@ export const kanban = {
 		openTip: '{title} · abrir el detalle',
 		sprint: 'Sprint',
 		domain: 'Domain',
-		comments: '{count} comentarios',
+		comments: '{count} {count|comentario|comentarios}',
 		moveLeftTip: 'Mover a la columna anterior; GitHub se actualiza al sincronizar (Alt ←)',
 		moveLeft: 'Mover a la columna anterior',
 		moveRightTip: 'Mover a la columna siguiente; GitHub se actualiza al sincronizar (Alt →)',

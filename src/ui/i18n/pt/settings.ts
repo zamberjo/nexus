@@ -126,7 +126,7 @@ export const settings: Translation<typeof es> = {
 		emptyTitle: 'Sem Projects',
 		emptyText:
 			'Ainda não segue nenhum Project v2. Adicione um e as suas issues chegarão como tarefas; entretanto pode usar tarefas locais.',
-		meta: 'Projects v2 · {count} colunas',
+		meta: 'Projects v2 · {count} {count|coluna|colunas}',
 		sync: 'Sincronizar',
 		syncTip: 'Transferir agora as issues do Project e enviar a coluna, a estimativa e o tempo alterados no Nexus',
 		remove: 'Remover',
@@ -166,7 +166,7 @@ export const settings: Translation<typeof es> = {
 			inaccessibleAfter: ' para escrever); com um token fine-grained, a permissão de organização «Projects» em cada organização.',
 			mapLegend: '2 · Mapeie os campos',
 			statusField: 'Colunas do Kanban (campo single-select)',
-			fieldWithOptions: '{name} ({count} opções)',
+			fieldWithOptions: '{name} ({count} {count|opção|opções})',
 			estimateField: 'Estimativa (campo numérico)',
 			timeSpentField: 'Tempo registado (campo numérico)',
 			doNotSync: 'Não sincronizar',
@@ -273,7 +273,7 @@ export const settings: Translation<typeof es> = {
 			nameLabel: 'Nome da pesquisa',
 			checking: 'A verificar no GitHub…',
 			validBefore: 'Filtro válido · ',
-			validAfter: ' resultados agora',
+			validAfter: ' {count|resultado|resultados} agora',
 			cancelTip: 'Deixar de editar',
 			save: 'Guardar pesquisa',
 			saveTip: 'Guardar a pesquisa com esse nome'

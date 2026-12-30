@@ -27,7 +27,7 @@ export const week: Translation<typeof es> = {
 	remove: 'Remove from this day',
 	removeTip: 'Remove from this day (P)',
 	unplanned: 'Unplanned',
-	unplannedCount: '{count} open tasks with no day in this period',
+	unplannedCount: '{count} open {count|task|tasks} with no day in this period',
 	searchPlaceholder: 'Search tasks…',
 	searchAria: 'Search unplanned tasks',
 	onlySprint: 'Only those in {sprint}',

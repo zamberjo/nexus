@@ -8,6 +8,16 @@ describe('Message catalog', () => {
 		expect(format('Falta {x}', [{}])).toBe('Falta {x}');
 	});
 
+	it('chooses between singular and plural, with the rule of the language', () => {
+		const message = '{count} {count|tarea|tareas}';
+		expect([0, 1, 2].map((count) => format(message, [{ count }]))).toEqual(['0 tareas', '1 tarea', '2 tareas']);
+		expect(format('{count} {count|tâche|tâches}', [{ count: 0 }], (n) => n < 2)).toBe('0 tâche');
+		expect(format(message, [{}])).toBe(message);
+		expect(t('inbox.count.tasks', { count: 1 })).toBe('1 tarea');
+		// @ts-expect-error the choice needs its count
+		expect(t('inbox.count.tasks')).toContain('{count');
+	});
+
 	it('calls function messages with their own arguments', () => {
 		expect(t('common.minutesCount', 1)).toBe('1 minuto');
 		expect(t('common.minutesCount', 5)).toBe('5 minutos');

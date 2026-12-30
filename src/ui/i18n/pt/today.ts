@@ -45,7 +45,7 @@ export const today: Translation<typeof es> = {
 	proposal: {
 		title: 'Proposta de plano',
 		nothingFits: 'Não há tarefas estimadas que caibam no que resta do dia.',
-		summary: 'Cabem {count} tarefas; ficariam {remaining} livres.',
+		summary: '{count|Cabe|Cabem} {count} {count|tarefa|tarefas}; ficariam {remaining} livres.',
 		doesNotFit: 'não cabe',
 		accept: 'Aceitar',
 		acceptTip: 'Adicionar as tarefas propostas ao plano do dia',
@@ -73,7 +73,7 @@ export const today: Translation<typeof es> = {
 	},
 	pending: {
 		title: 'Pendentes',
-		count: '{count} abertas por planear',
+		count: '{count} {count|aberta|abertas} por planear',
 		newPlaceholder: 'Nova tarefa pendente… escreva o título e prima Enter',
 		newLabel: 'Nova tarefa pendente',
 		plan: '+ dia',
@@ -93,7 +93,7 @@ export const today: Translation<typeof es> = {
 	row: {
 		local: 'local',
 		openDetail: '{title} · abrir os detalhes',
-		comments: '{count} comentários no GitHub',
+		comments: '{count} {count|comentário|comentários} no GitHub',
 		estimated: 'estimado',
 		untracked: 'sem registo',
 		tracked: 'registado',

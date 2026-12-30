@@ -44,7 +44,7 @@ describe('GitHub context on rows and cards', () => {
 		await expect(byTestId('field-status')).toHaveValue('PVTSSF_status');
 		await byTestId('project-save').click();
 		await byTestId('project-sync').click();
-		await expect(byTestId('project-sync-result')).toHaveText(expect.stringContaining('1 nuevas'));
+		await expect(byTestId('project-sync-result')).toHaveText(expect.stringContaining('1 nueva'));
 	});
 
 	it('the Today row shows the PR; in comfortable density, also the state of its checks', async () => {
