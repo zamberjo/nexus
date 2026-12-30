@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { CalendarDays, ChevronLeft, ChevronRight } from '@lucide/svelte';
 	import { shiftDate, toLocalDate } from '../format';
-	import { t } from '../i18n';
+	import { WEEKDAYS } from '../weekdays';
+	import { locale, t } from '../i18n';
 
 	/**
 	 * Custom day picker: ‹ and › change the day and the middle button opens a
@@ -42,10 +43,10 @@
 		if (value === null) return placeholder;
 		if (value === today()) return t('detail.datePicker.today');
 		if (value === shiftDate(today(), -1)) return t('detail.datePicker.yesterday');
-		return civil(value).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', year: value.slice(0, 4) === today().slice(0, 4) ? undefined : 'numeric', timeZone: 'UTC' });
+		return civil(value).toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short', year: value.slice(0, 4) === today().slice(0, 4) ? undefined : 'numeric', timeZone: 'UTC' });
 	});
 
-	const monthTitle = $derived(month === '' ? '' : civil(month).toLocaleDateString('es-ES', { month: 'long', year: 'numeric', timeZone: 'UTC' }));
+	const monthTitle = $derived(month === '' ? '' : civil(month).toLocaleDateString(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }));
 
 	/** Weeks of the month (Monday first), padded with days from the adjacent months. */
 	const weeks = $derived.by(() => {
@@ -126,12 +127,12 @@
 				>
 			</div>
 			<div class="grid grid-cols-7 text-center text-[10.5px] text-text-3">
-				{#each t('detail.datePicker.weekdays').split(',') as d (d)}<span class="py-1">{d}</span>{/each}
+				{#each WEEKDAYS as day (day.index)}<span class="py-1">{day.initial}</span>{/each}
 			</div>
 			{#each weeks as week (week[0])}
 				<div class="grid grid-cols-7">
 					{#each week as day (day)}
-						<button data-tip={civil(day).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })}
+						<button data-tip={civil(day).toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })}
 							type="button"
 							class="num m-px h-7 rounded-md text-[12px] {day === value
 								? 'bg-accent-solid text-on-accent'
@@ -139,7 +140,7 @@
 									? 'text-text hover:bg-hover'
 									: 'text-text-3 hover:bg-hover'} {day === today() && day !== value ? 'font-semibold text-accent' : ''}"
 							onclick={() => pick(day)}
-							aria-label={civil(day).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })}
+							aria-label={civil(day).toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })}
 							aria-pressed={day === value}
 							data-testid="{testId}-day"
 							data-date={day}>{Number(day.slice(8))}</button

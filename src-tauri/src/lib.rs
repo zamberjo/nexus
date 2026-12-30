@@ -23,6 +23,12 @@ pub fn data_dir(app: &tauri::AppHandle) -> tauri::Result<std::path::PathBuf> {
     }
 }
 
+/// The page needs it before it can ask for it: its texts are read as it loads.
+fn system_locale() -> String {
+    let locale = sys_locale::get_locale().unwrap_or_default();
+    format!("window.__NEXUS_LOCALE__ = {};", serde_json::json!(locale))
+}
+
 #[tauri::command]
 fn tray_available(state: tauri::State<TrayAvailable>) -> bool {
     state.0
@@ -60,6 +66,7 @@ pub fn run() {
                 .clone()
                 .filter(|_| tauri::is_dev());
             WebviewWindowBuilder::from_config(app.handle(), &app.config().app.windows[0])?
+                .initialization_script(system_locale())
                 .on_navigation(move |url| {
                     let stays = browser::stays_in_app(url, dev_url.as_ref());
                     if !stays {

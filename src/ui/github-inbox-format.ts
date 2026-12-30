@@ -1,6 +1,6 @@
 import type { InboxGroup, InboxItem, InboxReason } from '#core/application/github-inbox/inbox-items';
 import type { InboxEntry } from '#core/application/github-inbox/inbox-view';
-import { t } from './i18n';
+import { locale, t } from './i18n';
 
 /** Label and tone of each Inbox group, in order (1–4). */
 export const GROUP_INFO: Readonly<Record<InboxGroup, { title: string; chip: string; nav: string; subtitle: string; number: number }>> = {
@@ -161,5 +161,5 @@ export function returnsAt(untilEpochMs: number, now: Date): string {
 	const days = Math.round((startOf(until) - startOf(now)) / 86_400_000);
 	if (days === 0) return t('githubInbox.returnsAt.today', { time: clock });
 	if (days === 1) return t('githubInbox.returnsAt.tomorrow', { time: clock });
-	return t('githubInbox.returnsAt.other', { date: until.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }), time: clock });
+	return t('githubInbox.returnsAt.other', { date: until.toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' }), time: clock });
 }

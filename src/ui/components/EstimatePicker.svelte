@@ -80,7 +80,7 @@
 				: 'border-transparent text-[14px] font-semibold tracking-[-0.01em] text-text'
 			: value === null
 				? 'border-dashed border-warn font-sans text-[11px] font-medium text-warn'
-				: 'border-transparent text-[12.5px] font-medium text-text'} hover:border-border-strong hover:text-text {compact || emphasis ? '' : 'h-7 px-2 text-[12.5px]'}"
+				: 'border-transparent text-[12.5px] font-medium text-text'} whitespace-nowrap hover:border-border-strong hover:text-text {compact || emphasis ? '' : 'h-7 px-2 text-[12.5px]'}"
 		onclick={toggle}
 		aria-haspopup="dialog"
 		aria-expanded={open}

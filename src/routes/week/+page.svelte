@@ -18,7 +18,7 @@
 	import { completeTask, planOn, reopenTask, toggleTaskTimer, unplan } from '#ui/task-actions';
 	import { timer } from '#ui/timer.svelte';
 	import Kbd from '#ui/components/Kbd.svelte';
-	import { t } from '#ui/i18n';
+	import { locale, t } from '#ui/i18n';
 
 	let range = $state<PlanRange | null>(null);
 	/** `null` until they are read: the sprint view can't be resolved before. */
@@ -195,8 +195,8 @@
 		action();
 	}
 
-	const shortDate = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', timeZone: 'UTC' });
-	const weekdayName = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('es-ES', { weekday: 'short', timeZone: 'UTC' });
+	const shortDate = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' });
+	const weekdayName = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString(locale, { weekday: 'short', timeZone: 'UTC' });
 	const segment = (active: boolean) =>
 		`inline-flex h-[22px] items-center gap-1.5 rounded-md border px-2 text-[12.5px] disabled:opacity-50 ${active ? 'border-border-strong bg-elevated font-medium text-text' : 'border-transparent text-text-2 hover:text-text'}`;
 </script>

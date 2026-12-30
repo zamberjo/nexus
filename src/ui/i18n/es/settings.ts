@@ -3,7 +3,7 @@ export const settings = {
 	title: 'Ajustes',
 	saved: 'Guardado',
 	sections: {
-		appearance: { title: 'Apariencia', subtitle: 'Tema y densidad de las listas.' },
+		appearance: { title: 'Apariencia', subtitle: 'Idioma, tema y densidad de las listas.' },
 		preferences: { title: 'Preferencias', subtitle: 'Estimación, cronómetro e inactividad.' },
 		account: { title: 'Cuenta de GitHub', subtitle: 'Con qué cuenta lee Nexus tus Projects.' },
 		projects: { title: 'Projects', subtitle: 'Los Projects de GitHub que sigue Nexus.' },
@@ -24,6 +24,11 @@ export const settings = {
 		connectTip: 'Ir a «Cuenta de GitHub» para pegar un token (3)',
 		forProjects: 'elegir los Projects cuyas tareas quieres ver en Nexus',
 		forInbox: 'ver tu Inbox, seguir repos y guardar búsquedas'
+	},
+	language: {
+		title: 'Idioma',
+		help: 'La ventana se recarga al cambiarlo. El cronómetro no se para.',
+		system: 'El del sistema ({language})'
 	},
 	theme: {
 		title: 'Tema',

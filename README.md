@@ -48,7 +48,7 @@ A **local-first**, keyboard-first daily planner and time tracker that works dire
 </tr>
 </table>
 
-<sub>Every version and its notes are in <a href="https://github.com/zamberjo/nexus/releases">Releases</a>. The installers are not signed yet: the first time, Windows SmartScreen asks for «More info › Run anyway», and on macOS you open the app with right click › Open (or run <code>xattr -cr /Applications/Nexus.app</code>). The interface is in Spanish for now.</sub>
+<sub>Every version and its notes are in <a href="https://github.com/zamberjo/nexus/releases">Releases</a>. The installers are not signed yet: the first time, Windows SmartScreen asks for «More info › Run anyway», and on macOS you open the app with right click › Open (or run <code>xattr -cr /Applications/Nexus.app</code>). The interface is in English, Spanish, Portuguese, Italian and French.</sub>
 
 </div>
 

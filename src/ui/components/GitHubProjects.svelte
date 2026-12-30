@@ -13,7 +13,7 @@
 	import ColumnChip from './ColumnChip.svelte';
 	import { notifyDataChanged } from '../data-version.svelte';
 	import { syncAllProjects, withSyncLock } from '../sync-status.svelte';
-	import { t } from '../i18n';
+	import { locale, t } from '../i18n';
 
 	// Projects Nexus follows, and the form to add another with its Custom Fields mapping.
 	let configured = $state<readonly GitHubProjectConfig[] | null>(null);
@@ -170,7 +170,7 @@
 		});
 
 	const formatInstant = (epochMs: number) =>
-		new Date(epochMs).toLocaleString('es-ES', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+		new Date(epochMs).toLocaleString(locale, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
 	function filterSummary(config: GitHubProjectConfig): string {
 		const who = t(config.importFilter.onlyAssignedToMe ? 'settings.projects.filterAssignedToMe' : 'settings.projects.filterAnyone');

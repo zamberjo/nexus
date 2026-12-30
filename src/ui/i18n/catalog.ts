@@ -36,6 +36,15 @@ export type MessageArgs<M> = M extends (...args: infer A) => string
 			: [values: Record<Placeholders<M>, string | number>]
 		: never;
 
+/**
+ * The shape another language's catalog must have: the same keys, a text where
+ * there is a text and a function with the same arguments where there is one.
+ * Placeholder names are compared in `languages.test.ts`.
+ */
+export type Translation<C> = {
+	readonly [K in keyof C]: C[K] extends (...args: infer A) => string ? (...args: A) => string : C[K] extends string ? string : Translation<C[K]>;
+};
+
 export function lookup(catalog: Catalog, key: string): Message {
 	let node: Message | Catalog = catalog;
 	for (const part of key.split('.')) {

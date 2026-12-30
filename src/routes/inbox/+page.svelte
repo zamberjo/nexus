@@ -51,7 +51,7 @@
 	import DensityToggle from '#ui/components/DensityToggle.svelte';
 	import { densityOf, toggleDensity } from '#ui/density.svelte';
 	import { timer } from '#ui/timer.svelte';
-	import { t } from '#ui/i18n';
+	import { locale, t } from '#ui/i18n';
 
 	// Bandeja: every task in Lista, Tabla or Roadmap, with combinable filters and saved views.
 	let inbox = $state<Inbox | null>(null);
@@ -272,7 +272,7 @@
 	};
 	const dueLabel = (iso: string) => {
 		const [y, m, d] = iso.split('-').map(Number) as [number, number, number];
-		return new Date(y, m - 1, d).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+		return new Date(y, m - 1, d).toLocaleDateString(locale, { day: 'numeric', month: 'short' });
 	};
 	const valueLabel = (kind: FilterKind, value: string) => (kind === 'pr' ? PR_STATE_LABEL[value as keyof typeof PR_STATE_LABEL] : value);
 </script>
@@ -608,7 +608,7 @@
 							class="w-[120px] flex-none border-l border-border px-2.5 {week === thisWeek ? 'font-semibold text-accent' : ''} data-[drop-over=true]:bg-accent-bg"
 							{@attach dropZone(() => ({ onDrop: (dragged) => dropOnWeek(dragged, week), accepts: () => true }))}
 							data-testid="roadmap-week"
-							data-week={week}>{t('inbox.roadmap.week', { date: new Date(weekStart + week * 7 * DAY).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }) })}</span
+							data-week={week}>{t('inbox.roadmap.week', { date: new Date(weekStart + week * 7 * DAY).toLocaleDateString(locale, { day: 'numeric', month: 'short' }) })}</span
 						>
 					{/each}
 				</div>

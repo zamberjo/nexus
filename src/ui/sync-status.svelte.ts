@@ -3,6 +3,7 @@ import { errorMessage } from './error-message';
 import { nexus } from './nexus';
 import { notifyDataChanged } from './data-version.svelte';
 import { showToast } from './toasts.svelte';
+import { t } from './i18n';
 
 /**
  * GitHub sync state shared by every screen. `revision` goes up after each
@@ -68,7 +69,7 @@ async function syncOnce(): Promise<void> {
 		const problem = failed.length === 0 ? null : failed.map((p) => (p.status === 'failed' ? errorMessage(p.error) : '')).join(' · ');
 		// A new problem is reported once, with "Reintentar"; if it repeats on the next turn, it isn't.
 		if (problem !== null && problem !== syncStatus.problem) {
-			showToast({ kind: 'error', message: problem, action: { label: 'Reintentar', run: syncAllProjects } });
+			showToast({ kind: 'error', message: problem, action: { label: t('common.retry'), run: syncAllProjects } });
 		}
 		syncStatus.problem = problem;
 		void announceDescriptionChanges(result.value.projects.flatMap((p) => (p.status === 'synced' ? p.summary.pull.descriptionChanges : [])));

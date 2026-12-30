@@ -18,6 +18,7 @@
 	import { actionFor, isTyping, shortcutOf } from '#ui/shortcuts';
 	import { formatTime } from '#ui/format';
 	import { toggleTimer } from '#ui/timer.svelte';
+	import { initLanguage } from '#ui/language';
 	import { initTheme } from '#ui/theme.svelte';
 	import { dataVersion } from '#ui/data-version.svelte';
 	import { nexus } from '#ui/nexus';
@@ -99,6 +100,7 @@
 	// The root is not unmounted on navigation: one scheduler for the whole app.
 	onMount(() => {
 		void initTheme();
+		void initLanguage();
 		void loadPreferences();
 		// With a tray icon, closing the window only hides it (Rust does that) and the app quits from «Salir».
 		const tray = startTray(leaveApp);
@@ -249,7 +251,7 @@
 		>
 			<Search size={14} strokeWidth={1.75} class="flex-none" aria-hidden="true" />
 			{#if !collapsed}
-				<span class="flex-1 text-left text-[12.5px]">{t('shell.sidebar.search')}</span>
+				<span class="flex-1 truncate text-left text-[12.5px]">{t('shell.sidebar.search')}</span>
 				<Kbd keys={['Ctrl', 'K']} />
 			{/if}
 		</button>

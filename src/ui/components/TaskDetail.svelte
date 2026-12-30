@@ -40,7 +40,7 @@
 	import { errorMessage } from '../error-message';
 	import { dataVersion } from '../data-version.svelte';
 	import { timer } from '../timer.svelte';
-	import { age, blockRange, formatClock, formatMinutes, formatTime, parseClock, parseDuration, toClockInput, toLocalDate } from '../format';
+	import { age, isJustNow, blockRange, formatClock, formatMinutes, formatTime, parseClock, parseDuration, toClockInput, toLocalDate } from '../format';
 	import type { DescriptionEdit } from '#core/application/ports/description-edits';
 	import { descriptionChanges, editorName, markDescriptionSeen } from '../description-changes.svelte';
 	import { chooseDeepWork } from '../deep-work.svelte';
@@ -73,7 +73,7 @@
 	import { syncAllProjects, syncStatus } from '../sync-status.svelte';
 	import { actionFor } from '../shortcuts';
 	import EstimatePicker from './EstimatePicker.svelte';
-	import { t } from '../i18n';
+	import { locale, t } from '../i18n';
 
 	/**
 	 * Task detail (redesign 1.1). In the drawer it is one column in a fixed
@@ -247,7 +247,7 @@
 		state: 'loading'
 	});
 
-	const dateTime = (epochMs: number) => new Date(epochMs).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+	const dateTime = (epochMs: number) => new Date(epochMs).toLocaleString(locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
 	async function loadConversation(id: string) {
 		conversation = { state: 'loading' };
@@ -394,7 +394,7 @@
 		const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
 		if (d.toDateString() === today.toDateString()) return t('detail.history.today');
 		if (d.toDateString() === yesterday.toDateString()) return t('detail.history.yesterday');
-		return d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+		return d.toLocaleDateString(locale, { day: 'numeric', month: 'short' });
 	};
 
 	const field = 'nx-field nx-field-sm';
@@ -890,7 +890,7 @@
 			class="sticky bottom-0 z-10 flex h-14 flex-none items-center gap-2.5 border-t border-border bg-surface {inDrawer ? '-mx-5 px-5' : '-mx-8 px-8'}"
 			data-testid="detail-actions"
 		>
-			<span class="text-xs text-text-3" data-testid="detail-edited">{age(current.updatedAt.epochMs, now) === 'ahora' ? t('detail.footer.editedNow') : t('detail.footer.editedAgo', { age: age(current.updatedAt.epochMs, now) })}</span>
+			<span class="text-xs text-text-3" data-testid="detail-edited">{isJustNow(current.updatedAt.epochMs, now) ? t('detail.footer.editedNow') : t('detail.footer.editedAgo', { age: age(current.updatedAt.epochMs, now) })}</span>
 			<div class="flex-1"></div>
 			<button
 				data-tip={current.isCompleted ? t('detail.footer.reopenTip') : t('detail.footer.completeTip')}
