@@ -273,7 +273,7 @@ export const settings: Translation<typeof es> = {
 			nameLabel: 'Nome della ricerca',
 			checking: 'Verifica su GitHub…',
 			validBefore: 'Filtro valido · ',
-			validAfter: ' risultati ora',
+			validAfter: ' {count|risultato|risultati} ora',
 			cancelTip: 'Interrompi la modifica',
 			save: 'Salva ricerca',
 			saveTip: 'Salva la ricerca con questo nome'

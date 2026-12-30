@@ -56,7 +56,7 @@ export const inbox = {
 		}
 	},
 	count: {
-		tasks: '{count} tareas',
+		tasks: '{count} {count|tarea|tareas}',
 		dated: '{count} con fecha',
 		estimated: 'estimadas'
 	},
@@ -64,8 +64,8 @@ export const inbox = {
 		tip: 'Agrupar la lista por columna, repositorio, prioridad o persona',
 		label: 'Agrupar',
 		by: 'Agrupar por',
-		option: 'Por {name}',
-		none: 'Ninguna',
+		option: 'Grupo: {name}',
+		none: 'Ninguno',
 		column: 'Columna',
 		repo: 'Repositorio',
 		priority: 'Prioridad',
@@ -140,13 +140,13 @@ export const inbox = {
 		search: 'buscar'
 	},
 	selection: {
-		count: '{count} seleccionadas',
+		count: '{count} {count|seleccionada|seleccionadas}',
 		moveTo: 'Mover a columna',
 		movePlaceholder: 'Mover a…',
-		moved: '{count} tareas movidas',
+		moved: '{count} {count|tarea movida|tareas movidas}',
 		plan: 'Planificar hoy',
 		planTip: 'Planificar para hoy las tareas seleccionadas',
-		planned: '{count} tareas planificadas hoy',
+		planned: '{count} {count|tarea planificada|tareas planificadas} hoy',
 		complete: 'Completar',
 		completeTip: 'Marcar como hechas las tareas seleccionadas (se puede deshacer)',
 		clear: 'Quitar selección (Esc)',

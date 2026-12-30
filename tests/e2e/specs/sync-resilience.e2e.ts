@@ -53,7 +53,7 @@ describe('Syncing a large Project with changing columns', () => {
 		]);
 		github.updateItem('PVTI_7', (i) => ({ ...i, values: { ...i.values, PVTSSF_status: 'opt_review' } }));
 		await byTestId('project-sync').click();
-		await expect(byTestId('project-sync-result')).toHaveText(expect.stringContaining('1 actualizadas'), { wait: 20_000 });
+		await expect(byTestId('project-sync-result')).toHaveText(expect.stringContaining('1 actualizada'), { wait: 20_000 });
 
 		await byTestId('nav-project').click();
 		// Done isn't synced (default filter) and is hidden; the new column does show.

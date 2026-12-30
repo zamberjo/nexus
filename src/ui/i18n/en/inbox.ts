@@ -59,7 +59,7 @@ export const inbox: Translation<typeof es> = {
 		}
 	},
 	count: {
-		tasks: '{count} tasks',
+		tasks: '{count} {count|task|tasks}',
 		dated: '{count} with a date',
 		estimated: 'estimated'
 	},
@@ -147,10 +147,10 @@ export const inbox: Translation<typeof es> = {
 		count: '{count} selected',
 		moveTo: 'Move to column',
 		movePlaceholder: 'Move to…',
-		moved: '{count} tasks moved',
+		moved: '{count} {count|task|tasks} moved',
 		plan: 'Plan today',
 		planTip: 'Plan the selected tasks for today',
-		planned: '{count} tasks planned today',
+		planned: '{count} {count|task|tasks} planned today',
 		complete: 'Complete',
 		completeTip: 'Mark the selected tasks as done (can be undone)',
 		clear: 'Clear selection (Esc)',

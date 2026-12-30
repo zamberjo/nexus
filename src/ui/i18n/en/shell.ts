@@ -30,7 +30,7 @@ export const shell: Translation<typeof es> = {
 		githubGroupTip: 'Show only “{title}” ({number})',
 		unestimated: 'Unestimated',
 		unestimatedTip: 'Estimate your unestimated tasks (Alt 5)',
-		unestimatedCountTip: '{count} of your tasks unestimated: they don’t count towards the day’s capacity (Alt 5)',
+		unestimatedCountTip: '{count} of your tasks unestimated: {count|it doesn’t|they don’t} count towards the day’s capacity (Alt 5)',
 		projects: 'Projects',
 		kanban: 'Kanban',
 		kanbanTip: 'Kanban (Alt 3)',
@@ -308,7 +308,7 @@ export const shell: Translation<typeof es> = {
 		completed: 'Task completed',
 		completedTitle: '“{title}” completed',
 		blockDeleted: 'Block deleted',
-		completedMany: '{count} tasks completed'
+		completedMany: '{count} {count|task|tasks} completed'
 	},
 	timer: {
 		openTaskTip: 'Open the task being timed',

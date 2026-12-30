@@ -28,7 +28,7 @@ describe('Pushing logged time to GitHub', () => {
 		await expect(byTestId('field-time-spent')).toHaveValue('PVTF_spent');
 		await byTestId('project-save').click();
 		await byTestId('project-sync').click();
-		await expect(byTestId('project-sync-result')).toHaveText('1 nuevas · 0 actualizadas · 0 quitadas · 0 fuera del filtro');
+		await expect(byTestId('project-sync-result')).toHaveText('1 nueva · 0 actualizadas · 0 quitadas · 0 fuera del filtro');
 		expect(setItemNumberRequests()).toEqual([]);
 		await byTestId('nav-home').click();
 		await expect($$('[data-testid="task-row"]')).toBeElementsArrayOfSize(1);

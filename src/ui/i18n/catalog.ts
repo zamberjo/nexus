@@ -1,6 +1,7 @@
 /**
  * Shape of a message catalog: nested sections whose leaves are either a
- * string, with `{name}` placeholders, or a function for messages that need
+ * string, with `{name}` placeholders and
+ * `{count|singular|plural}` choices, or a function for messages that need
  * logic (plurals, optional parts).
  */
 export type Message = string | ((...args: never[]) => string);
@@ -24,8 +25,8 @@ export type MessageAt<C, K extends string> = K extends `${infer Head}.${infer Re
 		? C[K]
 		: never;
 
-/** Names of the `{placeholders}` in a string message. */
-export type Placeholders<S extends string> = S extends `${string}{${infer Name}}${infer Rest}` ? Name | Placeholders<Rest> : never;
+/** Names of the `{placeholders}` in a string message; in `{count|task|tasks}` it is `count`. */
+export type Placeholders<S extends string> = S extends `${string}{${infer Slot}}${infer Rest}` ? (Slot extends `${infer Name}|${string}` ? Name : Slot) | Placeholders<Rest> : never;
 
 /** Arguments `t` takes for a message: nothing, a values object, or the function's own arguments. */
 export type MessageArgs<M> = M extends (...args: infer A) => string
@@ -55,8 +56,17 @@ export function lookup(catalog: Catalog, key: string): Message {
 	return node;
 }
 
-export function format(message: Message, args: readonly unknown[]): string {
+/**
+ * Fills in a message. `{name}` is replaced by its value and
+ * `{count|task|tasks}` by one word or the other, as `isOne` says.
+ */
+export function format(message: Message, args: readonly unknown[], isOne: (n: number) => boolean = (n) => n === 1): string {
 	if (typeof message === 'function') return (message as (...a: unknown[]) => string)(...args);
 	const values = (args[0] ?? {}) as Record<string, string | number>;
-	return message.replace(/\{(\w+)\}/g, (whole, name: string) => (name in values ? String(values[name]) : whole));
+	return message.replace(/\{(\w+)(?:\|([^|{}]*)\|([^|{}]*))?\}/g, (whole, name: string, one?: string, many?: string) => {
+		const value = values[name];
+		if (value === undefined) return whole;
+		if (one === undefined || many === undefined) return String(value);
+		return isOne(Number(value)) ? one : many;
+	});
 }

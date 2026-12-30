@@ -73,7 +73,7 @@ export const today: Translation<typeof es> = {
 	},
 	pending: {
 		title: 'À faire',
-		count: '{count} ouvertes non planifiées',
+		count: '{count} {count|ouverte non planifiée|ouvertes non planifiées}',
 		newPlaceholder: 'Nouvelle tâche à faire… tapez le titre et appuyez sur Entrée',
 		newLabel: 'Nouvelle tâche à faire',
 		plan: '+ jour',
@@ -93,7 +93,7 @@ export const today: Translation<typeof es> = {
 	row: {
 		local: 'locale',
 		openDetail: '{title} · ouvrir le détail',
-		comments: '{count} commentaires sur GitHub',
+		comments: '{count} {count|commentaire|commentaires} sur GitHub',
 		estimated: 'estimé',
 		untracked: 'rien saisi',
 		tracked: 'saisi',

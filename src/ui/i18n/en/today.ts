@@ -45,7 +45,7 @@ export const today: Translation<typeof es> = {
 	proposal: {
 		title: 'Proposed plan',
 		nothingFits: 'No estimated tasks fit in what’s left of the day.',
-		summary: '{count} tasks fit; {remaining} would be left free.',
+		summary: '{count} {count|task fits|tasks fit}; {remaining} would be left free.',
 		doesNotFit: 'doesn’t fit',
 		accept: 'Accept',
 		acceptTip: 'Add the proposed tasks to the day’s plan',
@@ -93,7 +93,7 @@ export const today: Translation<typeof es> = {
 	row: {
 		local: 'local',
 		openDetail: '{title} · open the detail',
-		comments: '{count} comments on GitHub',
+		comments: '{count} {count|comment|comments} on GitHub',
 		estimated: 'estimated',
 		untracked: 'not logged',
 		tracked: 'logged',

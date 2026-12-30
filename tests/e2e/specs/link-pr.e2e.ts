@@ -32,7 +32,7 @@ describe('Linking a recent PR', () => {
 		await expect(byTestId('field-status')).toHaveValue('PVTSSF_status');
 		await byTestId('project-save').click();
 		await byTestId('project-sync').click();
-		await expect(byTestId('project-sync-result')).toHaveText(expect.stringContaining('1 nuevas'));
+		await expect(byTestId('project-sync-result')).toHaveText(expect.stringContaining('1 nueva'));
 		await byTestId('nav-home').click();
 		await appReady();
 		await byTestId('task-title').click();

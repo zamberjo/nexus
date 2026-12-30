@@ -236,7 +236,7 @@
 			<div class="flex flex-wrap items-center gap-2.5">
 				<input bind:value={form.name} placeholder={t('settings.inbox.searches.namePlaceholder')} aria-label={t('settings.inbox.searches.nameLabel')} class="{field} w-[260px]" data-testid="search-name" />
 				{#if check.state === 'checking'}<span class="text-xs text-text-3">{t('settings.inbox.searches.checking')}</span>
-				{:else if check.state === 'ok'}<span class="inline-flex items-center gap-1 text-xs text-ok" data-testid="search-check"><CircleCheck size={13} strokeWidth={1.75} aria-hidden="true" />{t('settings.inbox.searches.validBefore')}<strong class="num">{check.total}</strong>{t('settings.inbox.searches.validAfter')}</span>
+				{:else if check.state === 'ok'}<span class="inline-flex items-center gap-1 text-xs text-ok" data-testid="search-check"><CircleCheck size={13} strokeWidth={1.75} aria-hidden="true" />{t('settings.inbox.searches.validBefore')}<strong class="num">{check.total}</strong>{t('settings.inbox.searches.validAfter', { count: check.total })}</span>
 				{:else if check.state === 'error'}<span class="text-xs text-err" data-testid="search-check-error">{check.message}</span>{/if}
 				<span class="flex-1"></span>
 				{#if form.id !== null}

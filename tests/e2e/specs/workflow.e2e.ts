@@ -59,7 +59,7 @@ describe('Issue workflow', () => {
 		await expect(byTestId('field-time-spent')).toHaveValue('PVTF_spent');
 		await byTestId('project-save').click();
 		await byTestId('project-sync').click();
-		await expect(byTestId('project-sync-result')).toHaveText(expect.stringContaining('1 nuevas'));
+		await expect(byTestId('project-sync-result')).toHaveText(expect.stringContaining('1 nueva'));
 	});
 
 	it('by default, starting and reopening move to In Progress and completing does not move', async () => {

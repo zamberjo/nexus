@@ -40,6 +40,10 @@ export const language = inApp ? resolveLanguage(cachedPreference(), systemLocale
 export const locale = localeFor(language, systemLocale);
 if (inApp) document.documentElement.lang = language;
 
+/** In French, 0 is singular too. */
+const plurals = new Intl.PluralRules(locale);
+const isOne = (n: number) => plurals.select(n) === 'one';
+
 export function t<K extends Key>(key: K, ...args: MessageArgs<MessageAt<Messages, K>>): string {
-	return format(lookup(catalogs[language], key), args);
+	return format(lookup(catalogs[language], key), args, isOne);
 }

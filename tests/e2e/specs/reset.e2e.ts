@@ -35,7 +35,7 @@ describe('Deleting all data', () => {
 		await expect(byTestId('field-status')).toHaveValue('PVTSSF_status');
 		await byTestId('project-save').click();
 		await byTestId('project-sync').click();
-		await expect(byTestId('project-sync-result')).toHaveText(expect.stringContaining('1 nuevas'));
+		await expect(byTestId('project-sync-result')).toHaveText(expect.stringContaining('1 nueva'));
 		await openSettings('apariencia');
 		await byTestId('theme-dark').click();
 		await openSettings('preferencias');
