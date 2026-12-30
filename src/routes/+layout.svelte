@@ -411,7 +411,6 @@
 					<span class={i === crumb.length - 1 ? 'font-medium text-text' : 'text-text-3'}>{part}</span>
 				{/each}
 			</div>
-			<TimerBar />
 			{#if syncStatus.problem !== null}
 				<span
 					class="inline-flex h-[26px] max-w-[360px] items-center gap-1.5 truncate rounded-full bg-err-bg px-2.5 text-xs text-err"
@@ -428,6 +427,8 @@
 					><CircleCheck size={13} strokeWidth={1.75} aria-hidden="true" />{t('common.syncedAt', { time: formatTime(syncStatus.lastRunAt) })}</span
 				>
 			{/if}
+			<!-- Last, against the edge: the sync status comes and goes, and would move the pause button under the pointer. -->
+			<TimerBar />
 		</header>
 		<div class="relative min-h-0 flex-1 overflow-auto rounded-tl-lg border-t border-l border-border bg-surface" data-testid="content">
 			{@render children()}
