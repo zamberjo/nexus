@@ -219,6 +219,8 @@ describe('GitHub Inbox', () => {
 		await byTestId('search-query').setValue('is:issue is:open label:bug no:assignee');
 		await expect(byTestId('search-check')).toHaveText(expect.stringContaining('2'));
 		await byTestId('search-name').setValue('Bugs sin asignar');
+		// The notices of the tests above sit over the button for up to 8 s.
+		await browser.waitUntil(async () => (await allByTestId('toast')).length === 0, { timeout: 10_000, timeoutMsg: 'the notices never went away' });
 		await byTestId('search-save').click();
 		await browser.waitUntil(async () => String(await byTestId('search-row-name').getProperty('textContent')) === 'Bugs sin asignar', { timeoutMsg: 'the saved search was not listed' });
 		await byTestId('nav-saved-search').click();
