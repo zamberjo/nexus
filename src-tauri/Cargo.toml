@@ -24,14 +24,21 @@ log = "=0.4.35"
 tauri = { version = "=2.13.1", features = ["tray-icon"] }
 tauri-plugin-log = "=2.10.2"
 rusqlite = { version = "=0.44.0", features = ["bundled"] }
-keyring = { version = "=3.6.3", features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust"] }
+keyring-core = "=1.1.1"
 ureq = { version = "=3.6.0", features = ["json"] }
-# Checks downloaded installers. Already in the tree through the keyring.
+# Checks downloaded installers.
 sha2 = "=0.11.3"
 
 # Desktop idle time over D-Bus (GNOME and freedesktop). Already in the tree through the keyring.
 [target.'cfg(target_os = "linux")'.dependencies]
 dbus = "=0.9.12"
+dbus-secret-service-keyring-store = { version = "=1.1.0", features = ["crypto-rust"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+apple-native-keyring-store = { version = "=1.0.3", features = ["keychain"] }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows-native-keyring-store = { version = "=1.1.0", default-features = false }
 
 # No debug info for dependencies and line numbers only for our own crate:
 # target/ takes a fraction of the space and backtraces stay useful.

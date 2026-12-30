@@ -2,8 +2,15 @@
 //! Windows, Secret Service on Linux). The GitHub token is never stored in SQLite nor
 //! reaches the webview: the webview can only set it, clear it or ask whether it exists.
 
+#[cfg(target_os = "macos")]
+use apple_native_keyring_store::keychain::Store;
+#[cfg(target_os = "linux")]
+use dbus_secret_service_keyring_store::Store;
+use keyring_core::{Entry, Error, api::CredentialStoreApi};
 use serde::Serialize;
 use std::sync::Mutex;
+#[cfg(target_os = "windows")]
+use windows_native_keyring_store::Store;
 
 const DEFAULT_SERVICE: &str = "dev.nexus.app";
 const GITHUB_TOKEN: &str = "github-token";
@@ -14,8 +21,8 @@ pub struct SecretError {
     message: String,
 }
 
-impl From<keyring::Error> for SecretError {
-    fn from(e: keyring::Error) -> Self {
+impl From<Error> for SecretError {
+    fn from(e: Error) -> Self {
         SecretError {
             message: format!("system keychain: {e}"),
         }
@@ -51,8 +58,11 @@ fn service() -> String {
     std::env::var("NEXUS_KEYRING_SERVICE").unwrap_or_else(|_| DEFAULT_SERVICE.into())
 }
 
-fn github_entry() -> Result<keyring::Entry, SecretError> {
-    Ok(keyring::Entry::new(&service(), GITHUB_TOKEN)?)
+/// Opens the keychain every time. keyring-core's shared default store keeps one
+/// connection, so a keychain that starts late or restarts would leave the app
+/// without its token until it is closed.
+fn github_entry() -> Result<Entry, SecretError> {
+    Ok(Store::new()?.build(&service(), GITHUB_TOKEN, None)?)
 }
 
 /// Stored token, or `None` if there is none. Blocking: call it from a blocking thread.
@@ -63,7 +73,7 @@ pub fn github_token() -> Result<Option<String>, SecretError> {
 fn read_token() -> Result<Option<String>, SecretError> {
     match github_entry()?.get_password() {
         Ok(token) => Ok(Some(token)),
-        Err(keyring::Error::NoEntry) => Ok(None),
+        Err(Error::NoEntry) => Ok(None),
         Err(e) => Err(e.into()),
     }
 }
@@ -76,7 +86,7 @@ pub async fn secrets_set_github_token(token: String) -> Result<(), SecretError> 
 #[tauri::command]
 pub async fn secrets_clear_github_token() -> Result<(), SecretError> {
     blocking(|| match github_entry()?.delete_credential() {
-        Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+        Ok(()) | Err(Error::NoEntry) => Ok(()),
         Err(e) => Err(e.into()),
     })
     .await
